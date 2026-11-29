@@ -15,7 +15,7 @@ Terms.
 
 Graffux is a drawing and mural-planning app. It works on your device, needs no account, and keeps your
 projects, layers and images on your device. Some optional features connect to the internet: update checks,
-Figma import, the extension store, purchases, crash reports, and contributing stroke data. Each is
+Figma import, Add-ons, purchases, crash reports, and contributing stroke data. Each is
 described in the Privacy Policy.
 
 ## 2. Who May Use It
@@ -64,18 +64,18 @@ whatever rights you have in its text and grant us the right to use it to fix the
 You can switch either setting off at any time, which stops further collection and uploads. Do not leave
 contribution on while writing or signing something you want to keep private.
 
-## 5. Extensions and the Store
+## 5. Extensions and Add-ons
 
 - **Third-party content.** Extensions, brush packs and other add-ons you install, from azphalt.store or
-  elsewhere, are made by their authors, not by us, unless the store says otherwise. Each is subject to
-  its author's licence and to the store's terms.
+  elsewhere, are made by their authors, not by us, unless the add-on catalog says otherwise. Each is subject to
+  its author's licence and to the add-on catalog's terms.
 - **Sandbox.** Code extensions run sandboxed, limited to the capabilities their package declares. A
   sandbox reduces risk but cannot remove it. Install only what you trust, and read what a package asks
   for before you accept.
 - **Installs are your action.** An install starts only when you tap Install or confirm a prompt. You are
   responsible for the extensions you install.
 - **We do not guarantee availability.** An extension may change, break, or be withdrawn by its author
-  or the store.
+  or the add-on catalog.
 
 ## 6. Purchases
 
@@ -83,11 +83,11 @@ contribution on while writing or signing something you want to keep private.
   Stripe Checkout. The payment provider handles your payment under its own terms and privacy policy;
   the App never sees your card details.
 - **Licences.** A purchase gives you a licence to use that extension on your devices, under the terms
-  the extension and the store state. A licence is not a transfer of ownership.
+  the extension and the add-on catalog state. A licence is not a transfer of ownership.
 - **Prices and taxes.** The price shown at checkout is the price you pay; it may include taxes and may
   differ by country.
 - **Refunds.** Refunds follow the policy of the provider you paid through (Google Play or Stripe) and
-  the store's published terms. Where the law gives you a right to a refund, that right is not limited by
+  the add-on catalog's published terms. Where the law gives you a right to a refund, that right is not limited by
   these Terms.
 - **Restoring purchases.** The App keeps your licences and a buyer session on your device so it can
   restore purchases. These are not included in device backups or transfers, so a reinstall or a new
@@ -97,9 +97,9 @@ contribution on while writing or signing something you want to keep private.
 
 You agree not to:
 
-- reverse engineer, decompile or tamper with the App, its relay or its store, except where the law or an
+- reverse engineer, decompile or tamper with the App, its relay or its add-on catalog, except where the law or an
   open-source licence allows it;
-- attack, overload or probe our services, or try to get around the store's licence checks or payments;
+- attack, overload or probe our services, or try to get around the add-on catalog's licence checks or payments;
 - submit false, malicious or harmful data to the stroke-data relay or to the crash-report service;
 - use the App to create or distribute unlawful content, or content that infringes others' rights;
 - use the App in a way that endangers anyone. The App's AR and planning features are aids, not
@@ -132,7 +132,7 @@ rights you have under consumer law that cannot be waived.
 
 To the fullest extent the law allows, we are not liable for indirect, incidental, special,
 consequential or punitive damages, or for lost work, data, profits or goodwill, arising from your use of
-or inability to use the App, an extension, or the store. Our total liability for any claim relating to
+or inability to use the App, an extension, or Add-ons. Our total liability for any claim relating to
 the App is limited to the amount you paid us for the App or for a purchase in question in the 12 months
 before the claim, or US $50 if you paid nothing. Some places do not allow these limits, and in those
 places they apply only as far as the law permits. Nothing here limits liability that cannot be limited,
@@ -141,7 +141,7 @@ including for fraud or for death or personal injury caused by negligence.
 ## 12. Termination
 
 You can stop using the App at any time by uninstalling it. We may suspend or end access to the online
-parts of the App (the store, relay or reports) for someone who breaks these Terms or abuses those
+parts of the App (Add-ons, relay or reports) for someone who breaks these Terms or abuses those
 services. Sections 3, 4, 8, 10, 11, 13 and 14 survive termination.
 
 ## 13. Governing Law and Disputes
@@ -167,7 +167,7 @@ gives you.
   notice for this yet; it only tells people whose stroke contribution was switched off pending the
   age declaration in section 4.
 - **Entire agreement.** These Terms and the Privacy Policy are the whole agreement between you and us
-  about the App. Store or extension terms add to them for those products.
+  about the App. Add-on catalog or extension terms add to them for those products.
 - **Severability.** If part of these Terms is held unenforceable, the rest stays in force.
 - **No waiver.** Not enforcing a term is not a waiver of it.
 - **Assignment.** You may not transfer your rights under these Terms. We may transfer ours as part of a

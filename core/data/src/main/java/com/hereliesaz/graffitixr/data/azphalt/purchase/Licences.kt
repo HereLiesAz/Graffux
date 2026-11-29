@@ -15,7 +15,7 @@ data class Grant(
 internal data class Accepted(val state: PurchaseState, val kept: Boolean)
 
 private const val VERIFY_LATER =
-    "Paid, and nothing is lost. The store hasn't published keys this app can trust yet, so the licence " +
+    "Paid, and nothing is lost. The add-on catalog hasn't published keys this app can trust yet, so the licence " +
     "waits here and installs once it does; Restore purchases checks again."
 private const val SAVE_FAILED =
     "Paid, but the licence couldn't be saved on this device. Restore purchases retries it."
@@ -90,7 +90,7 @@ internal class Licences(
                     // Not a verdict on the purchase: keep the pending record and say so.
                     Accepted(report(id, PurchaseState.Pending(VERIFY_LATER)), kept = false)
                 } else {
-                    val why = "The store's licence couldn't be verified (${check.reason})."
+                    val why = "The add-on catalog's licence couldn't be verified (${check.reason})."
                     Accepted(report(id, PurchaseState.Failed(why)), kept = false)
                 }
         }

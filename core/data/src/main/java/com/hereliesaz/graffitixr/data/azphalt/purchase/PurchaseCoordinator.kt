@@ -95,13 +95,14 @@ internal suspend fun <T> PurchaseTuning.io(block: suspend () -> T): T = withCont
 
 private const val NOT_IN_APP = "This extension can't be bought in this app. You can still buy it on azphalt.store."
 private const val CONFIRM_LATER =
-    "Paid. Waiting to confirm with the store; this finishes on the next launch or Restore purchases."
+    "Paid. Waiting to confirm with the add-on catalog; this finishes on the next launch or Restore purchases."
 private const val NOT_SAVED = "This device's purchase records can't be read, so nothing was changed " +
-    "and no licence was removed. Your purchase is safe with the store."
+    "and no licence was removed. Your purchase is safe with the add-on catalog."
 private const val NOT_PAID_YET =
     "Not paid yet. If you finished checkout, it installs as soon as the payment clears."
-private const val UNEXPECTED = "Something went wrong talking to the store. Nothing was charged here; try again."
-private const val CODE_UNREADABLE = "The store's reply didn't name the extension. Try again later."
+private const val UNEXPECTED =
+    "Something went wrong talking to the add-on catalog. Nothing was charged here; try again."
+private const val CODE_UNREADABLE = "The add-on catalog's reply didn't name the extension. Try again later."
 private const val CODE_NOT_PAID = "That purchase hasn't been paid yet. It installs once the payment clears."
 private const val CODE_UNREACHABLE = "Couldn't check that purchase code right now. Try again when you're online."
 
@@ -249,7 +250,7 @@ class PurchaseCoordinator(
         val route = lookup.getOrNull()
         val productId = route?.productId
         if (route == null || productId == null) {
-            val why = lookup.exceptionOrNull()?.let { "Couldn't reach the store: ${it.message}" }
+            val why = lookup.exceptionOrNull()?.let { "Couldn't reach the add-on catalog: ${it.message}" }
                 ?: "This extension isn't for sale right now."
             return set(packageId, PurchaseState.Failed(why))
         }

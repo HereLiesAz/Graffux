@@ -28,7 +28,7 @@ The governing idea, stated identically across several files in this codebase:
 
 Concretely: Graffux implements **no** browsing, searching, or purchasing UI of its own for
 extensions. `StoreWindow` — the in-app "Extensions" panel — only lists what is *already installed*
-and lets the user uninstall something; its "Browse the Azphalt Store" button is the entire acquisition
+and lets the user uninstall something; its "Browse Add-ons" button is the entire acquisition
 surface, and it does nothing but hand off to one of two external destinations (§ 3). Every byte that
 subsequently arrives, from whichever source, is verified by the exact same `AzpInstaller` path
 described in `spec/package-format.md` — a store's metadata about a package is **advisory only** and

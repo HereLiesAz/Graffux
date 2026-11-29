@@ -109,7 +109,7 @@ internal object PurchaseReplies {
         throw e
     } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
         // SerializationException, IllegalArgumentException, ClassCastException: the body is not JSON.
-        throw IOException("$what: the store's reply wasn't readable", e)
+        throw IOException("$what: the add-on catalog's reply wasn't readable", e)
     }
 
     fun route(body: String): BillingRoute = parsing("billing route") {
