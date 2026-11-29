@@ -115,23 +115,23 @@ The App contains no advertising. It connects to third-party services only as fol
 - **Figma import.** If you connect a Figma personal access token to import frames from a Figma
   file, that token is stored on your device (encrypted) and sent to Figma's own API, along with
   the file link/key you provide. This only happens if you enter a token and use Figma import.
-- **Extensions (Add-ons).** Opening Add-ons, searching it, or installing an extension
-  sends the add-on catalog (azphalt.store, or an Add-ons app you choose) the list of extensions you have
+- **Extensions (azphalt store).** Opening the store, searching it, or installing an extension
+  sends the store (azphalt.store, or a store app you choose) the list of extensions you have
   installed and their versions, so it can show what you own and which updates exist. Installing
   fetches the extension's package from where it is hosted. Installs start only from your tap on
-  Install in the Add-ons window, or after you confirm a prompt for a link or an Add-ons app's result.
+  Install in the store window, or after you confirm a prompt for a link or a store app's result.
   Code extensions run sandboxed, with no network or file access of their own, limited to the
   capabilities their package declares. See
   `spec/package-format.md` for the sandbox's exact guarantees.
-- **Extension list readable by other apps.** So that an Add-ons app opened on its own can show what
+- **Extension list readable by other apps.** So that a store app opened on its own can show what
   you already have, the App exposes the ids, versions, states and timestamps of your installed
   extensions (plus a short reason when an install failed) through a read-only content provider.
   It is guarded by the permission `azphalt.permission.READ_EXTENSION_STATE`, which Android grants
-  without a prompt to any other app on your device that declares it, not only to the Add-ons app you
+  without a prompt to any other app on your device that declares it, not only to the store you
   chose; an app that does can read the list. It holds no account or device information and cannot
   be written to. A failure reason has web and file addresses, paths and file names removed before it
   is stored, on a best-effort basis, and is cut to 200 characters. The App only hands out the
-  provider's address when it opens Add-ons.
+  provider's address when it opens a store.
   If you do not want this, do not install apps that ask for that permission.
 - **Purchases (optional).** If you buy a paid extension inside the App, the App asks azphalt.store
   how to pay and sends it the extension's id, this App's package name and, on a Google Play install,
@@ -143,7 +143,7 @@ The App contains no advertising. It connects to third-party services only as fol
   that the App keeps on this device, with your licences, so it can restore your purchases. The
   cookie and licences are never included in device backups or transfers, and are sent only to
   azphalt.store (the licence also when downloading the extension you bought). See
-  <https://azphalt.store> for the add-on catalog's own privacy policy.
+  <https://azphalt.store> for the store's own privacy policy.
 
 ## 7. Children's Privacy
 
