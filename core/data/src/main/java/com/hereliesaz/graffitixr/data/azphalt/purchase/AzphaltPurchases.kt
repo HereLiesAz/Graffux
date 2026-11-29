@@ -30,7 +30,7 @@ class AzphaltPurchases @Inject constructor(
         ),
         hooks = PurchaseHooks(
             install = { id, entitlement ->
-                val detail = repository.packageDetail(id) ?: error("$id is no longer in the store")
+                val detail = repository.packageDetail(id) ?: error("$id is no longer in the add-on catalog")
                 val version = detail.latest ?: detail.version
                 val now = System.currentTimeMillis()
                 val download = repository.download(id, version, entitlementToken = entitlement)

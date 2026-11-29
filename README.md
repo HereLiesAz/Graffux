@@ -63,7 +63,7 @@ consumes the same modules for its 2D work and adds AR on top.
   time-lapse recording of a drawing session.
 - **Reference & import** — a floating reference image that stays on top while you draw; import
   frames from a Figma file (via a personal access token) as layers; import a Procreate document.
-- **Extensions (azphalt)** — install signed filter/LUT/code extensions from a separate store app or
+- **Extensions (azphalt)** — install signed filter/LUT/code extensions from a separate Add-ons app or
   an `azphalt://` deep link (confirmed before install); code extensions run sandboxed (Chicory
   WASM/QuickJS, deny-by-default capabilities, bounded memory and execution time — see
   `spec/package-format.md`).

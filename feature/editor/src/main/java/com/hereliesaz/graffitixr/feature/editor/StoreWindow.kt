@@ -60,7 +60,7 @@ import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
 
 /** Which half of [StoreWindow] is showing. "Manage Extensions"/the Extensions rail toggle open on
- *  [INSTALLED]; "Azphalt Store…" opens on [BROWSE]. */
+ *  [INSTALLED]; "Add-ons…" opens on [BROWSE]. */
 enum class StoreTab { BROWSE, INSTALLED }
 
 /**
@@ -133,7 +133,7 @@ fun StoreWindow(
 
     ToolSurface(
         kind = SurfaceKind.BROWSER,
-        title = if (tab == StoreTab.BROWSE) "Azphalt Store" else "Extensions",
+        title = if (tab == StoreTab.BROWSE) "Add-ons" else "Extensions",
         onDismiss = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -218,11 +218,11 @@ private fun InstalledTab(
 ) {
     if (installed.isEmpty()) {
         Text(
-            text = "No extensions installed yet. Brushes, colour grades and filters come from the Azphalt Store.",
+            text = "No extensions installed yet. Brushes, colour grades and filters come from the add-on catalog.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        GraffuxButton(text = "Browse the Azphalt Store", onClick = onBrowse, shape = GraffuxButtonShape.RECTANGLE)
+        GraffuxButton(text = "Browse Add-ons", onClick = onBrowse, shape = GraffuxButtonShape.RECTANGLE)
         return
     }
     // Plain Column, not LazyColumn: this whole window's content already sits inside ToolSurface's
@@ -303,7 +303,7 @@ private fun BrowseTab(
 
         error?.let {
             Text(
-                "Couldn't reach the Azphalt Store: $it.",
+                "Couldn't reach the add-on catalog: $it.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -358,7 +358,7 @@ private fun BrowseTab(
             Text("Restore with a purchase code", style = MaterialTheme.typography.bodySmall)
         }
         GraffuxButton(
-            text = "Other sources (store app / browser)…",
+            text = "Other sources (Add-ons app / browser)…",
             onClick = onOtherSources,
             shape = GraffuxButtonShape.RECTANGLE,
             modifier = Modifier

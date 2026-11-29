@@ -321,7 +321,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   tap or click on it (`routePackSlot`, explicit only: resting on it after a fling just points at it)
   calls `onGetMore` (`openAzphaltStore`, the Browse tab of `StoreWindow`) and hides the wheel with
   `PackWheelState.hideForStore()` (it stays pinned while the brush sheet is up and reopens when the
-  store closes, or on a tap of the tool); the current brush and pack are untouched. Next/Previous pack skip the
+  Add-ons closes, or on a tap of the tool); the current brush and pack are untouched. Next/Previous pack skip the
   tail. Rotation is a float state read only
   in draw and placement. The brush page therefore has no picker strip: its cards sit at the sheet's
   foot (`CarouselPickerPositionUiTest`), it always shows its cards when open, and a step down from
@@ -446,7 +446,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   changed, not only the active one. Known wart: auto-layout still positions from the frame's
   offset and treats a child's offset as its top-left, which predates this convention.
 - **Extension acquisition is delegated, not built in.** Graffux is a host, not a marketplace:
-  browsing/searching/purchasing an azphalt extension happens in a separate store app, reached
+  browsing/searching/purchasing an azphalt extension happens in a separate Add-ons app, reached
   via an intent (`spec/store-app.md` § Discovery) or an `azphalt://` deep link. The deep-link
   install path requires an explicit user confirmation dialog before `installExtensionFromUrl`
   runs — added after an earlier audit found it firing on nothing but tapping the link.
@@ -715,7 +715,7 @@ Full design: `spec/3d-space.md`. Puppetry (joints, rigidity, soft bodies, keyfra
   for a group that holds another surface, a chain that cannot be inverted, or a rebuild off by more than 0.25 px. Nothing is stored: the hand-placed
   point (`manualPivot`, saved as `GraffitiProject.orbitPivot` in format 13) was removed; the key is still read, ignored
   and no longer written. The wire mesh (`surfaceGridVisible`) is on by default; it was never persisted. See spec/3d-space.md.
-- **Ready-made surfaces (store packs).** A `type: "surface"` asset of an installed azphalt pack is profile-only JSON
+- **Ready-made surfaces (add-on packs).** A `type: "surface"` asset of an installed azphalt pack is profile-only JSON
   (front/side/top outlines in the unit box). `SurfacePayload` (`:core:common`, scene) is the strict parser and
   `toProfile` the mapping into a group's `SurfaceProfile`; `ExtensionRepository.installedSurfaceAssets()` and
   `loadSurface()` (`:core:data`) discover and read them; `EditorViewModel.onInsertSurface` adds a new surface

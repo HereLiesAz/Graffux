@@ -44,16 +44,16 @@ fun StoreChooserDialog(
     // forms (AddContentDialog, SaveProjectDialog): a bottom sheet on a phone, a centred sheet on a
     // tablet. Contrast ConfirmDialog, which stays a real AlertDialog on
     // purpose: it gates an action that can't be undone, and needs the canvas actually blocked.
-    ToolSurface(kind = SurfaceKind.FORM, title = "Azphalt Store", onDismiss = onCancel) {
+    ToolSurface(kind = SurfaceKind.FORM, title = "Add-ons", onDismiss = onCancel) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 if (storeAppInstalled) {
                     "Browse for brushes, colour grades and filters.\n\n" +
-                        "Android opens the store app installed on this device, which hands packages " +
+                        "Android opens the Add-ons app installed on this device, which hands packages " +
                         "straight back to Graffux. Web opens azphalt.store in your browser."
                 } else {
                     "Browse for brushes, colour grades and filters.\n\n" +
-                        "No store app is installed on this device — Android will offer to get one. " +
+                        "No Add-ons app is installed on this device — Android will offer to get one. " +
                         "Web opens azphalt.store in your browser."
                 },
                 style = MaterialTheme.typography.bodyMedium,

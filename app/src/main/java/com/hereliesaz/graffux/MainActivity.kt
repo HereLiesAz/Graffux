@@ -814,7 +814,7 @@ private fun GraffuxApp(
             storeBrowser.launch(
                 android.content.Intent.createChooser(
                     AzphaltStoreHandoff.browseIntent(context.packageName, vm.extensionStateInventory()),
-                    "Open the Azphalt Store with",
+                    context.getString(R.string.add_ons_open_with),
                 )
             )
         } else {
