@@ -136,6 +136,7 @@ internal fun RailPill(
         verticalArrangement = Arrangement.spacedBy(RailItemGap),
         modifier = modifier
             .width(RailWidth)
+            .chromeObstacle()
             .railPillSurface()
             .verticalScroll(scrollState)
             // Keep the historical vertical touch-target inset.

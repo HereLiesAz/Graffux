@@ -165,7 +165,7 @@ class ChromeUiTest {
 
     @Test
     fun `the rails render and their buttons reach the editor`() {
-        // The open menu drops over the layers rail (as in the mockup), so start with it shut.
+        // Start with the logo menu shut: this test is about the rails' clicks.
         logoOpen = false
         compose()
         screenshot("1-rails")

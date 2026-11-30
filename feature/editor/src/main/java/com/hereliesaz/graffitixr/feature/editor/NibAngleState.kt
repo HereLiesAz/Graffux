@@ -145,9 +145,6 @@ val NibAngleSaver: Saver<NibAngleState, List<Float>> = Saver(
 /** Tools that paint with the brush, so a nib-angle brush in hand offers the dial. */
 internal val BRUSH_TOOLS: Set<Tool> = setOf(Tool.BRUSH, Tool.ERASER)
 
-/** The dial sits below the screen's top chrome. */
-internal val NibDialTopInset = 72.dp
-
 /** Whether [this] brush's stroke program reads the nib angle, so the editor offers the dial. */
 fun AzphaltBrush.usesPenAngle(): Boolean {
     val p = program ?: return false

@@ -116,6 +116,7 @@ Nothing paints or displays depth yet; the relief surface builds on `DepthEstimat
    `ShapeToolMode` choices. There is no separate Shape rail button. The preference
    (never project data) still selects Frame or an ordinary `VECTOR` shape layer (`ShapeOps`). See `spec/design-tools.md` and
    `spec/shape-tool.md`.
+- Drop-downs over the chrome are placed by `placeDropDown` from the live `ChromeObstacles` registry, never from a hard-coded side or width (spec/chrome-layout.md).
 
 ---
 
