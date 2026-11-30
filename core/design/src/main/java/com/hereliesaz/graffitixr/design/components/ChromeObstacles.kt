@@ -269,7 +269,7 @@ fun ChromeRunLayer(
         val h = constraints.maxHeight
         val own = DropRect(at.x, at.y, at.x + w, at.y + h)
         val container = obstacles?.safeArea?.intersect(own) ?: own
-        val top = maxOf(own.top, windowTop + topPx).coerceAtMost(own.bottom)
+        val top = maxOf(own.top, (if (obstacles == null) 0f else windowTop) + topPx).coerceAtMost(own.bottom)
         val availH = floor(own.bottom - top).toInt().coerceAtLeast(0)
         val everything = obstacles?.snapshot().orEmpty()
         val full = vertical == RunVertical.FULL
