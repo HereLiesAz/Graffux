@@ -102,7 +102,8 @@ private val MinDropDownHeight = 144.dp
  * when that is null); content that cannot answer an intrinsic question (anything that composes during layout)
  * is taken to want all the room there is, so it is still placed clear of the chrome. With [minWidth] the content is
  * placed as if it were that narrow (so a spot beside a rail is not passed over for the sake of a few dp of
- * width) and is then given whatever room the chrome leaves beside that spot, up to its natural width.
+ * width) and is then given whatever room the chrome leaves beside that spot, up to its natural width. [edgeInset]
+ * keeps the drop-down that far inside the safe area on every side.
  */
 @Suppress("FunctionNaming", "LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 @Composable
@@ -115,12 +116,14 @@ fun AnchoredDropDown(
     gap: Dp = DropDownGap,
     fallbackAnchor: ((container: DropRect) -> DropRect)? = null,
     minWidth: Dp? = null,
+    edgeInset: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
     val obstacles = LocalChromeObstacles.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf<Offset?>(null) }
     val gapPx = with(density) { gap.toPx() }
+    val insetPx = with(density) { edgeInset.toPx() }
     val minSize = with(density) { DropSize(MinDropDownWidth.toPx(), MinDropDownHeight.toPx()) }
     val anchored = anchor != null || fallbackAnchor != null
     Layout(
@@ -141,7 +144,8 @@ fun AnchoredDropDown(
         val h = constraints.maxHeight
         val own = DropRect(known.x, known.y, known.x + w, known.y + h)
         // Inside the safe area, not just inside this layer: a popup spans the whole window, status bar included.
-        val container = obstacles?.safeArea?.intersect(own) ?: own
+        val usable = obstacles?.safeArea?.intersect(own) ?: own
+        val container = if (insetPx > 0f) usable.inflate(-insetPx).takeUnless { it.isEmpty } ?: usable else usable
         val at = anchor ?: fallbackAnchor?.invoke(container) ?: own
         val naturalW = (fillWidth?.roundToPx() ?: menu.intrinsicOr(w) { maxIntrinsicWidth(h) }).coerceIn(0, w)
         val naturalH = menu.intrinsicOr(h) { minIntrinsicHeight(naturalW) }.coerceIn(0, h)

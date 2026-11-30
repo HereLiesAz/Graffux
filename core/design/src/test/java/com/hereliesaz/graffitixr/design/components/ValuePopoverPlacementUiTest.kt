@@ -92,8 +92,9 @@ class ValuePopoverPlacementUiTest {
     }
 
     private fun assertPlacedWell(label: String, scene: ChromeScene, press: Offset?, placed: DropRect) {
-        val safe = scene.safe.scale(d)
-        assertTrue("$label: $placed not inside the safe area $safe",
+        // Inside the safe area, 16dp from each of its edges.
+        val safe = scene.safe.scale(d).inflate(-16f * d)
+        assertTrue("$label: $placed not inside the safe area less its margin $safe",
             placed.left >= safe.left - 1f && placed.right <= safe.right + 1f && placed.top >= safe.top - 1f && placed.bottom <= safe.bottom + 1f)
         val gap = DropDownGap.value * d
         scene.obstacles().map { it.scale(d) }.forEach {
@@ -245,6 +246,6 @@ class ValuePopoverPlacementUiTest {
         val scene = ChromeScene(topBar = false, startRail = false, endRail = false, statusBar = 0f)
         val placed = openIn(scene, scene.press(205f, 300f), tallContent = false)
         assertTrue(placed.top >= 300f * d)
-        assertTrue(placed.bottom <= 891f * d + 1f)
+        assertTrue(placed.bottom <= (891f - 16f) * d + 1f)
     }
 }

@@ -88,7 +88,8 @@ registered chrome:
 
 - A popover (`AnchoredValuePopover`) is a drop-down: anchored to the last press, placed by `placeDropDown` as if it were
   its minimum width (240dp), then widened (`widenWithin`) into the room the chrome leaves beside that spot, up to its
-  natural width, so a card between two rails narrows beside the control instead of moving below the rails.
+  natural width, so a card between two rails narrows beside the control instead of moving below the rails. It stays
+  16dp inside the safe area on every side.
 - A bottom sheet, a centred card and a docked panel take the widest stretch of the safe area that the chrome leaves
   free across the vertical band they occupy (`ChromeRunLayer`, `clearRun`). The band is the content's natural height
   (a sheet from the bottom edge, a card centred) or from below the top bar to the bottom edge (a side panel), so a rail

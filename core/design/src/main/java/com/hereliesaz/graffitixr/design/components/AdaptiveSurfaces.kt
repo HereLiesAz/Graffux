@@ -244,6 +244,9 @@ private val ScrimColor = Color.Black.copy(alpha = 0.32f)
 private val HeaderHeight = 48.dp
 private val CloseTargetSize = 48.dp
 private val PopoverMinWidth = 240.dp
+
+/** How far inside the safe area a popover stays on every side. */
+private val PopoverEdgeMargin = 16.dp
 private val PopoverWidth = 320.dp
 private val WidePopoverWidth = 360.dp
 private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
@@ -364,6 +367,7 @@ fun AnchoredValuePopover(
             fallbackAnchor = { container -> pressAnchor(Offset(container.centerX, container.bottom)) },
             fillWidth = if (wide) WidePopoverWidth else PopoverWidth,
             minWidth = PopoverMinWidth,
+            edgeInset = PopoverEdgeMargin,
         ) {
             Column(
                 modifier = modifier
