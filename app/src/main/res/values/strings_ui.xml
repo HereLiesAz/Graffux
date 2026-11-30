@@ -2,9 +2,9 @@
 <resources>
     <!-- Chrome text that used to be hard-coded in the app module: dialogs, alerts, rail labels, wheel and photo-sheet semantics. -->
     <string name="install_ext_title">Install extension?</string>
-    <string name="install_ext_link_message">Something wants Graffux to download and install an extension from:\n\n%1$s\n\nFull address:\n%2$s\n\nAdd-ons run code inside Graffux.</string>
+    <string name="install_ext_link_message">Something wants Graffux to download and install an extension from:\n\n%1$s\n\nFull address:\n%2$s\n\nAdd-ons may run code in a Graffux sandbox.</string>
     <string name="install_ext_confirm">Install</string>
-    <string name="install_ext_store_message">The Add-ons app returned %1$s for Graffux to install.\n\nAdd-ons run code inside Graffux.</string>
+    <string name="install_ext_store_message">The Add-ons app returned %1$s for Graffux to install.\n\nAdd-ons may run code in a Graffux sandbox.</string>
     <string name="install_ext_count">%1$d extension(s)</string>
     <string name="store_unreachable_title">No way to reach Add-ons</string>
     <string name="store_unreachable_message">Add-ons failed to load.</string>
