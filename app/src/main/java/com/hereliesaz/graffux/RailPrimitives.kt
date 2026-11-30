@@ -89,15 +89,35 @@ internal val RailSideInset = 12.dp
 /** The tool rail's distance from the top; the logo's too. */
 internal val RailTopInset = 16.dp
 
-/** The layers rail's distance from the top: below the logo, with the same 12 between. */
-internal val LayersRailTopInset = RailTopInset + RailTouchSize - 4.dp + RailSideInset
+/** The top bar's gap below the status bar (or, with it hidden, below the cutout or the screen's top edge). */
+internal val TopBarGap = 4.dp
+
+/** The top bar's height: the same pill thickness as a vertical rail's [RailWidth]. */
+internal val TopBarHeight = RailWidth
+
+/** The top of a 48dp button centred in the top bar, from the bar's own top edge inset. */
+internal val TopBarButtonTop = TopBarGap + (TopBarHeight - RailTouchSize) / 2
+
+/** The vertical rails' distance from the top: below the top bar, with the rails' edge gap between. */
+internal val LayersRailTopInset = TopBarGap + TopBarHeight + RailEdgeGap
 
 /**
  * Space between neighbouring 48dp touch targets; the visual faces sit farther apart.
  */
 private val RailItemGap = 2.dp
 
-private val PillShape = RoundedCornerShape(RailWidth / 2)
+/** The rails' and the top bar's pill outline. */
+internal val RailPillShape = RoundedCornerShape(RailWidth / 2)
+
+/** The pill's inner padding along its length (a vertical rail's top and bottom; the top bar's ends). */
+internal val RailPillPadding = 5.dp
+
+/** The pill surface every rail and the top bar share: clipped, filled and outlined. */
+internal fun Modifier.railPillSurface(): Modifier = this
+    .clip(RailPillShape)
+    .background(RailFill)
+    .border(1.dp, RailBorder, RailPillShape)
+
 private val ButtonShape = CircleShape
 
 /**
@@ -116,12 +136,10 @@ internal fun RailPill(
         verticalArrangement = Arrangement.spacedBy(RailItemGap),
         modifier = modifier
             .width(RailWidth)
-            .clip(PillShape)
-            .background(RailFill)
-            .border(1.dp, RailBorder, PillShape)
+            .railPillSurface()
             .verticalScroll(scrollState)
             // Keep the historical vertical touch-target inset.
-            .padding(vertical = 5.dp),
+            .padding(vertical = RailPillPadding),
         content = content,
     )
 }

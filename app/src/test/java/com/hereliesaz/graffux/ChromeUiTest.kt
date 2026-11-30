@@ -200,12 +200,8 @@ class ChromeUiTest {
                     ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
                         modifier = Modifier.align(Alignment.TopStart).padding(top = LayersRailTopInset),
                         section = ToolRailSection.SIDE)
-                    ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
-                        modifier = Modifier.align(Alignment.TopStart).padding(start = RailSideInset, top = RailTopInset - 2.dp),
-                        section = ToolRailSection.PRIMARY_START)
-                    ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(end = RailSideInset + RailTouchSize, top = RailTopInset - 2.dp),
-                        section = ToolRailSection.PRIMARY)
+                    EditorTopBar(actions, ui, emptySet(), emptySet(), callbacks,
+                        modifier = Modifier.align(Alignment.TopStart))
                     LogoMenu(false, {}, emptyList(), Modifier.align(Alignment.TopEnd),
                         fixedTopSlot = true)
                 }

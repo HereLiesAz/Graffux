@@ -51,8 +51,12 @@ internal fun LogoMenu(
     Column(
         horizontalAlignment = Alignment.End,
         modifier = modifier.padding(
-            top = RailTopInset,
-            end = if (fixedTopSlot) RailSideInset else (if (open) RailSideInset else LogoShutEndInset) - LogoTouchPad,
+            top = if (fixedTopSlot) TopBarButtonTop + LogoTouchPad else RailTopInset,
+            end = if (fixedTopSlot) {
+                RailSideInset + RailPillPadding
+            } else {
+                (if (open) RailSideInset else LogoShutEndInset) - LogoTouchPad
+            },
         ),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -87,7 +91,8 @@ internal fun LogoMenu(
             MenuPanel(
                 rows = rows,
                 onDismiss = { onOpenChange(false) },
-                modifier = Modifier.offset(y = -LogoTouchPad * 2).padding(top = RailEdgeGap, end = LogoTouchPad),
+                modifier = Modifier.offset(x = if (fixedTopSlot) RailPillPadding else 0.dp, y = -LogoTouchPad * 2)
+                    .padding(top = RailEdgeGap, end = LogoTouchPad),
             )
         }
     }
