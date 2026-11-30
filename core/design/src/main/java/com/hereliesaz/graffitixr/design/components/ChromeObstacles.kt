@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -243,12 +244,19 @@ fun ChromeRunLayer(
     val topChrome = LocalTopChromeBottom.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var origin by remember { mutableStateOf<Offset?>(null) }
+    // Where the window's top sits on the screen: nonzero in split-screen / freeform, where the top-bar clearance
+    // (measured from the window's top) and this layer's screen position are in different spaces.
+    var windowTop by remember { mutableStateOf(0f) }
     val gapPx = with(density) { DropDownGap.toPx() }
     val topPx = with(density) { if (topChrome > 0.dp) (topChrome + BelowTopChromeGap).toPx() else 0f }
     val maxWidthPx = with(density) { if (maxWidth == Dp.Unspecified) Float.MAX_VALUE else maxWidth.toPx() }
     Layout(
         content = { if (obstacles == null || origin != null) content() },
-        modifier = modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() },
+        modifier = modifier.fillMaxSize().onGloballyPositioned {
+            val onScreen = it.positionOnScreen()
+            windowTop = onScreen.y - it.positionInWindow().y
+            origin = onScreen
+        },
     ) { measurables, constraints ->
         val child = measurables.firstOrNull()
         val at = if (obstacles == null) Offset.Zero else origin
@@ -261,7 +269,7 @@ fun ChromeRunLayer(
         val h = constraints.maxHeight
         val own = DropRect(at.x, at.y, at.x + w, at.y + h)
         val container = obstacles?.safeArea?.intersect(own) ?: own
-        val top = maxOf(own.top, topPx).coerceAtMost(own.bottom)
+        val top = maxOf(own.top, (if (obstacles == null) 0f else windowTop) + topPx).coerceAtMost(own.bottom)
         val availH = floor(own.bottom - top).toInt().coerceAtLeast(0)
         val everything = obstacles?.snapshot().orEmpty()
         val full = vertical == RunVertical.FULL
