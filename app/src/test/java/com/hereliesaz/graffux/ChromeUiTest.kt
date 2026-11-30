@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -200,12 +201,8 @@ class ChromeUiTest {
                     ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
                         modifier = Modifier.align(Alignment.TopStart).padding(top = LayersRailTopInset),
                         section = ToolRailSection.SIDE)
-                    ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
-                        modifier = Modifier.align(Alignment.TopStart).padding(start = RailSideInset, top = RailTopInset - 2.dp),
-                        section = ToolRailSection.PRIMARY_START)
-                    ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(end = RailSideInset + RailTouchSize, top = RailTopInset - 2.dp),
-                        section = ToolRailSection.PRIMARY)
+                    EditorTopBar(actions, ui, emptySet(), emptySet(), callbacks,
+                        modifier = Modifier.align(Alignment.TopStart), insets = WindowInsets(top = 0.dp))
                     LogoMenu(false, {}, emptyList(), Modifier.align(Alignment.TopEnd),
                         fixedTopSlot = true)
                 }

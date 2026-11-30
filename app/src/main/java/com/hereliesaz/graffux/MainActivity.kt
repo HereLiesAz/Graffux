@@ -1400,25 +1400,15 @@ private fun GraffuxApp(
                     modifier = Modifier.align(toolCorner).then(toolRailPadding),
                     section = ToolRailSection.SIDE,
                 )
-                ToolRail(
+                EditorTopBar(
                     vm = toolRailActions,
                     uiState = uiState,
                     lit = activeClassifiers,
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
-                    modifier = Modifier.align(Alignment.TopStart)
-                        .padding(start = RailSideInset, top = RailTopInset - 2.dp),
-                    section = ToolRailSection.PRIMARY_START,
-                )
-                ToolRail(
-                    vm = toolRailActions,
-                    uiState = uiState,
-                    lit = activeClassifiers,
-                    secondary = secondaryClassifiers,
-                    callbacks = railCallbacks,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(end = RailSideInset + RailTouchSize, top = RailTopInset - 2.dp),
-                    section = ToolRailSection.PRIMARY,
+                    modifier = Modifier.align(Alignment.TopStart),
+                    panelWidth = if (panelDocked) PropertiesPanelWidth else 0.dp,
+                    panelOnEnd = uiState.isRightHanded,
                 )
                 if (brushMenuOpen) {
                     MenuPanel(
@@ -1582,7 +1572,7 @@ private fun GraffuxApp(
                         libraryActions = designLibraryActions,
                         export = designExport,
                         shapeMode = uiState.shapeToolMode,
-                        logoClearance = LayersRailTopInset,
+                        logoClearance = RailSideInset + RailPillPadding + RailTouchSize + RailEdgeGap,
                         modifier = Modifier.align(layerCorner).fillMaxHeight(),
                     )
                 }
