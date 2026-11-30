@@ -71,7 +71,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
@@ -112,6 +111,7 @@ import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.components.ConfirmDialog
 import com.hereliesaz.graffitixr.design.components.LocalRailInset
+import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceBackStack
 import com.hereliesaz.graffitixr.design.components.RailInset
@@ -941,6 +941,7 @@ private fun GraffuxApp(
         .padding(top = LayersRailTopInset, bottom = railBottom)
     CompositionLocalProvider(
         LocalRailInset provides railInset,
+        LocalTopChromeBottom provides rememberTopChromeBottom(),
         LocalChromeHidden provides { chrome.hidden },
         LocalSurfaceBackStack provides surfaceBackStack,
         LocalSurfaceAnchor provides surfaceAnchor,
@@ -1395,7 +1396,7 @@ private fun GraffuxApp(
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
                     modifier = Modifier.align(toolCorner).then(toolRailPadding)
-                        .onGloballyPositioned { toolRailBounds = it.boundsInWindow().toDropRect() },
+                        .onGloballyPositioned { toolRailBounds = it.screenBounds() },
                     section = ToolRailSection.SIDE,
                 )
                 EditorTopBar(
@@ -1485,7 +1486,7 @@ private fun GraffuxApp(
                             Modifier.align(toolCorner).then(layersRailBesideTools)
                         } else {
                             Modifier.align(layerCorner).then(layersRailPadding)
-                        }).onGloballyPositioned { layersRailBounds = it.boundsInWindow().toDropRect() },
+                        }).onGloballyPositioned { layersRailBounds = it.screenBounds() },
                     )
                 }
                 layerMenuFor?.let { id -> uiState.layers.firstOrNull { it.id == id } }?.let { layer ->

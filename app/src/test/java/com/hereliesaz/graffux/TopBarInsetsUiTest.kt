@@ -8,6 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
+import com.hereliesaz.graffitixr.design.components.belowTopChrome
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Alignment
@@ -87,6 +93,38 @@ class TopBarInsetsUiTest {
         }
         rule.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(rule.activity.window.decorView, builder.build()) }
         rule.waitForIdle()
+    }
+
+    private fun belowTopBarBox() {
+        rule.activityRule.scenario.onActivity { WindowCompat.setDecorFitsSystemWindows(it.window, false) }
+        rule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                CompositionLocalProvider(LocalTopChromeBottom provides rememberTopChromeBottom()) {
+                    Box(Modifier.fillMaxSize()) {
+                        ChromeSafeArea {
+                            EditorTopBar(
+                                vm = actions, uiState = EditorUiState(), lit = emptySet(), secondary = emptySet(),
+                                callbacks = callbacks, modifier = Modifier.align(Alignment.TopStart),
+                            )
+                        }
+                        // Full-bleed content outside the safe area (the editor's HUD, 3D toolbar, nib dial).
+                        Box(Modifier.align(Alignment.TopCenter).belowTopChrome(0.dp).size(10.dp).testTag("below"))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `full-bleed content below the bar starts exactly at the bar's bottom for every inset`() {
+        belowTopBarBox()
+        for ((status, visible, cutout) in listOf(Triple(24, true, 0), Triple(24, false, 0), Triple(24, false, 30), Triple(24, true, 30))) {
+            dispatch(statusDp = status, statusVisible = visible, cutoutDp = cutout)
+            val bar = rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().boundsInRoot
+            val below = rule.onNodeWithTag("below").fetchSemanticsNode().boundsInRoot
+            assertEquals("status=$status visible=$visible cutout=$cutout", bar.bottom, below.top, 1f)
+        }
     }
 
     private fun topDp() = rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().boundsInRoot.top / d

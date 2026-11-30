@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength", "MagicNumber")
+@file:Suppress("MaxLineLength", "MagicNumber", "LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
 
 package com.hereliesaz.graffux
 
@@ -10,21 +10,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.performClick
+import com.hereliesaz.graffitixr.design.GraffuxIcons
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.FrameOps
 import com.hereliesaz.graffitixr.common.model.Layer
@@ -52,7 +62,7 @@ class MenuAvoidsRailsUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private enum class Which { LOGO, TOOLS, LAYERS, LEGACY_LOGO }
+    private enum class Which { LOGO, TOOLS, LAYERS, LEGACY_LOGO, TOOLBOX_BESIDE, TOOLBOX_EDGE, TOOLBOX_TOP, VIEW_LEFT, VIEW_RIGHT }
 
     private val actions = object : ToolRailActions {
         override fun setActiveTool(tool: Tool) = Unit
@@ -77,6 +87,7 @@ class MenuAvoidsRailsUiTest {
     private val pay = FrameOps.create("pay", "Pay", Rect(390f, 70f, 190f, 340f), fillArgb = 0xFF1A1A1DL)
     private val labels = (1..11).map { "Row $it" }
 
+    private var safeArea: ChromeObstacles? = null
     private var which by mutableStateOf(Which.LOGO)
     private var docked by mutableStateOf(false)
     private var rightHanded by mutableStateOf(true)
@@ -91,12 +102,14 @@ class MenuAvoidsRailsUiTest {
                 var layersBounds by remember { mutableStateOf<DropRect?>(null) }
                 val rows = buildMenu { labels.forEach { l -> listItem(l) {} } }
                 ChromeSafeArea {
+                    val registry = LocalChromeObstacles.current
+                    SideEffect { safeArea = registry }
                     ToolRail(
                         vm = actions, uiState = ui, lit = emptySet(), secondary = emptySet(),
                         callbacks = ToolRailCallbacks({}, {}, {}),
                         modifier = Modifier.align(toolCorner).padding(horizontal = RailSideInset)
                             .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
-                            .onGloballyPositioned { toolBounds = it.boundsInWindow().toDropRect() },
+                            .onGloballyPositioned { toolBounds = it.screenBounds() },
                         section = ToolRailSection.SIDE,
                     )
                     EditorTopBar(
@@ -118,7 +131,7 @@ class MenuAvoidsRailsUiTest {
                                 Modifier.align(layerCorner).padding(horizontal = RailSideInset)
                             }
                             ).padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
-                            .onGloballyPositioned { layersBounds = it.boundsInWindow().toDropRect() },
+                            .onGloballyPositioned { layersBounds = it.screenBounds() },
                     )
                     if (docked) {
                         PropertiesPanel(
@@ -132,6 +145,22 @@ class MenuAvoidsRailsUiTest {
                         Which.TOOLS -> AnchoredMenuPanel(toolBounds, rows, {}, title = "Brush")
                         Which.LAYERS -> AnchoredMenuPanel(layersBounds, rows, {}, title = "Layer")
                         // What the logo menu did before the registry: a fixed corner stack over whatever is there.
+                        Which.TOOLBOX_BESIDE, Which.TOOLBOX_EDGE, Which.TOOLBOX_TOP -> {
+                            val density = LocalDensity.current
+                            val screenW = LocalConfiguration.current.screenWidthDp
+                            val at = when (which) {
+                                Which.TOOLBOX_BESIDE -> 76 to 100
+                                Which.TOOLBOX_EDGE -> (screenW - 60) to 200
+                                else -> 200 to 0
+                            }
+                            FloatingToolbox(
+                                spec = ToolboxSpec(which.name, "Box", GraffuxIcons.RotateView, false, labels.map { ToolboxAction(it) {} }),
+                                expanded = true, onExpandedChange = {},
+                                initialOffset = with(density) { IntOffset(at.first.dp.roundToPx(), at.second.dp.roundToPx()) },
+                            )
+                        }
+                        Which.VIEW_LEFT -> Box(Modifier.align(Alignment.TopStart).padding(start = 76.dp, top = 200.dp)) { ViewControlButtons(actions, "p") }
+                        Which.VIEW_RIGHT -> Box(Modifier.align(Alignment.TopEnd).padding(end = 76.dp, top = 200.dp)) { ViewControlButtons(actions, "p") }
                         Which.LEGACY_LOGO -> Box(Modifier.align(Alignment.TopEnd).padding(top = TopBarButtonTop + RailTouchSize, end = RailSideInset)) {
                             MenuPanel(rows = rows, onDismiss = {})
                         }
@@ -143,6 +172,8 @@ class MenuAvoidsRailsUiTest {
     }
 
     private val obstacleTags = listOf("rail.tools.pill", "rail.layers", "rail.history", "rail.topbar.pill", "design.sidePanel")
+
+    private fun menuTag(w: Which) = if (w == Which.VIEW_LEFT || w == Which.VIEW_RIGHT) "rail.view.pad" else "chrome.menu"
 
     private fun bounds(tag: String): List<androidx.compose.ui.geometry.Rect> =
         rule.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -159,13 +190,24 @@ class MenuAvoidsRailsUiTest {
 
     private fun check(label: String): androidx.compose.ui.geometry.Rect {
         rule.waitForIdle()
-        val menu = bounds("chrome.menu").single()
-        val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val overlaps = report(label, menu)
+        val menu = bounds(menuTag(which)).single()
+        val screen = rule.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot
+        val overlaps = report(label, menu).toMutableList()
+        // Its own anchor too: a dragged toolbox's pill.
+        if (which.name.startsWith("TOOLBOX")) {
+            bounds("toolbox.${which.name}.pill").filter { it.overlaps(menu) }.forEach { overlaps += "$label overlaps its own pill" }
+        }
+        // Inside the safe area (below the status bar), not merely the window.
+        val safe = safeArea?.safeArea
+        if (safe != null) {
+            assertTrue("$label menu $menu inside safe area $safe",
+                menu.left >= safe.left - 1f && menu.right <= safe.right + 1f && menu.top >= safe.top - 1f && menu.bottom <= safe.bottom + 1f)
+        }
         println("BOUNDS $label menu=${menu.fmt(rule.density.density)} rails=" +
             obstacleTags.joinToString { t -> "$t=" + bounds(t).joinToString("") { it.fmt(rule.density.density) } })
         assertTrue("$label menu $menu inside $screen", menu.left >= screen.left && menu.right <= screen.right && menu.top >= screen.top && menu.bottom <= screen.bottom + 1f)
         assertTrue(overlaps.toString(), overlaps.isEmpty())
+        if (menuTag(which) != "chrome.menu") return menu
         // Every row is reachable: scrolled into view when the menu had to shrink, and always inside the menu.
         labels.forEach { row ->
             rule.onNodeWithText(row).performScrollTo().assertIsDisplayed()
@@ -178,11 +220,32 @@ class MenuAvoidsRailsUiTest {
     private fun androidx.compose.ui.geometry.Rect.contains(p: androidx.compose.ui.geometry.Offset) =
         p.x in left..right && p.y in top..bottom
 
+    /** A real status bar of [dp]: the safe area, and so every menu's container, starts below it. */
+    private fun statusBar(dp: Int) {
+        val px = (dp * rule.density.density).toInt()
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px, 0, 0))
+            .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px, 0, 0))
+            .setVisible(WindowInsetsCompat.Type.statusBars(), true)
+            .build()
+        rule.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(rule.activity.window.decorView, insets) }
+        rule.waitForIdle()
+    }
+
     private fun sweep(dockedCases: List<Boolean>) {
+        rule.activityRule.scenario.onActivity { WindowCompat.setDecorFitsSystemWindows(it.window, false) }
         setUp()
-        for (hand in listOf(true, false)) for (dock in dockedCases) for (w in listOf(Which.LOGO, Which.TOOLS, Which.LAYERS)) {
+        statusBar(24)
+        val cases = listOf(
+            Which.LOGO, Which.TOOLS, Which.LAYERS, Which.TOOLBOX_BESIDE, Which.TOOLBOX_EDGE, Which.TOOLBOX_TOP,
+            Which.VIEW_LEFT, Which.VIEW_RIGHT,
+        )
+        for (hand in listOf(true, false)) for (dock in dockedCases) for (w in cases) {
             rightHanded = hand; docked = dock; which = w
+            rule.waitForIdle()
+            if (w == Which.VIEW_LEFT || w == Which.VIEW_RIGHT) rule.onNodeWithTag("rail.view").performClick()
             check("$w right=$hand docked=$dock")
+            if (w == Which.VIEW_LEFT || w == Which.VIEW_RIGHT) rule.onNodeWithTag("rail.view.reset").performClick()
         }
     }
 
@@ -204,4 +267,36 @@ class MenuAvoidsRailsUiTest {
         println("BOUNDS legacy menu=${menu.fmt(rule.density.density)}")
         assertFalse("the legacy menu should overlap a rail", report("legacy", menu).isEmpty())
     }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-352dpi", application = Application::class)
+    fun `portrait at 352dpi`() = sweep(listOf(false))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w891dp-h411dp-352dpi", application = Application::class)
+    fun `landscape at 352dpi`() = sweep(listOf(false, true))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-384dpi", application = Application::class)
+    fun `portrait at 384dpi`() = sweep(listOf(false))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w891dp-h411dp-384dpi", application = Application::class)
+    fun `landscape at 384dpi`() = sweep(listOf(false, true))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-408dpi", application = Application::class)
+    fun `portrait at 408dpi`() = sweep(listOf(false))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w891dp-h411dp-408dpi", application = Application::class)
+    fun `landscape at 408dpi`() = sweep(listOf(false, true))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-440dpi", application = Application::class)
+    fun `portrait at 440dpi`() = sweep(listOf(false))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w891dp-h411dp-440dpi", application = Application::class)
+    fun `landscape at 440dpi`() = sweep(listOf(false, true))
 }

@@ -17,6 +17,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,7 +37,10 @@ internal val ChromeInsets: WindowInsets
 @Composable
 internal fun ChromeSafeArea(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val obstacles = remember { ChromeObstacles() }
-    Box(modifier.fillMaxSize().windowInsetsPadding(ChromeInsets)) {
+    Box(
+        modifier.fillMaxSize().windowInsetsPadding(ChromeInsets)
+            .onGloballyPositioned { obstacles.safeArea = it.screenBounds() },
+    ) {
         CompositionLocalProvider(LocalChromeObstacles provides obstacles) { content() }
     }
 }
@@ -84,4 +89,15 @@ internal fun EditorTopBar(
             if (logoOverBar) Spacer(Modifier.width(RailTouchSize))
         }
     }
+}
+
+/**
+ * Where the top bar ends, from the top of the screen: the safe-area inset (the same [ChromeInsets] the bar sits under)
+ * plus the bar's gap and height. Provided as `LocalTopChromeBottom` so full-bleed content elsewhere clears the bar.
+ */
+@Composable
+internal fun rememberTopChromeBottom(): Dp {
+    val density = LocalDensity.current
+    val top = with(density) { ChromeInsets.getTop(density).toDp() }
+    return top + TopBarGap + TopBarHeight
 }

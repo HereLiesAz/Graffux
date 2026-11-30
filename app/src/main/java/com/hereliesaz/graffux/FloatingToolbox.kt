@@ -3,17 +3,20 @@
 package com.hereliesaz.graffux
 
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -45,34 +48,38 @@ internal fun FloatingToolbox(
     modifier: Modifier = Modifier,
 ) {
     var offset by rememberSaveable(spec.id, stateSaver = IntOffsetSaver) { mutableStateOf(initialOffset) }
-    Row(
-        verticalAlignment = Alignment.Top,
-        modifier = modifier
-            .offset { offset }
-            .pointerInput(spec.id) {
-                detectDragGestures { change, drag ->
-                    change.consume()
-                    offset = IntOffset(offset.x + drag.x.roundToInt(), offset.y + drag.y.roundToInt())
-                }
-            },
-    ) {
-        RailPill {
-            RailButton(
-                label = spec.title,
-                light = RailLight(active = spec.lit),
-                testTag = "toolbox.${spec.id}",
-                onClick = { onExpandedChange(!expanded) },
-            ) { RailGlyph(spec.icon, active = spec.lit) }
-        }
-        if (expanded) {
-            Column(Modifier.offset(x = RailEdgeGap)) {
-                MenuPanel(
-                    rows = spec.actions.map { MenuRow.Page(if (it.lit) "${it.text} ✓" else it.text, it.onClick) },
-                    onDismiss = {},
-                    title = spec.title,
-                    maxHeight = 360.dp,
-                )
+    var pill by remember { mutableStateOf<DropRect?>(null) }
+    Box(modifier) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .offset { offset }
+                .onGloballyPositioned { pill = it.screenBounds() }
+                .pointerInput(spec.id) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        offset = IntOffset(offset.x + drag.x.roundToInt(), offset.y + drag.y.roundToInt())
+                    }
+                },
+        ) {
+            RailPill(Modifier.testTag("toolbox.${spec.id}.pill")) {
+                RailButton(
+                    label = spec.title,
+                    light = RailLight(active = spec.lit),
+                    testTag = "toolbox.${spec.id}",
+                    onClick = { onExpandedChange(!expanded) },
+                ) { RailGlyph(spec.icon, active = spec.lit) }
             }
+        }
+        // The actions open beside the pill wherever it has been dragged, and clear of every other rail.
+        if (expanded) {
+            AnchoredMenuPanel(
+                anchor = pill,
+                rows = spec.actions.map { MenuRow.Page(if (it.lit) "${it.text} ✓" else it.text, it.onClick) },
+                onDismiss = {},
+                title = spec.title,
+                maxHeight = 360.dp,
+            )
         }
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
@@ -69,7 +69,7 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
         runCatching { buttonFocus.requestFocus() }
         Unit
     }
-    Box(Modifier.onGloballyPositioned { anchor = it.boundsInWindow().toDropRect() }) {
+    Box(Modifier.onGloballyPositioned { anchor = it.screenBounds() }) {
         RailButton(
             label = stringResource(DesignR.string.rail_view),
             testTag = "rail.view",
@@ -114,7 +114,8 @@ private fun ViewPad(vm: ToolRailActions, firstFocus: FocusRequester, onReset: ()
             .padding(RailEdgeGap / 2)
             // A tap in the pad's gaps is the pad's, not an outside tap.
             .pointerInput(Unit) { detectTapGestures { } }
-            .semantics { paneTitle = title },
+            .semantics { paneTitle = title }
+            .testTag("rail.view.pad"),
     ) {
         OrbitButton(
             OrbitStep.UP, DesignR.string.rail_orbit_up, "rail.view.orbit.up", vm,

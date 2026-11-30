@@ -8,6 +8,8 @@ import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.model.LayerNode
 import com.hereliesaz.graffitixr.common.scene.planeChain
 
+import com.hereliesaz.graffitixr.design.components.BelowTopChromeGap
+import com.hereliesaz.graffitixr.design.components.belowTopChrome
 import com.hereliesaz.graffitixr.design.theme.CheckerDark
 import com.hereliesaz.graffitixr.design.theme.CheckerLight
 import com.hereliesaz.graffitixr.design.theme.Workspace
@@ -1048,7 +1050,7 @@ fun EditorScreen(
         if (uiState.spatialStrokeTool != null) {
             val scene3DActions = remember(vm) { vm.scene3DActions() }
             Scene3DCanvas(uiState, scene3DActions, spatialDraft, Modifier.fillMaxSize())
-            Scene3DToolbar(uiState, scene3DActions, Modifier.align(Alignment.TopCenter).padding(top = 72.dp))
+            Scene3DToolbar(uiState, scene3DActions, Modifier.align(Alignment.TopCenter).belowTopChrome())
         }
         // A 3D model layer under the brush or eraser: one finger paints its surface (spec/3d-space.md).
         if (uiState.modelPaintTool != null) {
@@ -1110,7 +1112,7 @@ fun EditorScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 80.dp)
+                    .belowTopChrome(BelowTopChromeGap + HudExtraGap)
                     .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 18.dp, vertical = 6.dp)
                     // Announced by TalkBack: "Cleared layer - Undo on the rail" must not be silent.
@@ -1205,7 +1207,7 @@ fun EditorScreen(
                     nib,
                     Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = NibDialTopInset),
+                        .belowTopChrome(),
                 )
             }
         }
@@ -2283,3 +2285,6 @@ private fun SurfaceFill(layer: Layer, scene: SceneContext, alpha: Float, canvasB
 
 /** The tools whose strokes are painted per view image on a multi-view surface. */
 private val HULL_STROKE_TOOLS = setOf(Tool.BRUSH, Tool.ERASER, Tool.CLONE)
+
+/** The HUD pill hangs a little lower than the other top-centre content, so it never meets the 3D toolbar. */
+private val HudExtraGap = 8.dp

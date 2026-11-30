@@ -11,8 +11,8 @@ occupies is an obstacle rectangle, and the menu goes where none is.
 
 ### The obstacle registry
 
-`ChromeObstacles` (`ChromeObstacles.kt`) is a live set of rectangles in window pixels.
-`ChromeSafeArea` creates one and provides it as `LocalChromeObstacles`; with none provided (a
+`ChromeObstacles` (`ChromeObstacles.kt`) is a live set of rectangles in **screen** pixels (`LayoutCoordinates.screenBounds()`), so a popup, which is its own window, and the main window agree on where things are.
+`ChromeSafeArea` creates one, records its own bounds as `safeArea`, and provides it as `LocalChromeObstacles`; with none provided (a
 standalone preview) there is nothing to avoid.
 
 - An element reports itself with `Modifier.chromeObstacle()`. It records the element's
@@ -44,7 +44,7 @@ standalone preview) there is nothing to avoid.
 
 `AnchoredDropDown` / `AnchoredMenuPanel` (`ChromeObstacles.kt`) measure the content's natural size
 (intrinsics), call `placeDropDown` with the live registry, then constrain the content to the answer.
-They fill the parent but draw and hit-test only the menu. Dismissal is unchanged: the canvas touch
+They fill the parent but draw and hit-test only the menu. The container handed to `placeDropDown` is the registry's `safeArea` intersected with the layer the host fills, never the whole layer: a popup spans the whole window, status bar and cutout included. Dismissal is unchanged: the canvas touch
 that closes menus, and the rows that close themselves.
 
 ### Consumers
@@ -57,9 +57,19 @@ that closes menus, and the rows that close themselves.
 | Surface drawings menu | the side tool rail | beside |
 | Layer menu | the layers rail | beside |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
+| Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
 
-Not a consumer: a `FloatingToolbox`'s menu, which is part of a window the user drags (it stays attached
-to its own pill, wherever that is put). The left drop-down and the rail designer use the same two calls.
+The left drop-down and the rail designer use the same two calls.
 
-`MenuAvoidsRailsUiTest` composes the real rails and checks each menu in portrait, landscape, with a docked
-panel and mirrored.
+`placeDropDown` never throws on fractional pixel geometry: every clamp goes through `clampSafe`.
+
+`MenuAvoidsRailsUiTest` composes the real rails, top bar and docked panel, with a real status-bar inset, and checks
+each menu above (the toolbox at several drag positions, the View pad in its popup) in portrait, landscape, with a
+docked panel, mirrored and at 352/384/408/440/480dpi: clear of every rail and inside the safe area, rows reachable.
+
+## Content below the top bar
+
+Full-bleed content in modules that cannot see the app's chrome (the editor's HUD, 3D toolbar and nib dial) hangs
+below the top bar by `Modifier.belowTopChrome()`. The app provides `LocalTopChromeBottom` once
+(`rememberTopChromeBottom()`: the safe-area inset plus the bar's gap and height, the same inset the bar sits under);
+no module carries a top offset of its own.

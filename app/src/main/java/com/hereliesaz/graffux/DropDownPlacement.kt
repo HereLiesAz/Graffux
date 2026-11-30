@@ -96,8 +96,8 @@ internal fun placeDropDown(
         return DropDownPlacement(best.rect, best.side, best.tier != 0, clear = true)
     }
     val ideal = idealOrigin(preferredSide, anchor, size, container, gap)
-    val x = ideal.first.coerceIn(container.left, container.right - size.width)
-    val y = ideal.second.coerceIn(container.top, container.bottom - size.height)
+    val x = clampSafe(ideal.first, container.left, container.right - size.width)
+    val y = clampSafe(ideal.second, container.top, container.bottom - size.height)
     return DropDownPlacement(
         DropRect(x, y, x + size.width, y + size.height), null,
         reduced = size != menuSize, clear = false,
@@ -149,8 +149,8 @@ private fun candidateIn(free: DropRect, side: DropSide, rank: Int, frame: Frame)
     val fit = DropSize(minOf(size.width, free.width), minOf(size.height, free.height))
     if (fit.width <= 0f || fit.height <= 0f) return null
     val ideal = idealOrigin(side, frame.anchor, fit, frame.container, frame.gap)
-    val x = ideal.first.coerceIn(free.left, free.right - fit.width)
-    val y = ideal.second.coerceIn(free.top, free.bottom - fit.height)
+    val x = clampSafe(ideal.first, free.left, free.right - fit.width)
+    val y = clampSafe(ideal.second, free.top, free.bottom - fit.height)
     val full = fit.width >= size.width - EPS && fit.height >= size.height - EPS
     val usable = fit.width >= minOf(frame.minSize.width, size.width) - EPS &&
         fit.height >= minOf(frame.minSize.height, size.height) - EPS
@@ -165,6 +165,12 @@ private fun candidateIn(free: DropRect, side: DropSide, rank: Int, frame: Frame)
         displacement = kotlin.math.abs(x - ideal.first) + kotlin.math.abs(y - ideal.second),
     )
 }
+
+/**
+ * [value] kept within [lo]..[hi]; when rounding leaves [hi] a hair below [lo] (fractional pixel geometry:
+ * a rect that exactly fills its room) the range is taken as [lo] alone. Unlike coerceIn, never throws.
+ */
+internal fun clampSafe(value: Float, lo: Float, hi: Float): Float = value.coerceIn(lo, maxOf(lo, hi))
 
 private fun opposite(side: DropSide) = when (side) {
     DropSide.BELOW -> DropSide.ABOVE

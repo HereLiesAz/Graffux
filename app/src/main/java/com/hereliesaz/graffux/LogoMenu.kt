@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +76,7 @@ internal fun LogoMenu(
                     // corner insets so the drawn button stays where the mockup puts it.
                     .offset(y = -LogoTouchPad)
                     .size(RailTouchSize)
-                    .onGloballyPositioned { anchor = it.boundsInWindow().toDropRect() }
+                    .onGloballyPositioned { anchor = it.screenBounds() }
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = if (open) closeLabel else openLabel) {
                         onOpenChange(!open)

@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffux
 
 import org.junit.Assert.assertEquals
@@ -211,5 +213,66 @@ class DropDownPlacementTest {
         assertNotEquals(with.rect, without.rect)
         assertFalse(with.rect.overlaps(rail))
         assertTrue(without.rect.overlaps(rail))
+    }
+
+    // ---- fractional pixel geometry (the crash: coerceIn on a range a hair below its minimum) ----
+
+    @Test
+    fun `clampSafe never throws when the upper bound is a hair below the lower`() {
+        assertEquals(8.4f, clampSafe(3f, 8.4f, 8.399994f), 0f)
+        assertEquals(8.4f, clampSafe(100f, 8.4f, 8.399994f), 0f)
+        assertEquals(5f, clampSafe(5f, 0f, 10f), 0f)
+    }
+
+    @Test
+    fun `a menu that exactly fills the room at a fractional density does not throw`() {
+        // The review's case: gap 8.4px, a free run exactly the menu's width.
+        val d = 2.1f
+        val g = 4f * d
+        val c = DropRect(0f, 0f, 864.0f, 1869.0f)
+        val rail = DropRect(0f, 100f, 100f + 0.0001f, 1700f)
+        val anchor = DropRect(800f, 10f, 848f, 58f)
+        val p = placeDropDown(anchor, DropSize(280f * d, 520f * d), c, listOf(rail), g, DropSide.BELOW, DropSize(200f * d, 144f * d))
+        assertTrue(p.rect.left >= c.left - 0.01f && p.rect.right <= c.right + 0.01f)
+    }
+
+    @Test
+    fun `fuzz - random layouts at every density never throw, stay inside and clear`() {
+        val rnd = java.util.Random(20260301L)
+        val densities = floatArrayOf(1f, 1.5f, 2f, 2.2f, 2.4f, 2.55f, 2.625f, 2.75f, 3f, 3.5f, 4f)
+        var layouts = 0
+        for (density in densities) repeat(2000) {
+            val w = (300 + rnd.nextInt(1800)) * density + rnd.nextFloat()
+            val h = (300 + rnd.nextInt(1400)) * density + rnd.nextFloat()
+            val c = DropRect(rnd.nextFloat() * 3f, rnd.nextFloat() * 60f * density, w, h)
+            val gap = 4f * density
+            fun rect(): DropRect {
+                val rw = (20 + rnd.nextInt(160)) * density + rnd.nextFloat()
+                val rh = (20 + rnd.nextInt(500)) * density + rnd.nextFloat()
+                val x = c.left + rnd.nextFloat() * (c.width - rw).coerceAtLeast(0f)
+                val y = c.top + rnd.nextFloat() * (c.height - rh).coerceAtLeast(0f)
+                return DropRect(x, y, x + rw, y + rh)
+            }
+            val anchor = rect().let { DropRect(it.left, it.top, it.left + 48f * density, it.top + 48f * density) }
+            val obstacles = (0..rnd.nextInt(7)).map { rect() }.filterNot { it.overlaps(anchor) && rnd.nextBoolean() }
+            val size = DropSize((100 + rnd.nextInt(300)) * density, (100 + rnd.nextInt(700)) * density + rnd.nextFloat())
+            val min = DropSize(200f * density, 144f * density)
+            val side = DropSide.values()[rnd.nextInt(4)]
+            val p = placeDropDown(anchor, size, c, obstacles, gap, side, min)
+            layouts++
+            val tol = 0.01f
+            val r = p.rect
+            assertTrue("inside $r $c", r.left >= c.left - tol && r.right <= c.right + tol && r.top >= c.top - tol && r.bottom <= c.bottom + tol)
+            assertTrue("size $r", r.width <= size.width + tol && r.height <= size.height + tol)
+            if (p.clear) {
+                obstacles.forEach { o ->
+                    val shrunk = o.inflate(gap - tol)
+                    assertFalse("$r overlaps $o (gap $gap)", r.overlaps(shrunk.takeIf { !it.isEmpty } ?: o))
+                }
+                val a = anchor.inflate(-tol)
+                assertFalse("$r overlaps anchor $anchor", r.overlaps(a))
+            }
+        }
+        assertEquals(densities.size * 2000, layouts)
     }
 }

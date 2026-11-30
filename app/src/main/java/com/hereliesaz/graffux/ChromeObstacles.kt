@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -34,6 +34,9 @@ import kotlin.math.roundToInt
 internal class ChromeObstacles {
     private val entries = mutableStateMapOf<Any, DropRect>()
 
+    /** The safe area the chrome is drawn in (screen pixels): what a drop-down stays inside, even from a popup. */
+    var safeArea: DropRect? by mutableStateOf(null)
+
     internal fun update(key: Any, bounds: DropRect) {
         if (entries[key] != bounds) entries[key] = bounds
     }
@@ -49,7 +52,14 @@ internal class ChromeObstacles {
 /** Provided by [ChromeSafeArea]; null with no chrome (a standalone preview): nothing to avoid. */
 internal val LocalChromeObstacles = staticCompositionLocalOf<ChromeObstacles?> { null }
 
-internal fun androidx.compose.ui.geometry.Rect.toDropRect() = DropRect(left, top, right, bottom)
+/**
+ * This element's bounds in screen pixels. Screen space, not window space, so a popup (its own window)
+ * and the main window agree on where things are.
+ */
+internal fun LayoutCoordinates.screenBounds(): DropRect {
+    val at = positionOnScreen()
+    return DropRect(at.x, at.y, at.x + size.width, at.y + size.height)
+}
 
 /**
  * Reports this element's window bounds to [LocalChromeObstacles] while it is composed, and withdraws
@@ -62,7 +72,7 @@ internal fun Modifier.chromeObstacle(): Modifier = composed {
     if (registry == null) {
         Modifier
     } else {
-        Modifier.onGloballyPositioned { registry.update(key, it.boundsInWindow().toDropRect()) }
+        Modifier.onGloballyPositioned { registry.update(key, it.screenBounds()) }
     }
 }
 
@@ -95,7 +105,7 @@ internal fun AnchoredDropDown(
     val minSize = with(density) { DropSize(MinDropDownWidth.toPx(), MinDropDownHeight.toPx()) }
     Layout(
         content = { if (anchor != null && origin != null) content() },
-        modifier = modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() },
+        modifier = modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() },
     ) { measurables, constraints ->
         val o = origin
         val menu = measurables.firstOrNull()
@@ -111,7 +121,9 @@ internal fun AnchoredDropDown(
         val h = constraints.maxHeight
         val naturalW = (fillWidth?.roundToPx() ?: menu.maxIntrinsicWidth(h)).coerceIn(0, w)
         val naturalH = menu.minIntrinsicHeight(naturalW).coerceIn(0, h)
-        val container = DropRect(known.x, known.y, known.x + w, known.y + h)
+        val own = DropRect(known.x, known.y, known.x + w, known.y + h)
+        // Inside the safe area, not just inside this layer: a popup spans the whole window, status bar included.
+        val container = obstacles?.safeArea?.intersect(own) ?: own
         val placed = placeDropDown(
             anchor = anchor,
             menuSize = DropSize(naturalW.toFloat(), naturalH.toFloat()),
@@ -139,8 +151,9 @@ internal fun AnchoredMenuPanel(
     onDismiss: () -> Unit,
     title: String? = null,
     preferredSide: DropSide? = null,
+    maxHeight: androidx.compose.ui.unit.Dp = 520.dp,
 ) {
     AnchoredDropDown(anchor, preferredSide = preferredSide, fillWidth = MenuPanelMaxWidth) {
-        MenuPanel(rows = rows, onDismiss = onDismiss, title = title)
+        MenuPanel(rows = rows, onDismiss = onDismiss, title = title, maxHeight = maxHeight)
     }
 }
