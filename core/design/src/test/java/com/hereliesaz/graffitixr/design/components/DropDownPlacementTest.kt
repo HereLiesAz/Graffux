@@ -1,6 +1,6 @@
 @file:Suppress("MaxLineLength")
 
-package com.hereliesaz.graffux
+package com.hereliesaz.graffitixr.design.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +32,60 @@ class DropDownPlacementTest {
         assertTrue("inside container: ${p.rect}", p.rect.left >= container.left && p.rect.right <= container.right &&
             p.rect.top >= container.top && p.rect.bottom <= container.bottom)
         obstacles.forEach { assertFalse("${p.rect} overlaps $it", p.rect.overlaps(it.inflate(gap))) }
+    }
+
+    @Test
+    fun `an anchor above the container does not let the menu spill above it`() {
+        // A press in the status bar: the container starts below it.
+        val container = DropRect(0f, 72f, 720f, 1600f)
+        val press = DropRect(300f, 20f, 300f, 20f)
+        val p = place(emptyList(), anchor = press, container = container)
+        assertTrue("inside: ${p.rect}", p.rect.top >= container.top && p.rect.bottom <= container.bottom)
+        assertEquals(DropSide.BELOW, p.side)
+    }
+
+    @Test
+    fun `an anchor below the container does not let the menu spill below it`() {
+        val container = DropRect(0f, 0f, 720f, 1000f)
+        val press = DropRect(300f, 1200f, 300f, 1200f)
+        val p = place(emptyList(), anchor = press, container = container, side = DropSide.ABOVE)
+        assertTrue("inside: ${p.rect}", p.rect.top >= container.top && p.rect.bottom <= container.bottom)
+    }
+
+    @Test
+    fun `an anchor left or right of the container does not let the menu spill sideways`() {
+        val container = DropRect(100f, 0f, 620f, 1600f)
+        listOf(DropRect(20f, 400f, 20f, 400f), DropRect(700f, 400f, 700f, 400f)).forEach { press ->
+            DropSide.values().forEach { side ->
+                val p = place(emptyList(), anchor = press, container = container, side = side)
+                assertTrue("inside for $side: ${p.rect}", p.rect.left >= container.left && p.rect.right <= container.right)
+            }
+        }
+    }
+
+    @Test
+    fun `widenWithin stops at the obstacles beside the rect and at the container`() {
+        val rect = DropRect(300f, 100f, 400f, 200f)
+        val left = DropRect(0f, 0f, 120f, 1000f)
+        val right = DropRect(600f, 150f, 700f, 400f)
+        val w = widenWithin(rect, screen, listOf(left, right), gap)
+        assertEquals(120f + gap, w.left, 0.01f)
+        assertEquals(600f - gap, w.right, 0.01f)
+        assertEquals(rect.top, w.top)
+        assertEquals(rect.bottom, w.bottom)
+        // An obstacle outside the rect's vertical extent does not count.
+        assertEquals(0f, widenWithin(rect, screen, listOf(DropRect(0f, 400f, 120f, 500f)), gap).left, 0.01f)
+        // Nothing to stop it: the whole container width.
+        assertEquals(screen.left, widenWithin(rect, screen, emptyList(), gap).left, 0.01f)
+        assertEquals(screen.right, widenWithin(rect, screen, emptyList(), gap).right, 0.01f)
+    }
+
+    @Test
+    fun `widenWithin never narrows the rect`() {
+        val rect = DropRect(300f, 100f, 400f, 200f)
+        val overlapping = DropRect(350f, 100f, 450f, 200f)
+        val w = widenWithin(rect, screen, listOf(overlapping), gap)
+        assertTrue(w.left <= rect.left && w.right >= rect.right)
     }
 
     @Test

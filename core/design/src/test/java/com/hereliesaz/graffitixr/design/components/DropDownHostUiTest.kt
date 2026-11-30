@@ -1,6 +1,6 @@
 @file:Suppress("MagicNumber", "MaxLineLength")
 
-package com.hereliesaz.graffux
+package com.hereliesaz.graffitixr.design.components
 
 import android.app.Application
 import androidx.activity.ComponentActivity

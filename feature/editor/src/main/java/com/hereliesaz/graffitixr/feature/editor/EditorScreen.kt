@@ -8,8 +8,6 @@ import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.model.LayerNode
 import com.hereliesaz.graffitixr.common.scene.planeChain
 
-import com.hereliesaz.graffitixr.design.components.BelowTopChromeGap
-import com.hereliesaz.graffitixr.design.components.belowTopChrome
 import com.hereliesaz.graffitixr.design.theme.CheckerDark
 import com.hereliesaz.graffitixr.design.theme.CheckerLight
 import com.hereliesaz.graffitixr.design.theme.Workspace
@@ -40,9 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
@@ -1050,7 +1045,7 @@ fun EditorScreen(
         if (uiState.spatialStrokeTool != null) {
             val scene3DActions = remember(vm) { vm.scene3DActions() }
             Scene3DCanvas(uiState, scene3DActions, spatialDraft, Modifier.fillMaxSize())
-            Scene3DToolbar(uiState, scene3DActions, Modifier.align(Alignment.TopCenter).belowTopChrome())
+            Scene3DToolbarBelowChrome(uiState, scene3DActions)
         }
         // A 3D model layer under the brush or eraser: one finger paints its surface (spec/3d-space.md).
         if (uiState.modelPaintTool != null) {
@@ -1109,18 +1104,7 @@ fun EditorScreen(
 
         // 3e. HUD pill — Procreate's transient confirmation ("Undo", "Redo") at the top of the canvas.
         uiState.hudMessage?.let { message ->
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .belowTopChrome(BelowTopChromeGap + HudExtraGap)
-                    .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 18.dp, vertical = 6.dp)
-                    // Announced by TalkBack: "Cleared layer - Undo on the rail" must not be silent.
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-                    .testTag("editor.hud"),
-            ) {
-                Text(message, color = Color.White)
-            }
+            EditorHud(message)
         }
 
         // 3f. QuickMenu — Procreate's radial six-slot, opened by holding four fingers and centred
@@ -1203,12 +1187,7 @@ fun EditorScreen(
         // Hidden with the rest of the chrome while a finger is on the canvas.
         if (penAngleBrush && !uiState.hideUiForCapture) {
             HiddenWhileDrawing {
-                NibAngleDial(
-                    nib,
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .belowTopChrome(),
-                )
+                NibAngleDialBelowChrome(nib)
             }
         }
         // 6. The export frame's controls: a dialog window, so modal to touch, gestures and TalkBack.
@@ -2285,6 +2264,3 @@ private fun SurfaceFill(layer: Layer, scene: SceneContext, alpha: Float, canvasB
 
 /** The tools whose strokes are painted per view image on a multi-view surface. */
 private val HULL_STROKE_TOOLS = setOf(Tool.BRUSH, Tool.ERASER, Tool.CLONE)
-
-/** The HUD pill hangs a little lower than the other top-centre content, so it never meets the 3D toolbar. */
-private val HudExtraGap = 8.dp

@@ -71,7 +71,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -110,11 +109,9 @@ import com.hereliesaz.graffitixr.common.model.TransformMode
 import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.components.ConfirmDialog
-import com.hereliesaz.graffitixr.design.components.LocalRailInset
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceBackStack
-import com.hereliesaz.graffitixr.design.components.RailInset
 import com.hereliesaz.graffitixr.design.components.SurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.SurfaceBackStack
 import com.hereliesaz.graffitixr.design.components.trackSurfaceAnchor
@@ -158,6 +155,8 @@ import com.hereliesaz.graffitixr.common.util.StabilizerAlgorithm
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.hereliesaz.graffitixr.design.components.ChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 
 /**
  * Graffux entry point — hosts the shared [EditorScreen] (the single source of truth for the
@@ -904,13 +903,9 @@ private fun GraffuxApp(
         heroExpansion.collapse()
         TOOLBOX_IDS.filter { railExpansion[it] == true }.forEach { vm.onRailHostExpansionChanged(it, false) }
     }
-    // The rail is docked on the brush hand's side; floating windows keep clear of it.
-    // Each rail's own width plus the gap beside it: a sheet between the rails clears each by exactly that.
-    val railInset = RailInset(
-        dockedOnLeft = uiState.isRightHanded,
-        toolWidth = ToolRailWidth + RailEdgeGap * 2,
-        layersWidth = LayersRailWidth + RailEdgeGap * 2,
-    )
+    // What the chrome occupies (every rail, the top bar, a docked panel, a floating toolbox report themselves into
+    // it): the surfaces below, in the editor and here, are placed clear of it, never from a side or a width.
+    val chromeObstacles = remember { ChromeObstacles() }
     val toolRailActions = remember(vm) { vm.toolRailActions() }
     val toolCorner = if (uiState.isRightHanded) Alignment.TopStart else Alignment.TopEnd
     val layerCorner = if (uiState.isRightHanded) Alignment.TopEnd else Alignment.TopStart
@@ -922,8 +917,7 @@ private fun GraffuxApp(
     val toolRailPadding = Modifier.padding(horizontal = RailSideInset).padding(top = toolTop, bottom = railBottom)
     // Where the side rails are on screen: the menus that open from one are placed from these (and clear of
     // every other rail), never from a hard-coded side or width.
-    var toolRailBounds by remember { mutableStateOf<DropRect?>(null) }
-    var layersRailBounds by remember { mutableStateOf<DropRect?>(null) }
+    val railAnchors = remember { SideRailAnchors() }
     // The rotation triangle sits in the bottom corner on the layers rail's side (and slides up to clear the set
     // wheel); the dock reports how much of the screen's height it occupies, from the same `gizmoCorner` that places
     // it, and the rail stops above that, whatever the wheel or the retained insets do to its position.
@@ -940,7 +934,7 @@ private fun GraffuxApp(
         .padding(horizontal = RailSideInset + RailWidth + RailSideInset)
         .padding(top = LayersRailTopInset, bottom = railBottom)
     CompositionLocalProvider(
-        LocalRailInset provides railInset,
+        LocalChromeObstacles provides chromeObstacles,
         LocalTopChromeBottom provides rememberTopChromeBottom(),
         LocalChromeHidden provides { chrome.hidden },
         LocalSurfaceBackStack provides surfaceBackStack,
@@ -1396,7 +1390,7 @@ private fun GraffuxApp(
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
                     modifier = Modifier.align(toolCorner).then(toolRailPadding)
-                        .onGloballyPositioned { toolRailBounds = it.screenBounds() },
+                        .toolRailAnchor(railAnchors),
                     section = ToolRailSection.SIDE,
                 )
                 EditorTopBar(
@@ -1411,7 +1405,7 @@ private fun GraffuxApp(
                 )
                 if (brushMenuOpen) {
                     AnchoredMenuPanel(
-                        anchor = toolRailBounds,
+                        anchor = railAnchors.tools,
                         rows = buildMenu {
                             brushMenu(
                                 vm, uiState, customBrushes,
@@ -1427,7 +1421,7 @@ private fun GraffuxApp(
                 if (meshMenuOpen) {
                     val drawDepth = com.hereliesaz.graffitixr.design.theme.rememberDrawDepthStrings()
                     AnchoredMenuPanel(
-                        anchor = toolRailBounds,
+                        anchor = railAnchors.tools,
                         rows = buildMenu { meshMenu(vm, uiState, drawDepth) { meshMenuOpen = false } },
                         onDismiss = { meshMenuOpen = false },
                         title = stringResource(R.string.menu_wire_mesh),
@@ -1436,7 +1430,7 @@ private fun GraffuxApp(
 
                 if (uiState.surfaceViewsMenuOpen && vm.surfaceViewChoices(uiState).isNotEmpty()) {
                     AnchoredMenuPanel(
-                        anchor = toolRailBounds,
+                        anchor = railAnchors.tools,
                         rows = buildMenu { surfaceViewsMenu(vm, uiState, strings.layerMenu) },
                         onDismiss = { vm.onDismissSurfaceViews() },
                         title = stringResource(R.string.menu_surface_drawings),
@@ -1486,7 +1480,7 @@ private fun GraffuxApp(
                             Modifier.align(toolCorner).then(layersRailBesideTools)
                         } else {
                             Modifier.align(layerCorner).then(layersRailPadding)
-                        }).onGloballyPositioned { layersRailBounds = it.screenBounds() },
+                        }).layersRailAnchor(railAnchors),
                     )
                 }
                 layerMenuFor?.let { id -> uiState.layers.firstOrNull { it.id == id } }?.let { layer ->
@@ -1497,7 +1491,7 @@ private fun GraffuxApp(
                         onCurves = { showCurvesDialog = true },
                     )
                     AnchoredMenuPanel(
-                        anchor = layersRailBounds,
+                        anchor = railAnchors.layers,
                         rows = buildMenu { layerMenu(layer, uiState, env) },
                         onDismiss = { layerMenuFor = null },
                         title = layer.name,

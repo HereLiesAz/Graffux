@@ -14,8 +14,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.graffitixr.design.components.LocalRailInset
-import com.hereliesaz.graffitixr.design.components.RailInset
+import com.hereliesaz.graffitixr.design.components.ChromeObstacles
+import com.hereliesaz.graffitixr.design.components.DropRect
+import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,22 +26,34 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The Colour sheet on a 360dp portrait phone, where the two rails (72dp a side) leave a sheet 216dp wide and a
- * 184dp body. The plane used to be a fixed 280dp box, clamped to that width and so no longer square.
+ * The Colour sheet on a 360dp portrait phone, where the two rails (64dp wide, 8dp kept clear, so 72dp a side)
+ * leave a sheet 216dp wide and a 184dp body. The plane used to be a fixed 280dp box, clamped to that width and so
+ * no longer square.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
 class TouchColorPickerLayoutTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val rail = RailInset(dockedOnLeft = true, toolWidth = 72.dp, layersWidth = 72.dp)
+    /** The two rails report themselves as the app's rails do; the sheet finds the room they leave. */
+    private val rails by lazy {
+        ChromeObstacles().also {
+            val d = rule.density.density
+            val config = rule.activity.resources.configuration
+            val w = config.screenWidthDp.toFloat()
+            val h = config.screenHeightDp.toFloat()
+            it.safeArea = DropRect(0f, 0f, w * d, h * d)
+            it.update("tools", DropRect(0f, 0f, 64f * d, h * d))
+            it.update("layers", DropRect((w - 64f) * d, 0f, w * d, h * d))
+        }
+    }
     private val recents = (1..13).map { Color(0xFF000000 or (it * 0x131313).toLong()) }
 
     private fun show(fontScale: Float = 1f, page: PickerPage = PickerPage.CLASSIC) {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
-                LocalRailInset provides rail,
+                LocalChromeObstacles provides rails,
                 LocalDensity provides Density(density.density, fontScale),
             ) {
                 MaterialTheme {

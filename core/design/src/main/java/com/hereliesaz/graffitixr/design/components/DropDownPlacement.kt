@@ -1,16 +1,18 @@
-package com.hereliesaz.graffux
+@file:Suppress("TooManyFunctions")
+
+package com.hereliesaz.graffitixr.design.components
 
 /*
  * Where a drop-down menu goes. Pure Kotlin on purpose (no Compose types), so the rules below are
  * plain JVM-testable; see "Drop-down placement" in spec/chrome-layout.md for the contract.
  *
- * All values share one coordinate space (the caller picks it; the editor uses window pixels) and one
+ * All values share one coordinate space (the caller picks it; the editor uses screen pixels) and one
  * unit (pixels). Nothing here knows about rails, handedness or how many there are: whatever is on screen
  * is just an obstacle rectangle.
  */
 
 /** An axis-aligned rectangle: [left, right) x [top, bottom). */
-internal data class DropRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+data class DropRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width: Float get() = right - left
     val height: Float get() = bottom - top
     val centerX: Float get() = (left + right) / 2f
@@ -28,17 +30,17 @@ internal data class DropRect(val left: Float, val top: Float, val right: Float, 
     }
 }
 
-internal data class DropSize(val width: Float, val height: Float)
+data class DropSize(val width: Float, val height: Float)
 
 /** Which side of the anchor a menu opens on. */
-internal enum class DropSide { BELOW, ABOVE, START, END }
+enum class DropSide { BELOW, ABOVE, START, END }
 
 /**
  * The answer: the menu's [rect]; [side] it landed on (null only for the fallback); whether it was [reduced]
  * below its natural size (the menu then scrolls inside [rect]); and whether it is [clear] of every
  * obstacle. [clear] is false only when obstacles leave no free room at all.
  */
-internal data class DropDownPlacement(
+data class DropDownPlacement(
     val rect: DropRect,
     val side: DropSide?,
     val reduced: Boolean,
@@ -49,7 +51,7 @@ internal data class DropDownPlacement(
  * The side of [anchor] a menu "beside" it opens on: toward the middle of [container] from whichever half
  * the anchor is in, so a rail at the left edge opens its menu to its right and a rail at the right edge to its left.
  */
-internal fun besideSide(anchor: DropRect, container: DropRect): DropSide =
+fun besideSide(anchor: DropRect, container: DropRect): DropSide =
     if (anchor.centerX < container.centerX) DropSide.END else DropSide.START
 
 /** Retained-area buckets: sizes within one bucket count as equally large when ranking candidates. */
@@ -79,7 +81,7 @@ private data class Candidate(
  * [DropDownPlacement.clear] is false. Deterministic: equal inputs give equal outputs.
  */
 @Suppress("LongParameterList")
-internal fun placeDropDown(
+fun placeDropDown(
     anchor: DropRect,
     menuSize: DropSize,
     container: DropRect,
@@ -130,10 +132,12 @@ private fun candidatesOn(side: DropSide, frame: Frame, blocked: List<DropRect>):
     val anchor = frame.anchor
     val container = frame.container
     val half = when (side) {
-        DropSide.BELOW -> container.copy(top = anchor.bottom + frame.gap)
-        DropSide.ABOVE -> container.copy(bottom = anchor.top - frame.gap)
-        DropSide.END -> container.copy(left = anchor.right + frame.gap)
-        DropSide.START -> container.copy(right = anchor.left - frame.gap)
+        // Bounded by the container too: an anchor outside it (a press in the status bar) must not let the half
+        // spill out.
+        DropSide.BELOW -> container.copy(top = maxOf(container.top, anchor.bottom + frame.gap))
+        DropSide.ABOVE -> container.copy(bottom = minOf(container.bottom, anchor.top - frame.gap))
+        DropSide.END -> container.copy(left = maxOf(container.left, anchor.right + frame.gap))
+        DropSide.START -> container.copy(right = minOf(container.right, anchor.left - frame.gap))
     }
     if (half.isEmpty) return emptyList()
     val rank = when (side) {
@@ -229,3 +233,60 @@ private fun freeBetween(xl: Float, xr: Float, near: List<DropRect>, region: Drop
     if (cursor < region.bottom) out += DropRect(xl, cursor, xr, region.bottom)
     return out.filter { !it.isEmpty }
 }
+
+/**
+ * The widest horizontal stretch of [container] that no obstacle covers anywhere in the vertical band
+ * [top]..[bottom] (each obstacle kept [gap] away), as a rectangle spanning the band; null when the obstacles
+ * leave no width at all. For surfaces that take the full height of a band (a sheet from the bottom edge, a
+ * panel down one side) rather than a spot beside an anchor: it lands between whatever is on either side,
+ * however many there are and wherever they sit. Among equally wide stretches the one whose middle is nearest
+ * [near] wins, then the leftmost. Obstacles outside the band do not matter, so something above a sheet does not
+ * narrow it. Deterministic: obstacle order does not matter.
+ */
+@Suppress("LongParameterList")
+fun clearRun(
+    container: DropRect,
+    obstacles: List<DropRect>,
+    gap: Float,
+    top: Float,
+    bottom: Float,
+    near: Float = container.centerX,
+): DropRect? {
+    val band = DropRect(container.left, maxOf(top, container.top), container.right, minOf(bottom, container.bottom))
+    if (band.isEmpty) return null
+    val covered = obstacles.map { it.inflate(gap) }.filter { it.overlaps(band) }
+        .map { maxOf(it.left, band.left) to minOf(it.right, band.right) }
+        .sortedBy { it.first }
+    val free = ArrayList<DropRect>()
+    var cursor = band.left
+    for ((left, right) in covered) {
+        if (left > cursor) free += DropRect(cursor, band.top, left, band.bottom)
+        cursor = maxOf(cursor, right)
+    }
+    if (cursor < band.right) free += DropRect(cursor, band.top, band.right, band.bottom)
+    return free.filter { !it.isEmpty }.minWithOrNull(
+        compareBy<DropRect>({ -it.width }, { kotlin.math.abs(it.centerX - near) }, { it.left }),
+    )
+}
+
+/**
+ * [rect] widened to the left and right, over its own vertical extent, until an obstacle (kept [gap] away) or an edge
+ * of [container] stops it: the room a surface placed at [rect]'s narrowest has to grow into. Nothing already
+ * overlapping [rect] narrows it.
+ */
+fun widenWithin(rect: DropRect, container: DropRect, obstacles: List<DropRect>, gap: Float): DropRect {
+    var left = container.left
+    var right = container.right
+    for (o in obstacles) {
+        val b = o.inflate(gap)
+        if (b.top > rect.bottom || b.bottom < rect.top) continue
+        // Beside the rect, give or take the half pixel its own placement is allowed to be off by.
+        if (b.right <= rect.left + EPS) left = maxOf(left, b.right)
+        if (b.left >= rect.right - EPS) right = minOf(right, b.left)
+    }
+    return DropRect(minOf(left, rect.left), rect.top, maxOf(right, rect.right), rect.bottom)
+}
+
+/** Where a menu [width] wide would start on [side] of [anchor] if nothing were in the way (its left edge). */
+internal fun idealLeft(side: DropSide, anchor: DropRect, width: Float, container: DropRect, gap: Float): Float =
+    idealOrigin(side, anchor, DropSize(width, 0f), container, gap).first

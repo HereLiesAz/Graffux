@@ -1,22 +1,27 @@
 # Chrome layout
 
 Status: the safe area, the top bar and the rails are implemented (`TopBar.kt`, `RailPrimitives.kt`);
-drop-down placement below is implemented and is the contract for every menu that opens over the chrome.
+placement below is implemented in `:core:design` and is the contract for every menu and tool surface that opens over
+the chrome.
 
 ## Drop-down placement
 
-A drop-down never covers a rail, the top bar or a docked panel. It does this without knowing which
+A drop-down never covers a rail, the top bar, a docked panel or a floating toolbox. It does this without knowing which
 exist, where they are, which hand the user draws with or how many there are: everything the chrome
-occupies is an obstacle rectangle, and the menu goes where none is.
+occupies is an obstacle rectangle, and the menu goes where none is. Tool surfaces (`ToolSurface`) follow the same
+rule; see "Tool surfaces".
 
 ### The obstacle registry
 
-`ChromeObstacles` (`ChromeObstacles.kt`) is a live set of rectangles in **screen** pixels (`LayoutCoordinates.screenBounds()`), so a popup, which is its own window, and the main window agree on where things are.
-`ChromeSafeArea` creates one, records its own bounds as `safeArea`, and provides it as `LocalChromeObstacles`; with none provided (a
-standalone preview) there is nothing to avoid.
+`ChromeObstacles` (`core/design`, `ChromeObstacles.kt`) is a live set of rectangles in **screen** pixels
+(`LayoutCoordinates.screenBounds()`, from `positionOnScreen()`), so a popup, which is its own window, and the main
+window agree on where things are. `MainActivity` creates one and provides it as `LocalChromeObstacles` at its root, so
+the editor's surfaces, which are composed outside the chrome's frame, see the same chrome. `ChromeSafeArea` records its
+own bounds as `safeArea` (and creates a registry only if the root provided none); with none provided (a standalone
+preview) there is nothing to avoid.
 
 - An element reports itself with `Modifier.chromeObstacle()`. It records the element's
-  `boundsInWindow()` after every layout and withdraws it when the element leaves composition, so
+  screen bounds (`screenBounds()`) after every layout and withdraws it when the element leaves composition, so
   rotation, insets, handedness, a docked panel and the number of rails are all reflected live.
 - Registered today: every `RailPill` (tool rails, the layers rail, the history pill, floating
   toolboxes), the top bar's pill, and the docked `PropertiesPanel`. A new rail built from `RailPill`
@@ -26,10 +31,11 @@ standalone preview) there is nothing to avoid.
 ### The placement function
 
 `placeDropDown(anchor, menuSize, container, obstacles, gap, preferredSide, minSize)`
-(`DropDownPlacement.kt`) is pure Kotlin with no Compose types, so it is unit-tested on the JVM
-(`DropDownPlacementTest`). Units and space are whatever the caller uses (the editor: window pixels).
+(`core/design`, `DropDownPlacement.kt`) is pure Kotlin with no Compose types, so it is unit-tested on the JVM
+(`DropDownPlacementTest`, `ValuePopoverFuzzTest`). Units and space are whatever the caller uses (the editor: screen pixels).
 
-- Inside `container` (the safe area), never overlapping an obstacle (each inflated by `gap`) or the anchor.
+- Inside `container` (the safe area), never overlapping an obstacle (each inflated by `gap`) or the anchor. An anchor
+  outside the container (a press in the status bar) does not let a candidate spill out of it.
 - Tries all four sides of the anchor, `preferredSide` first. On a side it may slide anywhere free; it
   lines up with the anchor's edge (end edge for an anchor in the container's right half, start edge
   otherwise, same vertically) when that spot is free, else moves the least distance.
@@ -42,8 +48,8 @@ standalone preview) there is nothing to avoid.
 
 ### The host
 
-`AnchoredDropDown` / `AnchoredMenuPanel` (`ChromeObstacles.kt`) measure the content's natural size
-(intrinsics), call `placeDropDown` with the live registry, then constrain the content to the answer.
+`AnchoredDropDown` (`core/design`, `ChromeObstacles.kt`) and `AnchoredMenuPanel` (`:app`) measure the content's natural size
+(intrinsics; content that cannot answer an intrinsic question is taken to want all the room), call `placeDropDown` with the live registry, then constrain the content to the answer.
 They fill the parent but draw and hit-test only the menu. The container handed to `placeDropDown` is the registry's `safeArea` intersected with the layer the host fills, never the whole layer: a popup spans the whole window, status bar and cutout included. Dismissal is unchanged: the canvas touch
 that closes menus, and the rows that close themselves.
 
@@ -58,18 +64,48 @@ that closes menus, and the rows that close themselves.
 | Layer menu | the layers rail | beside |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
+| Value popover (`AnchoredValuePopover`: `SurfaceKind.VALUE`, a tablet's `PICKER`) | the last press (`LocalSurfaceAnchor`, screen pixels), the control that opened it | below |
 
-The left drop-down and the rail designer use the same two calls.
+The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`), the one
+wiring `MainActivity` and `MenuAvoidsRailsUiTest` both use; `SideRailAnchorsWiringTest` fails if the app stops using it.
+The planned left drop-down and the rail designer are meant to use the same two calls (`chromeObstacle()` to report,
+`placeDropDown` or `AnchoredDropDown` to place); neither exists yet.
+
+The quick menu (`QuickMenu`) is not placed by these rules on purpose: it opens centred on the point where four fingers
+landed, a position the user chose with their hand, and dismisses on the next touch; moving it would defeat the gesture.
 
 `placeDropDown` never throws on fractional pixel geometry: every clamp goes through `clampSafe`.
 
 `MenuAvoidsRailsUiTest` composes the real rails, top bar and docked panel, with a real status-bar inset, and checks
-each menu above (the toolbox at several drag positions, the View pad in its popup) in portrait, landscape, with a
+each menu above (the toolbox at several drag positions, the View pad in its popup, the value popover opened by real
+presses beside each rail, in the bar, at the bottom and beside a toolbox) in portrait, landscape, with a
 docked panel, mirrored and at 352/384/408/440/480dpi: clear of every rail and inside the safe area, rows reachable.
+
+## Tool surfaces
+
+`ToolSurface` (`AdaptiveSurfaces.kt`) opens in the container its kind calls for, and every container keeps clear of the
+registered chrome:
+
+- A popover (`AnchoredValuePopover`) is a drop-down: anchored to the last press, placed by `placeDropDown` as if it were
+  its minimum width (240dp), then widened (`widenWithin`) into the room the chrome leaves beside that spot, up to its
+  natural width, so a card between two rails narrows beside the control instead of moving below the rails.
+- A bottom sheet, a centred card and a docked panel take the widest stretch of the safe area that the chrome leaves
+  free across the vertical band they occupy (`ChromeRunLayer`, `clearRun`). The band is the content's natural height
+  (a sheet from the bottom edge, a card centred) or from below the top bar to the bottom edge (a side panel), so a rail
+  that does not reach the sheet does not narrow it, and a floating toolbox in the way moves it to the wider side. A
+  content that came out taller than its band scrolls inside it. A side panel docks at the end of the free stretch
+  nearer a screen edge (the layout's end edge when equally near). Nothing is told which side a rail is on.
+- Nothing extends above the bottom of the top bar (`LocalTopChromeBottom` plus `BelowTopChromeGap`).
+- A full-screen page is the whole screen by definition and is not placed.
+
+`ChromeSurfacesUiTest`, `ValuePopoverPlacementUiTest` and `ClearRunTest` cover these in `:core:design`.
 
 ## Content below the top bar
 
 Full-bleed content in modules that cannot see the app's chrome (the editor's HUD, 3D toolbar and nib dial) hangs
 below the top bar by `Modifier.belowTopChrome()`. The app provides `LocalTopChromeBottom` once
 (`rememberTopChromeBottom()`: the safe-area inset plus the bar's gap and height, the same inset the bar sits under);
-no module carries a top offset of its own.
+an offset of its own (a bare number of dp, or the app's bar height copied into a module) is a bug: content hangs
+below the bar through `belowTopChrome()` (or, for a surface that also avoids the rails, `ChromeRunLayer`, which reads
+the same `LocalTopChromeBottom`). `BelowTopChromeConsumersTest` composes the three overlays under a provided bar bottom
+and checks each sits below it; `ReferenceWindowTest` does the same for the pinned reference thumbnail.

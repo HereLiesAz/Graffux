@@ -26,6 +26,11 @@ android {
         compose = true
     }
 
+    testOptions {
+        // Robolectric needs the merged resources and manifest to host a Compose test (the surface placement tests).
+        unitTests { isIncludeAndroidResources = true }
+    }
+
 }
 
 dependencies {
@@ -42,4 +47,12 @@ dependencies {
     
     // Google Fonts for Roboto Condensed
     implementation(libs.compose.ui.text.google.fonts)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    // ui-test-junit4 asks for jsr305 2.0.2 through androidx.test; the other modules resolve 3.0.2 (through Hilt).
+    testImplementation("com.google.code.findbugs:jsr305:3.0.2")
+    debugImplementation(libs.compose.ui.test.manifest)
 }

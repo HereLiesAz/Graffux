@@ -38,14 +38,16 @@ import androidx.compose.ui.semantics.Role
 import com.hereliesaz.graffitixr.design.components.AppBottomSheet
 import com.hereliesaz.graffitixr.design.components.DockEdge
 import com.hereliesaz.graffitixr.design.components.DockedPanel
-import com.hereliesaz.graffitixr.design.components.LocalRailInset
+import com.hereliesaz.graffitixr.design.components.ChromeRunLayer
+import com.hereliesaz.graffitixr.design.components.RunDock
+import com.hereliesaz.graffitixr.design.components.RunVertical
 import com.hereliesaz.graffitixr.design.components.isCompactWidth
 
 /**
  * Procreate's Reference tool: a floating image that stays on top of the canvas so a piece can be
  * drawn while looking at it, without switching apps. On a tablet it is a split view: a panel docked
  * beside the canvas. On a phone, where a panel would cover most of the artwork, it is a small pinned
- * thumbnail in the corner away from the rail that expands into a bottom sheet on tap (closing the
+ * thumbnail below the top bar, clear of the rails, that expands into a bottom sheet on tap (closing the
  * sheet shrinks it back to the thumbnail; Back or the sheet's close then closes the reference). Purely
  * a viewing aid: it carries no artwork state, isn't undo-tracked, and isn't part of the project (a
  * v1 scoping choice, since neither Procreate's reference is part of the artwork either).
@@ -68,21 +70,23 @@ fun ReferenceWindow(
             ReferenceBody(imageUri, onPickImage)
         }
     } else {
-        val rail = LocalRailInset.current
+        // Below the top bar and at whichever end of the free width is nearer a screen edge, clear of every
+        // registered rail, wherever they are: the layer reads the chrome, this screen knows no side or offset.
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Image(
-                painter = rememberAsyncImagePainter(imageUri),
-                contentDescription = "Reference image, tap to expand",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .align(if (rail.dockedOnLeft) Alignment.TopEnd else Alignment.TopStart)
-                    .padding(top = 72.dp, start = 16.dp, end = 16.dp)
-                    .size(96.dp)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    .clickable(role = Role.Button) { expanded = true }
-                    .testTag("surface.thumbnail"),
-            )
+            ChromeRunLayer(vertical = RunVertical.TOP, dock = RunDock.NEAR_EDGE) {
+                Image(
+                    painter = rememberAsyncImagePainter(imageUri),
+                    contentDescription = "Reference image, tap to expand",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .size(96.dp)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        .clickable(role = Role.Button) { expanded = true }
+                        .testTag("surface.thumbnail"),
+                )
+            }
         }
     }
 }

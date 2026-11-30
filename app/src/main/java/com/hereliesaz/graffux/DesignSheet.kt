@@ -47,6 +47,7 @@ import com.hereliesaz.graffitixr.common.model.ShapeToolMode
 import com.hereliesaz.graffitixr.common.model.isFrame
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
+import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
  * The design tools' properties (the mockup's "Design tools" row). The rail's Frame circle puts the

@@ -43,7 +43,7 @@ private val TitleBarHeight = 36.dp
  * Desktop's copy of Android's `core:design` `FloatingWindow`: a floating, draggable panel for tool
  * options, Procreate-style. The title bar is the drag handle; ✕ closes it.
  *
- * Simpler than Android's version: no `RailInset` avoidance (this app's rail is a translucent overlay,
+ * Simpler than Android's version: no rail avoidance (this app's rail is a translucent overlay,
  * not docked) and no onscreen clamp. See `DESKTOP.md`'s UI-parity section.
  */
 @Composable

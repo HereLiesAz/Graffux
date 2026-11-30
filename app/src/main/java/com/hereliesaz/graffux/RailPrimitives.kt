@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.design.theme.Amber
+import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
  * The rails' building blocks: a content-height rounded pill, its 34dp button faces and the hairline
@@ -65,10 +66,10 @@ internal val RailChip = Color(0xFF232326)
 /** The pill's width (border included); also what a floating window keeps clear of. */
 internal val RailWidth = 52.dp
 
-/** The tool rail's width: a [RailPill], so [RailWidth]. `LocalRailInset` uses it; a test measures the rail. */
+/** The tool rail's width: a [RailPill], so [RailWidth]. A test measures the rail against it. */
 internal val ToolRailWidth = RailWidth
 
-/** The layers rail's width: also a [RailPill], so [RailWidth]. `LocalRailInset` uses it; a test measures the rail. */
+/** The layers rail's width: also a [RailPill], so [RailWidth]. A test measures the rail against it. */
 internal val LayersRailWidth = RailWidth
 
 /** The visible selection circle; the glyph and accessible touch target remain independent. */

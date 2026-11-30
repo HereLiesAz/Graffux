@@ -20,8 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * `LocalRailInset` is built from [ToolRailWidth] and [LayersRailWidth]; a sheet between the rails clears each by
- * that. This measures the two rails as drawn, so the constants cannot drift from what is on the screen.
+ * [ToolRailWidth] and [LayersRailWidth] are the widths the rails are laid out against. This measures the two rails
+ * as drawn, so the constants cannot drift from what is on the screen.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,7 +41,7 @@ class RailWidthsUiTest {
     }
 
     @Test
-    fun `the tool rail and the layers rail are as wide as the widths the rail inset is built from`() {
+    fun `the tool rail and the layers rail are as wide as their width constants`() {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Row {

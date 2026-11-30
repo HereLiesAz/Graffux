@@ -20,6 +20,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.hereliesaz.graffitixr.design.components.DropRect
+import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /** One row of a [FloatingToolbox]: a labelled action. */
 internal data class ToolboxAction(val text: String, val lit: Boolean = false, val onClick: () -> Unit)
