@@ -71,6 +71,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -910,8 +912,6 @@ private fun GraffuxApp(
         layersWidth = LayersRailWidth + RailEdgeGap * 2,
     )
     val toolRailActions = remember(vm) { vm.toolRailActions() }
-    val toolSide = if (uiState.isRightHanded) Alignment.CenterStart else Alignment.CenterEnd
-    val layerSide = if (uiState.isRightHanded) Alignment.CenterEnd else Alignment.CenterStart
     val toolCorner = if (uiState.isRightHanded) Alignment.TopStart else Alignment.TopEnd
     val layerCorner = if (uiState.isRightHanded) Alignment.TopEnd else Alignment.TopStart
     // Both vertical rails begin below the horizontal primary toolbar. Handedness still swaps
@@ -920,6 +920,10 @@ private fun GraffuxApp(
     val toolTop = LayersRailTopInset
     val layersTop = LayersRailTopInset
     val toolRailPadding = Modifier.padding(horizontal = RailSideInset).padding(top = toolTop, bottom = railBottom)
+    // Where the side rails are on screen: the menus that open from one are placed from these (and clear of
+    // every other rail), never from a hard-coded side or width.
+    var toolRailBounds by remember { mutableStateOf<DropRect?>(null) }
+    var layersRailBounds by remember { mutableStateOf<DropRect?>(null) }
     // The rotation triangle sits in the bottom corner on the layers rail's side (and slides up to clear the set
     // wheel); the dock reports how much of the screen's height it occupies, from the same `gizmoCorner` that places
     // it, and the rail stops above that, whatever the wheel or the retained insets do to its position.
@@ -1390,7 +1394,8 @@ private fun GraffuxApp(
                     lit = activeClassifiers,
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
-                    modifier = Modifier.align(toolCorner).then(toolRailPadding),
+                    modifier = Modifier.align(toolCorner).then(toolRailPadding)
+                        .onGloballyPositioned { toolRailBounds = it.boundsInWindow().toDropRect() },
                     section = ToolRailSection.SIDE,
                 )
                 EditorTopBar(
@@ -1404,7 +1409,8 @@ private fun GraffuxApp(
                     panelOnEnd = uiState.isRightHanded,
                 )
                 if (brushMenuOpen) {
-                    MenuPanel(
+                    AnchoredMenuPanel(
+                        anchor = toolRailBounds,
                         rows = buildMenu {
                             brushMenu(
                                 vm, uiState, customBrushes,
@@ -1414,26 +1420,25 @@ private fun GraffuxApp(
                         },
                         onDismiss = { brushMenuOpen = false },
                         title = uiState.activeBrushName ?: strings.nav.brush,
-                        modifier = Modifier.align(toolSide).padding(horizontal = besideRail),
                     )
                 }
 
                 if (meshMenuOpen) {
                     val drawDepth = com.hereliesaz.graffitixr.design.theme.rememberDrawDepthStrings()
-                    MenuPanel(
+                    AnchoredMenuPanel(
+                        anchor = toolRailBounds,
                         rows = buildMenu { meshMenu(vm, uiState, drawDepth) { meshMenuOpen = false } },
                         onDismiss = { meshMenuOpen = false },
                         title = stringResource(R.string.menu_wire_mesh),
-                        modifier = Modifier.align(toolSide).padding(horizontal = besideRail),
                     )
                 }
 
                 if (uiState.surfaceViewsMenuOpen && vm.surfaceViewChoices(uiState).isNotEmpty()) {
-                    MenuPanel(
+                    AnchoredMenuPanel(
+                        anchor = toolRailBounds,
                         rows = buildMenu { surfaceViewsMenu(vm, uiState, strings.layerMenu) },
                         onDismiss = { vm.onDismissSurfaceViews() },
                         title = stringResource(R.string.menu_surface_drawings),
-                        modifier = Modifier.align(toolSide).padding(horizontal = besideRail),
                     )
                 }
 
@@ -1476,11 +1481,11 @@ private fun GraffuxApp(
                         ),
                         // With the side panel docked on its side, the layers rail moves beside the
                         // tool rail so the two never overlap (the mockup's tablet panel board).
-                        modifier = if (panelDocked) {
+                        modifier = (if (panelDocked) {
                             Modifier.align(toolCorner).then(layersRailBesideTools)
                         } else {
                             Modifier.align(layerCorner).then(layersRailPadding)
-                        },
+                        }).onGloballyPositioned { layersRailBounds = it.boundsInWindow().toDropRect() },
                     )
                 }
                 layerMenuFor?.let { id -> uiState.layers.firstOrNull { it.id == id } }?.let { layer ->
@@ -1490,11 +1495,11 @@ private fun GraffuxApp(
                         onEditClicked = { showLayerOptionsDialog = true },
                         onCurves = { showCurvesDialog = true },
                     )
-                    MenuPanel(
+                    AnchoredMenuPanel(
+                        anchor = layersRailBounds,
                         rows = buildMenu { layerMenu(layer, uiState, env) },
                         onDismiss = { layerMenuFor = null },
                         title = layer.name,
-                        modifier = Modifier.align(layerSide).padding(horizontal = besideRail),
                     )
                 }
 
@@ -1665,7 +1670,6 @@ private fun GraffuxApp(
                             listItem(strings.mainMenu.about) { showAbout = true }
                         }
                     },
-                    modifier = Modifier.align(Alignment.TopEnd),
                     fixedTopSlot = true,
                 )
             }

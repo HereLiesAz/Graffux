@@ -120,6 +120,9 @@ internal fun buildMenu(block: MenuBuilder.() -> Unit): List<MenuRow> = MenuBuild
 
 private val MenuShape = RoundedCornerShape(14.dp)
 
+/** A menu panel's widest size; its rows fill it, so it is also the width a menu asks for when placed. */
+internal val MenuPanelMaxWidth = 280.dp
+
 /**
  * A menu panel: [rows] under an optional [title], scrolling past [maxHeight]. No scrim and no
  * tap-catcher: a touch on the canvas closes it (see [CanvasTouch]), and so does any row that acts.
@@ -139,7 +142,7 @@ internal fun MenuPanel(
     val paneName = title ?: paneLabel ?: stringResource(R.string.menu_pane_title)
     Column(
         modifier = modifier
-            .widthIn(min = 200.dp, max = 280.dp)
+            .widthIn(min = 200.dp, max = MenuPanelMaxWidth)
             .heightIn(max = maxHeight)
             .clip(MenuShape)
             .background(RailFill.copy(alpha = 0.97f))

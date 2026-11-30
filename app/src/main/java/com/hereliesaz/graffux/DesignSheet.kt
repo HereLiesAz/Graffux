@@ -467,6 +467,7 @@ internal fun PropertiesPanel(
     Column(
         modifier
             .width(PropertiesPanelWidth)
+            .chromeObstacle()
             .background(DesignInk.Panel)
             .drawStartRule()
             .testTag("design.sidePanel"),

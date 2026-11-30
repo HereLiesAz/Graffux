@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,7 +34,10 @@ internal val ChromeInsets: WindowInsets
 @Suppress("FunctionNaming")
 @Composable
 internal fun ChromeSafeArea(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().windowInsetsPadding(ChromeInsets), content = content)
+    val obstacles = remember { ChromeObstacles() }
+    Box(modifier.fillMaxSize().windowInsetsPadding(ChromeInsets)) {
+        CompositionLocalProvider(LocalChromeObstacles provides obstacles) { content() }
+    }
 }
 
 /**
@@ -68,7 +73,7 @@ internal fun EditorTopBar(
             .height(TopBarHeight)
             .testTag("rail.topbar"),
     ) {
-        Box(Modifier.fillMaxSize().railPillSurface().testTag("rail.topbar.pill"))
+        Box(Modifier.fillMaxSize().chromeObstacle().railPillSurface().testTag("rail.topbar.pill"))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxSize().padding(horizontal = RailPillPadding),

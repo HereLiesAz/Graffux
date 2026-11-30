@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -34,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
@@ -63,7 +61,7 @@ import com.hereliesaz.graffitixr.design.R as DesignR
 @Composable
 internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) {
     var open by remember(projectId) { mutableStateOf(false) }
-    var anchor by remember { mutableStateOf(IntRect.Zero) }
+    var anchor by remember { mutableStateOf(DropRect(0f, 0f, 0f, 0f)) }
     val buttonFocus = remember { FocusRequester() }
     val padFocus = remember { FocusRequester() }
     val close = {
@@ -71,7 +69,7 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
         runCatching { buttonFocus.requestFocus() }
         Unit
     }
-    Box(Modifier.onGloballyPositioned { anchor = it.boundsInWindow().toIntRect() }) {
+    Box(Modifier.onGloballyPositioned { anchor = it.boundsInWindow().toDropRect() }) {
         RailButton(
             label = stringResource(DesignR.string.rail_view),
             testTag = "rail.view",
@@ -81,7 +79,6 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
         ) { RailGlyph(GraffuxIcons.RotateView) }
     }
     if (open) {
-        val gap = with(LocalDensity.current) { RailEdgeGap.roundToPx() }
         Popup(
             popupPositionProvider = WholeWindow,
             onDismissRequest = close,
@@ -90,22 +87,14 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
                 clippingEnabled = false, usePlatformDefaultWidth = false,
             ),
         ) {
-            Layout(
-                content = { ViewPad(vm, padFocus, onReset = close) },
-                modifier = Modifier
-                    .fillMaxSize()
-                    // Outside the pad: dismiss and swallow the tap (the pad's buttons take theirs first).
-                    .pointerInput(Unit) { detectTapGestures { close() } },
-            ) { measurables, constraints ->
-                val pad = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    val window = IntSize(constraints.maxWidth, constraints.maxHeight)
-                    val at = viewPadPosition(anchor, window, IntSize(pad.width, pad.height), gap)
-                    pad.place(at.x, at.y)
+            // Outside the pad: dismiss and swallow the tap (the pad's buttons take theirs first). The pad itself is
+            // placed beside the button and clear of every rail ([AnchoredDropDown]).
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }) {
+                AnchoredDropDown(anchor, preferredSide = null) {
+                    ViewPad(vm, padFocus, onReset = close)
                 }
             }
         }
-        LaunchedEffect(Unit) { runCatching { padFocus.requestFocus() } }
     }
 }
 
@@ -114,6 +103,8 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
 @Composable
 private fun ViewPad(vm: ToolRailActions, firstFocus: FocusRequester, onReset: () -> Unit) {
     val title = stringResource(DesignR.string.rail_view_controls)
+    // The pad is composed once the host knows where to put it, so focus moves in when it appears.
+    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -149,23 +140,6 @@ private object WholeWindow : PopupPositionProvider {
         anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
     ) = IntOffset.Zero
 }
-
-/**
- * Where the pad goes: beside the rail [anchor] on whichever side of the window has the anchor's centre
- * (physical left or right, so layout direction does not change it), [gap] away, vertically centred on it,
- * then clamped so the pad stays inside the window (a pad larger than the window pins to the top-left).
- */
-internal fun viewPadPosition(anchor: IntRect, window: IntSize, pad: IntSize, gap: Int): IntOffset {
-    val x = if (anchor.center.x < window.width / 2) anchor.right + gap else anchor.left - gap - pad.width
-    val y = anchor.center.y - pad.height / 2
-    return IntOffset(
-        x.coerceIn(0, (window.width - pad.width).coerceAtLeast(0)),
-        y.coerceIn(0, (window.height - pad.height).coerceAtLeast(0)),
-    )
-}
-
-private fun androidx.compose.ui.geometry.Rect.toIntRect() =
-    IntRect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
 
 @Suppress("FunctionNaming")
 @Composable
