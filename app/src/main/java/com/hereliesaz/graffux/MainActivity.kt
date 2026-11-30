@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.unit.IntOffset
 import com.hereliesaz.graffitixr.feature.editor.LocalChromeHidden
 import androidx.compose.foundation.layout.padding
@@ -1362,13 +1361,7 @@ private fun GraffuxApp(
         }
 
         // The onscreen chrome stays inside the safe drawing area; the canvas remains full bleed.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing,
-                ),
-        ) {
+        ChromeSafeArea {
             if (!uiState.hideUiForCapture) ShownWhenNotDrawing(chrome, fillParent = true) {
                 val railCallbacks = ToolRailCallbacks(
                         onToolOptions = openToolOptionsCard,

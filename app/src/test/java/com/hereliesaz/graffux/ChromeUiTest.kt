@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -202,7 +201,7 @@ class ChromeUiTest {
                         modifier = Modifier.align(Alignment.TopStart).padding(top = LayersRailTopInset),
                         section = ToolRailSection.SIDE)
                     EditorTopBar(actions, ui, emptySet(), emptySet(), callbacks,
-                        modifier = Modifier.align(Alignment.TopStart), insets = WindowInsets(top = 0.dp))
+                        modifier = Modifier.align(Alignment.TopStart))
                     LogoMenu(false, {}, emptyList(), Modifier.align(Alignment.TopEnd),
                         fixedTopSlot = true)
                 }
