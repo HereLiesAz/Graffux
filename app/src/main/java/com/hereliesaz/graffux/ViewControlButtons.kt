@@ -41,6 +41,9 @@ import androidx.compose.ui.window.PopupProperties
 import com.hereliesaz.graffitixr.common.scene.OrbitStep
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
+import com.hereliesaz.graffitixr.design.components.DropRect
+import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
  * The non-gesture twins of the 3D-group view gestures: Reset view (the double-tap) and four fixed orbit

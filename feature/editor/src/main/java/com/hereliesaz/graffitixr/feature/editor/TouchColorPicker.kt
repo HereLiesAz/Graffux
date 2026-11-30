@@ -197,7 +197,6 @@ fun TouchColorPicker(
         kind = SurfaceKind.PICKER,
         title = stringResource(R.string.colour_sheet_title),
         onDismiss = onDismiss,
-        clearOfRails = true,
         fixedFooter = {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {

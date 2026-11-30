@@ -116,7 +116,7 @@ Nothing paints or displays depth yet; the relief surface builds on `DepthEstimat
    `ShapeToolMode` choices. There is no separate Shape rail button. The preference
    (never project data) still selects Frame or an ordinary `VECTOR` shape layer (`ShapeOps`). See `spec/design-tools.md` and
    `spec/shape-tool.md`.
-- Drop-downs over the chrome are placed by `placeDropDown` from the live `ChromeObstacles` registry, never from a hard-coded side or width (spec/chrome-layout.md).
+- Drop-downs and tool surfaces over the chrome are placed from the live `ChromeObstacles` registry (`core:design`: `placeDropDown` for anything anchored, `ChromeRunLayer` for sheets, cards and docked panels), never from a hard-coded side, width or count (spec/chrome-layout.md).
 
 ---
 
@@ -194,7 +194,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   | `VALUE` | ShapeSize, CornerRadius, PolygonSides, VectorStroke | popover by the control that opened it | same |
   | `PICKER` | BlendModePicker, BackgroundColor, LayerOptions | bottom sheet | anchored popover |
   | `FORM` | SaveProject, DocumentSize, AddContent, StoreChooser | bottom sheet, 56dp targets | centred sheet |
-  | `EDITOR` | BrushStudio, Curves, BrushTipsManager, CustomBrushes, ColorPicker (SketchTools) | full-screen page | panel docked away from the rail, no scrim |
+  | `EDITOR` | BrushStudio, Curves, BrushTipsManager, CustomBrushes, ColorPicker (SketchTools) | full-screen page | panel docked beside the rails, no scrim |
   | `TIMELINE` | AnimationWindow | full-screen page | docked along the bottom |
   | `BROWSER` | Store, OpenProject, Figma | full-screen page | full-screen page |
   | — | ReferenceWindow | pinned 96dp thumbnail, tap expands to a sheet | docked panel (split view) |
@@ -204,8 +204,9 @@ codebase is deferred scope or a real gap in the install-report flow.
   MainActivity's overlay box, register their dismiss with `SurfaceBackStack`, and MainActivity's
   single BackHandler closes the most recently opened one through a `BackLayer` — through the same
   dismiss as the close button, so apply-on-close dialogs still apply. The popover anchor is the
-  last press, recorded by `trackSurfaceAnchor` on the Initial pass without consuming or writing
-  Compose state, so the stroke path is untouched. Docked panels overlay the canvas edge rather
+  last press (screen pixels), recorded by `trackSurfaceAnchor` on the Initial pass without consuming or writing
+  Compose state, so the stroke path is untouched; every container keeps clear of the chrome registered in
+  `LocalChromeObstacles`. Docked panels overlay the canvas edge rather
   than resizing the viewport, so canvas geometry is unchanged. The desktop build keeps its own
   `FloatingWindow` (`desktop/.../FloatingWindow.kt`).
 - **Primary toolbar and swipe card.** The editor splits its rail presentation into a fixed top

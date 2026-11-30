@@ -22,6 +22,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.components.ChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
+import com.hereliesaz.graffitixr.design.components.chromeObstacle
+import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
  * What the editor's chrome stays inside: the safe drawing area. Its top edge is the larger of the status
@@ -32,11 +36,15 @@ import androidx.compose.ui.unit.dp
 internal val ChromeInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing
 
-/** The frame the editor's chrome is drawn in: the whole window, inset by [ChromeInsets] (live). */
+/**
+ * The frame the editor's chrome is drawn in: the whole window, inset by [ChromeInsets] (live). It records its own
+ * bounds as the registry's safe area. The registry is the one the root provided, so surfaces composed outside this
+ * frame see the same chrome; with none provided (a standalone screen or test) it creates its own.
+ */
 @Suppress("FunctionNaming")
 @Composable
 internal fun ChromeSafeArea(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val obstacles = remember { ChromeObstacles() }
+    val obstacles = LocalChromeObstacles.current ?: remember { ChromeObstacles() }
     Box(
         modifier.fillMaxSize().windowInsetsPadding(ChromeInsets)
             .onGloballyPositioned { obstacles.safeArea = it.screenBounds() },

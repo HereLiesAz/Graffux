@@ -31,6 +31,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.RailIcons
+import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
+import com.hereliesaz.graffitixr.design.components.DropRect
+import com.hereliesaz.graffitixr.design.components.DropSide
+import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
  * The logo menu: the Graffux mark at the top-right of the editor. Its drop-down is placed by

@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,11 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,14 +61,10 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.R
-import kotlin.math.roundToInt
 
 /*
  * The containers tool options open in on Android, in place of desktop-style floating windows.
@@ -94,25 +82,6 @@ import kotlin.math.roundToInt
  * recently opened one through [SurfaceBackStack]. None of them read drawing state either, so the
  * stroke path pays nothing for them.
  */
-
-/**
- * The strips of the screen the two rails currently occupy: the tool rail ([toolWidth], on the brush hand's side,
- * [dockedOnLeft]) and the layers rail ([layersWidth], opposite it). Docked panels and popovers keep clear of
- * them; a surface that opens between the rails keeps clear of each at its own width. Provide the real values
- * once near the editor's root, where the rails are docked (see `MainActivity`); the default assumes no rail.
- */
-data class RailInset(val dockedOnLeft: Boolean, val toolWidth: Dp, val layersWidth: Dp = toolWidth) {
-    /**
-     * The strip the rail at the start edge takes: the tool rail when it is [dockedOnLeft], else the layers rail.
-     * The rails are placed at the start and end edges, so these are start and end, not physical left and right.
-     */
-    val start: Dp get() = if (dockedOnLeft) toolWidth else layersWidth
-
-    /** The strip the rail at the end edge takes. */
-    val end: Dp get() = if (dockedOnLeft) layersWidth else toolWidth
-}
-
-val LocalRailInset = compositionLocalOf { RailInset(dockedOnLeft = false, toolWidth = 0.dp) }
 
 /** Width below which the screen is a phone (Material's compact window width class). */
 const val COMPACT_WIDTH_DP = 600
@@ -156,9 +125,11 @@ fun containerFor(kind: SurfaceKind, compact: Boolean): SurfaceContainer = when (
 }
 
 /**
- * Opens [content] in the container [kind] calls for on this screen width. [clearOfRails] keeps the
- * surface out of the strips both rails occupy ([LocalRailInset] each side), for content a rail would
- * hide. [onDismiss] runs on the
+ * Opens [content] in the container [kind] calls for on this screen width. Every container keeps clear of the
+ * chrome registered in [LocalChromeObstacles] (rails, the top bar, a docked panel, a floating toolbox) wherever
+ * it is and however many there are: a popover is placed beside the control that opened it ([placeDropDown]), a
+ * sheet, card or docked panel takes the widest stretch the chrome leaves free ([ChromeRunLayer]); a full-screen
+ * page is the whole screen by definition. [onDismiss] runs on the
  * close button, a tap on the scrim and system Back alike. A picker may supply [fixedFooter] for
  * tabs that must remain visible while its body scrolls. A dialog that applies on close still
  * applies however it closes.
@@ -170,17 +141,16 @@ fun ToolSurface(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    clearOfRails: Boolean = false,
     fixedFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     when (containerFor(kind, isCompactWidth())) {
         SurfaceContainer.POPOVER -> AnchoredValuePopover(
             title, onDismiss, modifier, wide = kind == SurfaceKind.PICKER,
-            clearOfRails = clearOfRails, fixedFooter = fixedFooter, content = content,
+            fixedFooter = fixedFooter, content = content,
         )
         SurfaceContainer.BOTTOM_SHEET -> AppBottomSheet(
-            title, onDismiss, modifier, largeTargets = kind == SurfaceKind.FORM, clearOfRails = clearOfRails,
+            title, onDismiss, modifier, largeTargets = kind == SurfaceKind.FORM,
             fixedFooter = fixedFooter, content = content,
         )
         SurfaceContainer.CENTERED_SHEET -> CenteredSheet(title, onDismiss, modifier, content)
@@ -238,7 +208,7 @@ private fun RegisterBack(onDismiss: () -> Unit) {
 // ---- Anchor -------------------------------------------------------------------------------------
 
 /**
- * Where the last press landed, in window pixels: the control that opens a popover was just tapped,
+ * Where the last press landed, in screen pixels: the control that opens a popover was just tapped,
  * so this is where that control is. Plain fields, not Compose state, so recording a press never
  * recomposes anything; a popover reads it once, when it opens.
  */
@@ -256,7 +226,7 @@ val LocalSurfaceAnchor = staticCompositionLocalOf { SurfaceAnchor() }
  * touches as before.
  */
 fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor): Modifier = this
-    .onGloballyPositioned { anchor.origin = it.positionInWindow() }
+    .onGloballyPositioned { anchor.origin = it.positionOnScreen() }
     .pointerInput(anchor) {
         awaitPointerEventScope {
             while (true) {
@@ -273,8 +243,12 @@ fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor): Modifier = this
 private val ScrimColor = Color.Black.copy(alpha = 0.32f)
 private val HeaderHeight = 48.dp
 private val CloseTargetSize = 48.dp
-private val PopoverGap = 12.dp
-private val EdgeMargin = 16.dp
+private val PopoverMinWidth = 240.dp
+
+/** How far inside the safe area a popover stays on every side. */
+private val PopoverEdgeMargin = 16.dp
+private val PopoverWidth = 320.dp
+private val WidePopoverWidth = 360.dp
 private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 /**
@@ -364,9 +338,11 @@ private fun SurfaceBody(modifier: Modifier = Modifier, content: @Composable Colu
 private fun Modifier.blockTouchThrough(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 /**
- * A small card next to the control that opened it ([LocalSurfaceAnchor]): below that point when
- * there is room, above it otherwise, kept onscreen and clear of the rail. A tap outside closes it.
- * [wide] gives a list picker more width than a single slider.
+ * A small card next to the control that opened it ([LocalSurfaceAnchor]): below that point when there is room,
+ * else above or beside it, always clear of every registered chrome obstacle (rails, the top bar, a docked
+ * panel, a floating toolbox) and inside the safe area ([AnchoredDropDown], [placeDropDown]). A card that had to
+ * shrink scrolls inside the room it was given. With no press to anchor to it sits in the lower middle, where a
+ * thumb reaches it. A tap outside closes it. [wide] gives a list picker more width than a single slider.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -375,113 +351,48 @@ fun AnchoredValuePopover(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
-    clearOfRails: Boolean = false,
     fixedFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     RegisterBack(onDismiss)
     val anchorHolder = LocalSurfaceAnchor.current
     // Read once: the popover stays where it opened while the user works in it.
-    val anchor = remember { anchorHolder.lastPress?.minus(anchorHolder.origin) }
-    val rail = LocalRailInset.current
-    val density = LocalDensity.current
-    val safe = WindowInsets.safeDrawing
+    val anchor = remember { anchorHolder.lastPress?.let(::pressAnchor) }
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }.testTag("surface.popover.host")) {
         Scrim(onDismiss)
-        Layout(
-            content = {
-                Column(
-                    modifier = modifier
-                        .widthIn(min = 240.dp, max = if (wide) 360.dp else 320.dp)
-                        .background(colors.surface, RoundedCornerShape(12.dp))
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
-                        .blockTouchThrough()
-                        .surfacePane(title)
-                        .testTag("surface.popover"),
-                ) {
-                    SurfaceHeader(title, onDismiss)
-                    if (fixedFooter == null) SurfaceBody(content = content) else {
-                        SurfaceBody(modifier = Modifier.weight(1f, fill = false), content = content)
-                        fixedFooter()
-                    }
+        AnchoredDropDown(
+            anchor = anchor,
+            preferredSide = if (anchor == null) DropSide.ABOVE else DropSide.BELOW,
+            fallbackAnchor = { container -> pressAnchor(Offset(container.centerX, container.bottom)) },
+            fillWidth = if (wide) WidePopoverWidth else PopoverWidth,
+            minWidth = PopoverMinWidth,
+            edgeInset = PopoverEdgeMargin,
+        ) {
+            Column(
+                modifier = modifier
+                    .widthIn(min = PopoverMinWidth, max = if (wide) WidePopoverWidth else PopoverWidth)
+                    .background(colors.surface, RoundedCornerShape(12.dp))
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                    .blockTouchThrough()
+                    .surfacePane(title)
+                    .testTag("surface.popover"),
+            ) {
+                SurfaceHeader(title, onDismiss)
+                if (fixedFooter == null) SurfaceBody(content = content) else {
+                    SurfaceBody(modifier = Modifier.weight(1f, fill = false), content = content)
+                    fixedFooter()
                 }
-            },
-        ) { measurables, constraints ->
-            val margin = with(density) { EdgeMargin.roundToPx() }
-            val gap = with(density) { PopoverGap.roundToPx() }
-            // Both rails when asked: the tool rail on one side, the layers rail on the other, each at its own
-            // width. Always the horizontal safe area too, so a display cutout never sits under the card.
-            val rtl = layoutDirection == LayoutDirection.Rtl
-            val toolOnLeft = rail.dockedOnLeft != rtl
-            val rails = railStrip(if (rtl) rail.end else rail.start, toolOnLeft, clearOfRails, density) to
-                railStrip(if (rtl) rail.start else rail.end, !toolOnLeft, clearOfRails, density)
-            val insets = safe.getLeft(this, layoutDirection) to safe.getRight(this, layoutDirection)
-            val (left, right) = popoverSpan(constraints.maxWidth, margin, rails, insets)
-            val usableW = (right - left).coerceAtLeast(0)
-            val usableH = (constraints.maxHeight - margin * 2).coerceAtLeast(0)
-            val placeable = measurables.first().measure(Constraints(maxWidth = usableW, maxHeight = usableH))
-            val pos = popoverPosition(
-                anchor = anchor,
-                size = placeable.width to placeable.height,
-                bounds = intArrayOf(left, margin, right, constraints.maxHeight - margin),
-                gap = gap,
-            )
-            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(pos.first, pos.second) }
+            }
         }
     }
 }
 
-/** Pixels a rail of [width] takes at one physical edge: its strip when it is that edge's rail or [bothRails]. */
-private fun railStrip(width: Dp, onThisEdge: Boolean, bothRails: Boolean, density: Density): Int =
-    if (onThisEdge || bothRails) with(density) { width.roundToPx() } else 0
-
 /**
- * The horizontal span (left, right) a popover may use in a window [maxWidth] wide: inside [margin], the rail
- * strips ([rails], left and right, in pixels) and the safe-area insets ([insets], left and right: a display
- * cutout or system bar on that side). The two sides are independent, so rails of different widths are each
- * cleared exactly. Pure, so it is tested directly.
- */
-fun popoverSpan(
-    maxWidth: Int,
-    margin: Int,
-    rails: Pair<Int, Int>,
-    insets: Pair<Int, Int>,
-): Pair<Int, Int> =
-    (margin + insets.first + rails.first) to (maxWidth - margin - insets.second - rails.second)
-
-/**
- * Top-left of a popover of [size] near [anchor], inside [bounds] (left, top, right, bottom): centred
- * on the anchor horizontally, below it if it fits there, else above, else clamped. No anchor puts it
- * centred in the lower half, where a thumb reaches it.
- */
-@Suppress("MagicNumber") // bounds[0..3] are left, top, right, bottom.
-internal fun popoverPosition(anchor: Offset?, size: Pair<Int, Int>, bounds: IntArray, gap: Int): Pair<Int, Int> {
-    val (w, h) = size
-    val left = bounds[0]
-    val top = bounds[1]
-    val right = bounds[2]
-    val bottom = bounds[3]
-    val maxX = (right - w).coerceAtLeast(left)
-    val maxY = (bottom - h).coerceAtLeast(top)
-    if (anchor == null) {
-        val x = ((left + right - w) / 2).coerceIn(left, maxX)
-        return x to maxY
-    }
-    val x = (anchor.x.roundToInt() - w / 2).coerceIn(left, maxX)
-    val below = anchor.y.roundToInt() + gap
-    val above = anchor.y.roundToInt() - gap - h
-    val y = when {
-        below + h <= bottom -> below
-        above >= top -> above
-        else -> maxY
-    }.coerceIn(top, maxY)
-    return x to y
-}
-
-/**
- * A sheet up from the bottom edge, at most 85% of the screen tall, over a scrim that closes it.
- * [largeTargets] raises the minimum touch target to 56dp for forms filled in with a thumb.
+ * A sheet up from the bottom edge, at most 85% of the screen tall, over a scrim that closes it. It spans the widest
+ * stretch the registered chrome leaves free at its height ([ChromeRunLayer]), so it sits between the rails, wherever
+ * they are, and never under the top bar. [largeTargets] raises the minimum touch target to 56dp for forms filled in
+ * with a thumb.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -490,63 +401,55 @@ fun AppBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     largeTargets: Boolean = false,
-    clearOfRails: Boolean = false,
     fixedFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     RegisterBack(onDismiss)
     val colors = MaterialTheme.colorScheme
-    val rail = LocalRailInset.current
     BoxWithConstraints(
         Modifier.fillMaxSize().semantics { isTraversalGroup = true },
         contentAlignment = Alignment.BottomCenter,
     ) {
         Scrim(onDismiss)
-        Column(
-            modifier = modifier
-                // Between the two rails (and clear of a side cutout), so no rail draws over the title or
-                // the content: the scrim behind stays full width.
-                .then(
-                    if (clearOfRails) {
+        ChromeRunLayer(vertical = RunVertical.BOTTOM, dock = RunDock.FILL) {
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.85f)
+                    .background(colors.surface, SheetShape)
+                    .blockTouchThrough()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .surfacePane(title)
+                    .testTag("surface.sheet"),
+            ) {
+                // Grab pill, as on the carousel sheet.
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                    Box(
                         Modifier
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .padding(start = rail.start, end = rail.end)
-                    } else {
-                        Modifier
-                    },
-                )
-                .fillMaxWidth()
-                .heightIn(max = maxHeight * 0.85f)
-                .background(colors.surface, SheetShape)
-                .blockTouchThrough()
-                .navigationBarsPadding()
-                .imePadding()
-                .surfacePane(title)
-                .testTag("surface.sheet"),
-        ) {
-            // Grab pill, as on the carousel sheet.
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(width = 32.dp, height = 4.dp)
-                        .background(colors.outlineVariant, RoundedCornerShape(2.dp)),
-                )
-            }
-            SurfaceHeader(title, onDismiss)
-            val bodyModifier = if (fixedFooter == null) Modifier else Modifier.weight(1f, fill = false)
-            if (largeTargets) {
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 56.dp) {
+                            .size(width = 32.dp, height = 4.dp)
+                            .background(colors.outlineVariant, RoundedCornerShape(2.dp)),
+                    )
+                }
+                SurfaceHeader(title, onDismiss)
+                val bodyModifier = if (fixedFooter == null) Modifier else Modifier.weight(1f, fill = false)
+                if (largeTargets) {
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 56.dp) {
+                        SurfaceBody(modifier = bodyModifier, content = content)
+                    }
+                } else {
                     SurfaceBody(modifier = bodyModifier, content = content)
                 }
-            } else {
-                SurfaceBody(modifier = bodyModifier, content = content)
+                fixedFooter?.invoke(this)
             }
-            fixedFooter?.invoke(this)
         }
     }
 }
 
-/** A centred modal card for a short form on a tablet, over a scrim that closes it. */
+/**
+ * A centred modal card for a short form on a tablet, over a scrim that closes it. It is centred in the stretch the
+ * registered chrome leaves free at its height ([ChromeRunLayer]), so it never sits under a rail.
+ */
 @Composable
 fun CenteredSheet(
     title: String,
@@ -561,20 +464,24 @@ fun CenteredSheet(
         contentAlignment = Alignment.Center,
     ) {
         Scrim(onDismiss)
-        Column(
-            modifier = modifier
-                .widthIn(min = 360.dp, max = 560.dp)
-                .heightIn(max = maxHeight * 0.85f)
-                .background(colors.surface, RoundedCornerShape(16.dp))
-                .blockTouchThrough()
-                .surfacePane(title)
-                .testTag("surface.centered"),
-        ) {
-            SurfaceHeader(title, onDismiss)
-            SurfaceBody(content = content)
+        ChromeRunLayer(vertical = RunVertical.CENTER, dock = RunDock.CENTER, maxWidth = CenteredSheetMaxWidth) {
+            Column(
+                modifier = modifier
+                    .widthIn(min = 360.dp, max = CenteredSheetMaxWidth)
+                    .heightIn(max = maxHeight * 0.85f)
+                    .background(colors.surface, RoundedCornerShape(16.dp))
+                    .blockTouchThrough()
+                    .surfacePane(title)
+                    .testTag("surface.centered"),
+            ) {
+                SurfaceHeader(title, onDismiss)
+                SurfaceBody(content = content)
+            }
         }
     }
 }
+
+private val CenteredSheetMaxWidth = 560.dp
 
 /** The whole screen, opaque, with a back button in the header. */
 @Composable
@@ -601,10 +508,10 @@ fun FullScreenPage(
 
 /** Which edge a [DockedPanel] sits on. */
 enum class DockEdge {
-    /** The side away from the rail. */
+    /** Down one side, at whichever end of the free width is nearer a screen edge. */
     SIDE,
 
-    /** Along the bottom, between the rails. */
+    /** Along the bottom, across the width the chrome leaves free. */
     BOTTOM,
 }
 
@@ -612,7 +519,9 @@ private val DockedSideWidth = 380.dp
 
 /**
  * A panel docked to one edge with no scrim: the canvas beside it stays live and keeps taking strokes,
- * so an editor's changes preview on the artwork as they are made.
+ * so an editor's changes preview on the artwork as they are made. It takes the widest stretch the registered
+ * chrome leaves free ([ChromeRunLayer]): a side panel starts below the top bar and sits beside the rails, a bottom
+ * panel runs between them.
  */
 @Composable
 fun DockedPanel(
@@ -624,34 +533,29 @@ fun DockedPanel(
 ) {
     RegisterBack(onDismiss)
     val colors = MaterialTheme.colorScheme
-    val rail = LocalRailInset.current
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val panel = when (edge) {
-            DockEdge.SIDE -> Modifier
-                .align(if (rail.dockedOnLeft) Alignment.CenterEnd else Alignment.CenterStart)
-                .width(DockedSideWidth)
-                .fillMaxHeight()
-            DockEdge.BOTTOM -> Modifier
-                .align(Alignment.BottomCenter)
-                .padding(
-                    start = if (rail.dockedOnLeft) rail.toolWidth else 0.dp,
-                    end = if (rail.dockedOnLeft) 0.dp else rail.toolWidth,
-                )
-                .fillMaxWidth()
-                .heightIn(max = maxHeight * 0.4f)
+            DockEdge.SIDE -> Modifier.fillMaxWidth().fillMaxHeight()
+            DockEdge.BOTTOM -> Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.4f)
         }
-        Column(
-            modifier = panel
-                .then(modifier)
-                .background(colors.surface)
-                .border(1.dp, colors.outlineVariant)
-                .blockTouchThrough()
-                .surfacePane(title)
-                .testTag("surface.docked"),
-            verticalArrangement = Arrangement.Top,
+        ChromeRunLayer(
+            vertical = if (edge == DockEdge.SIDE) RunVertical.FULL else RunVertical.BOTTOM,
+            dock = if (edge == DockEdge.SIDE) RunDock.NEAR_EDGE else RunDock.FILL,
+            maxWidth = if (edge == DockEdge.SIDE) DockedSideWidth else Dp.Unspecified,
         ) {
-            SurfaceHeader(title, onDismiss)
-            SurfaceBody(content = content)
+            Column(
+                modifier = panel
+                    .then(modifier)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant)
+                    .blockTouchThrough()
+                    .surfacePane(title)
+                    .testTag("surface.docked"),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                SurfaceHeader(title, onDismiss)
+                SurfaceBody(content = content)
+            }
         }
     }
 }
