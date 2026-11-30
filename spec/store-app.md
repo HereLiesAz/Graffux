@@ -85,7 +85,7 @@ handle `ACTION_BROWSE`:
    intent, opening Play directly if present.
 2. On failure, fall back to `AzphaltStoreHandoff.webStoreIntent()` — `https://azphalt.store` in a
    browser.
-3. On failure of *that* too, show a warning that Add-ons aren't loading. Nothing more.
+3. On failure of *that* too, show a warning: "Add-ons failed to load." Nothing more.
 
 > "Play first, by its `market:` scheme, which opens the Play app directly when it is present; the
 > caller falls back to [`webStoreIntent`] when nothing resolves this, since a device without Play is
