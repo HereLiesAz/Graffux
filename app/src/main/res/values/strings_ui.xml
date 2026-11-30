@@ -7,7 +7,7 @@
     <string name="install_ext_store_message">The Add-ons app returned %1$s for Graffux to install.\n\nAdd-ons run code inside Graffux.</string>
     <string name="install_ext_count">%1$d extension(s)</string>
     <string name="store_unreachable_title">No way to reach Add-ons</string>
-    <string name="store_unreachable_message">Add-ons aren't loading.</string>
+    <string name="store_unreachable_message">Add-ons aren't loading. The only other way to get add-ons is to load them from a file.</string>
     <string name="add_ons_open_with">Open Add-ons with</string>
     <string name="no_browser_title">No browser</string>
     <string name="no_browser_store">Nothing on this device can open azphalt.store.</string>
