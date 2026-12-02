@@ -42,15 +42,17 @@ class SheetDropDownWiringTest {
         }
         if (s.main.contains("sheetButtonSlot") || s.topBar.contains("sheetButtonSlot")) add("the top bar has no overlay slot for the button")
         if (!Regex("""BackLayer\(carouselUi\.sheetOpen\)""").containsMatchIn(s.main)) add("back closes the menu")
-        if (!Regex("""carouselUi\.afterCanvasTouch\(""").containsMatchIn(s.main)) add("a canvas touch closes the menu")
-        if (!s.main.contains(".trackSurfaceAnchor(surfaceAnchor)")) add("the root observer sees a press outside the menu first")
+        if (s.main.contains("afterCanvasTouch")) add("a canvas touch closes the menu by hand")
+        if (!s.main.contains(".trackSurfaceAnchor(surfaceAnchor, restoreFocus = keysFocus)")) {
+            add("the root observer sees a press outside the menu first")
+        }
         if (!s.main.contains("surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),")) {
             add("the menu is an open surface of the host's kind")
         }
-        if (!s.dropDown.contains(".openSurface(surfaceKind, onClose, trigger = trigger)") || !s.dropDown.contains("{ anchor }, content)")) {
+        if (!s.dropDown.contains(".openSurface(surfaceKind, onClose, trigger = trigger, id = surfaceId)") || !s.dropDown.contains("{ anchor }, surfaceId, content)")) {
             add("the card and its button are inside the open surface")
         }
-        if (!Regex("""fun CarouselUi\.menuSurfaceKind\(activeTool: Tool\): OpenSurfaceKind =\s*if \(activeTool == Tool\.BRUSH && category == CarouselCategory\.BRUSHES\) \{\s*OpenSurfaceKind\.Persistent""").containsMatchIn(s.brush)) {
+        if (!Regex("""fun CarouselUi\.menuSurfaceKind\(activeTool: Tool\): OpenSurfaceKind =\s*if \(activeTool == Tool\.BRUSH && category == CarouselCategory\.BRUSHES\) \{\s*OpenSurfaceKind\.StaysOverCanvas""").containsMatchIn(s.brush)) {
             add("only the brush sheet in hand stays")
         }
         if (!Regex("""AnchoredDropDown\(\s*anchor = anchor,""").containsMatchIn(s.dropDown) ||
@@ -65,11 +67,11 @@ class SheetDropDownWiringTest {
             add("the button measures its anchor in screen pixels")
         }
         if (s.button.contains("onAnchor")) add("the button no longer reports its anchor itself")
-        if (s.main.substringAfter("val otherMenuOpen =").substringBefore("LaunchedEffect(otherMenuOpen)").contains("sheetOpen")) {
+        if (s.main.substringAfter("val otherMenuOpen =").substringBefore("LaunchedEffect(\n").contains("sheetOpen")) {
             add("the open menu is not counted as another menu")
         }
-        if (!s.main.contains("LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) carouselUi = carouselUi.afterOtherMenuOpened() }")) {
-            add("another menu opening makes the mode pages make way")
+        if (!Regex("""LaunchedEffect\(\s*menuOpen,[^)]*\)\s*\{\s*if \(otherMenuOpen\) carouselUi = carouselUi\.afterOtherMenuOpened\(\)""").containsMatchIn(s.main)) {
+            add("another menu opening makes the sheet make way")
         }
         if (!s.main.contains("LaunchedEffect(uiState.activeTool) { carouselUi = carouselUi.afterToolPicked(uiState.activeTool) }")) {
             add("a picked tool shuts the mode pages")
@@ -123,8 +125,12 @@ class SheetDropDownWiringTest {
         assertBroken("back closes", real().mutate(main = { it.replace("BackLayer(carouselUi.sheetOpen)", "BackLayer(false)") }))
 
     @Test
-    fun `mutation - canvas touch stops closing it`() =
-        assertBroken("canvas touch", real().mutate(main = { it.replace("carouselUi.afterCanvasTouch(", "carouselUi.copy(") }))
+    fun `mutation - a hand-written canvas-touch closer comes back`() =
+        assertBroken("canvas touch", real().mutate(main = { it + "\nval x = carouselUi.afterCanvasTouch(tool)" }))
+
+    @Test
+    fun `mutation - the root observer is not installed`() =
+        assertBroken("root observer", real().mutate(main = { it.replace(".trackSurfaceAnchor(surfaceAnchor, restoreFocus = keysFocus)", "") }))
 
     @Test
     fun `mutation - the drop-down stops using the shared placement`() =
@@ -144,15 +150,15 @@ class SheetDropDownWiringTest {
 
     @Test
     fun `mutation - the button stops being the trigger`() =
-        assertBroken("inside the open surface", real().mutate(dropDown = { it.replace("{ anchor }, content)", "{ null }, content)") }))
+        assertBroken("inside the open surface", real().mutate(dropDown = { it.replace("{ anchor }, surfaceId, content)", "{ null }, surfaceId, content)") }))
 
     @Test
     fun `mutation - the root stops observing presses`() =
-        assertBroken("sees a press", real().mutate(main = { it.replace(".trackSurfaceAnchor(surfaceAnchor)", "") }))
+        assertBroken("sees a press", real().mutate(main = { it.replace(".trackSurfaceAnchor(surfaceAnchor, restoreFocus = keysFocus)", "") }))
 
     @Test
     fun `mutation - the brush sheet in hand stops staying`() =
-        assertBroken("brush sheet in hand", real().mutate(brush = { it.replace("OpenSurfaceKind.Persistent", "OpenSurfaceKind.LightDismiss") }))
+        assertBroken("brush sheet in hand", real().mutate(brush = { it.replace("OpenSurfaceKind.StaysOverCanvas", "OpenSurfaceKind.LightDismiss") }))
 
     @Test
     fun `mutation - the open menu counts as another menu`() =

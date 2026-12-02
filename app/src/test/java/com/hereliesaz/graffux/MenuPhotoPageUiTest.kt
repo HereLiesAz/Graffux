@@ -119,6 +119,34 @@ class MenuPhotoPageUiTest {
     }
 
     @Test
+    fun `each Layer knob spans its own range end to end`() {
+        show()
+        // A drag far past either end clamps to the range: opacity 0..100, brightness -100..100, contrast and
+        // saturation 0..200 percent.
+        fun last(prefix: String) = knobs.calls.last { it.startsWith("$prefix=") }.substringAfter("=").toFloat()
+        // A sweep starts on the track (the row's label and value are not the track), moves a track's width in steps that
+        // stay inside the window, and goes round a few times to cover the range from wherever the knob was.
+        fun sweep(id: String, toMax: Boolean) {
+            repeat(3) {
+                rule.onNodeWithTag("photo.slider.layer.$id").performTouchInput {
+                    val step = Offset(if (toMax) 100f else -100f, 0f)
+                    down(Offset(width * 0.55f, centerY)); moveBy(step); moveBy(step); moveBy(step); up()
+                }
+                rule.waitForIdle()
+            }
+        }
+        val expected = mapOf(
+            "opacity" to (0f to 1f), "brightness" to (-1f to 1f), "contrast" to (0f to 2f), "saturation" to (0f to 2f),
+        )
+        for ((id, range) in expected) {
+            sweep(id, true)
+            assertEquals("$id max", range.second, last(id), 0.011f)
+            sweep(id, false)
+            assertEquals("$id min", range.first, last(id), 0.011f)
+        }
+    }
+
+    @Test
     fun `Reset on the Layer page puts every knob back in one step`() {
         show()
         rule.onNodeWithTag("photo.reset").performClick()

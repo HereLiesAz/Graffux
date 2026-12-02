@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -261,11 +262,17 @@ internal object PhotoSheetStyle {
     val Muted = Color(0xFFB4B4BA)
     val Track = Color(0xFF3A3A3F)
     val HeaderHeight = 44.dp
+
+    /** A slider row narrower than this stacks its track under its label and value. */
+    val StackedRow = 200.dp
+
+    /** A header narrower than this puts its buttons on a line under its title. */
+    val StackedHeader = 280.dp
     val HeaderStart = 16.dp
     val BodyHeight = 240.dp
 
     /** Curves is taller: on the menu's narrow pane its chips wrap and Levels stacks, and the graph keeps its room. */
-    val CurvesBodyHeight = 340.dp
+    val CurvesBodyHeight = 352.dp
     val RowHeight = 44.dp
 
     /** A slider row narrower than this (the photo pane on a small screen) gives its label less of the width. */
@@ -348,54 +355,86 @@ internal fun PhotoHeader(
     onReset: (() -> Unit)? = null,
     overlay: RetouchContext? = null,
 ) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // On the menu's narrow photo pane (the card between two rails) the title would be left a few letters: the
+        // buttons drop to a line of their own and the title keeps the full width.
+        if (maxWidth < PhotoSheetStyle.StackedHeader) {
+            Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp)) {
+                PhotoHeaderTitle(title, Modifier.fillMaxWidth().padding(top = 8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth().height(PhotoSheetStyle.HeaderHeight),
+                ) { PhotoHeaderActions(tool, actions, eyedropper, onReset, overlay) }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PhotoSheetStyle.HeaderHeight)
+                    .padding(start = PhotoSheetStyle.HeaderStart, end = 12.dp),
+            ) {
+                PhotoHeaderTitle(title, Modifier.weight(1f))
+                Spacer(Modifier.width(4.dp))
+                PhotoHeaderActions(tool, actions, eyedropper, onReset, overlay)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoHeaderTitle(title: String, modifier: Modifier) {
+    Text(
+        title,
+        color = PhotoSheetStyle.Ink,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.ExtraBold,
+        fontFamily = RobotoCondensedFamily,
+        maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = modifier.testTag("photo.title"),
+    )
+}
+
+/** The header's buttons: the mask overlay toggle, the eyedropper, Compare and Reset. */
+@Composable
+private fun PhotoHeaderActions(
+    tool: PhotoTool?,
+    actions: PhotoActions,
+    eyedropper: PhotoSheetState?,
+    onReset: (() -> Unit)?,
+    overlay: RetouchContext?,
+) {
     val resetLabel = stringResource(R.string.photo_reset)
     val reset: () -> Unit = onReset ?: { tool?.let(actions::reset) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(PhotoSheetStyle.HeaderHeight)
-            .padding(start = PhotoSheetStyle.HeaderStart, end = 12.dp),
+    if (overlay != null) OverlayToggle(overlay)
+    if (eyedropper != null) {
+        EyedropperButton(eyedropper, actions)
+        Spacer(Modifier.width(4.dp))
+    }
+    CompareButton(actions)
+    Spacer(Modifier.width(4.dp))
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .semantics {
+                role = Role.Button
+                onClick(label = resetLabel) { reset(); true }
+            }
+            .pointerInput(tool, onReset) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    val up = waitForUpOrCancel()
+                    if (up != null) reset()
+                }
+            }
+            .padding(horizontal = 10.dp)
+            .testTag("photo.reset"),
     ) {
-        Text(
-            title,
-            color = PhotoSheetStyle.Ink,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            fontFamily = RobotoCondensedFamily,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).testTag("photo.title"),
-        )
-        Spacer(Modifier.width(4.dp))
-        if (overlay != null) OverlayToggle(overlay)
-        if (eyedropper != null) {
-            EyedropperButton(eyedropper, actions)
-            Spacer(Modifier.width(4.dp))
-        }
-        CompareButton(actions)
-        Spacer(Modifier.width(4.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .heightIn(min = 44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .semantics {
-                    role = Role.Button
-                    onClick(label = resetLabel) { reset(); true }
-                }
-                .pointerInput(tool, onReset) {
-                    awaitEachGesture {
-                        awaitFirstDown()
-                        val up = waitForUpOrCancel()
-                        if (up != null) reset()
-                    }
-                }
-                .padding(horizontal = 10.dp)
-                .testTag("photo.reset"),
-        ) {
-            Text(resetLabel, color = PhotoSheetStyle.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily)
-        }
+        Text(resetLabel, color = PhotoSheetStyle.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false)
     }
 }
 
@@ -621,29 +660,16 @@ internal fun PhotoSliderRow(
                     .border(1.dp, RailBorder, RoundedCornerShape(28.dp)),
             )
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = PhotoSheetStyle.RowHeight)
-                .padding(start = if (dragging) 32.dp else 20.dp, end = if (dragging) 28.dp else 20.dp),
-        ) {
-            Text(
-                slider.label,
-                color = PhotoSheetStyle.Ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = RobotoCondensedFamily,
-                maxLines = 1,
-                modifier = Modifier.width(
-                    if (dragging) 92.dp else if (narrow) 84.dp else 112.dp,
-                ),
-            )
-            Spacer(Modifier.width(10.dp))
+        // A pane too narrow for label, track and value in a line (the menu's card between two rails) stacks them: the
+        // label and the value share the first line, the track takes the one under it, at the pane's full width.
+        // The rails hide while a slider is dragged and the card widens; a row that reflowed for it would move under the
+        // finger, so the layout it had when the drag began holds until the drag ends.
+        val settled = remember { booleanArrayOf(false) }
+        val stacked = if (dragging) settled[0] else (maxWidth < PhotoSheetStyle.StackedRow).also { settled[0] = it }
+        val track: @Composable (Modifier) -> Unit = { base ->
             BoxWithConstraints(
                 contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .weight(1f)
+                modifier = base
                     .height(PhotoSheetStyle.RowHeight)
                     .semantics {
                         contentDescription = "${slider.label} ${slider.display(value)}"
@@ -710,7 +736,27 @@ internal fun PhotoSliderRow(
                         .background(PhotoSheetStyle.Ink, CircleShape),
                 )
             }
+        }
+        val sidePad = if (stacked) 8.dp else if (dragging) 32.dp else 20.dp
+        if (stacked) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = sidePad, end = if (dragging) 12.dp else 8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp)) {
+                    val labelModifier = Modifier.weight(1f)
+                    val valueModifier = Modifier
+            Text(
+                slider.label,
+                color = PhotoSheetStyle.Ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = RobotoCondensedFamily,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = labelModifier,
+            )
             Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
             Text(
                 slider.display(value),
                 color = if (dragging) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,
@@ -719,8 +765,46 @@ internal fun PhotoSliderRow(
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.width(if (dragging) 56.dp else 52.dp).testTag("photo.value.${slider.id}"),
+                modifier = valueModifier.testTag("photo.value.${slider.id}"),
             )
+                }
+                track(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = PhotoSheetStyle.RowHeight)
+                    .padding(start = if (dragging) 32.dp else 20.dp, end = if (dragging) 28.dp else 20.dp),
+            ) {
+                val labelModifier = Modifier.width(if (dragging) 92.dp else if (narrow) 84.dp else 112.dp)
+                val valueModifier = Modifier.width(if (dragging) 56.dp else 52.dp)
+            Text(
+                slider.label,
+                color = PhotoSheetStyle.Ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = RobotoCondensedFamily,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = labelModifier,
+            )
+            Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(10.dp))
+                track(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+            Text(
+                slider.display(value),
+                color = if (dragging) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,
+                fontSize = if (dragging) 13.sp else 12.sp,
+                fontFamily = RobotoMonoFamily,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = valueModifier.testTag("photo.value.${slider.id}"),
+            )
+            }
         }
     }
 }

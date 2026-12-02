@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/CustomBrushesWindow.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -78,6 +79,7 @@ fun CustomBrushesWindow(
     var setName by remember { mutableStateOf("") }
     val renaming = sets.firstOrNull { it.id == renameSetId }
     if (renaming != null && onRenameSet != null) {
+        RegisterModalSurface()
         AlertDialog(
             onDismissRequest = { renameSetId = null },
             title = { Text("Rename brush set") },
@@ -101,6 +103,7 @@ fun CustomBrushesWindow(
     var pendingMoveId by remember { mutableStateOf<String?>(null) }
     val pendingMove = brushes.firstOrNull { it.id == pendingMoveId }
     if (pendingMove != null && onMove != null) {
+        RegisterModalSurface()
         AlertDialog(
             onDismissRequest = { pendingMoveId = null },
             title = { Text("Move brush") },

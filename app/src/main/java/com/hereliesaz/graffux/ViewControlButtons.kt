@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,13 +22,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -35,14 +31,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.hereliesaz.graffitixr.common.scene.OrbitStep
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
 import com.hereliesaz.graffitixr.design.components.DropRect
+import com.hereliesaz.graffitixr.design.components.InOverlay
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
+import com.hereliesaz.graffitixr.design.components.openSurface
 import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
@@ -51,9 +47,8 @@ import com.hereliesaz.graffitixr.design.components.screenBounds
  * that opens a small popup holding a 4-way orbit pad with Reset view in its centre. Every control is a
  * 48dp focusable button labelled for TalkBack from string resources.
  *
- * The popup is a full-window transparent layer with the pad placed beside the button ([viewPadPosition]),
- * so an outside tap lands on the layer: it dismisses the popup and is consumed, never reaching the canvas
- * (the layer does not rely on window flags). Back dismisses too. An orbit step leaves the pad open so it
+ * The pad is a light-dismiss open surface in the root layer, placed beside the button: an outside press closes it
+ * and goes on to what it landed on (see [ViewPadPopup]). Back dismisses too. An orbit step leaves the pad open so it
  * can be repeated; Reset view closes it. Focus moves into the pad when it opens (and the pad is announced
  * as a pane titled "View controls"), and returns to the View button when it closes. The open state is
  * keyed on [projectId], so a different project starts closed; losing the 3D group removes the button and
@@ -84,27 +79,25 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
 }
 
 /**
- * The View pad's popup, beside [anchor] (the View button, or the menu's View row): a full-window transparent layer, so
- * an outside tap dismisses it ([onDismiss]) and is consumed, never reaching the canvas. Back dismisses too.
+ * The View pad, beside [anchor] (the View button, or the menu's View row), as a light-dismiss open surface in the
+ * root layer ([InOverlay]) rather than a platform window: a press anywhere outside the pad and its trigger closes it
+ * ([onDismiss]) and goes on to whatever it landed on, so one tap both closes the pad and acts. Back closes it too. The
+ * pad is placed beside the button and clear of every rail ([AnchoredDropDown]).
  */
 @Suppress("FunctionNaming")
 @Composable
 internal fun ViewPadPopup(vm: ToolRailActions, anchor: DropRect, onDismiss: () -> Unit) {
     val padFocus = remember { FocusRequester() }
-    Popup(
-        popupPositionProvider = WholeWindow,
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(
-            focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true,
-            clippingEnabled = false, usePlatformDefaultWidth = false,
-        ),
-    ) {
-        // Outside the pad: dismiss and swallow the tap (the pad's buttons take theirs first). The pad itself is
-        // placed beside the button and clear of every rail ([AnchoredDropDown]).
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } }) {
-            AnchoredDropDown(anchor, preferredSide = null) {
-                ViewPad(vm, padFocus, onReset = onDismiss)
-            }
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    val latestAnchor = rememberUpdatedState(anchor)
+    InOverlay {
+        AnchoredDropDown(anchor, preferredSide = null) {
+            ViewPad(
+                vm, padFocus, onReset = onDismiss,
+                modifier = Modifier.openSurface(
+                    OpenSurfaceKind.LightDismiss, onDismiss, trigger = { latestAnchor.value }, backCloses = false,
+                ),
+            )
         }
     }
 }
@@ -112,13 +105,18 @@ internal fun ViewPadPopup(vm: ToolRailActions, anchor: DropRect, onDismiss: () -
 /** The orbit pad: up over left / Reset / right over down, so Reset sits where the view is centred. */
 @Suppress("FunctionNaming")
 @Composable
-private fun ViewPad(vm: ToolRailActions, firstFocus: FocusRequester, onReset: () -> Unit) {
+private fun ViewPad(
+    vm: ToolRailActions,
+    firstFocus: FocusRequester,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val title = stringResource(DesignR.string.rail_view_controls)
     // The pad is composed once the host knows where to put it, so focus moves in when it appears.
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clip(PadShape)
             .background(RailFill)
             .border(1.dp, RailBorder, PadShape)
@@ -144,13 +142,6 @@ private fun ViewPad(vm: ToolRailActions, firstFocus: FocusRequester, onReset: ()
         }
         OrbitButton(OrbitStep.DOWN, DesignR.string.rail_orbit_down, "rail.view.orbit.down", vm)
     }
-}
-
-/** A popup that covers the whole window from its top-left corner. */
-private object WholeWindow : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
-    ) = IntOffset.Zero
 }
 
 @Suppress("FunctionNaming")

@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.*
 import com.hereliesaz.graffitixr.design.components.AdjustmentsPanel
 import com.hereliesaz.graffitixr.design.components.AdjustmentsState
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
+import com.hereliesaz.graffitixr.design.components.openSurface
+import com.hereliesaz.graffitixr.design.components.rememberPressedTrigger
 import com.hereliesaz.graffitixr.feature.editor.ui.GestureFeedback
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 
@@ -99,10 +102,15 @@ fun EditorUi(
         ) {
             // 1b. Precise numeric transform panel (X / Y / Scale / Rotation of the active layer).
             if (uiState.activePanel == EditorPanel.TRANSFORM) {
+                val transformTrigger = rememberPressedTrigger()
                 TransformPanel(
                     activeLayer = uiState.layers.find { it.id == uiState.activeLayerId },
                     actions = actions,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    // An open surface: a press anywhere else closes the panel (the engaged tool stays) and still acts.
+                    modifier = Modifier.padding(horizontal = 16.dp).openSurface(
+                        OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() },
+                        trigger = transformTrigger, backCloses = false,
+                    ),
                     cameraMoved = !uiState.sceneCamera.isDefault,
                 )
             }
@@ -113,9 +121,14 @@ fun EditorUi(
                 val activeExtension by actions.extensionContributionsFor.collectAsState()
                 val activeContribution by actions.activeContribution.collectAsState()
                 val activeContributionSchema by actions.activeContributionSchema.collectAsState()
+                val extensionsTrigger = rememberPressedTrigger()
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
+                        .openSurface(
+                            OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() },
+                            trigger = extensionsTrigger, backCloses = false,
+                        )
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                         .padding(16.dp)
                 ) {

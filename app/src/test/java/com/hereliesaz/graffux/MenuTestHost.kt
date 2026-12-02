@@ -59,6 +59,7 @@ internal fun UnifiedMenuStack(
     photoActions: PhotoActions = remember { RecordingPhotoActions() },
     knobActions: LayerKnobActions = remember { RecordingKnobActions() },
     drag: PhotoDrag = remember { PhotoDrag() },
+    surfaceId: Any? = null,
 ) {
     if (!ui.sheetOpen) return
     val photoSheet = remember { PhotoSheetState() }
@@ -70,6 +71,7 @@ internal fun UnifiedMenuStack(
             stages = sheetStagesFor({ ui }, onUi, designMode = false, wheelOnRight = true, listMode = true),
             cardDrawn = { !drag.active },
             surfaceKind = ui.menuSurfaceKind(uiState.activeTool),
+            surfaceId = surfaceId,
         ) {
             val labels = rememberMenuControlLabels(uiState.brushSize.toInt(), 0)
             val rows = menuControlEntries(visibleRailControls(shownLayout.unassigned, uiState), uiState, labels)

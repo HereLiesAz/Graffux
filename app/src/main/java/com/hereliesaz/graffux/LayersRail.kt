@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -355,6 +356,8 @@ internal fun LayersRail(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(RailTouchSize)
+                    // The layer's menu opens from this tile: a press on it is a press on that menu's trigger.
+                    .surfaceTrigger()
                     .alpha(if (dragging == id) PLACEHOLDER_ALPHA else 1f)
                     // Before graphicsLayer, so the gesture reads untranslated coordinates.
                     .pointerInput(id) {

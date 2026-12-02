@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,8 @@ import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
 @Composable
 fun LongOperationOverlay(label: String?, onCancel: (() -> Unit)?, modifier: Modifier = Modifier) {
     val strings = rememberAppStrings().messages
+    // A modal: it swallows every touch, so no menu beneath it closes while it is up.
+    RegisterModalSurface()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

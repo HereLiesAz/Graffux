@@ -78,7 +78,8 @@ internal fun FloatingToolbox(
             AnchoredMenuPanel(
                 anchor = pill,
                 rows = spec.actions.map { MenuRow.Page(if (it.lit) "${it.text} ✓" else it.text, it.onClick) },
-                onDismiss = {},
+                // Light-dismiss: a press anywhere else folds it; the pill (its anchor) is the trigger.
+                onDismiss = { onExpandedChange(false) },
                 title = spec.title,
                 maxHeight = 360.dp,
             )

@@ -208,11 +208,15 @@ class PhotoSheetUiTest {
         save("app-PhotoLight")
         rule.onNodeWithTag("photo.value.exposure").assertTextEquals("+0.35")
         rule.onNodeWithTag("photo.value.highlights").assertTextEquals("−38")
-        // Rows: 44 tall, the first one 48 below the panel's top (header 44 + 4).
+        // Rows: 44 tall in a pane that fits label, track and value in a line; 68 (the label's 24 over the 44 track) in the
+        // menu's narrow card between the rails. The first one 48 below the panel's top (header 44 + 4; 76 + 4 stacked).
         val panel = rule.onNodeWithTag("photo.panel.photo.light").fetchSemanticsNode().boundsInRoot
         val exposure = rule.onNodeWithTag("photo.slider.exposure").fetchSemanticsNode().boundsInRoot
-        assertEquals(44, dp(exposure.height))
-        assertEquals(48, dp(exposure.top - panel.top))
+        val stacked = dp(exposure.width) < PhotoSheetStyle.StackedRow.value
+        assertEquals(if (stacked) 68 else 44, dp(exposure.height))
+        // The header's buttons go under its title in a pane that is too narrow for them beside it: 76 tall, not 44.
+        val headerStacked = dp(panel.width) < PhotoSheetStyle.StackedHeader.value
+        assertEquals(if (headerStacked) 80 else 48, dp(exposure.top - panel.top))
         // The set column is beside the Light controls, on their left: the controls are the right pane.
         val table = rule.onNodeWithTag("tool.swipeLibrary.sets").fetchSemanticsNode().boundsInRoot
         assertTrue("set column ends before the Light controls", table.right <= panel.left)
@@ -317,7 +321,7 @@ class PhotoSheetUiTest {
         // The graph takes the column's width less its 20dp padding each side, whatever width the drop-down got.
         val column = rule.onNodeWithTag("photo.panel.photo.curves").fetchSemanticsNode().boundsInRoot
         assertEquals(dp(column.width) - 40, dp(graph.width))
-        // The body is 340dp tall; in the narrow pane the channel chips wrap onto a second row and the graph gives up
+        // The body is 352dp tall; in the narrow pane the channel chips wrap onto more rows and the graph gives up
         // the difference (never more than its 140dp, never under 100dp).
         val graphHeight = dp(rule.onNodeWithTag("photo.curve").fetchSemanticsNode().size.height.toFloat())
         assertTrue("graph height $graphHeight", graphHeight in 100..140)

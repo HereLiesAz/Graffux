@@ -38,6 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
+import com.hereliesaz.graffitixr.design.components.openSurface
+import com.hereliesaz.graffitixr.design.components.rememberPressedTrigger
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -212,9 +215,20 @@ private fun ExpandedHeroCard(
     val colors = MaterialTheme.colorScheme
     val bg = if (entry.selected) colors.onSurface else colors.surfaceVariant
     val tint = if (entry.selected) colors.surface else colors.onSurface
+    // Open while the card is grown or growing: a press anywhere else folds it, in the menu or on the canvas, and the
+    // menu around it stays (the card is its child, so a press in it is a press in the menu). Back is its BackHandler.
+    val trigger = rememberPressedTrigger()
+    val surface = if (expansion.expandedKey != null) {
+        Modifier.openSurface(
+            OpenSurfaceKind.LightDismiss, { expansion.collapse() }, trigger = trigger, backCloses = false,
+        )
+    } else {
+        Modifier
+    }
     Box(
         Modifier
             .size(lerp(collapsedSize.width, expandedSize.width, t), lerp(collapsedSize.height, expandedSize.height, t))
+            .then(surface)
             .clip(CardShape)
             .background(bg)
             // Swallow taps between controls, so nothing reaches the strip underneath.

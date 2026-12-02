@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -146,7 +145,7 @@ private fun GridCard(
             .clip(CardShape)
             .then(border)
             .background(if (lightFill) colors.onSurface else colors.surfaceVariant)
-            .clickable(role = Role.Tab) { onEntryClick(entry) }
+            .clickable(role = entry.clickRole()) { onEntryClick(entry) }
             .semantics {
                 selected = entry.selected
                 contentDescription = entry.label

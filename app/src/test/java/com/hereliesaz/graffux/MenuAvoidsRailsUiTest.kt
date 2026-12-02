@@ -39,6 +39,9 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.components.AnchoredValuePopover
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalOverlayPortal
+import com.hereliesaz.graffitixr.design.components.OverlayPortal
+import com.hereliesaz.graffitixr.design.components.OverlayPortalHost
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.SurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.trackSurfaceAnchor
@@ -121,8 +124,10 @@ class MenuAvoidsRailsUiTest {
                 val registry = remember { ChromeObstacles() }
                 SideEffect { safeArea = registry }
                 val rows = buildMenu { labels.forEach { l -> listItem(l) {} } }
+                val portal = remember { OverlayPortal() }
                 CompositionLocalProvider(
                     LocalChromeObstacles provides registry,
+                    LocalOverlayPortal provides portal,
                     LocalSurfaceAnchor provides surfaceAnchor,
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
                 ) {
@@ -206,6 +211,8 @@ class MenuAvoidsRailsUiTest {
                         else -> Unit
                     }
                 }
+                // What the View pad is posted to, as MainActivity hosts it.
+                OverlayPortalHost(portal)
                 }
                 }
             }

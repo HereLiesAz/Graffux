@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -223,6 +224,8 @@ internal fun RailButton(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(railTouchSize(faceSize))
+            // Where this control is, so the surface it opens knows a press on it is on its trigger.
+            .surfaceTrigger()
             // Null when the caller handles the touch itself (a layer row, which also drags).
             // No onClickLabel: it repeated the label ("Undo, button, double tap to Undo").
             .then(

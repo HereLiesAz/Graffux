@@ -30,7 +30,7 @@ class MenuWiringTest {
         if (!main.contains("LaunchedEffect(uiState.activeTool) { carouselUi = carouselUi.afterToolPicked(uiState.activeTool) }")) {
             add("a tool pick closes the menu's mode pages")
         }
-        if (!main.contains("LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) carouselUi = carouselUi.afterOtherMenuOpened() }")) {
+        if (!Regex("""LaunchedEffect\([^)]*\bmenuOpen\b[^)]*\)\s*\{\s*if \(otherMenuOpen\) carouselUi = carouselUi\.afterOtherMenuOpened\(\)""").containsMatchIn(main)) {
             add("another menu opening closes the menu's mode pages")
         }
         if (!main.contains("if (carouselUi.onPhotoPage && uiState.activeTool != Tool.NONE) vm.setActiveTool(Tool.NONE)")) {
