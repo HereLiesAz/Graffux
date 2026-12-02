@@ -110,15 +110,22 @@ an older build still opens the file and shows the layer as an empty one.
 
 ## Tabs
 
-The Adjust drop-down (`AdjustMenu`, `app` `AdjustMenu.kt`) shows the tabs in `PHOTO_TABS` (`app` `PhotoSheet.kt`).
-It hangs from the top bar's Adjust button, next to the Colour button, and is placed by `AnchoredDropDown` like the
-logo menu: clear of every rail, the top bar and any docked panel, inside the safe area (spec/chrome-layout.md). The
-button opens it on the last tab used; the first time, at the tab list. A second press, back, a touch on the
-canvas, opening another menu, or picking another tool closes it. Tapping an adjustment layer's tile opens it on that
-layer's tab. A menu taller than its room scrolls inside it.
+The photo tabs are pages of the one menu (the hamburger's `SheetDropDown`; `app` `MenuPages.kt`): the tabs in
+`PHOTO_TABS` (`app` `PhotoSheet.kt`) are sets in its left column, and the open set's controls take the right pane
+(`photo.pane`, `photo.panel.<key>`). The menu hangs from the top bar's menu button, next to the colour dot, and is placed
+by `AnchoredDropDown` like the logo menu: clear of every rail, the top bar and any docked panel, inside the safe area
+(spec/chrome-layout.md). The button opens it on the last page used. A second press, back, any press outside it (the
+first pointer-down, no second tap), or picking another tool closes it, and so does opening another menu. Tapping an
+adjustment layer's tile opens it on that layer's tab. A menu taller than its room scrolls inside it. On a screen about
+320dp wide the pane is narrow, so a slider's label shrinks to fit.
+
+The **Layer** set (`PhotoTab.LAYER`) keeps a plain layer's own opacity, brightness, contrast and saturation editable
+(`photo.slider.layer.*`, percent values, Reset puts all four back as one undo step); they are the layer's own fields,
+still rendered and exported, backed by the four reducer intents through `LayerKnobActions`. The legacy docked
+`AdjustmentsPanel` (the layer menu's Adjust row) is unchanged.
 
 Dragging a slider hides all chrome except the row under the finger (`PhotoDrag`). That row stays
-in place as a pill showing its live value. The drop-down does not move or scroll and its card is drawn away.
+in place as a pill showing its live value. The menu does not move or scroll and its card is drawn away.
 Everything comes back when the finger lifts.
 
 ### HSL
@@ -239,11 +246,11 @@ On a tablet the drop-down is the same, at most 390 wide, placed beside its butto
 With a hardware keyboard (a tablet's, a Chromebook's, or Android desktop windowing), handled in
 `photoShortcut` and `nudge` (`app/.../PhotoSheet.kt`):
 
-- **A** opens Adjust, or leaves it, exactly as the rail button does.
+- **A** opens the menu's photo page, or leaves it, exactly as the menu button does.
 - **\\** held compares with the original while photo mode is on; releasing it shows the edit again.
 - **← / →** nudge the focused slider by 1% of its range, **Shift** for 10%. Each press is one undo
   step. Touching a row focuses it, and Tab moves between rows.
 
 The PhotoDesktop board's letter hints beside every rail button are not drawn: the app's rail has
 no hints for any tool, and adding them is a rail-wide change outside the photo tools. The
-`desktop` module is a separate single-canvas app with no layers, so it has no Adjust.
+`desktop` module is a separate single-canvas app with no layers, so it has no photo page.

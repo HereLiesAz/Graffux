@@ -45,7 +45,7 @@ clip, so it looks exactly as it did; files of every older version still open.
 
 ## The Frame tool
 
-The rail's Frame circle, after Transform (lit as a filled ink circle, like Adjust). `Tool.FRAME` is
+The rail's Frame circle, after Transform (lit as a filled ink circle, like the other tools). `Tool.FRAME` is
 appended last to `Tool`: strokes persist their tool by ordinal.
 
 - Drag on empty canvas: draws a frame; artwork under it moves into it. The new frame is selected.

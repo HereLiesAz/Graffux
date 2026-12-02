@@ -117,7 +117,7 @@ Nothing paints or displays depth yet; the relief surface builds on `DepthEstimat
    (never project data) still selects Frame or an ordinary `VECTOR` shape layer (`ShapeOps`). See `spec/design-tools.md` and
    `spec/shape-tool.md`.
 - Drop-downs and tool surfaces over the chrome are placed from the live `ChromeObstacles` registry (`core:design`: `placeDropDown` for anything anchored, `ChromeRunLayer` for sheets, cards and docked panels), never from a hard-coded side, width or count (spec/chrome-layout.md).
-- **The rails are drawn from a user layout.** `RailLayout` (`core:common`, pure, versioned, serialisable) says how many rails (0..4), where each sits and which controls it holds; `RailHost.kt` (`ConfiguredRails`, `AdjustRailTools`) renders it and `RailDesigner.kt` edits it, stored through `SettingsRepository.railLayout` (key `rail_layout_v1`). A control no rail holds is in the Adjust drop-down, so none is ever lost; the default layout is the pre-designer chrome. See spec/rail-designer.md.
+- **The rails are drawn from a user layout.** `RailLayout` (`core:common`, pure, versioned, serialisable) says how many rails (0..4), where each sits and which controls it holds; `RailHost.kt` (`ConfiguredRails`) renders it and `RailDesigner.kt` edits it, stored through `SettingsRepository.railLayout` (key `rail_layout_v1`). A control no rail holds is in the menu, so none is ever lost; the default layout is the pre-designer chrome. See spec/rail-designer.md.
 
 ---
 
@@ -211,25 +211,25 @@ codebase is deferred scope or a real gap in the install-report flow.
   than resizing the viewport, so canvas geometry is unchanged. The desktop build keeps its own
   `FloatingWindow` (`desktop/.../FloatingWindow.kt`).
 - **Primary toolbar and swipe card.** The editor splits its rail presentation into a fixed top
-  row (Colour, Adjustments, 3D/Grid, Eraser, Brush, logo) and the existing handed side rails.
+  row (Colour, menu, 3D/Grid, Eraser, Brush, logo) and the existing handed side rails.
   Colour uses the same 22dp visual footprint as the other glyphs and keeps the 48dp touch target.
   Rail selection faces and layer tiles are 34dp; both pills are 52dp wide, with 48dp touch targets.
   The sheet's drop-down and its settings draw above the rails; the rotation gizmo, windows and
   blocking progress overlay retain their higher priority.
-  Adjustments moves from the side rail to the top and opens a drop-down (`AdjustMenu`, `AdjustMenu.kt`),
-  not a sheet: it hangs from the Adjust button, reported through `adjustButtonAnchor` into `SideRailAnchors`, and
-  `AnchoredDropDown` places it clear of the rails and the top bar. The logo menu opens from the fixed right slot.
-  **The handed tool rail keeps only the brush-size chip** (`ToolRailSection.SIDE`); every other tool it held
+  There is one drop-down, the menu (`SheetDropDown`, hamburger `SheetMenuButton`): it hangs from the menu button next to
+  the colour dot, reported through `menuButtonAnchor` into `SideRailAnchors`, and `AnchoredDropDown` places it clear of
+  the rails and the top bar. The old Adjust drop-down (`AdjustMenu`, `AdjustState`, `AdjustHost`) and its sliders button are
+  gone; its contents are pages and rows of the menu (the mapping is in `spec/chrome-layout.md`). The logo menu opens from
+  the fixed right slot.
+  **The handed tool rail keeps only the brush-size chip** (`ToolRailSection.SIDE`); every other control it held
   (Fill, Text, the Vector/Selection/Transform/Retouch groups, the complementary grid or axis action, Fit and the 3D
-  View pad) is `ToolRailSection.MENU_TOOLS`, a wrapping grid of the same `RailButton`s (same `rail.*` test tags, labels,
-  highlight and long-presses) that `AdjustMenu` draws above its tab list (`adjust.tools`). The rail pill shrinks to the
-  chip, still registers as an obstacle and still reports `SideRailAnchors.tools`, so the menus that open beside it
-  (brush, wire-mesh, surface drawings) resolve as before. Picking a tool shuts the drop-down through `AdjustHost`
-  (`activeTool != NONE`) as before; a tool group opens the sheet and closes it. `COMBINED` (standalone previews) still
-  draws everything on one pill.
+  View pad) is a set or a row of the menu (`menuControlEntries`, `MenuControls`, same labels, highlight, long-presses
+  and drags). The rail pill shrinks to the chip, still registers as an obstacle and still reports
+  `SideRailAnchors.tools`, so the menus that open beside it (brush, wire-mesh, surface drawings) resolve as before. Picking
+  a tool shuts the menu (`afterToolPicked`); a press anywhere outside it shuts it on the first pointer-down
+  (`closeOnOutsidePress`). `COMBINED` (standalone previews) still draws everything on one pill.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
-  expose the applicable grid. The complementary grid or axis/surface-view action is among the tools
-  in the Adjust drop-down (below). The existing reducer and active classifiers remain authoritative. Both side rails
+  expose the applicable grid. The complementary grid or axis/surface-view action is a row of the menu's View page. The existing reducer and active classifiers remain authoritative. Both side rails
   start below the top row. Brush-pack navigation moves into the bottom swipe card, with
   independently scrolling set and brush columns at compact and expanded heights. The in-hand
   Brush/Eraser toggles that card instead of the radial wheel. Tool Options retains the existing
@@ -354,8 +354,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   button, a canvas touch (`afterCanvasTouch`) or back. It is composed only while open: it opens from the rail (Brush,
   the Retouch group, Tool Options) or the button, never from a pill or strip left along an edge. The sheet's
   open state lives in `CarouselUi`, held by `remember`. Only the card's own pixels take touches, so the canvas keeps its
-  strokes while it is open. It and the Adjust drop-down (`AdjustHost`, hung from the top bar's Adjust button) are never
-  open together: the sheet counts in `otherMenuOpen`, which shuts Adjust, and `openAdjust` shuts the sheet. `SheetDropDownUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`
+  strokes while it is open. It is the only drop-down of its kind: opening another menu makes its mode pages make way (`otherMenuOpen`, `afterOtherMenuOpened`). `SheetDropDownUiTest`, `MenuControlsUiTest`, `MenuPhotoPageUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`
   preference's old `bottom_sheet` value reads as the drop-down.
   The areas dropdown's "Carousel" toggle still removes it entirely.
   **More grows the hero (`CarouselHeroExpanded.kt`).** "More" grows the card; there is no Tool Options window. The
@@ -406,8 +405,8 @@ codebase is deferred scope or a real gap in the install-report flow.
   item in hand this session with nothing saved *adopts* the live (formerly global) values. Every
   other item starts from its preset. So the brush in hand does not change on upgrade, and the
   presets are not flattened into one value.
-  **Rail.** The old Undo · Fit · Redo row is gone. Fit is a button among the tools in the Adjust drop-down
-  (`rail.view.fit`, `ToolRail.kt`) that is present only while the view has moved or the 3D camera is off its default. Undo and Redo live only at the ends of the tab
+  **Rail.** The old Undo · Fit · Redo row is gone. Fit is a row of the menu's View page
+  (`ctl.view.fit`) that is present only while the view has moved or the 3D camera is off its default. Undo and Redo live only at the ends of the tab
   row; with the sheet shut there is no undo/redo button (gestures only).
 - **The rails get out of the way while a stroke is painted (`DrawingUiHidden.kt`, `:app`).** The
   source is `StrokeGate.strokeActive`, the snapshot-state flag the drawing surfaces already set on

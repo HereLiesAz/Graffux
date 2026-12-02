@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A row that wraps onto further lines when its children do not fit the width: the controls under a slider
- * column that is narrower than the old sheet (the Adjust drop-down). It keeps what the plain `Row` it replaced did:
+ * column that is narrower than the old sheet (the menu). It keeps what the plain `Row` it replaced did:
  * each child is centred vertically on its line, and a content shorter than the incoming minimum height (the
  * `heightIn(min = 44.dp)` of those rows) is centred in it by the layout system, as a `Row`'s is. Lines are
  * [verticalSpacing] apart.

@@ -129,6 +129,7 @@ private fun heroAdjustmentsUncapped(entry: CarouselEntry, s: HeroAdjustmentState
                 HeroSetter.STABILIZER, HeroUnit.RAW,
             ),
         )
+        is CarouselAction.RailControl -> emptyList()
         is CarouselAction.SmudgeMode -> listOf(strength)
         is CarouselAction.SelectShape -> if (action.shape == SelectionShape.AUTOMATIC) {
             listOf(

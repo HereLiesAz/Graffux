@@ -27,6 +27,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -221,7 +227,24 @@ internal data class CarouselContent(
     val onEdit: ((CarouselEntry) -> Unit)? = null,
     /** Real-engine stroke thumbnails of textured custom brushes, keyed by brush id. */
     val customBrushPreviews: Map<String, Bitmap> = emptyMap(),
+    /**
+     * Gestures and semantics a row has beyond its tap (a control row's drag, its slider semantics); read inside the
+     * row's composition.
+     */
+    val rowModifier: @Composable (CarouselEntry) -> Modifier = { Modifier },
+    /** A long-press on a row; returns whether it was handled. Null leaves rows with a tap only. */
+    val onLongClick: ((CarouselEntry) -> Boolean)? = null,
 )
+
+/**
+ * The photo page of the menu ([CarouselCategory.PHOTO]): [panel] draws the open tab's controls ([PhotoPanel]) in the
+ * pane the rows take on other pages, and [drag] says whether a slider is being dragged, while which the rest of the
+ * menu is drawn away (every set and the card) so only the dragged row's pill shows.
+ */
+internal class PhotoPage(val drag: PhotoDrag, val panel: @Composable (PhotoTab) -> Unit)
+
+/** The tallest the photo page's controls need above the stage controls: header, body and the gaps. */
+private val PhotoPageMinHeight = 360.dp
 
 /**
  * M3 Expressive hero carousel of brushes, Ink utensils, effect tools and tool options.
@@ -258,6 +281,7 @@ internal fun BottomCarousel(
     /** The editor uses the swipe library for every tool group and its settings; legacy previews use the strip. */
     inSheetSets: Boolean = false,
     onGetMore: (() -> Unit)? = null,
+    photo: PhotoPage? = null,
 ) {
     // Crash breadcrumb: when the carousel first composed, relative to a save or engine start.
     LaunchedEffect(Unit) { com.hereliesaz.graffitixr.common.crash.Breadcrumbs.record("carousel first composition") }
@@ -266,7 +290,7 @@ internal fun BottomCarousel(
     // The production sheet never creates a horizontal carousel, including when Tool Options opens.
     if (inSheetSets) {
         BrushSwipeLibrary(ui, tabs, selectedTab, content, onUiChange, onEntryClick, onToggleFavorite,
-            onGetMore.takeIf { brushPage }, modifier, expansion)
+            onGetMore.takeIf { brushPage }, modifier, expansion, photo)
         return
     }
     Column(
@@ -351,6 +375,7 @@ internal fun BottomCarousel(
  * tool page. Scrolling never activates an entry. Its More action opens the same item settings in
  * a full-width vertically scrolling page without constructing a carousel or selecting the item.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Suppress("FunctionNaming", "LongParameterList", "LongMethod", "MagicNumber", "CyclomaticComplexMethod")
 @Composable
 private fun BrushSwipeLibrary(
@@ -364,9 +389,13 @@ private fun BrushSwipeLibrary(
     onGetMore: (() -> Unit)?,
     modifier: Modifier,
     expansion: HeroExpansion,
+    photo: PhotoPage? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val sets = carouselSets(tabs)
+    val photoTab = sets.firstOrNull { it.key == selectedTab && it.category == CarouselCategory.PHOTO }
+        ?.let { PhotoTab.ofKey(it.key) }.takeIf { photo != null }
+    val dragging = photo?.drag?.active == true
     val labels = carouselSetLabels(tabs)
     val brushPage = carouselContextOf(ui.category) == CarouselContext.BRUSHES
     val prefix = if (brushPage) "brush.swipeLibrary" else "tool.swipeLibrary"
@@ -386,11 +415,13 @@ private fun BrushSwipeLibrary(
     BoxWithConstraints(modifier.widthIn(max = MaxCarouselWidth).fillMaxWidth()) {
         // Use the actual remaining constraints, not a screen-height guess. The handle and
         // accessible stage controls fit above the two bounded LazyColumns.
-        val height = maxHeight * when (ui.detent) {
+        val detentHeight = maxHeight * when (ui.detent) {
             CarouselDetent.SHORT -> 0.36f
             CarouselDetent.HALF -> 0.55f
             CarouselDetent.FULL -> 0.78f
         }
+        // The photo page's controls have a height of their own: never shorter than they need.
+        val height = if (photoTab != null) maxOf(detentHeight, minOf(PhotoPageMinHeight, maxHeight)) else detentHeight
         Column(Modifier.fillMaxWidth().height(height).testTag(prefix)) {
             Spacer(Modifier.height(StageControlClearance))
             if (expanded != null && heroState != null) {
@@ -421,14 +452,47 @@ private fun BrushSwipeLibrary(
                     }
                 }
             } else Row(Modifier.fillMaxWidth().weight(1f)) {
+                // The sets, under a heading for each type that has more than its own name to say. The sets
+                // column scrolls to the open set, which can be far down a menu that lists every page.
+                val rows = remember(tabs) {
+                    val seen = HashSet<String>()
+                    tabs.flatMap { section ->
+                        val groups = section.groups.filter { seen.add(it.key) }
+                        val heading = groups.isNotEmpty() &&
+                            !(groups.size == 1 && groups[0].label.equals(section.type, ignoreCase = true))
+                        (if (heading) listOf<Any>(section.type) else emptyList()) + groups
+                    }
+                }
+                val listState = rememberLazyListState()
+                LaunchedEffect(selectedTab, rows) {
+                    val index = rows.indexOfFirst { it is CarouselTabGroup && it.key == selectedTab }
+                    if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                        listState.scrollToItem(index)
+                    }
+                }
                 LazyColumn(
-                    modifier = Modifier.weight(0.35f).fillMaxSize()
+                    state = listState,
+                    userScrollEnabled = !dragging,
+                    modifier = Modifier.weight(if (photoTab != null) 0.3f else 0.35f).fillMaxSize()
+                        .alpha(if (dragging) 0f else 1f)
                         .background(colors.surfaceVariant.copy(alpha = 0.45f))
                         .testTag("$prefix.sets"),
                     contentPadding = PaddingValues(4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(sets, key = { it.key }) { group ->
+                    items(rows, key = { if (it is CarouselTabGroup) it.key else "section.$it" }) { row ->
+                        if (row !is CarouselTabGroup) {
+                            Text(
+                                row.toString(),
+                                color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp)
+                                    .testTag("carousel.section.$row"),
+                            )
+                            return@items
+                        }
+                        val group = row
                         TextButton(
                             onClick = { expansion.collapse(); onUiChange(ui.withSet(group)) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -453,7 +517,14 @@ private fun BrushSwipeLibrary(
                         }
                     }
                 }
-                LazyColumn(
+                if (photoTab != null && photo != null) {
+                    // The photo page: the open tab's controls take the pane the rows take elsewhere.
+                    Column(
+                        Modifier.weight(0.7f).fillMaxSize()
+                            .verticalScroll(rememberScrollState(), enabled = !dragging)
+                            .testTag("photo.pane"),
+                    ) { photo.panel(photoTab) }
+                } else LazyColumn(
                     modifier = Modifier.weight(0.65f).fillMaxSize().testTag("$prefix.brushes"),
                     contentPadding = PaddingValues(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -465,7 +536,12 @@ private fun BrushSwipeLibrary(
                                 .background(
                                     if (entry.selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceVariant,
                                 )
-                                .clickable(role = Role.Tab) { onEntryClick(entry) }
+                                .combinedClickable(
+                                    role = Role.Tab,
+                                    onLongClick = content.onLongClick?.let { handle -> { handle(entry) } },
+                                    onClick = { onEntryClick(entry) },
+                                )
+                                .then(content.rowModifier(entry))
                                 .semantics { selected = entry.selected }
                                 .testTag("$prefix.entry.${entry.key}")
                                 .padding(4.dp),
@@ -477,7 +553,10 @@ private fun BrushSwipeLibrary(
                                 Text(entry.label, modifier = Modifier.weight(1f).padding(start = 4.dp),
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                FavoriteToggle(entry, colors.onSurface, onToggleFavorite, Modifier)
+                                // A control row is not a favourite: it comes and goes with the editor's state.
+                                if (entry.action !is CarouselAction.RailControl) {
+                                    FavoriteToggle(entry, colors.onSurface, onToggleFavorite, Modifier)
+                                }
                                 content.onEdit?.takeIf { brushEditPlan(entry) != null }?.let { edit ->
                                     IconButton(onClick = { edit(entry) }) {
                                         Icon(painterResource(GraffuxIcons.Settings),

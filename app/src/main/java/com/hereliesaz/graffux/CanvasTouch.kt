@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.filter
  * Two signals say a finger is on the canvas: a stroke ([StrokeGate.strokeActive], set by every
  * drawing surface on its first point), and a touch nothing on the canvas claimed (a tap with no
  * tool, a pinch) — [observeCanvasTouch] sees those. A touch a panel's own control claims (a slider
- * in the Adjust drop-down) is neither, so adjusting something does not hide the rails it was opened from.
+ * in the menu) is neither, so adjusting something does not hide the rails it was opened from.
  */
 @Stable
 internal class CanvasTouch {

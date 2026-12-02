@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -27,6 +28,8 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.hereliesaz.graffitixr.design.components.screenBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
@@ -63,10 +66,15 @@ internal fun carouselSheetShownOpen(userOpen: Boolean, hiddenForDrawing: Boolean
  * stepping through the stages and closing the sheet need no gesture. [nameLabel] puts a small name pill above the body.
  * With no [anchor] it hangs from the top-start corner of the safe area (a standalone preview has no button).
  *
+ * [cardDrawn] is false while a photo slider is dragged ([PhotoDrag]): the card, its border and the stage controls are
+ * drawn away and the body does not scroll, so only the dragged row's pill shows and stays where the finger is.
+ *
  * [hiddenForDrawing] is read, not observed by the caller's composition: while it is true the drop-down is gone at
  * once (a stroke must not wait on it) and it returns when the hold after the stroke has run out. It never calls
  * [onOpenChange], so the user's choice survives.
- * Dismissal is the canvas touch that closes menus ([CanvasTouch]), Back, the stage controls and the sheet button.
+ * [onCardBounds] reports the card's bounds on screen (null when it leaves), which the host's outside-press close
+ * ([closeOnOutsidePress]) keeps clear. Dismissal is a press anywhere outside the card, Back, the stage controls and
+ * the sheet button.
  */
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -78,6 +86,8 @@ internal fun SheetDropDown(
     hiddenForDrawing: () -> Boolean = { false },
     stages: SheetStages? = null,
     nameLabel: () -> String? = { null },
+    cardDrawn: () -> Boolean = { true },
+    onCardBounds: (DropRect?) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val hiddenNow by rememberUpdatedState(hiddenForDrawing)
@@ -97,7 +107,7 @@ internal fun SheetDropDown(
             DropRect(container.left, container.top, container.left + 1f, container.top + 1f)
         },
     ) {
-        SheetPanel(stages, { onOpenChange(false) }, nameLabel, content)
+        SheetPanel(stages, { onOpenChange(false) }, nameLabel, cardDrawn(), onCardBounds, content)
     }
 }
 
@@ -110,8 +120,11 @@ private fun SheetPanel(
     stages: SheetStages?,
     onClose: () -> Unit,
     nameLabel: () -> String?,
+    cardDrawn: Boolean,
+    onCardBounds: (DropRect?) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCardBounds(null) } }
     val paneName = stringResource(R.string.menu_pane_title)
     // The body is laid out against the screen's height as it always was (its detents are fractions of it); the
     // card shows as much of it as the room allows and scrolls the rest.
@@ -124,14 +137,22 @@ private fun SheetPanel(
         content = {
             Box(
                 Modifier
-                    .clip(SheetShape)
-                    .background(RailFill.copy(alpha = 0.97f))
-                    .border(1.dp, RailBorder, SheetShape)
+                    .then(
+                        if (cardDrawn) {
+                            Modifier.clip(SheetShape)
+                                .background(RailFill.copy(alpha = 0.97f))
+                                .border(1.dp, RailBorder, SheetShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .semantics { paneTitle = paneName; isTraversalGroup = true }
+                    .onGloballyPositioned { onCardBounds(it.screenBounds()) }
                     .testTag("carousel.sheet"),
             ) {
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()).testTag("carousel.sheet.scroll"),
+                    Modifier.verticalScroll(rememberScrollState(), enabled = cardDrawn)
+                        .testTag("carousel.sheet.scroll"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     nameLabel()?.let { name ->
@@ -144,7 +165,7 @@ private fun SheetPanel(
                     SheetStageControls(
                         stages,
                         onClose = onClose,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier.matchParentSize().alpha(if (cardDrawn) 1f else 0f),
                     )
                 }
             }

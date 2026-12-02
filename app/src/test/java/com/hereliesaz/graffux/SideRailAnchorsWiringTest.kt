@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffux
 
 import java.io.File
@@ -47,6 +49,14 @@ class SideRailAnchorsWiringTest {
     }
 
     @Test
+    fun `the menu hangs from its button through the shared modifier, and nothing refers to a removed adjust anchor`() {
+        assertEquals(1, Regex("""Modifier\.menuButtonAnchor\(railAnchors\)""").findAll(main).count())
+        assertEquals(1, Regex("""anchor = railAnchors\.menu,""").findAll(main).count())
+        assertEquals(1, Regex("""fun Modifier\.menuButtonAnchor\(""").findAll(source("SideRailAnchors.kt")).count())
+        assertFalse(Regex("""railAnchors\.adjust|adjustButtonAnchor|adjustAnchor""").containsMatchIn(main + source("RailHost.kt") + source("ToolRail.kt")))
+    }
+
+    @Test
     fun `MainActivity provides one registry at its root for the surfaces composed outside the chrome frame`() {
         assertEquals(1, Regex("""LocalChromeObstacles provides chromeObstacles""").findAll(main).count())
         assertTrue(source("TopBar.kt").contains("LocalChromeObstacles.current ?: remember"))
@@ -63,5 +73,6 @@ class SideRailAnchorsWiringTest {
         val declaration = Regex("""fun Modifier\.(toolRailAnchor|layersRailAnchor|railControlAnchor)\(""")
         val defs = declaration.findAll(source("SideRailAnchors.kt")).count()
         assertEquals(3, defs)
+        assertEquals(4, Regex("""fun Modifier\.(toolRailAnchor|layersRailAnchor|railControlAnchor|menuButtonAnchor)\(""").findAll(source("SideRailAnchors.kt")).count())
     }
 }

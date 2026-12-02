@@ -54,14 +54,14 @@ internal fun ChromeSafeArea(modifier: Modifier = Modifier, content: @Composable 
 }
 
 /**
- * The editor's top bar: Colour and Adjustments at the start, 3D/Grid, Eraser and Brush at the end, in
+ * The editor's top bar: Colour and the menu button ([SheetMenuButton], supplied through
+ * [ToolRailCallbacks.menuButton]) at the start, 3D/Grid, Eraser and Brush at the end, in
  * one pill drawn like the rails' ([railPillSurface]). It sits [TopBarGap] below the top of its parent
  * ([ChromeSafeArea], which owns the status-bar and cutout inset), so it
  * is tucked under the status bar while that shows and moves up into its place when it is hidden.
  * The logo menu draws over the last [RailTouchSize] of the bar, which is left empty for it; a docked
  * properties panel of [panelWidth] on the [panelOnEnd] side takes that end of the bar instead (the
- * logo is over the panel's header), so the bar stops short of it. With [sheetButtonSlot] the first
- * [RailTouchSize] of the bar is left empty for the sheet button ([SheetMenuButton]), drawn over it.
+ * logo is over the panel's header), so the bar stops short of it.
  */
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -74,7 +74,6 @@ internal fun EditorTopBar(
     modifier: Modifier = Modifier,
     panelWidth: Dp = 0.dp,
     panelOnEnd: Boolean = true,
-    sheetButtonSlot: Boolean = false,
 ) {
     val logoOverBar = panelWidth == 0.dp || !panelOnEnd
     Box(
@@ -93,7 +92,6 @@ internal fun EditorTopBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxSize().padding(horizontal = RailPillPadding),
         ) {
-            if (sheetButtonSlot) Spacer(Modifier.width(RailTouchSize))
             ToolRail(vm, uiState, lit, secondary, callbacks, section = ToolRailSection.PRIMARY_START)
             Spacer(Modifier.weight(1f))
             ToolRail(vm, uiState, lit, secondary, callbacks, section = ToolRailSection.PRIMARY)

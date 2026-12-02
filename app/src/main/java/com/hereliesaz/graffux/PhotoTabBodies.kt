@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -125,14 +126,16 @@ private fun HueSwatch(range: HueRange, picked: Boolean, onPick: () -> Unit) {
 internal fun CurvesBody(adjustment: PhotoAdjustment?, actions: PhotoActions, drag: PhotoDrag, state: PhotoSheetState) {
     val channel = state.curveChannel
     val points = (adjustment?.curves?.get(channel) ?: PhotoAdjustment.IDENTITY_CURVE)
-    Column(Modifier.fillMaxWidth().alpha(if (drag.active) 0f else 1f)) {
+    Column(Modifier.fillMaxSize().alpha(if (drag.active) 0f else 1f)) {
         WrapRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp),
         ) {
             CurveChannel.entries.forEach { c -> ChannelChip(c, c == channel) { state.curveChannel = c } }
         }
-        Box(Modifier.fillMaxWidth().height(140.dp).padding(horizontal = 20.dp).testTag("photo.curve")) {
+        // The graph takes what the chips and Levels leave (up to 140dp), so Levels is never pushed out of the body when
+        // the chips wrap on a narrow pane.
+        Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 140.dp).padding(horizontal = 20.dp).testTag("photo.curve")) {
             CurvesAdjustment(
                 points = points.map { Offset(it.x, 1f - it.y) },
                 onPointsChanged = { pts ->
@@ -202,14 +205,15 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
     val white = adjustment?.value(PhotoSliders.LEVELS_WHITE) ?: PhotoSliders.LEVELS_WHITE.default
     val gamma = adjustment?.value(PhotoSliders.LEVELS_MID) ?: PhotoSliders.LEVELS_MID.default
     val latest by rememberUpdatedState(Triple(black, gamma, white))
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        // heightIn, not height: the text may grow with the system font scale.
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp).testTag("photo.levels"),
-    ) {
+    // On the menu's narrow photo pane the title and value share a line and the slider takes the one under it: beside
+    // them it had no room for its 48dp handles.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("photo.levels")) {
+        val narrow = maxWidth < PhotoSheetStyle.NarrowRow
+        val title: @Composable () -> Unit = {
         Text(stringResource(R.string.photo_levels), color = PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp))
-        BoxWithConstraints(Modifier.weight(1f).height(48.dp)) {
+        }
+        val slider: @Composable (Modifier) -> Unit = { m ->
+        BoxWithConstraints(m.height(48.dp)) {
             // 48dp touch targets; the drawn triangle is still 14dp wide, centred in each.
             val handle = 48.dp
             val span = maxWidth - handle
@@ -302,6 +306,8 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
                 }
             }
         }
+        }
+        val value: @Composable (Modifier) -> Unit = { m ->
         Text(
             "${black.toInt()} · ${PhotoSliders.LEVELS_MID.display(gamma)} · ${white.toInt()}",
             color = PhotoSheetStyle.Muted,
@@ -312,7 +318,24 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
             // One line, always: it wrapped inside the row at 92dp.
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.widthIn(min = 92.dp).testTag("photo.levels.value"),
+            modifier = m.widthIn(min = 92.dp).testTag("photo.levels.value"),
         )
+        }
+        if (narrow) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    title()
+                    value(Modifier)
+                }
+                slider(Modifier.fillMaxWidth())
+            }
+        } else {
+            // heightIn, not height: the text may grow with the system font scale.
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                title()
+                slider(Modifier.weight(1f))
+                value(Modifier)
+            }
+        }
     }
 }

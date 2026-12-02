@@ -134,6 +134,7 @@ internal fun carouselHeroDetails(entry: CarouselEntry): List<String> = when (val
     is CarouselAction.ExtensionBrush -> listOf("Installed · stamp brush")
     is CarouselAction.InkUtensilPick -> listOf("Vector ink", inkTrait(action.utensil))
     is CarouselAction.PickTool -> listOf("Effect")
+    is CarouselAction.RailControl -> listOf("Menu control")
     is CarouselAction.StabilizerLevel -> listOf("Option · stabilizer")
     is CarouselAction.Stabilizer -> listOf("Option · stabilizer algorithm")
     is CarouselAction.SmudgeMode -> listOf("Option · smudge mode")

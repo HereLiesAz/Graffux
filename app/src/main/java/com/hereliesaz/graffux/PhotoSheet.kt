@@ -89,13 +89,13 @@ import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import kotlin.math.abs
 
 /*
- * The photo tools (the approved mockup's "Photo tools — adjustment layers" boards). The top bar's
- * Adjust button opens them as a drop-down ([AdjustMenu]): the tab list, and below it the open tab's
- * controls. Each tab that adjusts the photo edits its own adjustment layer
+ * The photo tools (the approved mockup's "Photo tools — adjustment layers" boards). They are the photo page of the
+ * one menu (the sheet, [SheetDropDown]): each tab is a set in its left column and the open tab's controls
+ * ([PhotoPanel]) fill the right. Each tab that adjusts the photo edits its own adjustment layer
  * (EditorViewModel.onPhotoGestureStart).
  */
 
-/** The Adjust drop-down's tabs, in the mockup's order, with the type heading each sits under. */
+/** The photo page's tabs, in the mockup's order, with the type heading each sits under. */
 internal enum class PhotoTab(val label: String, val section: String, val tool: PhotoTool?) {
     LIGHT("Light", "LIGHT & COLOUR", PhotoTool.LIGHT),
     COLOR("Colour", "LIGHT & COLOUR", PhotoTool.COLOR),
@@ -107,6 +107,9 @@ internal enum class PhotoTab(val label: String, val section: String, val tool: P
     HEAL("Heal", "RETOUCH", PhotoTool.HEAL),
     RED_EYE("Red-eye", "RETOUCH", PhotoTool.RED_EYE),
     LOCAL("Local", "RETOUCH", null),
+
+    /** The active layer's own opacity, brightness, contrast and saturation ([LayerKnobsBody]). */
+    LAYER("Layer", "LAYER", null),
     ;
 
     val key: String get() = "photo.${name.lowercase()}"
@@ -122,22 +125,22 @@ internal enum class PhotoTab(val label: String, val section: String, val tool: P
 /** The tabs this build offers; the rest of the mockup's land with their tools. */
 internal val PHOTO_TABS: List<PhotoTab> = listOf(
     PhotoTab.LIGHT, PhotoTab.COLOR, PhotoTab.HSL, PhotoTab.CURVES, PhotoTab.DETAIL, PhotoTab.EFFECTS, PhotoTab.CROP,
-    PhotoTab.HEAL, PhotoTab.RED_EYE, PhotoTab.LOCAL,
+    PhotoTab.HEAL, PhotoTab.RED_EYE, PhotoTab.LOCAL, PhotoTab.LAYER,
 )
 
 /**
- * The tab list's sections for the Adjust drop-down: [CarouselTabList] draws them exactly as it draws the
- * brush packs. The groups carry no carousel entries; the photo panel stands in for the carousel.
+ * The photo page's sets for the menu ([carouselMenuSections]), drawn as the brush packs are. The groups carry no
+ * rows; the photo panel stands in for them.
  */
 internal fun photoTabSections(tabs: List<PhotoTab> = PHOTO_TABS): List<CarouselTabSection> =
     tabs.groupBy { it.section }.map { (section, inSection) ->
         CarouselTabSection(
             section,
-            inSection.map { CarouselTabGroup(it.key, it.label, CarouselCategory.BRUSHES, emptyList()) },
+            inSection.map { CarouselTabGroup(it.key, it.label, CarouselCategory.PHOTO, emptyList()) },
         )
     }
 
-/** The editor calls the Adjust drop-down makes, as an interface tests can fake. */
+/** The editor calls the photo page makes, as an interface tests can fake. */
 internal interface PhotoActions {
     /** A gesture on [tool]'s controls begins (one undo step; makes the layer if needed). */
     fun gestureStart(tool: PhotoTool)
@@ -169,7 +172,7 @@ internal fun EditorViewModel.photoActions(): PhotoActions = object : PhotoAction
 }
 
 /**
- * The Adjust drop-down's own choices that are not settings of a layer: which HSL range and curve
+ * The photo page's own choices that are not settings of a layer: which HSL range and curve
  * channel are shown, whether HSL's eyedropper is armed, and the luma histogram drawn behind the
  * curve. Host-owned, so they survive switching tabs.
  */
@@ -201,45 +204,12 @@ internal class PhotoSheetState {
 
 /**
  * Which slider row a finger is dragging, shared with the host: while one is, every piece of chrome
- * hides (the rails, the logo and the rest of the drop-down) except that row, which stays
+ * hides (the rails, the logo and the rest of the menu) except that row, which stays
  * exactly where it was with its live value. Lift the finger and it all returns.
  */
 internal class PhotoDrag {
     var sliderId by mutableStateOf<String?>(null)
     val active: Boolean get() = sliderId != null
-}
-
-/**
- * The photo set/option table sits above the active tab's controls; it hides while a slider is
- * dragged. Hosted by [AdjustMenu].
- */
-@Composable
-internal fun PhotoSheetBody(
-    tab: PhotoTab?,
-    adjustment: PhotoAdjustment?,
-    actions: PhotoActions,
-    drag: PhotoDrag,
-    onSelectTab: (PhotoTab) -> Unit,
-    modifier: Modifier = Modifier,
-    tabs: List<PhotoTab> = PHOTO_TABS,
-    state: PhotoSheetState = remember { PhotoSheetState() },
-    crop: CropContext? = null,
-    retouch: RetouchContext? = null,
-) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Set and option table belongs above the working controls, not below them.
-        Box(Modifier.alpha(if (drag.active) 0f else 1f)) {
-            CarouselTabList(
-                photoTabSections(tabs),
-                tab?.key,
-                onSelect = { group -> PhotoTab.ofKey(group.key)?.let(onSelectTab) },
-                topClearance = 0.dp,
-            )
-        }
-        if (tab != null) {
-            PhotoPanel(tab, adjustment, actions, drag, state = state, crop = crop, retouch = retouch)
-        }
-    }
 }
 
 /**
@@ -293,7 +263,13 @@ internal object PhotoSheetStyle {
     val HeaderHeight = 44.dp
     val HeaderStart = 16.dp
     val BodyHeight = 240.dp
+
+    /** Curves is taller: on the menu's narrow pane its chips wrap and Levels stacks, and the graph keeps its room. */
+    val CurvesBodyHeight = 340.dp
     val RowHeight = 44.dp
+
+    /** A slider row narrower than this (the photo pane on a small screen) gives its label less of the width. */
+    val NarrowRow = 280.dp
 
     /** Below the header and above the tab list: 96 − 92 and 344 − 336. */
     val HeaderGap = 4.dp
@@ -319,6 +295,7 @@ internal fun PhotoPanel(
     state: PhotoSheetState = remember { PhotoSheetState() },
     crop: CropContext? = null,
     retouch: RetouchContext? = null,
+    knobs: LayerKnobsContext? = null,
 ) {
     val chromeAlpha = if (drag.active) 0f else 1f
     Column(modifier.widthIn(max = PhotoSheetStyle.ColumnMaxWidth).fillMaxWidth().testTag("photo.panel.${tab.key}")) {
@@ -338,12 +315,13 @@ internal fun PhotoPanel(
                     { crop.actions.apply { com.hereliesaz.graffitixr.common.photo.DocumentCrop() } }
                 }
                 tab == PhotoTab.LOCAL && retouch != null -> retouch.actions::maskReset
+                tab == PhotoTab.LAYER && knobs != null -> knobs.actions::resetAll
                 else -> null
             },
             overlay = if (tab == PhotoTab.LOCAL) retouch else null,
         )
         Spacer(Modifier.height(PhotoSheetStyle.HeaderGap))
-        Box(Modifier.fillMaxWidth().height(PhotoSheetStyle.BodyHeight)) {
+        Box(Modifier.fillMaxWidth().height(if (tab == PhotoTab.CURVES) PhotoSheetStyle.CurvesBodyHeight else PhotoSheetStyle.BodyHeight)) {
             val tool = tab.tool
             when (tab) {
                 PhotoTab.HSL -> HslBody(adjustment, actions, drag, state)
@@ -352,6 +330,7 @@ internal fun PhotoPanel(
                 PhotoTab.HEAL -> if (retouch != null) HealBody(retouch, drag)
                 PhotoTab.RED_EYE -> if (retouch != null) RedEyeBody(retouch, drag)
                 PhotoTab.LOCAL -> if (retouch != null) LocalBody(retouch, drag)
+                PhotoTab.LAYER -> if (knobs != null) LayerKnobsBody(knobs, drag)
                 else -> if (tool != null) PhotoSliderList(tool, PhotoSliders.of(tool), adjustment, actions, drag)
             }
         }
@@ -547,8 +526,8 @@ internal fun nudge(
 }
 
 /**
- * The editor's photo keys, from a hardware keyboard: "A" opens Adjust (or leaves it, as the rail
- * button does), and "\\" held shows the original while photo mode is on.
+ * The editor's photo keys, from a hardware keyboard: "A" opens the menu on the photo page (or leaves it, as
+ * the menu button does), and "\\" held shows the original while photo mode is on.
  */
 internal fun photoShortcut(e: KeyEvent, photoOpen: Boolean, openAdjust: () -> Unit, compare: (Boolean) -> Unit): Boolean {
     if (e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) return false
@@ -614,7 +593,8 @@ internal fun PhotoSliderRow(
     var trackWidth by remember { mutableFloatStateOf(1f) }
     var lastTapAt by remember { mutableStateOf(0L) }
     val focus = remember { FocusRequester() }
-    Box(
+    // The menu's photo pane is a share of the card, so on a narrow screen the label gives up width to the track.
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             // heightIn, not height: at a large font scale the label grows instead of clipping.
@@ -627,6 +607,7 @@ internal fun PhotoSliderRow(
             .then(if (hidden) Modifier.clearAndSetSemantics { } else Modifier)
             .testTag("photo.slider.${slider.id}"),
     ) {
+        val narrow = maxWidth < PhotoSheetStyle.NarrowRow
         if (dragging) {
             // The pill: 12 in from each side, 56 tall around the 44 row.
             Box(
@@ -654,7 +635,9 @@ internal fun PhotoSliderRow(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = RobotoCondensedFamily,
                 maxLines = 1,
-                modifier = Modifier.width(if (dragging) 92.dp else 112.dp),
+                modifier = Modifier.width(
+                    if (dragging) 92.dp else if (narrow) 84.dp else 112.dp,
+                ),
             )
             Spacer(Modifier.width(10.dp))
             BoxWithConstraints(

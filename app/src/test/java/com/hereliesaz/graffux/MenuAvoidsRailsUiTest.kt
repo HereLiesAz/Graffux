@@ -142,14 +142,6 @@ class MenuAvoidsRailsUiTest {
                             .toolRailAnchor(anchors),
                         section = ToolRailSection.SIDE,
                     )
-                    // The tools the rail gave up live in the Adjust drop-down, which is not an obstacle; the View button
-                    // is one of them, so it is composed here, through the same section the drop-down uses.
-                    ToolRail(
-                        vm = actions, uiState = ui, lit = emptySet(), secondary = emptySet(),
-                        callbacks = ToolRailCallbacks({}, {}, {}),
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = RailWidth * 2),
-                        section = ToolRailSection.MENU_TOOLS,
-                    )
                     EditorTopBar(
                         vm = actions, uiState = ui, lit = emptySet(), secondary = emptySet(),
                         callbacks = ToolRailCallbacks({}, {}, {}),

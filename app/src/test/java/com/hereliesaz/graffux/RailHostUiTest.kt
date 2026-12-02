@@ -14,7 +14,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
@@ -41,9 +43,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The real [ConfiguredRails], top bar, layers rail and Adjust drop-down ([RailTestHarness]: MainActivity's assembly,
- * with the production [AdjustState]/[AdjustHost]/[AdjustRailTools]) driven by a [RailLayout]: the default is the old
- * fixed layout exactly; a control moved to a rail leaves the drop-down and shows on the rail; rails sit on their edge
+ * The real [ConfiguredRails], top bar, layers rail and the one menu ([RailTestHarness]: MainActivity's assembly,
+ * with the production [UnifiedMenuStack]) driven by a [RailLayout]: the default is the old
+ * fixed layout exactly; a control moved to a rail leaves the menu and shows on the rail; rails sit on their edge
  * and place, stack without overlapping, register as chrome obstacles so the drop-down clears them, and the menus'
  * anchors follow the control wherever it was put. The 3D and conditional controls (axis, grid, Fit, the View pad,
  * Retouch) and the close-on-pick are covered here, not only the flat 2D tools.
@@ -66,8 +68,30 @@ class RailHostUiTest {
     private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
     private fun count(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
     private fun px(dp: Dp): Float = with(rule.density) { dp.toPx() }
-    private fun openAdjust() {
-        rule.onNodeWithTag("rail.$PHOTO_RAIL_ID").performClick()
+    private fun menuOpen() = h.menu.ui.sheetOpen
+    private fun closeMenu() { h.menu.ui = h.menu.ui.copy(sheetOpen = false); rule.waitForIdle() }
+    private fun row(key: String) = "tool.swipeLibrary.entry.$key"
+
+    /** Opens the menu from its button, then (with [set]) selects that set, scrolling the set column to it. */
+    private fun openMenu(set: String? = null) {
+        rule.onNodeWithTag("sheet.menu").performClick()
+        rule.waitForIdle()
+        if (set != null) selectSet(set)
+    }
+
+    /** Whether the set column lists [key]: it is lazy, so the answer is scrolling to it. */
+    private fun hasSet(key: String): Boolean {
+        val column = listOf("brush.swipeLibrary.sets", "tool.swipeLibrary.sets").first { count(it) > 0 }
+        return runCatching {
+            rule.onNodeWithTag(column).performScrollToNode(hasTestTag("carousel.set.$key"))
+            count("carousel.set.$key") == 1
+        }.getOrDefault(false)
+    }
+
+    private fun selectSet(key: String) {
+        val column = listOf("brush.swipeLibrary.sets", "tool.swipeLibrary.sets").first { count(it) > 0 }
+        rule.onNodeWithTag(column).performScrollToNode(hasTestTag("carousel.set.$key"))
+        rule.onNodeWithTag("carousel.set.$key").performClick()
         rule.waitForIdle()
     }
 
@@ -136,64 +160,64 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `the default drop-down holds every tool but the brush size, in the old order`() {
+    fun `the default menu holds Fill and Text as Tools rows and every group as a set, the brush size staying on the rail`() {
         h.ui = h.ui.copy(layers = threeD, activeLayerId = "a")
         show()
-        openAdjust()
-        val menu = bounds("adjust.menu")
+        openMenu("group.TOOLS")
         assertEquals("the brush size is on the rail, once", 1, count("rail.adj.brush"))
-        assertFalse("and not in the drop-down", menu.contains(bounds("rail.adj.brush").center))
-        val tags = listOf(
-            "rail.tool.fill", "rail.tool.text", "rail.grp.vector", "rail.grp.select", "rail.grp.transform",
-            "rail.grp.effects", "rail.$AXIS_RAIL_ID",
-        )
-        val xs = tags.map { bounds(it) }
-        for (tag in tags) assertEquals("$tag once", 1, count(tag))
-        // Reading order: row by row, left to right.
-        val sorted = xs.sortedWith(compareBy({ (it.top / 10f).toInt() }, { it.left }))
-        assertEquals(xs, sorted)
+        assertEquals("and not also a row of the menu", 0, count(row("ctl.brush.size")))
+        for (key in listOf("tool.fill", "tool.text")) assertEquals("$key once", 1, count(row(key)))
+        for (set in listOf("group.VECTOR", "group.SELECTION", "group.TRANSFORM", "fx.tools", "group.VIEW")) {
+            assertTrue("set $set listed", hasSet(set))
+        }
+        // Reading order: Fill then Text.
+        assertTrue(bounds(row("tool.fill")).top <= bounds(row("tool.text")).top)
+        selectSet("group.VIEW")
+        assertEquals("the axis on a 3D layer", 1, count(row("ctl.view.axis")))
+        assertEquals("the grid is a flat layer's", 0, count(row("ctl.view.grid")))
     }
 
     // ── a control moved to a rail ──
 
     @Test
-    fun `a tool moved to a rail shows there and no longer in the drop-down, and runs and shuts the drop-down`() {
+    fun `a tool moved to a rail shows there and no longer in the menu, and runs and shuts the menu`() {
         h.layout = RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1").withEdge("r1", RailEdge.RIGHT)
         show()
         assertEquals("on the rail", 1, count("rail.tool.fill"))
-        openAdjust()
-        assertTrue(h.adjust.open)
-        assertEquals("still once: on the rail, not also in the drop-down", 1, count("rail.tool.fill"))
-        assertEquals(1, count("rail.tool.text"))
-        // Picking the rail's tool runs it and shuts the drop-down (the production AdjustState's close-on-pick).
+        openMenu("group.TOOLS")
+        assertTrue(menuOpen())
+        assertEquals("not also a row of the menu", 0, count(row("tool.fill")))
+        assertEquals("on the rail only", 1, count("rail.tool.fill"))
+        assertEquals(1, count(row("tool.text")))
+        // Picking the rail's tool runs it and shuts the menu from its Tools page (afterToolPicked).
         rule.onNodeWithTag("rail.tool.fill").performClick()
         rule.waitForIdle()
         assertEquals(listOf(Tool.FILL), h.picked)
-        assertFalse("the drop-down shut on the pick", h.adjust.open)
-        rule.onNodeWithTag("adjust.menu").assertDoesNotExist()
+        assertFalse("the menu shut on the pick", menuOpen())
+        rule.onNodeWithTag("carousel.sheet").assertDoesNotExist()
     }
 
     @Test
-    fun `picking a tool in the drop-down still shuts it`() {
+    fun `picking a tool row in the menu runs it and shuts the menu`() {
         show()
-        openAdjust()
-        rule.onNodeWithTag("rail.tool.text").performClick()
+        openMenu("group.TOOLS")
+        rule.onNodeWithTag(row("tool.text")).performClick()
         rule.waitForIdle()
         assertEquals(listOf(Tool.TEXT), h.picked)
-        assertFalse(h.adjust.open)
+        assertFalse(menuOpen())
     }
 
     @Test
-    fun `with no rails everything is in the drop-down, the brush size too, and nothing is drawn on an edge`() {
+    fun `with no rails everything is in the menu, the brush size too, and nothing is drawn on an edge`() {
         h.layout = RailLayout(emptyList())
         show()
         assertEquals(0, count("rail.tools"))
         assertEquals(0, count("rail.adj.brush"))
         assertEquals(0, count("rail.tools.pill"))
-        openAdjust()
-        assertEquals(1, count("rail.adj.brush"))
-        assertEquals(1, count("rail.tool.fill"))
-        assertEquals(1, count("rail.grp.effects"))
+        openMenu("group.TOOLS")
+        assertEquals(1, count(row("ctl.brush.size")))
+        assertEquals(1, count(row("tool.fill")))
+        assertTrue(hasSet("fx.tools"))
     }
 
     @Test
@@ -295,15 +319,16 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `a top row with no room beside a docked panel is in the drop-down instead, and back when the panel goes`() {
+    fun `a top row with no room beside a docked panel is in the menu instead, and back when the panel goes`() {
         h.layout = RailLayout(listOf(rail("a", RailEdge.TOP, RailAlign.START, RailControls.FILL)))
         h.panelDocked = true
         show()
         // The phone is too narrow for a row beside a docked panel: not drawn, not an obstacle, and FILL is reachable.
         assertEquals(0, count("rail.a.pill"))
-        openAdjust()
-        assertTrue(bounds("adjust.menu").contains(bounds("rail.tool.fill").center))
-        h.adjust.close()
+        openMenu("group.TOOLS")
+        assertEquals(1, count(row("tool.fill")))
+        assertTrue(bounds("carousel.sheet").contains(bounds(row("tool.fill")).center))
+        closeMenu()
         h.panelDocked = false
         rule.waitForIdle()
         assertEquals(1, count("rail.a.pill"))
@@ -359,7 +384,7 @@ class RailHostUiTest {
     // ── obstacles: the drop-down clears every rail wherever it is ──
 
     @Test
-    fun `every rail is a registered obstacle and the Adjust drop-down is placed clear of them all`() {
+    fun `every rail is a registered obstacle and the menu is placed clear of them all`() {
         val layouts = listOf(
             RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1").place(RailControls.TEXT, "r1"),
             RailLayout(listOf(
@@ -382,14 +407,13 @@ class RailHostUiTest {
                         kotlin.math.abs(it.right - p.right) < 2f && kotlin.math.abs(it.bottom - p.bottom) < 2f
                 })
             }
-            if (!h.adjust.open) openAdjust()
-            val menu = bounds("adjust.menu")
+            if (!menuOpen()) openMenu()
+            val menu = bounds("carousel.sheet")
             for (p in pills) {
                 val apart = menu.right <= p.left || menu.left >= p.right || menu.bottom <= p.top || menu.top >= p.bottom
                 assertTrue("menu $menu clear of rail $p", apart)
             }
-            h.adjust.close()
-            rule.waitForIdle()
+            closeMenu()
         }
     }
 
@@ -406,7 +430,7 @@ class RailHostUiTest {
     // ── anchors follow the control ──
 
     @Test
-    fun `the menus' anchors resolve to the control wherever it was placed, else to the Adjust button`() {
+    fun `the menus' anchors resolve to the control wherever it was placed, else to the menu button`() {
         h.layout = RailLayout.DEFAULT.addRail().place(RailControls.GRID, "r1").withEdge("r1", RailEdge.BOTTOM)
         show()
         // The grid is a 2D layer's control: on its rail. Its menu hangs from it.
@@ -416,20 +440,20 @@ class RailHostUiTest {
         // The brush size is on the default rail.
         val chip = h.anchors.anchorOf(RailControls.BRUSH_SIZE)!!
         assertEquals(bounds("rail.adj.brush"), Rect(chip.left, chip.top, chip.right, chip.bottom))
-        // The axis was never placed: its menu hangs from the Adjust button, whose drop-down holds it.
+        // The axis was never placed: its menu hangs from the menu button, whose menu holds it.
         val axis = h.anchors.anchorOf(RailControls.AXIS)
-        assertEquals(h.anchors.adjust, axis)
+        assertEquals(h.anchors.menu, axis)
         assertNotNull(axis)
         // Moving the grid to the drop-down withdraws its anchor at once.
         h.layout = h.layout.unplace(RailControls.GRID)
         rule.waitForIdle()
         assertNull(h.anchors.controls[RailControls.GRID])
-        assertEquals(h.anchors.adjust, h.anchors.anchorOf(RailControls.GRID))
-        // And the brush size moved off every rail: the tool rail anchor goes, the Adjust button takes over.
+        assertEquals(h.anchors.menu, h.anchors.anchorOf(RailControls.GRID))
+        // And the brush size moved off every rail: the tool rail anchor goes, the menu button takes over.
         h.layout = h.layout.unplace(RailControls.BRUSH_SIZE)
         rule.waitForIdle()
         assertNull(h.anchors.tools)
-        assertEquals(h.anchors.adjust, h.anchors.anchorOf(RailControls.BRUSH_SIZE))
+        assertEquals(h.anchors.menu, h.anchors.anchorOf(RailControls.BRUSH_SIZE))
     }
 
     // ── 3D and conditional controls, anywhere ──
@@ -452,10 +476,9 @@ class RailHostUiTest {
         rule.waitForIdle()
         assertTrue(onRail("rail.$AXIS_RAIL_ID", "r1"))
         assertFalse(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
-        // Neither drawn in the drop-down while a rail holds it.
-        openAdjust()
-        val menu = bounds("adjust.menu")
-        assertTrue(rule.onAllNodesWithTag("rail.$AXIS_RAIL_ID").fetchSemanticsNodes().none { menu.contains(it.boundsInRoot.center) })
+        // Neither a row of the menu while a rail holds it: with both on rails the View page has no rows, so no set.
+        openMenu()
+        assertFalse("the View set is empty and left out", hasSet("group.VIEW"))
     }
 
     @Test
@@ -486,13 +509,13 @@ class RailHostUiTest {
         rule.waitForIdle()
         assertEquals(1, h.resets)
         assertEquals(0, count("rail.view.fit"))
-        // The same control in the drop-down when no rail holds it.
+        // The same control, a row of the menu's View page, when no rail holds it.
         h.layout = RailLayout.DEFAULT
         h.ui = h.ui.copy(viewportZoom = 3f)
         rule.waitForIdle()
-        openAdjust()
-        assertEquals(1, count("rail.view.fit"))
-        rule.onNodeWithTag("rail.view.fit").performClick()
+        openMenu("group.VIEW")
+        assertEquals(1, count(row("ctl.view.fit")))
+        rule.onNodeWithTag(row("ctl.view.fit")).performClick()
         assertEquals(2, h.resets)
     }
 
@@ -512,7 +535,7 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `Retouch on a rail opens the Effects page, as it does in the drop-down`() {
+    fun `Retouch on a rail opens the Effects page, and is a set of the menu when no rail holds it`() {
         h.layout = RailLayout.DEFAULT.addRail().place(RailControls.RETOUCH, "r1").withEdge("r1", RailEdge.TOP)
         show()
         rule.onNodeWithTag("rail.$RETOUCH_RAIL_ID").performClick()
@@ -520,32 +543,31 @@ class RailHostUiTest {
         assertEquals(listOf(CarouselCategory.EFFECTS), h.groups)
         h.layout = RailLayout.DEFAULT
         rule.waitForIdle()
-        openAdjust()
-        rule.onNodeWithTag("rail.$RETOUCH_RAIL_ID").performClick()
-        rule.waitForIdle()
-        assertEquals(listOf(CarouselCategory.EFFECTS, CarouselCategory.EFFECTS), h.groups)
-        assertFalse("a tool group shuts the drop-down", h.adjust.open)
+        openMenu("fx.tools")
+        assertEquals(CarouselCategory.EFFECTS, h.menu.ui.category)
+        assertTrue("the menu stays up on a group page", menuOpen())
     }
 
     @Test
-    fun `every control id the model has is drawn somewhere, on a rail or in the drop-down`() {
+    fun `every control id the model has is reachable, on a rail or in the menu`() {
         h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a", viewportZoom = 2f)
         show()
-        // The default layout, on a 2D-flat state that also has the view moved: all ten are reachable between the two.
+        // The default layout on a 3D-group project with the view moved: the brush size on its rail, the rest in the menu.
         h.layout = RailLayout.DEFAULT
         rule.waitForIdle()
-        openAdjust()
-        val tags = mapOf(
-            RailControls.BRUSH_SIZE to "rail.adj.brush",
-            RailControls.FILL to "rail.tool.fill", RailControls.TEXT to "rail.tool.text",
-            RailControls.VECTOR to "rail.grp.vector", RailControls.SELECTION to "rail.grp.select",
-            RailControls.TRANSFORM to "rail.grp.transform", RailControls.RETOUCH to "rail.$RETOUCH_RAIL_ID",
-            RailControls.VIEW to "rail.view",
-        )
-        for ((control, tag) in tags) assertTrue("$control ($tag) reachable", count(tag) >= 1)
-        // And with no rails at all, still every one.
+        openMenu("group.TOOLS")
+        assertEquals(1, count("rail.adj.brush"))
+        for (key in listOf("tool.fill", "tool.text")) assertEquals(key, 1, count(row(key)))
+        for (set in listOf("group.VECTOR", "group.SELECTION", "group.TRANSFORM", "fx.tools", "group.VIEW")) {
+            assertTrue("set $set listed", hasSet(set))
+        }
+        selectSet("group.VIEW")
+        assertEquals("the View pad of a 3D-group project", 1, count(row("ctl.view.fit")))
+        // And with no rails at all, still every one: the brush size is a row too.
         h.layout = RailLayout(emptyList())
         rule.waitForIdle()
-        for ((control, tag) in tags) assertTrue("$control ($tag) reachable with no rails", count(tag) >= 1)
+        selectSet("group.TOOLS")
+        assertEquals(1, count(row("ctl.brush.size")))
+        assertEquals(0, count("rail.adj.brush"))
     }
 }

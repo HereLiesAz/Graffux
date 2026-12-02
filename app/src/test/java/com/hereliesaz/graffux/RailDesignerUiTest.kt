@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The real [RailDesigner] and the real rails ([RailTestHarness]: [ConfiguredRails], the Adjust drop-down through the
+ * The real [RailDesigner] and the real rails ([RailTestHarness]: [ConfiguredRails], the one menu through the
  * production host) on one shared layout, as MainActivity shares them through the settings view-model: an edit made
  * in the designer, by button or chip alone, moves the real rails. Every control is a button or a chip of at least
  * 48dp with a spoken label; nothing here is a drag.
@@ -89,6 +89,12 @@ class RailDesignerUiTest {
     private fun bounds(tag: String): Rect =
         rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     private fun count(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun toolsRow(key: String) = "tool.swipeLibrary.entry.$key"
+    private fun openToolsPage() {
+        h.menu.ui = CarouselUi(CarouselCategory.TOOLS, sheetOpen = true, tab = "group.TOOLS", showingCarousel = true)
+        rule.waitForIdle()
+    }
+    private fun closeMenu() { h.menu.ui = h.menu.ui.copy(sheetOpen = false); rule.waitForIdle() }
     private fun px(dp: androidx.compose.ui.unit.Dp): Float = with(rule.density) { dp.toPx() }
 
     @Test
@@ -96,7 +102,7 @@ class RailDesignerUiTest {
         show()
         for (control in RailControls.ALL) {
             // Exactly one of its location choices is the chosen one.
-            val where = listOf(RailDesignerTags.TO_ADJUST, "tools")
+            val where = listOf(RailDesignerTags.TO_MENU, "tools")
             val selected = where.count { rule.onNodeWithTag(RailDesignerTags.location(control, it)).fetchSemanticsNode()
                 .config.getOrNull(SemanticsProperties.Selected) == true }
             assertEquals(control, 1, selected)
@@ -123,23 +129,19 @@ class RailDesignerUiTest {
     }
 
     @Test
-    fun `choosing a rail for a control puts it on the real rail and takes it out of the drop-down`() {
+    fun `choosing a rail for a control puts it on the real rail and takes it out of the menu`() {
         show()
         click(RailDesignerTags.ADD)
         click(RailDesignerTags.location(RailControls.FILL, "r1"))
         assertEquals("r1", h.layout.railOf(RailControls.FILL)?.id)
-        // On the real rail (new rails start on the bottom edge), not in the drop-down.
+        // On the real rail (new rails start on the bottom edge), not in the menu.
         val pill = bounds("rail.r1.pill")
         assertTrue(pill.contains(bounds("rail.tool.fill").center))
-        h.adjust.toggle {}
-        rule.waitForIdle()
-        val inMenu = rule.onAllNodesWithTag("rail.tool.fill").fetchSemanticsNodes().count {
-            bounds("adjust.menu").contains(it.boundsInRoot.center)
-        }
-        assertEquals(0, inMenu)
-        // And back: the Adjust choice returns it.
-        h.adjust.close()
-        click(RailDesignerTags.location(RailControls.FILL, RailDesignerTags.TO_ADJUST))
+        openToolsPage()
+        assertEquals("not a row of the menu while a rail holds it", 0, count(toolsRow("tool.fill")))
+        // And back: the Menu choice returns it.
+        closeMenu()
+        click(RailDesignerTags.location(RailControls.FILL, RailDesignerTags.TO_MENU))
         assertEquals(null, h.layout.railOf(RailControls.FILL))
         assertEquals(0, count("rail.r1"))
     }
@@ -190,19 +192,19 @@ class RailDesignerUiTest {
     }
 
     @Test
-    fun `taking a control off its rail sends it back to the drop-down, the brush size included`() {
+    fun `taking a control off its rail sends it back to the menu, the brush size included`() {
         show()
         click(RailDesignerTags.takeOff(RailControls.BRUSH_SIZE))
         assertTrue(RailControls.BRUSH_SIZE in h.layout.unassigned)
-        // The rail it left is empty, so it is not drawn; the chip is in the drop-down.
+        // The rail it left is empty, so it is not drawn; the chip is a row of the menu.
         assertEquals(0, count("rail.tools"))
-        h.adjust.toggle {}
-        rule.waitForIdle()
-        assertTrue(bounds("adjust.menu").contains(bounds("rail.adj.brush").center))
+        openToolsPage()
+        assertEquals(1, count(toolsRow("ctl.brush.size")))
+        assertEquals(0, count("rail.adj.brush"))
     }
 
     @Test
-    fun `removing a rail returns its controls to the drop-down`() {
+    fun `removing a rail returns its controls to the menu`() {
         show()
         click(RailDesignerTags.remove("tools"))
         assertEquals(0, h.layout.rails.size)
@@ -270,10 +272,10 @@ class RailDesignerUiTest {
     @Test
     fun `the control choices read out their control and their place`() {
         show()
-        val node = rule.onNodeWithTag(RailDesignerTags.location(RailControls.FILL, RailDesignerTags.TO_ADJUST))
+        val node = rule.onNodeWithTag(RailDesignerTags.location(RailControls.FILL, RailDesignerTags.TO_MENU))
             .fetchSemanticsNode()
         val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull().orEmpty()
-        assertTrue(said, said.contains("Fill") && said.contains("Adjust"))
+        assertTrue(said, said.contains("Fill") && said.contains("Menu"))
         assertTrue(node.config.contains(SemanticsProperties.Role))
     }
 
