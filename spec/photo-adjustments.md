@@ -110,14 +110,16 @@ an older build still opens the file and shows the layer as an empty one.
 
 ## Tabs
 
-The sheet shows the tabs in `PHOTO_TABS` (`app` `PhotoSheet.kt`). The rail's Adjust circle comes
-after Transform. It swaps the sheet's tab list to the photo tabs and reopens the last tab used; the
-first time, it opens at the tab list. Any other tool puts the sheet back on brushes. Tapping an
-adjustment layer's tile opens the sheet on that layer's tab.
+The Adjust drop-down (`AdjustMenu`, `app` `AdjustMenu.kt`) shows the tabs in `PHOTO_TABS` (`app` `PhotoSheet.kt`).
+It hangs from the top bar's Adjust button, next to the Colour button, and is placed by `AnchoredDropDown` like the
+logo menu: clear of every rail, the top bar and any docked panel, inside the safe area (spec/chrome-layout.md). The
+button opens it on the last tab used; the first time, at the tab list. A second press, back, a touch on the
+canvas, opening another menu, or picking another tool closes it. Tapping an adjustment layer's tile opens it on that
+layer's tab. A menu taller than its room scrolls inside it.
 
 Dragging a slider hides all chrome except the row under the finger (`PhotoDrag`). That row stays
-in place as a pill showing its live value. The sheet does not move and the scrim goes. Everything
-comes back when the finger lifts.
+in place as a pill showing its live value. The drop-down does not move or scroll and its card is drawn away.
+Everything comes back when the finger lifts.
 
 ### HSL
 
@@ -232,7 +234,7 @@ revision it uses, so undo and redo simply move between revisions. 12 revisions a
 
 ## Tablet and keyboard
 
-On a tablet the sheet is the same, a 390-wide slider column centred over the tab list (PhotoTablet).
+On a tablet the drop-down is the same, at most 390 wide, placed beside its button by the same rules (PhotoTablet).
 
 With a hardware keyboard (a tablet's, a Chromebook's, or Android desktop windowing), handled in
 `photoShortcut` and `nudge` (`app/.../PhotoSheet.kt`):

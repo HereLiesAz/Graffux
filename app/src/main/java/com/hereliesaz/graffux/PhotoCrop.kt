@@ -159,10 +159,9 @@ internal fun CropBody(
                 onReset = { actions.apply { CropSliders.with(slider, it, slider.default) } },
             )
         }
-        Row(
+        WrapRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = hide.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 14.dp),
+            modifier = hide.fillMaxWidth().padding(horizontal = 14.dp),
         ) {
             CropAction("Rotate 90°", RailIcons.Rotate90, "photo.crop.rotate") {
                 actions.apply { CropGeometry.rotateQuarter(it, docW, docH) }

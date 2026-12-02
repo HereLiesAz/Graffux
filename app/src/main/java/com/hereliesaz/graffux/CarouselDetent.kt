@@ -42,7 +42,7 @@ internal val CarouselDetent.showsGrid: Boolean get() = this != CarouselDetent.SH
 
 /**
  * One stage up: the tab list opens the carousel (always at [CarouselDetent.SHORT]); the carousel
- * steps on to the half and then the full grid when [gridAllowed] (the card sheets, not the photo or
+ * steps on to the half and then the full grid when [gridAllowed] (the card sheets, not the
  * design bodies). Already at the top, nothing changes.
  */
 internal fun CarouselUi.steppedUp(gridAllowed: Boolean): CarouselUi = when {

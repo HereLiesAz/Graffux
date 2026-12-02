@@ -118,7 +118,7 @@ internal fun MenuBuilder.mainMenuLead(newLabel: String, viewLabel: String, onNew
 
 internal fun buildMenu(block: MenuBuilder.() -> Unit): List<MenuRow> = MenuBuilder().apply(block).rows
 
-private val MenuShape = RoundedCornerShape(14.dp)
+internal val MenuShape = RoundedCornerShape(14.dp)
 
 /** A menu panel's widest size; its rows fill it, so it is also the width a menu asks for when placed. */
 internal val MenuPanelMaxWidth = 280.dp

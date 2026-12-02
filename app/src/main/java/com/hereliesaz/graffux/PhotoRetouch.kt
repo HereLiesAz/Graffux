@@ -106,7 +106,7 @@ internal fun EditorViewModel.retouchActions(): RetouchActions = object : Retouch
     override fun maskOverlay(on: Boolean) = setMaskOverlay(on)
 }
 
-/** The Retouch tabs' brush settings: the sheet's, not any layer's (they shape the next spot or stroke). */
+/** The Retouch tabs' brush settings: the drop-down's, not any layer's (they shape the next spot or stroke). */
 internal object RetouchSliders {
     val HEAL_SIZE = PhotoSlider("heal.size", "Size", 4f, 200f, 48f, SliderFormat.PLAIN)
     val HEAL_FEATHER = PhotoSlider("heal.feather", "Feather", 0f, 100f, 40f, SliderFormat.PLAIN)
@@ -117,7 +117,7 @@ internal object RetouchSliders {
     val MASK_FLOW = PhotoSlider("mask.flow", "Flow", 1f, 100f, 30f, SliderFormat.PLAIN)
 }
 
-/** The Retouch tabs' sheet state: brush settings and modes. Host-owned, so they outlive the tab. */
+/** The Retouch tabs' drop-down state: brush settings and modes. Host-owned, so they outlive the tab. */
 internal class RetouchState {
     val values = androidx.compose.runtime.mutableStateMapOf<String, Float>()
     var clone by mutableStateOf(false)
@@ -156,7 +156,7 @@ internal class RetouchContext(
 /** Local's title: "Local · mask on Light". */
 internal fun localTitle(target: String?): String = if (target == null) "Local" else "Local · mask on $target"
 
-/** Sliders that set the sheet's own state (not a layer's): Size, Feather, Opacity, Flow. */
+/** Sliders that set the drop-down's own state (not a layer's): Size, Feather, Opacity, Flow. */
 @Composable
 private fun StateSliders(sliders: List<PhotoSlider>, state: RetouchState, drag: PhotoDrag) {
     sliders.forEach { s ->
@@ -175,9 +175,8 @@ private fun StateSliders(sliders: List<PhotoSlider>, state: RetouchState, drag: 
 
 @Composable
 private fun ChipRow(drag: PhotoDrag, content: @Composable () -> Unit) {
-    Row(
+    WrapRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.alpha(if (drag.active) 0f else 1f).fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp),
     ) { content() }
 }

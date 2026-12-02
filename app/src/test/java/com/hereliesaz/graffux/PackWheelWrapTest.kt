@@ -57,7 +57,6 @@ class PackWheelWrapTest {
         assertFalse(open.brushSheetUp(false, Tool.BRUSH))
         assertFalse(open.brushSheetUp(true, Tool.FILL))
         assertFalse(open.copy(sheetOpen = false).brushSheetUp(true, Tool.BRUSH))
-        assertFalse(open.copy(photo = true).brushSheetUp(true, Tool.BRUSH))
     }
 
     @Test
@@ -140,7 +139,6 @@ class PackWheelWrapTest {
             { sync(it, strokeOrChromeHidden = true) },
             { sync(it, tool = Tool.FILL) },
             { sync(it, ui = brushPage.copy(sheetOpen = false)) },
-            { sync(it, ui = brushPage.copy(photo = true)) },
             { sync(it, ui = brushPage.copy(category = CarouselCategory.EFFECTS)) },
         )
         for (change in gone) {

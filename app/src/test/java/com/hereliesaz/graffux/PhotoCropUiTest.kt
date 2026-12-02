@@ -28,10 +28,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.photo.DocumentCrop
 import com.hereliesaz.graffitixr.feature.editor.documentCrop
+import com.hereliesaz.graffitixr.design.components.DropRect
+import androidx.compose.foundation.layout.padding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -93,13 +96,14 @@ class PhotoCropUiTest {
                         if (bg != null) Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
                     CropOverlay(crop, docW, docH, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = actions)
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(open = true, onOpenChange = {}, bottomInset = CarouselBottomInset, chromeHidden = { drag.active }) {
-                            PhotoSheetBody(
-                                tab = PhotoTab.CROP, showingControls = true, adjustment = null, actions = photoActions,
-                                drag = drag, onSelectTab = {}, crop = CropContext(crop, docW, docH, actions),
-                            )
-                        }
+                    // The overlays are what is tested here: the drop-down is confined to the lower part of the screen
+                    // (as the old sheet was), so the overlay's touch targets above it stay free.
+                    Box(Modifier.fillMaxSize().padding(top = 400.dp)) {
+                    AdjustMenu(
+                        anchor = DropRect(40f, 800f, 140f, 900f),
+                        tab = PhotoTab.CROP, adjustment = null, actions = photoActions, drag = drag, state = PhotoSheetState(),
+                        crop = CropContext(crop, docW, docH, actions), retouch = null, onSelectTab = {},
+                    )
                     }
                 }
             }
@@ -151,6 +155,9 @@ class PhotoCropUiTest {
         rule.waitForIdle()
         assertEquals(1, crop.quarterTurns)
         assertTrue(crop.flipH && crop.flipV)
+        // The last line of the menu is below its visible part: scroll it into view.
+        rule.onNodeWithTag("adjust.menu").performTouchInput { swipeUp(startY = bottom - 2f, endY = top + 2f) }
+        rule.waitForIdle()
         rule.onNodeWithTag("photo.crop.autolevel").performClick()
         assertEquals("autoLevel", calls.last())
         rule.onNodeWithTag("photo.reset").performClick()
