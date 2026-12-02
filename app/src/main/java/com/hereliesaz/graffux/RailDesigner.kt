@@ -39,7 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -75,6 +77,8 @@ internal object RailDesignerTags {
     fun earlier(control: String) = "rail.designer.control.$control.earlier"
     fun later(control: String) = "rail.designer.control.$control.later"
     fun takeOff(control: String) = "rail.designer.control.$control.off"
+    const val LOADING = "rail.designer.loading"
+    const val SAVE_FAILED = "rail.designer.save.failed"
     const val TO_ADJUST = "adjust"
     fun location(control: String, where: String) = "rail.designer.control.$control.to.$where"
 }
@@ -129,8 +133,11 @@ private fun alignName(align: RailAlign, vertical: Boolean): Int = when (align) {
  * The rail designer page (spec/rail-designer.md): add and remove rails (up to [RailLayout.MAX_RAILS]), choose each
  * rail's edge and place along it, say where every control lives (a rail or the Adjust drop-down), put the controls
  * of a rail in order, and reset to the default layout. Every action is a button or a chip, each at least 48dp: there
- * is no drag-only interaction. [onChange] gets the next layout for every edit (the host stores it, and the real
- * rails redraw from it); the preview is drawn from the same layout. [onReset] forgets the stored layout.
+ * is no drag-only interaction. [onChange] gets the next layout for every edit (the host stores it); the real rails
+ * update behind this page but are hidden by it until it closes, so the preview, drawn from the same layout, is what
+ * shows the change meanwhile. [onReset] forgets the stored layout. While [ready] is false (the store has not
+ * answered) every control is disabled and a line says why; [saveFailed] shows a line that the last change could not
+ * be stored and was taken back.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -141,6 +148,8 @@ internal fun RailDesigner(
     onReset: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    ready: Boolean = true,
+    saveFailed: Boolean = false,
 ) {
     BackHandler(onBack = onClose)
     val title = stringResource(R.string.rail_designer_title)
@@ -174,6 +183,12 @@ internal fun RailDesigner(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
             )
+            if (!ready) {
+                StatusLine(R.string.rail_designer_loading, RailDesignerTags.LOADING, error = false)
+            }
+            if (saveFailed) {
+                StatusLine(R.string.rail_designer_save_failed, RailDesignerTags.SAVE_FAILED, error = true)
+            }
             RailDesignerPreview(layout, rightHanded, Modifier.align(Alignment.CenterHorizontally))
 
             SectionHeader(stringResource(R.string.rail_designer_rails_header), top = 20.dp)
@@ -190,13 +205,13 @@ internal fun RailDesigner(
                 )
             }
             layout.rails.forEachIndexed { index, rail ->
-                RailCard(rail, number = index + 1, layout = layout, onChange = onChange)
+                RailCard(rail, number = index + 1, layout = layout, onChange = onChange, enabled = ready)
             }
             val full = layout.rails.size >= RailLayout.MAX_RAILS
             GraffuxButton(
                 text = stringResource(R.string.rail_designer_add_rail),
                 onClick = { onChange(layout.addRail()) },
-                enabled = !full,
+                enabled = ready && !full,
                 modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag(RailDesignerTags.ADD),
             )
             if (full) {
@@ -210,7 +225,7 @@ internal fun RailDesigner(
 
             SectionHeader(stringResource(R.string.rail_designer_controls_header), top = 24.dp)
             for (control in RailControls.ALL) {
-                ControlLocation(control, layout, onChange)
+                ControlLocation(control, layout, onChange, enabled = ready)
                 HorizontalDivider()
             }
 
@@ -218,6 +233,7 @@ internal fun RailDesigner(
             GraffuxButton(
                 text = stringResource(R.string.rail_designer_reset),
                 onClick = onReset,
+                enabled = ready,
                 modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.RESET),
             )
             Text(
@@ -233,7 +249,7 @@ internal fun RailDesigner(
 /** One rail's card: its name, Remove, edge, place along the edge, and its controls in order with their arrows. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (RailLayout) -> Unit) {
+private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (RailLayout) -> Unit, enabled: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -251,6 +267,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
             val removeLabel = stringResource(R.string.rail_designer_remove_rail, number)
             IconButton(
                 onClick = { onChange(layout.removeRail(rail.id)) },
+                enabled = enabled,
                 modifier = Modifier.size(48.dp).testTag(RailDesignerTags.remove(rail.id)),
             ) {
                 Icon(painterResource(GraffuxIcons.LayerDelete), contentDescription = removeLabel)
@@ -266,6 +283,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                 GraffuxChoiceChip(
                     selected = rail.edge == edge,
                     onClick = { onChange(layout.withEdge(rail.id, edge)) },
+                    enabled = enabled,
                     label = stringResource(edgeName(edge)),
                     modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.edge(rail.id, edge)),
                 )
@@ -282,6 +300,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                 GraffuxChoiceChip(
                     selected = rail.align == align,
                     onClick = { onChange(layout.withAlign(rail.id, align)) },
+                    enabled = enabled,
                     label = stringResource(alignName(align, rail.edge.vertical)),
                     modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.align(rail.id, align)),
                 )
@@ -302,24 +321,35 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                 GlyphButton(
                     glyph = "▲",
                     description = stringResource(R.string.rail_designer_move_earlier, name, number),
-                    enabled = index > 0,
+                    enabled = enabled && index > 0,
                     tag = RailDesignerTags.earlier(control),
                 ) { onChange(layout.nudge(control, -1)) }
                 GlyphButton(
                     glyph = "▼",
                     description = stringResource(R.string.rail_designer_move_later, name, number),
-                    enabled = index < rail.controls.lastIndex,
+                    enabled = enabled && index < rail.controls.lastIndex,
                     tag = RailDesignerTags.later(control),
                 ) { onChange(layout.nudge(control, 1)) }
                 GlyphButton(
                     glyph = "✕",
                     description = stringResource(R.string.rail_designer_take_off, name, number),
-                    enabled = true,
+                    enabled = enabled,
                     tag = RailDesignerTags.takeOff(control),
                 ) { onChange(layout.unplace(control)) }
             }
         }
     }
+}
+
+/** A short status line, announced when it appears ([error]: in the error colour). */
+@Composable
+private fun StatusLine(@StringRes text: Int, tag: String, error: Boolean) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag(tag),
+    )
 }
 
 /** A 48dp button drawn as a glyph, read out as [description]. */
@@ -343,7 +373,7 @@ private fun locationDescription(control: String, place: String) = "$control, $pl
 /** One control's row: its name and, as choices, where it lives: the Adjust drop-down or one of the rails. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ControlLocation(control: String, layout: RailLayout, onChange: (RailLayout) -> Unit) {
+private fun ControlLocation(control: String, layout: RailLayout, onChange: (RailLayout) -> Unit, enabled: Boolean) {
     val name = stringResource(railControlName(control))
     val current = layout.railOf(control)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -360,6 +390,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
             GraffuxChoiceChip(
                 selected = current == null,
                 onClick = { onChange(layout.unplace(control)) },
+                enabled = enabled,
                 label = adjust,
                 // Each choice names its control too: read alone, "Rail 2" would not say what it is a place for.
                 modifier = Modifier
@@ -372,6 +403,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
                 GraffuxChoiceChip(
                     selected = current?.id == rail.id,
                     onClick = { onChange(layout.place(control, rail.id)) },
+                    enabled = enabled,
                     label = place,
                     modifier = Modifier
                         .heightIn(min = 48.dp)

@@ -82,9 +82,23 @@ class RailHostUiTest {
     // ── the default is the old layout ──
 
     @Test
-    fun `the default layout is where the fixed tool rail was, in both hands`() {
+    fun `the default layout is where the fixed tool rail was, in both hands, with and without a docked panel`() =
+        assertDefaultStandsWhereTheFixedRailDid()
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun `the default layout is where the fixed tool rail was in landscape`() = assertDefaultStandsWhereTheFixedRailDid()
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-xhdpi")
+    fun `the default layout is where the fixed tool rail was on a tablet`() = assertDefaultStandsWhereTheFixedRailDid()
+
+    /**
+     * The old fixed tool rail, composed as MainActivity did before the designer, beside the new default: the same place
+     * exactly, in both hands, with and without a docked panel (which moves the layers rail, never the tool rail).
+     */
+    private fun assertDefaultStandsWhereTheFixedRailDid() {
         show(extra = {
-            // The old call, as MainActivity made it before the designer, beside the new one: same place exactly.
             val toolCorner = if (h.rightHanded) Alignment.TopStart else Alignment.TopEnd
             ToolRail(
                 vm = h.actions, uiState = h.ui, lit = emptySet(), secondary = emptySet(),
@@ -95,15 +109,24 @@ class RailHostUiTest {
                 railId = "legacy",
             )
         })
-        for (right in listOf(true, false)) {
-            h.rightHanded = right
-            rule.waitForIdle()
-            val now = bounds("rail.tools.pill")
-            val old = bounds("rail.legacy.pill")
-            assertEquals("pill, right-handed=$right", old, now)
-            assertEquals(px(RailWidth), now.width, 1f)
-            assertEquals(px(LayersRailTopInset), now.top, 1f)
-            if (right) assertEquals(px(RailSideInset), now.left, 1f) else assertTrue(now.left > px(200.dp))
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        for (docked in listOf(false, true)) {
+            for (right in listOf(true, false)) {
+                h.panelDocked = docked
+                h.rightHanded = right
+                rule.waitForIdle()
+                val now = bounds("rail.tools.pill")
+                val old = bounds("rail.legacy.pill")
+                val where = "docked=$docked right-handed=$right"
+                assertEquals("pill, $where", old, now)
+                assertEquals(px(RailWidth), now.width, 1f)
+                assertEquals(px(LayersRailTopInset), now.top, 1f)
+                if (right) {
+                    assertEquals(where, px(RailSideInset), now.left, 1f)
+                } else {
+                    assertEquals(where, px(RailSideInset), root.right - now.right, 1f)
+                }
+            }
         }
         assertEquals(1, count("rail.tools.pill"))
         // The old rail held the brush size and nothing else.
@@ -269,6 +292,22 @@ class RailHostUiTest {
                 px(railRowClearance(side, around)) >= reach,
             )
         }
+    }
+
+    @Test
+    fun `a top row with no room beside a docked panel is in the drop-down instead, and back when the panel goes`() {
+        h.layout = RailLayout(listOf(rail("a", RailEdge.TOP, RailAlign.START, RailControls.FILL)))
+        h.panelDocked = true
+        show()
+        // The phone is too narrow for a row beside a docked panel: not drawn, not an obstacle, and FILL is reachable.
+        assertEquals(0, count("rail.a.pill"))
+        openAdjust()
+        assertTrue(bounds("adjust.menu").contains(bounds("rail.tool.fill").center))
+        h.adjust.close()
+        h.panelDocked = false
+        rule.waitForIdle()
+        assertEquals(1, count("rail.a.pill"))
+        assertEquals(1, count("rail.tool.fill"))
     }
 
     @Test

@@ -80,6 +80,31 @@ class RailHostPlacementTest {
     }
 
     @Test
+    fun `top and bottom rails are left to the drop-down when no usable room is left beside the chrome`() {
+        val top = Rail("t", RailEdge.TOP, RailAlign.START, listOf(RailControls.FILL))
+        val side = Rail("s", RailEdge.HAND, RailAlign.START, listOf(RailControls.BRUSH_SIZE))
+        val layout = RailLayout(listOf(side, top))
+        val plain = RailSurroundings()
+        val docked = railSurroundings(rightHanded = true, layersRailShown = true, panelDocked = true, gizmoClearance = 0.dp)
+        // A phone with nothing docked: room for the row.
+        assertEquals(layout, layout.fittingRows(411.dp, plain))
+        // A tablet at 600dp with a docked panel and the layers rail beside the tool rail: 64dp, too little.
+        assertEquals(64.dp, railRowRoom(600.dp, docked))
+        assertEquals(RailLayout(listOf(side)), layout.fittingRows(600.dp, docked))
+        assertTrue(RailControls.FILL in layout.fittingRows(600.dp, docked).unassigned)
+        // A phone with a docked panel: nothing left at all.
+        assertTrue(railRowRoom(411.dp, docked) < 0.dp)
+        assertEquals(RailLayout(listOf(side)), layout.fittingRows(411.dp, docked))
+        // A wider tablet fits it again, and the stored layout is never edited.
+        assertEquals(layout, layout.fittingRows(800.dp, docked))
+        assertEquals(2, layout.rails.size)
+        // The threshold itself.
+        val edge = RailRowMinRoom + 600.dp - railRowRoom(600.dp, docked) + 0.dp
+        assertEquals(layout, layout.fittingRows(edge, docked))
+        assertEquals(RailLayout(listOf(side)), layout.fittingRows(edge - 1.dp, docked))
+    }
+
+    @Test
     fun `a bottom rail lifts above the gizmo, and never below the usual gap`() {
         assertEquals(RailEdgeGap, railBottomLift(RailSurroundings(gizmoClearance = 0.dp)))
         assertEquals(200.dp, railBottomLift(RailSurroundings(gizmoClearance = 200.dp)))

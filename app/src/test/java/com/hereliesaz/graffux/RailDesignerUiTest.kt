@@ -6,6 +6,8 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -55,6 +57,8 @@ class RailDesignerUiTest {
     private var closed = 0
     private var stored: RailLayout? = null
     private var resetTo: RailLayout? = null
+    private var ready by androidx.compose.runtime.mutableStateOf(true)
+    private var saveFailed by androidx.compose.runtime.mutableStateOf(false)
 
     private fun show() {
         rule.setContent {
@@ -67,6 +71,8 @@ class RailDesignerUiTest {
                         onReset = { h.layout = RailLayout.DEFAULT; resetTo = RailLayout.DEFAULT },
                         onClose = { closed++ },
                         modifier = Modifier,
+                        ready = ready,
+                        saveFailed = saveFailed,
                     )
                 }
             }
@@ -269,5 +275,38 @@ class RailDesignerUiTest {
         val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull().orEmpty()
         assertTrue(said, said.contains("Fill") && said.contains("Adjust"))
         assertTrue(node.config.contains(SemanticsProperties.Role))
+    }
+
+    @Test
+    fun `until the store has answered every control is off and a line says why, instead of taps being dropped`() {
+        ready = false
+        show()
+        assertEquals(1, count(RailDesignerTags.LOADING))
+        val inDesigner = hasAnyAncestor(hasTestTag(RailDesignerTags.PAGE)) and hasClickAction()
+        val nodes = rule.onAllNodes(inDesigner).fetchSemanticsNodes()
+        // Everything but the close button is disabled.
+        val enabled = nodes.filter { SemanticsProperties.Disabled !in it.config }
+        assertEquals("only Close is live: ${enabled.size}", 1, enabled.size)
+        rule.onNodeWithTag(RailDesignerTags.ADD).performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithTag(RailDesignerTags.RESET).performScrollTo().assertIsNotEnabled()
+        assertEquals(RailLayout.DEFAULT, h.layout)
+        ready = true
+        rule.waitForIdle()
+        assertEquals(0, count(RailDesignerTags.LOADING))
+        rule.onNodeWithTag(RailDesignerTags.ADD).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun `a failed save is announced, and goes when the host clears it`() {
+        show()
+        assertEquals(0, count(RailDesignerTags.SAVE_FAILED))
+        saveFailed = true
+        rule.waitForIdle()
+        assertEquals(1, count(RailDesignerTags.SAVE_FAILED))
+        val node = rule.onNodeWithTag(RailDesignerTags.SAVE_FAILED, useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(SemanticsProperties.LiveRegion in node.config)
+        saveFailed = false
+        rule.waitForIdle()
+        assertEquals(0, count(RailDesignerTags.SAVE_FAILED))
     }
 }

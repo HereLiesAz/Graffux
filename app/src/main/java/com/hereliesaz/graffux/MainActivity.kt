@@ -472,6 +472,8 @@ private fun GraffuxApp(
     var designTab by rememberSaveable { mutableStateOf(DesignTab.FRAME) }
     val storedPlacement by settingsVm.propertiesPlacement.collectAsState()
     val railLayout by settingsVm.railLayout.collectAsState()
+    val railReady by settingsVm.railReady.collectAsState()
+    val railSaveFailed by settingsVm.railSaveFailed.collectAsState()
     val railDesignerEntry = stringResource(R.string.rail_designer_menu_entry)
     val propertiesPlacement =
         PropertiesPlacement.resolve(storedPlacement, LocalConfiguration.current.smallestScreenWidthDp)
@@ -938,6 +940,14 @@ private fun GraffuxApp(
     }
     val layersRailPadding = Modifier.padding(horizontal = RailSideInset)
         .padding(top = layersTop, bottom = maxOf(railBottom, gizmoClearance))
+    val railAround = railSurroundings(
+        rightHanded = uiState.isRightHanded,
+        layersRailShown = showLayersRail,
+        panelDocked = panelDocked,
+        gizmoClearance = gizmoClearance,
+    )
+    // What can be drawn on this screen: a top or bottom row with no room left goes to the Adjust drop-down.
+    val shownRailLayout = visibleRailLayout(railLayout, railAround)
     val besideRail = RailWidth + RailEdgeGap * 2
     val layersRailBesideTools = Modifier
         .padding(horizontal = RailSideInset + RailWidth + RailSideInset)
@@ -1360,7 +1370,7 @@ private fun GraffuxApp(
                 // brush size; with no rail at all, the brush size too.
                 tools = {
                     AdjustRailTools(
-                        layout = railLayout,
+                        layout = shownRailLayout,
                         vm = toolRailActions,
                         uiState = uiState,
                         lit = activeClassifiers,
@@ -1402,7 +1412,7 @@ private fun GraffuxApp(
                 // The user's rails (the rail designer): by default the one rail with the brush size, away from the
                 // drawing hand. Every control no rail holds is in the Adjust drop-down.
                 ConfiguredRails(
-                    layout = railLayout,
+                    layout = shownRailLayout,
                     rightHanded = uiState.isRightHanded,
                     vm = toolRailActions,
                     uiState = uiState,
@@ -1410,12 +1420,7 @@ private fun GraffuxApp(
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
                     anchors = railAnchors,
-                    around = railSurroundings(
-                        rightHanded = uiState.isRightHanded,
-                        layersRailShown = showLayersRail,
-                        panelDocked = panelDocked,
-                        gizmoClearance = gizmoClearance,
-                    ),
+                    around = railAround,
                 )
                 EditorTopBar(
                     vm = toolRailActions,
@@ -2196,6 +2201,8 @@ private fun GraffuxApp(
                         onReset = settingsVm::resetRailLayout,
                         onClose = { showRailDesigner = false },
                         modifier = Modifier.fillMaxSize(),
+                        ready = railReady,
+                        saveFailed = railSaveFailed,
                     )
                 }
             }
