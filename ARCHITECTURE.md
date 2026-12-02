@@ -416,7 +416,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   constant to tune) after it ends. A stroke that starts inside that hold cancels the pending return
   (`collectLatest` drops the `delay`), so nothing flickers back between strokes. The rails and the
   carousel sheet read only that flag. The rails and menus are ghosted by `ShownWhenNotDrawing`
-  (below); the four-finger `hideUiForCapture` gate (`MainActivity.kt:1340`) skips the whole chrome block (tool rail, layers rail, logo menu and the rest of it), and a small button brings it back.
+  (below); the four-finger `hideUiForCapture` gate (`MainActivity.kt:1340`) skips the whole chrome block (tool rail, layers rail, logo menu and the rest of it), and a small button, or system Back, brings it back.
   Nothing is added to the pointer path; the UI just observes the flag.
   **Ghosted, not gone.** The chrome MainActivity wraps in `ShownWhenNotDrawing` (rails, rail menus,
   logo menu) and the editor's `HiddenWhileDrawing` (nib-angle dial) go through `GhostWhileDrawing`

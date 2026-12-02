@@ -12,7 +12,12 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.hereliesaz.graffitixr.design.components.ConfirmDialog
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.hereliesaz.graffitixr.design.components.GraffuxAlertDialog
+import com.hereliesaz.graffitixr.design.components.GraffuxButton
+import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import kotlinx.coroutines.launch
 
 /** Saves an available update across recreation (rotation, theme change). */
@@ -34,24 +39,52 @@ fun LaunchUpdatePrompt() {
     var update by rememberSaveable(stateSaver = AvailableSaver) { mutableStateOf<UpdateStatus.Available?>(null) }
     LaunchedEffect(Unit) {
         if (done) return@LaunchedEffect
-        update = AppUpdateCheck.check(context.applicationContext) as? UpdateStatus.Available
+        // Off in Settings, or snoozed by Later: no network call and no dialog.
+        if (PrivacyConsent.shouldCheckForUpdateOnLaunch(context.applicationContext)) {
+            update = AppUpdateCheck.check(context.applicationContext) as? UpdateStatus.Available
+        }
         done = true
     }
     update?.let { available ->
-        UpdateDialog(available, onDismiss = { update = null })
+        UpdateDialog(
+            available,
+            onDismiss = { update = null },
+            // Later, Back or a tap outside: hold the prompt back for a week instead of asking again next launch.
+            onLater = { PrivacyConsent.snoozeUpdatePrompt(context.applicationContext); update = null },
+        )
     }
 }
 
+/**
+ * The update modal: Update opens the channel, Later closes it. [onLater] is also what Back and a tap outside do,
+ * so a user who does not want it now is not shown it again at every launch.
+ */
 @Suppress("FunctionNaming")
 @Composable
-fun UpdateDialog(update: UpdateStatus.Available, onDismiss: () -> Unit) {
+fun UpdateDialog(update: UpdateStatus.Available, onDismiss: () -> Unit, onLater: () -> Unit = onDismiss) {
     val context = LocalContext.current
-    ConfirmDialog(
-        title = stringResource(R.string.update_available),
-        message = stringResource(R.string.update_available_message, update.version, update.channel.label),
-        confirmLabel = stringResource(R.string.update_open_channel, update.channel.label),
-        onConfirm = { onDismiss(); AppUpdateCheck.open(context, update) },
-        onDismiss = onDismiss,
+    GraffuxAlertDialog(
+        onDismissRequest = onLater,
+        title = { Text(stringResource(R.string.update_available)) },
+        text = {
+            Text(stringResource(R.string.update_available_message, update.version, update.channel.label))
+        },
+        confirmButton = {
+            GraffuxButton(
+                text = stringResource(R.string.update_open_channel, update.channel.label),
+                onClick = { onDismiss(); AppUpdateCheck.open(context, update) },
+                shape = GraffuxButtonShape.RECTANGLE,
+                modifier = Modifier.testTag("update.open"),
+            )
+        },
+        dismissButton = {
+            GraffuxButton(
+                text = stringResource(R.string.update_later),
+                onClick = onLater,
+                shape = GraffuxButtonShape.RECTANGLE,
+                modifier = Modifier.testTag("update.later"),
+            )
+        },
     )
 }
 

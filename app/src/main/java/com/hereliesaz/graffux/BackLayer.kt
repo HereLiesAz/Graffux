@@ -35,3 +35,90 @@ internal class WindowOpenOrder {
         return windows.sortedByDescending { (key, _) -> openedAt[key] ?: -1L }.map { it.second }
     }
 }
+
+/** What is modal over the editor right now, as far as system Back is concerned. */
+internal data class ModeBackState(
+    /** A long operation (export, merge, flatten, duplicate) is running behind the progress scrim. */
+    val loading: Boolean = false,
+    /** The interface is hidden for full-screen art (four-finger tap). */
+    val uiHidden: Boolean = false,
+    /** Animation Assist is open. */
+    val animationOpen: Boolean = false,
+    /** A Distort or Warp session is open on the active layer (its deformation is already in the pixels). */
+    val warpSession: Boolean = false,
+)
+
+/** What Back does for each mode in [ModeBackState]: each leaves the mode, asks, or says why it cannot. */
+internal class ModeBackActions(
+    /** Back during a long operation: ask to stop it when it can be stopped, else say it cannot. */
+    val onLoading: () -> Unit,
+    /** Back with the interface hidden: bring it back. */
+    val restoreUi: () -> Unit,
+    val closeAnimation: () -> Unit,
+    /** Back inside a Warp or Distort session: ask whether to apply or discard it. */
+    val askWarp: () -> Unit,
+)
+
+/**
+ * The modes that sit above all other chrome: a running operation (its scrim covers everything, so Back must not
+ * reach anything under it) and hidden UI (nothing else is on screen to close). Topmost first.
+ */
+internal fun modeBackLayersAbove(state: ModeBackState, actions: ModeBackActions): List<BackLayer> = listOf(
+    BackLayer(state.loading, actions.onLoading),
+    BackLayer(state.uiHidden, actions.restoreUi),
+)
+
+/**
+ * The modes that sit under the menus, sheets and windows (Back closes those first, one level at a time): the
+ * Animation window, then a Warp session.
+ */
+internal fun modeBackLayersBelow(state: ModeBackState, actions: ModeBackActions): List<BackLayer> = listOf(
+    BackLayer(state.animationOpen, actions.closeAnimation),
+    BackLayer(state.warpSession, actions.askWarp),
+)
+
+/**
+ * Which way the Settings screen was entered, so a page opened from it hands the user back to it. MainActivity keeps
+ * its original shape: Settings is a flag, and a page opened from it first sets the flag false and then raises its own
+ * (`showSettings = false; showRailDesigner = true`). Setting the flag false therefore only *parks* Settings
+ * ([returnToSettings]); [settle] runs once the frame's flags are in: a page is up, so the return is armed; no page
+ * is up, so it was a plain close; the page has gone, so Settings comes back. A page opened from somewhere else (the
+ * View menu's Rail designer) never parks Settings, so it is never reopened.
+ */
+internal data class SettingsNav(
+    val settingsOpen: Boolean = false,
+    val returnToSettings: Boolean = false,
+    val armed: Boolean = false,
+) {
+    /** What `showSettings = visible` does. */
+    fun set(visible: Boolean) =
+        if (visible) {
+            SettingsNav(settingsOpen = true)
+        } else {
+            SettingsNav(returnToSettings = settingsOpen || returnToSettings)
+        }
+
+    /** What `showSettings` reads: open, or parked and its page has closed. */
+    fun visible(pageOpen: Boolean) = settingsOpen || (returnToSettings && armed && !pageOpen)
+
+    /** Resolve a parked Settings against whether one of its pages is up this frame. */
+    fun settle(pageOpen: Boolean): SettingsNav = when {
+        !returnToSettings -> this
+        pageOpen -> if (armed) this else copy(armed = true)
+        armed -> SettingsNav(settingsOpen = true)
+        else -> SettingsNav()
+    }
+
+    companion object {
+        val Saver = androidx.compose.runtime.saveable.listSaver<SettingsNav, Boolean>(
+            save = { listOf(it.settingsOpen, it.returnToSettings, it.armed) },
+            restore = { SettingsNav(it[0], it[1], it[2]) },
+        )
+    }
+}
+
+/** `var showSettings by SettingsVisibility(...)`: the flag MainActivity has always had, backed by [SettingsNav]. */
+internal class SettingsVisibility(private val read: () -> Boolean, private val write: (Boolean) -> Unit) {
+    operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): Boolean = read()
+    operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) = write(value)
+}
