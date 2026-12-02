@@ -64,8 +64,8 @@ internal fun SheetStageControls(
 ) {
     val canDown = stages.canStepDown()
     val canUp = stages.canStepUp()
-    val downLabel = stringResource(if (canDown) R.string.sheet_show_less else R.string.sheet_close)
-    val upLabel = stringResource(R.string.sheet_show_more)
+    val downLabel = stringResource(if (canDown) R.string.hero_less else R.string.sheet_close)
+    val upLabel = stringResource(R.string.hero_more)
     val wheelOnRight = stages.wheelOnRight
     BoxWithConstraints(modifier.testTag("carousel.stageBar")) {
         // With the set table showing (the tab-list stage) the controls sit in the row the table reserves above

@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
@@ -16,7 +17,7 @@ import androidx.compose.ui.unit.dp
 val LocalTopChromeBottom = compositionLocalOf { 0.dp }
 
 /** The usual breathing room between the top bar and content hanging below it. */
-val BelowTopChromeGap = 16.dp
+val BelowTopChromeGap = Gx.Space.s16
 
 /** Pads this element's top so it starts [extra] below the top bar ([LocalTopChromeBottom]). */
 fun Modifier.belowTopChrome(extra: Dp = BelowTopChromeGap): Modifier = composed {

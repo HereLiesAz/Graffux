@@ -77,7 +77,7 @@ class NoHardCodedChromeTextTest {
             "LayersRail.kt" to 1, "BottomCarousel.kt" to 1, "PhotoTabBodies.kt" to 1,
             "DesignPanels.kt" to 2, "CarouselCardVisuals.kt" to 1, "ToolGroupCarouselPlan.kt" to 1,
             "PhotoRetouch.kt" to 3, "ToolRail.kt" to 4, "CarouselStripMotion.kt" to 1,
-            "CarouselEffectPreviews.kt" to 1, "CarouselDetent.kt" to 1, "DesignSheet.kt" to 2,
+            "CarouselEffectPreviews.kt" to 1, "CarouselDetent.kt" to 1,
             "PhotoSheet.kt" to 1, "SurfacePrompt.kt" to 1,
         )
     }

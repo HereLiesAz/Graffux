@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.design
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -25,7 +26,7 @@ object RailIcons {
     private const val STROKE = 1.8f
 
     private fun stroked(name: String, vararg paths: String, width: Float = STROKE, round: Boolean = false): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder(name, Gx.Space.s24, Gx.Space.s24, 24f, 24f).apply {
             paths.forEach { d ->
                 addPath(
                     pathData = addPathNodes(d),
@@ -141,7 +142,7 @@ object RailIcons {
      * in `#B4B4BA` in the photo page's header.
      */
     val Compare: ImageVector by lazy {
-        ImageVector.Builder("photo.compare", 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder("photo.compare", Gx.Space.s24, Gx.Space.s24, 24f, 24f).apply {
             addPath(
                 pathData = addPathNodes("M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"),
                 stroke = SolidColor(Color.White),
@@ -181,7 +182,7 @@ object RailIcons {
 
     /** A Color (and HSL) layer's tile: a circle, its right half filled. */
     val ColorHalf: ImageVector by lazy {
-        ImageVector.Builder("photo.color", 24.dp, 24.dp, 24f, 24f).apply {
+        ImageVector.Builder("photo.color", Gx.Space.s24, Gx.Space.s24, 24f, 24f).apply {
             addPath(
                 pathData = addPathNodes("M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z"),
                 stroke = SolidColor(Color.White),

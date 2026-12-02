@@ -2,6 +2,8 @@
 @file:Suppress("TooManyFunctions") // Brush Studio's composables plus the preview's helpers.
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.R as DesignR
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,24 +93,28 @@ fun BrushStudioWindow(
 
     if (confirmingDelete) {
         ConfirmDialog(
-            title = "Delete brush?",
-            message = "\"${draft.name}\" will be deleted permanently. This can't be undone.",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.studio_delete_brush),
+            message = stringResource(R.string.studio_delete_message, draft.name),
+            confirmLabel = stringResource(DesignR.string.delete),
             onConfirm = { confirmingDelete = false; onDelete(); onDismiss() },
             onDismiss = { confirmingDelete = false },
         )
     }
     if (confirmingDiscard) {
         ConfirmDialog(
-            title = "Discard unsaved changes?",
-            message = "\"${draft.name}\" has edits that haven't been saved. Closing now will lose them.",
-            confirmLabel = "Discard",
+            title = stringResource(R.string.studio_discard_changes),
+            message = stringResource(R.string.studio_discard_message, draft.name),
+            confirmLabel = stringResource(R.string.studio_discard),
             onConfirm = { confirmingDiscard = false; onDismiss() },
             onDismiss = { confirmingDiscard = false },
         )
     }
 
-    ToolSurface(kind = SurfaceKind.EDITOR, title = "Brush Studio", onDismiss = guardedDismiss) {
+    ToolSurface(
+        kind = SurfaceKind.EDITOR,
+        title = stringResource(R.string.studio_brush_studio),
+        onDismiss = guardedDismiss,
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -116,39 +122,84 @@ fun BrushStudioWindow(
             OutlinedTextField(
                 value = draft.name,
                 onValueChange = { name -> onEdit { it.copy(name = name) } },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.studio_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             BrushPreview(draft, brushColor, secondaryColor, stampShape = stampShape, stampGrain = stampGrain)
 
-            ParamSlider("Spacing", draft.spacing, 0.01f..4f, asFraction = true) { v -> onEdit { it.copy(spacing = v) } }
-            ParamSlider("Tip ratio", draft.tipRatio, 0.05f..1f, asFraction = true) { v -> onEdit { it.copy(tipRatio = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_spacing),
+                draft.spacing,
+                0.01f..4f,
+                asFraction = true,
+            ) { v -> onEdit { it.copy(spacing = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_tip_ratio),
+                draft.tipRatio,
+                0.05f..1f,
+                asFraction = true,
+            ) { v -> onEdit { it.copy(tipRatio = v) } }
             GraffuxButton(
-                text = if (draft.isotropicSpacing) "Spacing: diameter" else "Spacing: ratio-aware",
+                text = if (draft.isotropicSpacing) stringResource(R.string.studio_spacing_diameter)
+                    else stringResource(R.string.studio_spacing_ratio_aware),
                 onClick = { onEdit { it.copy(isotropicSpacing = !it.isotropicSpacing) } },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
-            ParamSlider("Opacity", draft.opacity, 0f..1f) { v -> onEdit { it.copy(opacity = v) } }
-            ParamSlider("Hardness", draft.hardness, 0f..1f) { v -> onEdit { it.copy(hardness = v) } }
-            ParamSlider("Size jitter", draft.sizeJitter, 0f..1f) { v -> onEdit { it.copy(sizeJitter = v) } }
-            ParamSlider("Opacity jitter", draft.opacityJitter, 0f..1f) { v -> onEdit { it.copy(opacityJitter = v) } }
-            ParamSlider("Scatter", draft.scatter, 0f..2f, asFraction = true) { v -> onEdit { it.copy(scatter = v) } }
-            ParamSlider("Longitudinal scatter", draft.scatterLongitudinal, 0f..2f, asFraction = true) { v ->
+            ParamSlider(
+                stringResource(R.string.studio_opacity),
+                draft.opacity,
+                0f..1f,
+            ) { v -> onEdit { it.copy(opacity = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_hardness),
+                draft.hardness,
+                0f..1f,
+            ) { v -> onEdit { it.copy(hardness = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_size_jitter),
+                draft.sizeJitter,
+                0f..1f,
+            ) { v -> onEdit { it.copy(sizeJitter = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_opacity_jitter),
+                draft.opacityJitter,
+                0f..1f,
+            ) { v -> onEdit { it.copy(opacityJitter = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_scatter),
+                draft.scatter,
+                0f..2f,
+                asFraction = true,
+            ) { v -> onEdit { it.copy(scatter = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_longitudinal_scatter),
+                draft.scatterLongitudinal,
+                0f..2f,
+                asFraction = true,
+            ) { v ->
                 onEdit { it.copy(scatterLongitudinal = v) }
             }
-            ParamSlider("Spin per px", draft.rotationPerPx, -10f..10f, unit = "°") { v -> onEdit { it.copy(rotationPerPx = v) } }
+            ParamSlider(
+                stringResource(R.string.studio_spin_per_px),
+                draft.rotationPerPx,
+                -10f..10f,
+                unit = "°",
+            ) { v -> onEdit { it.copy(rotationPerPx = v) } }
 
             GraffuxButton(
-                text = if (showDynamics) "Dynamics ▴" else "Dynamics ▾",
+                text = stringResource(R.string.studio_dynamics),
                 onClick = { showDynamics = !showDynamics },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showDynamics) {
-                Text("Input mappings (${draft.dynamics.size})", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.studio_input_mappings, draft.dynamics.size),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 DynamicsMappingControl(
-                    label = "Pressure → Size",
+                    label = stringResource(R.string.studio_size_from_pressure),
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.PRESSURE, BrushParameter.SIZE, outputMin = 0.2f, outputMax = 1f),
                     outputRange = 0f..2f,
@@ -156,14 +207,14 @@ fun BrushStudioWindow(
                     onEdit = onEdit,
                 )
                 DynamicsMappingControl(
-                    label = "Pressure → Opacity",
+                    label = stringResource(R.string.studio_opacity_from_pressure),
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.PRESSURE, BrushParameter.OPACITY, outputMin = 0.1f, outputMax = 1f),
                     outputRange = 0f..1f,
                     onEdit = onEdit,
                 )
                 DynamicsMappingControl(
-                    label = "Speed → Size",
+                    label = stringResource(R.string.studio_size_from_speed),
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.SPEED, BrushParameter.SIZE, inputMin = 0f, inputMax = 2f, outputMin = 1f, outputMax = 0.45f),
                     inputRange = 0f..4f,
@@ -173,7 +224,7 @@ fun BrushStudioWindow(
                     onEdit = onEdit,
                 )
                 DynamicsMappingControl(
-                    label = "Speed → Spacing",
+                    label = stringResource(R.string.studio_spacing_from_speed),
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.SPEED, BrushParameter.SPACING, inputMin = 0f, inputMax = 2f, outputMin = 0.65f, outputMax = 1.8f),
                     inputRange = 0f..4f,
@@ -183,7 +234,7 @@ fun BrushStudioWindow(
                     onEdit = onEdit,
                 )
                 DynamicsMappingControl(
-                    label = "Tilt → Rotation",
+                    label = stringResource(R.string.studio_rotation_from_tilt),
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.TILT, BrushParameter.ROTATION, inputMin = 0f, inputMax = HALF_PI_F, outputMin = 0f, outputMax = 180f),
                     inputRange = 0f..HALF_PI_F,
@@ -192,54 +243,78 @@ fun BrushStudioWindow(
                     outputUnit = "°",
                     onEdit = onEdit,
                 )
-                Text("Each mapping can be enabled independently, then tuned by input window and output range. Response curves remain stored on the binding and are preserved while these values change.", style = MaterialTheme.typography.labelSmall)
             }
 
             GraffuxButton(
-                text = if (showColorSource) "Color Source ▴" else "Color Source ▾",
+                text = stringResource(R.string.studio_colour_source),
                 onClick = { showColorSource = !showColorSource },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showColorSource) {
-                EnumButtons("Source", BrushColorSource.entries, draft.colorSource) { value ->
+                EnumButtons(
+                    stringResource(R.string.studio_source),
+                    BrushColorSource.entries,
+                    draft.colorSource,
+                ) { value ->
                     onEdit { it.copy(colorSource = value) }
                 }
                 if (draft.colorSource == BrushColorSource.GRADIENT) {
-                    ParamSlider("Mix", draft.colorMix, 0f..1f) { value -> onEdit { it.copy(colorMix = value) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mix),
+                        draft.colorMix,
+                        0f..1f,
+                    ) { value -> onEdit { it.copy(colorMix = value) } }
                     DynamicsMappingControl(
-                        label = "Pressure → Mix",
+                        label = stringResource(R.string.studio_mix_from_pressure),
                         brush = draft,
                         defaultBinding = BrushSensorBinding(BrushSensor.PRESSURE, BrushParameter.MIX, outputMin = 0f, outputMax = 1f),
                         outputRange = 0f..1f,
                         onEdit = onEdit,
                     )
-                } else if (draft.colorSource == BrushColorSource.UNIFORM_RANDOM) {
-                    Text("Each dab samples the foreground→background ramp from its own deterministic random stream.", style = MaterialTheme.typography.labelSmall)
-                } else {
-                    Text("Plain preserves the historical foreground colour exactly.", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
             GraffuxButton(
-                text = if (showTexture) "Texture ▴" else "Texture ▾",
+                text = stringResource(R.string.studio_texture),
                 onClick = { showTexture = !showTexture },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showTexture) {
                 // The canvas surface is per project (Document size → Surface); this is how much this
                 // brush feels it. 0 keeps the brush exactly as it painted before surfaces existed.
-                ParamSlider("Substrate response", draft.substrateResponse, 0f..1f) { v ->
+                ParamSlider(stringResource(R.string.studio_tooth), draft.substrateResponse, 0f..1f) { v ->
                     onEdit { it.copy(substrateResponse = v) }
                 }
-                if (draft.grainPath == null) {
-                    Text("No grain asset in this brush. Installed brush packages can provide one.", style = MaterialTheme.typography.labelSmall)
-                } else {
-                    ParamSlider("Strength", draft.grainStrength, 0f..1f) { v -> onEdit { it.copy(grainStrength = v) } }
-                    ParamSlider("Scale", draft.grainScale, 0.1f..16f, asFraction = true) { v -> onEdit { it.copy(grainScale = v) } }
-                    EnumButtons("Movement", GrainBehavior.entries, draft.grainBehavior) { value -> onEdit { it.copy(grainBehavior = value) } }
-                    EnumButtons("Mode", GrainBlendMode.entries, draft.grainBlendMode) { value -> onEdit { it.copy(grainBlendMode = value) } }
+                if (draft.grainPath != null) {
+                    ParamSlider(
+                        stringResource(R.string.studio_strength),
+                        draft.grainStrength,
+                        0f..1f,
+                    ) { v -> onEdit { it.copy(grainStrength = v) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_scale),
+                        draft.grainScale,
+                        0.1f..16f,
+                        asFraction = true,
+                    ) { v -> onEdit { it.copy(grainScale = v) } }
+                    EnumButtons(
+                        stringResource(R.string.studio_movement),
+                        GrainBehavior.entries,
+                        draft.grainBehavior,
+                    ) { value -> onEdit { it.copy(grainBehavior = value) } }
+                    EnumButtons(
+                        stringResource(R.string.studio_mode),
+                        GrainBlendMode.entries,
+                        draft.grainBlendMode,
+                    ) { value -> onEdit { it.copy(grainBlendMode = value) } }
                     GraffuxButton(
-                        text = if (draft.grainRandomOffsetPerStroke) "Random phase per stroke ✓" else "Random phase per stroke",
+                        text = stringResource(
+                            if (draft.grainRandomOffsetPerStroke) {
+                                R.string.studio_random_phase_per_stroke
+                            } else {
+                                R.string.studio_random_phase_per_stroke_2
+                            },
+                        ),
                         onClick = { onEdit { it.copy(grainRandomOffsetPerStroke = !it.grainRandomOffsetPerStroke) } },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
@@ -247,40 +322,81 @@ fun BrushStudioWindow(
             }
 
             GraffuxButton(
-                text = if (showMaskedTip) "Masked Tip ▴" else "Masked Tip ▾",
+                text = stringResource(R.string.studio_second_tip),
                 onClick = { showMaskedTip = !showMaskedTip },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showMaskedTip) {
                 val mask = draft.maskedBrush
                 if (mask == null) {
-                    Text("A second generated tip can mask the primary tip. Brush packages may replace it with an image tip.", style = MaterialTheme.typography.labelSmall)
                     GraffuxButton(
-                        text = "Enable Masked Tip",
+                        text = stringResource(R.string.studio_add_second_tip),
                         onClick = { onEdit { it.copy(maskedBrush = MaskedBrushConfig()) } },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                 } else {
-                    ParamSlider("Mask size", mask.sizeRatio, 0.1f..8f, asFraction = true) { v -> onEdit { it.copy(maskedBrush = mask.copy(sizeRatio = v)) } }
-                    ParamSlider("Mask ratio", mask.tipRatio, 0.05f..1f, asFraction = true) { v -> onEdit { it.copy(maskedBrush = mask.copy(tipRatio = v)) } }
-                    ParamSlider("Mask hardness", mask.hardness, 0f..1f) { v -> onEdit { it.copy(maskedBrush = mask.copy(hardness = v)) } }
-                    ParamSlider("Mask opacity", mask.opacity, 0f..1f) { v -> onEdit { it.copy(maskedBrush = mask.copy(opacity = v)) } }
-                    ParamSlider("Mask flow", mask.flow, 0f..1f) { v -> onEdit { it.copy(maskedBrush = mask.copy(flow = v)) } }
-                    ParamSlider("Mask scatter", mask.scatter, 0f..2f, asFraction = true) { v -> onEdit { it.copy(maskedBrush = mask.copy(scatter = v)) } }
-                    ParamSlider("Mask longitudinal scatter", mask.scatterLongitudinal, 0f..2f, asFraction = true) { v ->
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_size),
+                        mask.sizeRatio,
+                        0.1f..8f,
+                        asFraction = true,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(sizeRatio = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_ratio),
+                        mask.tipRatio,
+                        0.05f..1f,
+                        asFraction = true,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(tipRatio = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_hardness),
+                        mask.hardness,
+                        0f..1f,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(hardness = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_opacity),
+                        mask.opacity,
+                        0f..1f,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(opacity = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_flow),
+                        mask.flow,
+                        0f..1f,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(flow = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_scatter),
+                        mask.scatter,
+                        0f..2f,
+                        asFraction = true,
+                    ) { v -> onEdit { it.copy(maskedBrush = mask.copy(scatter = v)) } }
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_longitudinal_scatter),
+                        mask.scatterLongitudinal,
+                        0f..2f,
+                        asFraction = true,
+                    ) { v ->
                         onEdit { it.copy(maskedBrush = mask.copy(scatterLongitudinal = v)) }
                     }
-                    ParamSlider("Mask spin per px", mask.rotationPerPx, -10f..10f, unit = "°") { v ->
+                    ParamSlider(
+                        stringResource(R.string.studio_mask_spin_per_px),
+                        mask.rotationPerPx,
+                        -10f..10f,
+                        unit = "°",
+                    ) { v ->
                         onEdit { it.copy(maskedBrush = mask.copy(rotationPerPx = v)) }
                     }
-                    EnumButtons("Combine", MaskedBrushBlendMode.entries, mask.blendMode) { value -> onEdit { it.copy(maskedBrush = mask.copy(blendMode = value)) } }
+                    EnumButtons(
+                        stringResource(R.string.studio_combine),
+                        MaskedBrushBlendMode.entries,
+                        mask.blendMode,
+                    ) { value -> onEdit { it.copy(maskedBrush = mask.copy(blendMode = value)) } }
                     GraffuxButton(
-                        text = if (mask.invert) "Invert mask ✓" else "Invert mask",
+                        text = if (mask.invert) stringResource(R.string.studio_invert_mask)
+                            else stringResource(R.string.studio_invert_mask_2),
                         onClick = { onEdit { it.copy(maskedBrush = mask.copy(invert = !mask.invert)) } },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                     GraffuxButton(
-                        text = "Remove Masked Tip",
+                        text = stringResource(R.string.studio_remove_second_tip),
                         onClick = { onEdit { it.copy(maskedBrush = null) } },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
@@ -288,67 +404,71 @@ fun BrushStudioWindow(
             }
 
             GraffuxButton(
-                text = if (showTaper) "Taper ▴" else "Taper ▾",
+                text = if (showTaper) stringResource(R.string.studio_taper) else stringResource(R.string.studio_taper),
                 onClick = { showTaper = !showTaper },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showTaper) {
                 val taper = draft.taper
-                ParamSlider("Start length", taper.startLengthPx, 0f..600f, unit = "px") { v ->
+                ParamSlider(
+                    stringResource(R.string.studio_start_length),
+                    taper.startLengthPx,
+                    0f..600f,
+                    unit = "px",
+                ) { v ->
                     onEdit { it.copy(taper = taper.copy(startLengthPx = v)) }
                 }
-                ParamSlider("Min size", taper.minSize, 0f..1f) { v -> onEdit { it.copy(taper = taper.copy(minSize = v)) } }
-                ParamSlider("Min opacity", taper.minOpacity, 0f..1f) { v -> onEdit { it.copy(taper = taper.copy(minOpacity = v)) } }
-                Text(
-                    "Fades size/opacity in from the start of a stroke.",
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                ParamSlider(
+                    stringResource(R.string.studio_min_size),
+                    taper.minSize,
+                    0f..1f,
+                ) { v -> onEdit { it.copy(taper = taper.copy(minSize = v)) } }
+                ParamSlider(
+                    stringResource(R.string.studio_min_opacity),
+                    taper.minOpacity,
+                    0f..1f,
+                ) { v -> onEdit { it.copy(taper = taper.copy(minOpacity = v)) } }
             }
 
             GraffuxButton(
-                text = if (showBlot) "Blot ▴" else "Blot ▾",
+                text = if (showBlot) stringResource(R.string.studio_blot) else stringResource(R.string.studio_blot),
                 onClick = { showBlot = !showBlot },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showBlot) {
                 val blot = draft.blot
-                ParamSlider("Length", blot.lengthPx, 0f..600f, unit = "px") { v ->
+                ParamSlider(stringResource(R.string.studio_length), blot.lengthPx, 0f..600f, unit = "px") { v ->
                     onEdit { it.copy(blot = blot.copy(lengthPx = v)) }
                 }
-                ParamSlider("Size spike", blot.sizeMultiplier, 1f..5f) { v ->
+                ParamSlider(stringResource(R.string.studio_size_spike), blot.sizeMultiplier, 1f..5f) { v ->
                     onEdit { it.copy(blot = blot.copy(sizeMultiplier = v)) }
                 }
-                ParamSlider("Opacity spike", blot.opacityMultiplier, 1f..5f) { v ->
+                ParamSlider(stringResource(R.string.studio_opacity_spike), blot.opacityMultiplier, 1f..5f) { v ->
                     onEdit { it.copy(blot = blot.copy(opacityMultiplier = v)) }
                 }
-                ParamSlider("Extra stamps", blot.extraStamps.toFloat(), 0f..8f) { v ->
+                ParamSlider(stringResource(R.string.studio_extra_stamps), blot.extraStamps.toFloat(), 0f..8f) { v ->
                     onEdit { it.copy(blot = blot.copy(extraStamps = v.toInt())) }
                 }
-                ParamSlider("Angle jitter", blot.angleJitterDeg, 0f..180f, unit = "°") { v ->
+                ParamSlider(
+                    stringResource(R.string.studio_angle_jitter),
+                    blot.angleJitterDeg,
+                    0f..180f,
+                    unit = "°",
+                ) { v ->
                     onEdit { it.copy(blot = blot.copy(angleJitterDeg = v)) }
                 }
-                ParamSlider("Position jitter", blot.positionJitter, 0f..1f) { v ->
+                ParamSlider(stringResource(R.string.studio_position_jitter), blot.positionJitter, 0f..1f) { v ->
                     onEdit { it.copy(blot = blot.copy(positionJitter = v)) }
                 }
-                ParamSlider("Dwell growth", blot.dwellGrowthMultiplier, 1f..5f) { v ->
+                ParamSlider(stringResource(R.string.studio_dwell_growth), blot.dwellGrowthMultiplier, 1f..5f) { v ->
                     onEdit { it.copy(blot = blot.copy(dwellGrowthMultiplier = v)) }
                 }
-                ParamSlider("Dwell ramp", blot.dwellRampMs, 0f..2000f, unit = "ms") { v ->
+                ParamSlider(stringResource(R.string.studio_dwell_ramp), blot.dwellRampMs, 0f..2000f, unit = "ms") { v ->
                     onEdit { it.copy(blot = blot.copy(dwellRampMs = v)) }
                 }
-                ParamSlider("Tap sharpness", blot.sharpnessMultiplier, 1f..5f) { v ->
+                ParamSlider(stringResource(R.string.studio_tap_sharpness), blot.sharpnessMultiplier, 1f..5f) { v ->
                     onEdit { it.copy(blot = blot.copy(sharpnessMultiplier = v)) }
                 }
-                Text(
-                    "An outsized first mark where the stroke touches down, like a loaded ink brush's " +
-                        "initial contact, fading to the resting size/opacity over Length. Extra stamps add " +
-                        "randomly re-angled copies of the tip near the touchdown for a ragged, bristle-like " +
-                        "pattern instead of a uniform scale-up. Dwell growth additionally pools more ink the " +
-                        "longer the stylus holds still on first contact (needs Dwell ramp above 0, and reuses " +
-                        "Held-still radius below); Tap sharpness adds more from a hard, sudden press alone, " +
-                        "even with no dwelling at all -- stylus only, since finger input has no real pressure.",
-                    style = MaterialTheme.typography.labelSmall,
-                )
             }
 
             // "Hold to Build Up", not "Airbrush": these two fields drive any brush that should keep
@@ -357,46 +477,56 @@ fun BrushStudioWindow(
             // preset buried the setting from every other brush that could use it; Blot's own Dwell
             // growth above reuses this same "Held-still radius" for exactly that reason.
             GraffuxButton(
-                text = if (showAirbrush) "Hold to Build Up ▴" else "Hold to Build Up ▾",
+                text = stringResource(R.string.studio_hold_to_build_up),
                 onClick = { showAirbrush = !showAirbrush },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showAirbrush) {
-                ParamSlider("Rate", draft.airbrushDabsPerSecond, 0f..60f, unit = "/s") { v ->
+                ParamSlider(
+                    stringResource(R.string.studio_rate),
+                    draft.airbrushDabsPerSecond,
+                    0f..60f,
+                    unit = "/s",
+                ) { v ->
                     onEdit { it.copy(airbrushDabsPerSecond = v) }
                 }
-                ParamSlider("Held-still radius", draft.airbrushStillnessRadiusPx, 0f..40f, unit = "px") { v ->
+                ParamSlider(
+                    stringResource(R.string.studio_held_still_radius),
+                    draft.airbrushStillnessRadiusPx,
+                    0f..40f,
+                    unit = "px",
+                ) { v ->
                     onEdit { it.copy(airbrushStillnessRadiusPx = v) }
                 }
-                Text(
-                    "0 disables this. Above 0, holding the pointer roughly still keeps depositing paint " +
-                        "at this rate, on top of ordinary movement dabs -- visible live while dragging, not " +
-                        "just once the stroke is released. Not just for an airbrush: any brush can use this " +
-                        "to pool paint or ink the longer it dwells in one spot.",
-                    style = MaterialTheme.typography.labelSmall,
-                )
             }
 
             GraffuxButton(
-                text = if (showImpasto) "Impasto ▴" else "Impasto ▾",
+                text = stringResource(R.string.studio_impasto),
                 onClick = { showImpasto = !showImpasto },
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (showImpasto) {
-                ParamSlider("Thickness", draft.impastoThicknessRate, 0f..1f, asFraction = true) { v ->
+                ParamSlider(
+                    stringResource(R.string.studio_thickness),
+                    draft.impastoThicknessRate,
+                    0f..1f,
+                    asFraction = true,
+                ) { v ->
                     onEdit { it.copy(impastoThicknessRate = v) }
                 }
-                Text(
-                    "0 disables Impasto. Above 0, each dab raises the layer's paint-thickness map, " +
-                        "shaded with a fixed light so ridges catch highlight and shadow -- visible live " +
-                        "while dragging, not just once the stroke is released.",
-                    style = MaterialTheme.typography.labelSmall,
-                )
             }
 
-            GraffuxButton(text = "Save Brush", onClick = onSave, shape = GraffuxButtonShape.RECTANGLE)
+            GraffuxButton(
+                text = stringResource(R.string.studio_save_brush),
+                onClick = onSave,
+                shape = GraffuxButtonShape.RECTANGLE,
+            )
             if (isSaved) {
-                GraffuxButton(text = "Delete Brush", onClick = { confirmingDelete = true }, shape = GraffuxButtonShape.RECTANGLE)
+                GraffuxButton(
+                    text = stringResource(R.string.studio_delete_brush_2),
+                    onClick = { confirmingDelete = true },
+                    shape = GraffuxButtonShape.RECTANGLE,
+                )
             }
         }
     }
@@ -451,7 +581,12 @@ private fun DynamicsMappingControl(
                 maxOf(outputRange.endInclusive, binding.outputMin, binding.outputMax)
         }
         val descendingInput = binding.inputMin > binding.inputMax
-        ParamSlider("Input min", binding.inputMin, initialInputRange, unit = inputUnit) { value ->
+        ParamSlider(
+            stringResource(R.string.studio_input_min),
+            binding.inputMin,
+            initialInputRange,
+            unit = inputUnit,
+        ) { value ->
             val adjusted = if (descendingInput) {
                 value.coerceAtLeast(binding.inputMax + 0.001f)
             } else {
@@ -459,7 +594,12 @@ private fun DynamicsMappingControl(
             }
             onEdit { it.upsertRoute(binding.copy(inputMin = adjusted)) }
         }
-        ParamSlider("Input max", binding.inputMax, initialInputRange, unit = inputUnit) { value ->
+        ParamSlider(
+            stringResource(R.string.studio_input_max),
+            binding.inputMax,
+            initialInputRange,
+            unit = inputUnit,
+        ) { value ->
             val adjusted = if (descendingInput) {
                 value.coerceAtMost(binding.inputMin - 0.001f)
             } else {
@@ -467,14 +607,25 @@ private fun DynamicsMappingControl(
             }
             onEdit { it.upsertRoute(binding.copy(inputMax = adjusted)) }
         }
-        ParamSlider("Output min", binding.outputMin, initialOutputRange, unit = outputUnit) { value ->
+        ParamSlider(
+            stringResource(R.string.studio_output_min),
+            binding.outputMin,
+            initialOutputRange,
+            unit = outputUnit,
+        ) { value ->
             onEdit { it.upsertRoute(binding.copy(outputMin = value)) }
         }
-        ParamSlider("Output max", binding.outputMax, initialOutputRange, unit = outputUnit) { value ->
+        ParamSlider(
+            stringResource(R.string.studio_output_max),
+            binding.outputMax,
+            initialOutputRange,
+            unit = outputUnit,
+        ) { value ->
             onEdit { it.upsertRoute(binding.copy(outputMax = value)) }
         }
         GraffuxButton(
-            text = if (binding.invert) "Invert response ✓" else "Invert response",
+            text = if (binding.invert) stringResource(R.string.studio_invert_response)
+                else stringResource(R.string.studio_invert_response_2),
             onClick = { onEdit { it.upsertRoute(binding.copy(invert = !binding.invert)) } },
             shape = GraffuxButtonShape.RECTANGLE,
         )

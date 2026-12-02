@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -145,7 +146,7 @@ fun Knob(
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 val center = Offset(size.width / 2, size.height / 2)
-                val radius = size.minDimension / 2 - 4.dp.toPx()
+                val radius = size.minDimension / 2 - Gx.Space.s4.toPx()
 
                 // Track
                 drawArc(
@@ -155,7 +156,7 @@ fun Knob(
                     useCenter = false,
                     topLeft = Offset(center.x - radius, center.y - radius),
                     size = Size(radius * 2, radius * 2),
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = Gx.Space.s4.toPx(), cap = StrokeCap.Round)
                 )
 
                 // Active Arc
@@ -168,15 +169,15 @@ fun Knob(
                         useCenter = false,
                         topLeft = Offset(center.x - radius, center.y - radius),
                         size = Size(radius * 2, radius * 2),
-                        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = Gx.Space.s4.toPx(), cap = StrokeCap.Round)
                     )
                 }
 
                 // Indicator line
                 val angleRad = Math.toRadians(valueToAngle(value).toDouble())
                 val indicatorStart = Offset(
-                    center.x + (radius - 8.dp.toPx()) * cos(angleRad).toFloat(),
-                    center.y + (radius - 8.dp.toPx()) * sin(angleRad).toFloat()
+                    center.x + (radius - Gx.Space.s8.toPx()) * cos(angleRad).toFloat(),
+                    center.y + (radius - Gx.Space.s8.toPx()) * sin(angleRad).toFloat()
                 )
                 val indicatorEnd = Offset(
                     center.x + radius * cos(angleRad).toFloat(),
@@ -186,12 +187,12 @@ fun Knob(
                     color = color,
                     start = indicatorStart,
                     end = indicatorEnd,
-                    strokeWidth = 4.dp.toPx(),
+                    strokeWidth = Gx.Space.s4.toPx(),
                     cap = StrokeCap.Round
                 )
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(Gx.Space.s4))
         Text(text = text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }

@@ -1,6 +1,8 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/FigmaWindow.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +60,7 @@ fun FigmaWindow(
     onImport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ToolSurface(kind = SurfaceKind.BROWSER, title = "Figma", onDismiss = onDismiss) {
+    ToolSurface(kind = SurfaceKind.BROWSER, title = stringResource(R.string.figma_figma), onDismiss = onDismiss) {
         if (!state.isConnected) {
             ConnectSection(isLoading = state.isLoading, error = state.error, onTokenSubmit = onTokenSubmit)
             return@ToolSurface
@@ -68,14 +70,18 @@ fun FigmaWindow(
             OutlinedTextField(
                 value = state.fileInput,
                 onValueChange = onFileInputChanged,
-                label = { Text("Figma file link") },
+                label = { Text(stringResource(R.string.figma_figma_file_link)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { onLoadFile() }),
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            GraffuxButton(text = "Open", onClick = onLoadFile, shape = GraffuxButtonShape.RECTANGLE)
+            GraffuxButton(
+                text = stringResource(R.string.figma_open),
+                onClick = onLoadFile,
+                shape = GraffuxButtonShape.RECTANGLE,
+            )
         }
 
         Spacer(Modifier.height(10.dp))
@@ -93,7 +99,7 @@ fun FigmaWindow(
                 style = MaterialTheme.typography.bodySmall,
             )
             state.frames.isEmpty() -> Text(
-                text = "Paste a Figma file link to see its frames.",
+                text = stringResource(R.string.figma_paste_a_figma_file_link),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -125,9 +131,13 @@ fun FigmaWindow(
                 Spacer(Modifier.height(10.dp))
                 GraffuxButton(
                     text = if (state.selectedIds.isEmpty()) {
-                        "Select frames to import"
+                        stringResource(R.string.figma_select_frames_to_import)
                     } else {
-                        "Import ${state.selectedIds.size} frame${if (state.selectedIds.size == 1) "" else "s"}"
+                        androidx.compose.ui.res.pluralStringResource(
+                            R.plurals.figma_import_frames,
+                            state.selectedIds.size,
+                            state.selectedIds.size,
+                        )
                     },
                     onClick = onImport,
                     shape = GraffuxButtonShape.RECTANGLE,
@@ -136,7 +146,11 @@ fun FigmaWindow(
         }
 
         Spacer(Modifier.height(8.dp))
-        GraffuxButton(text = "Disconnect", onClick = onDisconnect, shape = GraffuxButtonShape.RECTANGLE)
+        GraffuxButton(
+            text = stringResource(R.string.figma_disconnect),
+            onClick = onDisconnect,
+            shape = GraffuxButtonShape.RECTANGLE,
+        )
     }
 }
 
@@ -145,8 +159,7 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
     var token by remember { mutableStateOf("") }
 
     Text(
-        "Connect with a Figma personal access token — create one in Figma under " +
-            "Settings → Security → Personal access tokens, with file read access.",
+        stringResource(R.string.figma_token_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -154,7 +167,7 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
     OutlinedTextField(
         value = token,
         onValueChange = { token = it },
-        label = { Text("Personal access token") },
+        label = { Text(stringResource(R.string.figma_personal_access_token)) },
         singleLine = true,
         // The token grants full account access, so it's masked like any other credential.
         visualTransformation = PasswordVisualTransformation(),
@@ -168,7 +181,11 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
             CircularProgressIndicator()
         }
     } else {
-        GraffuxButton(text = "Connect", onClick = { onTokenSubmit(token) }, shape = GraffuxButtonShape.RECTANGLE)
+        GraffuxButton(
+            text = stringResource(R.string.figma_connect),
+            onClick = { onTokenSubmit(token) },
+            shape = GraffuxButtonShape.RECTANGLE,
+        )
     }
     error?.let {
         Spacer(Modifier.height(8.dp))
@@ -187,7 +204,7 @@ private fun FrameRow(frame: FigmaFrame, isSelected: Boolean, onToggle: () -> Uni
                 } else {
                     Color.Transparent
                 },
-                shape = RoundedCornerShape(6.dp),
+                shape = Gx.Corner.Control,
             )
             .clickable(onClick = onToggle)
             .padding(horizontal = 8.dp, vertical = 6.dp),

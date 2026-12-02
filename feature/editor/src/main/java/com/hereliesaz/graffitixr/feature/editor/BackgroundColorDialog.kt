@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/BackgroundColorDialog.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.CheckerDark
 import com.hereliesaz.graffitixr.design.theme.CheckerLight
 import androidx.compose.foundation.background
@@ -80,7 +81,7 @@ fun BackgroundColorDialog(
                                     }
                                     yy++
                                 }
-                            } else Modifier.background(swatch, RoundedCornerShape(6.dp))
+                            } else Modifier.background(swatch, Gx.Corner.Control)
                         )
                         .border(
                             width = if (selected) 3.dp else 1.dp,
@@ -89,7 +90,7 @@ fun BackgroundColorDialog(
                             } else {
                                 MaterialTheme.colorScheme.outline
                             },
-                            shape = RoundedCornerShape(6.dp),
+                            shape = Gx.Corner.Control,
                         )
                         .clickable { onSelect(swatch) },
                 )

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_uninstall_add_on">Uninstall add-on?</string>
+    <string name="store_uninstall">Uninstall</string>
+    <string name="store_add_ons">Add-ons</string>
+    <string name="store_installed">Installed</string>
+    <string name="store_browse">Browse</string>
+    <string name="store_no_add_ons_installed">No add-ons installed.</string>
+    <string name="store_browse_add_ons">Browse Add-ons</string>
+    <string name="store_search_brushes_colour_grades_filte">Search brushes, colour grades, filters…</string>
+    <string name="store_retry">Retry</string>
+    <string name="store_nothing_found">Nothing found.</string>
+    <string name="store_restore_purchases">Restore purchases</string>
+    <string name="store_restore_with_a_purchase_code">Restore with a purchase code</string>
+    <string name="store_other_sources">Other sources…</string>
+    <string name="store_paid">Paid</string>
+    <string name="store_finish_paying_in_the_browser_it_in">Finish paying in the browser. It installs when payment clears.</string>
+    <string name="store_check_payment">Check payment</string>
+    <string name="store_check_again">Check again</string>
+    <string name="store_get">Get</string>
+    <string name="store_verified">Verified</string>
+    <string name="store_signed">Signed</string>
+    <string name="store_unsigned">Unsigned</string>
+    <string name="store_invalid">Invalid</string>
+    <string name="store_depth">Depth</string>
+    <string name="store_filter">Filter</string>
+    <string name="store_tool">Tool</string>
+    <string name="store_command">Command</string>
+    <string name="store_purchase_code_or_link">Purchase code or link</string>
+    <string name="store_restore">Restore</string>
+    <string name="store_uninstall_message">\"%1$s\" and what it added will be removed.</string>
+    <string name="store_restore_code_hint">Paste the purchase code (
+        starts with cs_,
+    ) or your azphalt.store checkout link. Your card purchases come back with it.</string>
+    <string name="store_catalog_unreachable">Add-on catalog unreachable: %1$s.</string>
+    <string name="store_update_to">Update to %1$s</string>
+    <string name="store_not_supported">(%1$s not supported)</string>
+</resources>

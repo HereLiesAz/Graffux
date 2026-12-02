@@ -70,8 +70,7 @@ class SurfacePromptUiTest {
     fun `a layer the sheet cannot be sized to is refused with the reason, in the chip`() {
         notice = SurfaceDrawNotice.HAS_ART
         showChip()
-        val reason = "A flat sheet cannot be sized to this layer: it has text, shapes or a warp, is tilted in 3D, " +
-            "or sits in a group that holds art. Draw its shape instead."
+        val reason = "A flat sheet won't fit this layer: text, shapes, a warp, a tilt, or art in its group. Draw its shape instead."
         rule.onNodeWithText(reason, useUnmergedTree = true).assertExists()
         // The old wording said a flat sheet was only for an empty layer; it no longer is.
         rule.onNodeWithText("only for an empty layer", substring = true, useUnmergedTree = true).assertDoesNotExist()
@@ -83,10 +82,10 @@ class SurfacePromptUiTest {
         notice = SurfaceDrawNotice.NOT_READABLE
         showChip()
         rule.onNodeWithText(
-            "This layer could not be read just now. Try again, or draw its shape instead.",
+            "Couldn't read the layer. Try again, or draw its shape.",
             useUnmergedTree = true,
         ).assertExists()
-        rule.onNodeWithText("cannot be sized", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("won't fit", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -102,10 +101,10 @@ class SurfacePromptUiTest {
     fun `armed, the chip says plainly what to do and offers Cancel`() {
         showChip()
         rule.onNodeWithText("Set up this 3D group: draw its shape", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Drag one line across the canvas. That line becomes the group's 3D surface. Your artwork is not changed.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Drag one line across the canvas. It becomes the group's 3D surface.", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("surface.prompt.cancel").assertExists()
         rule.onNodeWithText("Cancel", useUnmergedTree = true).assertExists()
-        rule.onNode(androidx.compose.ui.test.hasContentDescription("Set up this 3D group: draw its shape. Drag one line across the canvas. That line becomes the group's 3D surface. Your artwork is not changed."), useUnmergedTree = true).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription("Set up this 3D group: draw its shape. Drag one line across the canvas. It becomes the group's 3D surface."), useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -138,7 +137,7 @@ class SurfacePromptUiTest {
         notice = SurfaceDrawNotice.TOO_SHORT
         showChip()
         rule.onNodeWithText("Set up this 3D group: draw its shape", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("That line was too short. Drag a longer line across the canvas.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Too short. Drag farther.", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Cancel", useUnmergedTree = true).assertExists()
     }
 
@@ -146,9 +145,9 @@ class SurfacePromptUiTest {
     fun `reasons for a refused tap are in the chip with a way forward and OK`() {
         armed = false
         val wanted = mapOf(
-            SurfaceDrawNotice.LOCKED to "This layer is locked. Unlock it, then tap 3D.",
-            SurfaceDrawNotice.NO_LAYER to "No layer is selected. Tap a layer on the rail, then tap 3D.",
-            SurfaceDrawNotice.UNAVAILABLE to "This layer can't have a 3D surface. Pick another layer, then tap 3D.",
+            SurfaceDrawNotice.LOCKED to "This layer is locked.",
+            SurfaceDrawNotice.NO_LAYER to "No layer selected. Tap one, then 3D.",
+            SurfaceDrawNotice.UNAVAILABLE to "This layer can't be 3D. Pick another.",
         )
         notice = SurfaceDrawNotice.LOCKED
         showChip()
@@ -164,7 +163,7 @@ class SurfacePromptUiTest {
         armed = false
         notice = SurfaceDrawNotice.DONE
         showChip()
-        rule.onNodeWithText("3D surface set. Turn it with the X/Y/Z button. Undo removes it.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("3D surface set. Undo removes it.", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -326,7 +325,7 @@ class ReliefChipUiTest {
     @Test
     fun `while the model runs the chip names the step and offers Cancel`() {
         show(com.hereliesaz.graffitixr.common.model.ReliefBuildState("p", com.hereliesaz.graffitixr.common.model.ReliefBuildStage.ESTIMATING), null)
-        rule.onNodeWithText("Reading the depth of your image. This can take a few seconds.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Reading depth. A few seconds.", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("relief.chip.strength").assertDoesNotExist()
         rule.onNodeWithTag("relief.chip.cancel").performClick()
         assertEquals(1, cancels)

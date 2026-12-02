@@ -112,4 +112,4 @@ internal fun LogoMenu(
 
 private val LogoShutEndInset = 18.dp
 private val LogoTouchPad = 2.dp
-private val LogoOpenFill = Color(0xFF161618)
+private val LogoOpenFill = com.hereliesaz.graffitixr.design.theme.Graphite900

@@ -33,115 +33,59 @@ val RobotoMonoFamily = FontFamily(
     GoogleFontCompat(googleFont = GoogleFont("Roboto Mono"), fontProvider = provider, weight = FontWeight.Medium),
 )
 
-// Set of Material typography styles to start with.
-// No style is under 12sp: the old 7, 8, 10 and 11sp captions, pills and hints were unreadable at the
-// default font size (TypeScaleTest holds the floor). Display sizes are decorative and stay large.
+// Three sizes carry the hierarchy (Gx.Type: Label 12, Body 14, Title 16). Caps labels keep the wide
+// tracking that gives the app its look; body copy is set tight, because Roboto Condensed with wide
+// tracking is just Roboto Condensed set wrong. No style is under 12sp (TypeScaleTest holds the
+// floor). Display sizes are decorative and stay large.
+private fun label(weight: FontWeight = FontWeight.Medium) = TextStyle(
+    fontFamily = RobotoCondensedFamily,
+    fontWeight = weight,
+    fontSize = Gx.Type.Label,
+    lineHeight = Gx.Type.LabelLine,
+    letterSpacing = Gx.Type.LabelTracking
+)
+
+private fun body(weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = RobotoCondensedFamily,
+    fontWeight = weight,
+    fontSize = Gx.Type.Body,
+    lineHeight = Gx.Type.BodyLine,
+    letterSpacing = Gx.Type.BodyTracking
+)
+
+private fun title(weight: FontWeight = FontWeight.Medium) = TextStyle(
+    fontFamily = RobotoCondensedFamily,
+    fontWeight = weight,
+    fontSize = Gx.Type.Title,
+    lineHeight = Gx.Type.TitleLine,
+    letterSpacing = Gx.Type.BodyTracking
+)
+
+private fun display(size: Int, line: Int, tracking: Double = 0.9) = TextStyle(
+    fontFamily = RobotoCondensedFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking.sp
+)
+
+@Suppress("MagicNumber")
 val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
+    displayLarge = display(26, 29, -0.25),
+    displayMedium = display(20, 22),
+    displaySmall = display(16, 19),
+    headlineLarge = display(20, 24).copy(fontWeight = FontWeight.Medium),
+    headlineMedium = title(FontWeight.Normal),
+    headlineSmall = label(FontWeight.Normal),
+    titleLarge = title(),
+    titleMedium = body(FontWeight.Medium),
+    titleSmall = label(),
     // AzNavRail's hidden-menu action labels use bodyMedium. Keep them readable without
     // enlarging the rail's titleLarge labels or the carousel's independently styled cards.
-    bodyMedium = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.20.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    displayLarge = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 26.sp,
-        lineHeight = 29.sp,
-        letterSpacing = (-0.25).sp
-    ),
-    displayMedium = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 20.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.9.sp
-    ),
-    displaySmall = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 19.sp,
-        letterSpacing = 0.9.sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 20.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.9.sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.12.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = RobotoCondensedFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.9.sp
-    )
+    bodyLarge = body(FontWeight.Medium),
+    bodyMedium = body(),
+    bodySmall = label(FontWeight.Normal).copy(letterSpacing = Gx.Type.BodyTracking),
+    labelLarge = body(FontWeight.Medium).copy(letterSpacing = Gx.Type.LabelTracking),
+    labelMedium = label(),
+    labelSmall = label(),
 )

@@ -95,7 +95,7 @@ class GraffuxApplication : Application() {
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(
                         this@GraffuxApplication,
-                        "Removed withdrawn extension(s): $names",
+                        resources.getQuantityString(R.plurals.withdrawn_removed, removed.size, names, removed.size),
                         android.widget.Toast.LENGTH_LONG,
                     ).show()
                 }

@@ -6,6 +6,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -179,14 +180,14 @@ private fun AspectChip(label: String, picked: Boolean, onPick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, RoundedCornerShape(18.dp)))
+            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
             .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = 14.dp)
             .testTag("photo.aspect.$label"),
     ) {
-        Text(label, color = if (picked) Color(0xFF0E0E0F) else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
+        Text(label, color = if (picked) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
     }
 }
 
@@ -202,7 +203,7 @@ private fun CropAction(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(Gx.Corner.Panel)
             .clickable(onClickLabel = description, onClick = onClick)
             .semantics { contentDescription = description }
             .padding(horizontal = 10.dp)

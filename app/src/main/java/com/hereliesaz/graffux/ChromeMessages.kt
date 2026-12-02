@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.PopupImportance
 import com.hereliesaz.graffitixr.common.model.PopupPolicy
-import com.hereliesaz.graffitixr.design.theme.Amber
+import com.hereliesaz.graffitixr.design.theme.Ink
 import kotlinx.coroutines.delay
 
 /** A [ChromeMessage]'s weight: a NOTICE goes by itself, a WARNING waits for OK. */
@@ -94,7 +95,7 @@ internal class MessageController {
 @Composable
 internal fun rememberMessageController(): MessageController = remember { MessageController() }
 
-private val MessageCardShape = RoundedCornerShape(12.dp)
+private val MessageCardShape = Gx.Corner.Panel
 
 /**
  * Draws [controller]'s messages (only those of [importance] when given), newest last. A TRANSIENT one leaves after a
@@ -132,7 +133,7 @@ internal fun MessageHost(controller: MessageController, modifier: Modifier = Mod
 @Composable
 private fun MessageCard(message: ChromeMessage, okLabel: String, countLabel: (Int) -> String, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val edge = if (message.kind == MessageKind.WARNING) Amber else RailBorder
+    val edge = if (message.kind == MessageKind.WARNING) Ink else RailBorder
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

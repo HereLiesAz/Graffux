@@ -149,7 +149,7 @@ class SheetStageTapUiTest {
     fun `the buttons are named and 48dp, and each step has exactly one node`() {
         compose()
         val min = 48 * rule.density.density
-        listOf("carousel.stage.up" to "Show more", "carousel.stage.down" to "Close sheet").forEach { (tag, label) ->
+        listOf("carousel.stage.up" to "More", "carousel.stage.down" to "Close sheet").forEach { (tag, label) ->
             val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
             assertEquals(listOf(label), node.config.getOrNull(SemanticsProperties.ContentDescription))
             assertTrue(node.size.width >= min && node.size.height >= min)
@@ -159,7 +159,7 @@ class SheetStageTapUiTest {
         val duplicated = rule.onAllNodesWithTag("carousel.stageBar", useUnmergedTree = true)
             .fetchSemanticsNodes().count { it.config.getOrNull(SemanticsActions.CustomActions) != null }
         assertEquals("no second, action-only path", 0, duplicated)
-        assertEquals(0, nodesWithCustomAction("Show more"))
+        assertEquals(0, nodesWithCustomAction("More"))
     }
 
     private fun nodesWithCustomAction(label: String): Int {

@@ -8,6 +8,4 @@
     <string name="menu_pane_title">Menu</string>
     <string name="menu_toggle_shown">%1$s: shown</string>
     <string name="menu_toggle_hidden">%1$s: hidden</string>
-    <string name="menu_state_on">On</string>
-    <string name="menu_state_off">Off</string>
 </resources>

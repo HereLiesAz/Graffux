@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -116,7 +117,7 @@ internal fun SheetDropDown(
     }
 }
 
-private val SheetShape = RoundedCornerShape(14.dp)
+private val SheetShape = Gx.Corner.Panel
 
 /** The drop-down's card: [MenuPanel]'s surface around the body, which scrolls when the room is shorter. */
 @Suppress("FunctionNaming", "LongParameterList")

@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,7 @@ fun LongOperationOverlay(label: String?, onCancel: (() -> Unit)?, modifier: Modi
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .background(Color(0xF0161618), RoundedCornerShape(14.dp))
+                .background(Color(0xF0161618), Gx.Corner.Panel)
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             CircularProgressIndicator(modifier = Modifier.size(36.dp))

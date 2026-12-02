@@ -4,6 +4,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -355,7 +356,7 @@ internal fun Scene3DToolbar(uiState: EditorUiState, actions: Scene3DActions, mod
     if (content == null || uiState.spatialStrokeTool != SpatialStrokeTool.DRAW) return
     Column(
         modifier
-            .background(Color(0xE6101015), RoundedCornerShape(14.dp))
+            .background(Color(0xE6101015), Gx.Corner.Panel)
             .padding(horizontal = 4.dp)
             .testTag("scene3d.guide"),
         horizontalAlignment = Alignment.CenterHorizontally,

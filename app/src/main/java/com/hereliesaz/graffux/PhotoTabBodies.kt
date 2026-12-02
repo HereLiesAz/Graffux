@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -160,16 +161,16 @@ private fun ChannelChip(channel: CurveChannel, picked: Boolean, onPick: () -> Un
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, RoundedCornerShape(18.dp)))
+            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
             .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = 14.dp)
             .testTag("photo.channel.${channel.name.lowercase()}"),
     ) {
         Text(
             channel.label,
-            color = if (picked) Color(0xFF0E0E0F) else PhotoSheetStyle.Ink,
+            color = if (picked) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = RobotoCondensedFamily,
@@ -227,8 +228,8 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
             )
             val midT = black / 255f + (white - black) / 255f * levelsMidFraction(gamma)
             listOf(
-                Triple("black", black / 255f, Color(0xFF0E0E0F)),
-                Triple("mid", midT, Color(0xFF8A8A90)),
+                Triple("black", black / 255f, com.hereliesaz.graffitixr.design.theme.Ground),
+                Triple("mid", midT, com.hereliesaz.graffitixr.design.theme.Ash),
                 Triple("white", white / 255f, PhotoSheetStyle.Ink),
             ).forEach { (which, t, fill) ->
                 val handleDescription = stringResource(
@@ -293,7 +294,7 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
                         }
                         .testTag("photo.levels.$which"),
                 ) {
-                    Canvas(Modifier.padding(top = 22.dp).size(14.dp, 12.dp)) {
+                    Canvas(Modifier.padding(top = 22.dp).size(14.dp, Gx.Space.s12)) {
                         val tri = Path().apply {
                             moveTo(size.width / 2f, 0f)
                             lineTo(size.width, size.height)

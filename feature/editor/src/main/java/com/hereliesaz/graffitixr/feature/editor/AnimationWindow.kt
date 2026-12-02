@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -118,12 +119,15 @@ fun AnimationWindow(
     // "Frame 1/0", and the count is derived from the layer stack, which can legitimately be empty.
     val shownFrame = (activeFrameIndex + 1).coerceAtMost(frameCount.coerceAtLeast(1))
 
-    ToolSurface(kind = SurfaceKind.TIMELINE, title = "Animation", onDismiss = onDismiss) {
+    ToolSurface(kind = SurfaceKind.TIMELINE, title = stringResource(R.string.anim_animation), onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Frame $shownFrame / $frameCount", style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.anim_frame_of, shownFrame, frameCount),
+                style = MaterialTheme.typography.titleSmall,
+            )
 
             PlaybackRuler(
                 frameCount = frameCount,
@@ -136,20 +140,32 @@ fun AnimationWindow(
 
             // Transport.
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GraffuxButton(text = "Prev", onClick = onPreviousFrame, shape = GraffuxButtonShape.RECTANGLE)
                 GraffuxButton(
-                    text = if (isPlaying) "Pause" else "Play",
+                    text = stringResource(R.string.anim_prev),
+                    onClick = onPreviousFrame,
+                    shape = GraffuxButtonShape.RECTANGLE,
+                )
+                GraffuxButton(
+                    text = if (isPlaying) stringResource(R.string.anim_pause) else stringResource(R.string.anim_play),
                     onClick = onTogglePlayback,
                     shape = GraffuxButtonShape.RECTANGLE,
                 )
-                GraffuxButton(text = "Next", onClick = onNextFrame, shape = GraffuxButtonShape.RECTANGLE)
+                GraffuxButton(
+                    text = stringResource(R.string.anim_next),
+                    onClick = onNextFrame,
+                    shape = GraffuxButtonShape.RECTANGLE,
+                )
             }
-            GraffuxButton(text = "Add Frame", onClick = onAddFrame, shape = GraffuxButtonShape.RECTANGLE)
+            GraffuxButton(
+                text = stringResource(R.string.anim_add_frame),
+                onClick = onAddFrame,
+                shape = GraffuxButtonShape.RECTANGLE,
+            )
 
             // Krita's hold frame: this frame plays for a multiple of the base frame duration
             // instead of one tick, without needing a duplicate layer to eat the extra ticks.
             Text(
-                "Hold this frame  ${currentFrameHoldCount}×",
+                stringResource(R.string.anim_hold, currentFrameHoldCount),
                 style = MaterialTheme.typography.bodySmall,
             )
             Slider(
@@ -159,7 +175,7 @@ fun AnimationWindow(
                 steps = 8,
             )
 
-            Text("Playback", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.anim_playback), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AnimationLoopMode.entries.forEach { mode ->
                     GraffuxButton(
@@ -171,7 +187,7 @@ fun AnimationWindow(
             }
 
             Text(
-                "Frame duration  ${frameDurationMs}ms",
+                stringResource(R.string.anim_duration, frameDurationMs),
                 style = MaterialTheme.typography.bodySmall,
             )
             Slider(
@@ -185,12 +201,12 @@ fun AnimationWindow(
             // touching the layer stack. Frame stepping (Prev/Next/Add) always reaches every frame.
             val lastFrame = (frameCount - 1).coerceAtLeast(0)
             Text(
-                "Play range  ${rangeStart + 1}–${rangeEnd + 1}",
+                stringResource(R.string.anim_range, rangeStart + 1, rangeEnd + 1),
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Start", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.anim_start), style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = rangeStart.toFloat(),
                         onValueChange = { onSetRange(it.roundToInt().coerceAtMost(rangeEnd), rawRangeEnd) },
@@ -198,7 +214,7 @@ fun AnimationWindow(
                     )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("End", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.anim_end), style = MaterialTheme.typography.labelSmall)
                     Slider(
                         value = rangeEnd.toFloat(),
                         onValueChange = { onSetRange(rangeStart, it.roundToInt().coerceAtLeast(rangeStart)) },
@@ -210,19 +226,23 @@ fun AnimationWindow(
             if (frameCount > 1) {
                 GraffuxButton(
                     text = when {
-                        previewIsRendering -> "Rendering preview  $previewRenderedFrames/$previewTotalFrames"
-                        previewIsReady -> "Re-render Low-quality Preview"
-                        else -> "Render Low-quality Preview"
+                        previewIsRendering -> stringResource(
+                            R.string.anim_rendering,
+                            previewRenderedFrames,
+                            previewTotalFrames,
+                        )
+                        previewIsReady -> stringResource(R.string.anim_re_render_draft_preview)
+                        else -> stringResource(R.string.anim_render_draft_preview)
                     },
                     onClick = onRenderPreview,
                     shape = GraffuxButtonShape.RECTANGLE,
                 )
                 Text(
                     when {
-                        previewError != null -> "Preview failed: $previewError"
-                        previewIsRendering -> "Buffering the selected play range."
-                        previewIsReady -> "Preview buffer ready for this play range."
-                        else -> "Pre-render this range for lighter playback."
+                        previewError != null -> stringResource(R.string.anim_preview_failed, previewError)
+                        previewIsRendering -> stringResource(R.string.anim_buffering_the_selected_play_range)
+                        previewIsReady -> stringResource(R.string.anim_preview_ready)
+                        else -> stringResource(R.string.anim_pre_render_this_range_for_lighter)
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -233,14 +253,17 @@ fun AnimationWindow(
             // The depth sliders are only shown while it's on — a ghost-frame count means nothing
             // when no ghosts are being drawn.
             GraffuxButton(
-                text = if (onionSkinEnabled) "● Onion Skin" else "Onion Skin",
+                text = if (onionSkinEnabled) "● Onion Skin" else stringResource(R.string.anim_onion_skin),
                 onClick = onToggleOnionSkin,
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (onionSkinEnabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Past  $onionSkinPastCount", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.anim_past, onionSkinPastCount),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Slider(
                             value = onionSkinPastCount.toFloat(),
                             onValueChange = { onSetOnionSkinPastCount(it.roundToInt()) },
@@ -249,7 +272,10 @@ fun AnimationWindow(
                         )
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("Future  $onionSkinFutureCount", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.anim_future, onionSkinFutureCount),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Slider(
                             value = onionSkinFutureCount.toFloat(),
                             onValueChange = { onSetOnionSkinFutureCount(it.roundToInt()) },
@@ -260,15 +286,19 @@ fun AnimationWindow(
                 }
             }
 
-            GraffuxButton(text = "Export GIF", onClick = onExport, shape = GraffuxButtonShape.RECTANGLE)
+            GraffuxButton(
+                text = stringResource(R.string.anim_export_gif),
+                onClick = onExport,
+                shape = GraffuxButtonShape.RECTANGLE,
+            )
 
-            Text("Time-lapse", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.anim_time_lapse), style = MaterialTheme.typography.labelMedium)
             Text(
-                "Records every committed stroke and saves the clip to Downloads when you stop.",
+                stringResource(R.string.anim_records_each_stroke_saves_to_downl),
                 style = MaterialTheme.typography.bodySmall,
             )
             GraffuxButton(
-                text = if (isTimeLapseRecording) "● Recording — Stop" else "Record",
+                text = if (isTimeLapseRecording) "● Recording — Stop" else stringResource(R.string.anim_record),
                 onClick = onToggleTimeLapse,
                 shape = GraffuxButtonShape.RECTANGLE,
             )

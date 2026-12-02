@@ -2,13 +2,11 @@ package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
@@ -44,28 +42,20 @@ fun StoreChooserDialog(
     // forms (AddContentDialog, SaveProjectDialog): a bottom sheet on a phone, a centred sheet on a
     // tablet. Contrast ConfirmDialog, which stays a real AlertDialog on
     // purpose: it gates an action that can't be undone, and needs the canvas actually blocked.
-    ToolSurface(kind = SurfaceKind.FORM, title = "Add-ons", onDismiss = onCancel) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                if (storeAppInstalled) {
-                    "Browse for brushes, colour grades and filters.\n\n" +
-                        "Android opens the Add-ons app installed on this device, which hands packages " +
-                        "straight back to Graffux. Web opens azphalt.store in your browser."
-                } else {
-                    "Browse for brushes, colour grades and filters.\n\n" +
-                        "No Add-ons app is installed on this device — Android will offer to get one. " +
-                        "Web opens azphalt.store in your browser."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(
+    ToolSurface(kind = SurfaceKind.FORM, title = stringResource(R.string.chooser_title), onDismiss = onCancel) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
+            GraffuxButton(
+                text = stringResource(R.string.chooser_web),
+                onClick = onWeb,
+                shape = GraffuxButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                GraffuxButton(text = "Web", onClick = onWeb, shape = GraffuxButtonShape.RECTANGLE)
-                GraffuxButton(text = "Android", onClick = onAndroid, shape = GraffuxButtonShape.RECTANGLE)
-                GraffuxButton(text = "Cancel", onClick = onCancel, shape = GraffuxButtonShape.RECTANGLE)
-            }
+            )
+            GraffuxButton(
+                text = stringResource(if (storeAppInstalled) R.string.chooser_app else R.string.chooser_get_app),
+                onClick = onAndroid,
+                shape = GraffuxButtonShape.RECTANGLE,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -37,10 +37,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The design overlay's colours, from the mockup's "Design tools" boards. */
-private val LabelInk = Color(0xFF8A8A90)
-private val SelectedInk = Color(0xFFEDEDED)
-private val CanvasInk = Color(0xFF0E0E0F)
-private val BadgeFill = Color(0xFF3A3A3F)
+private val LabelInk = com.hereliesaz.graffitixr.design.theme.Ash
+private val SelectedInk = com.hereliesaz.graffitixr.design.theme.Ink
+private val CanvasInk = com.hereliesaz.graffitixr.design.theme.Ground
+private val BadgeFill = com.hereliesaz.graffitixr.design.theme.Graphite600
 
 /** What the Frame tool asks of the editor. The view-model's design calls, as an interface tests can fake. */
 internal interface FrameToolActions {
