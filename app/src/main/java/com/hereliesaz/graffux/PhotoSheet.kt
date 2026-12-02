@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -664,8 +665,10 @@ internal fun PhotoSliderRow(
         // label and the value share the first line, the track takes the one under it, at the pane's full width.
         // The rails hide while a slider is dragged and the card widens; a row that reflowed for it would move under the
         // finger, so the layout it had when the drag began holds until the drag ends.
-        val settled = remember { booleanArrayOf(false) }
-        val stacked = if (dragging) settled[0] else (maxWidth < PhotoSheetStyle.StackedRow).also { settled[0] = it }
+        val stackedNow = maxWidth < PhotoSheetStyle.StackedRow
+        val settled = remember { mutableStateOf(stackedNow) }
+        val stacked = if (dragging) settled.value else stackedNow
+        SideEffect { if (!dragging) settled.value = stackedNow }
         val track: @Composable (Modifier) -> Unit = { base ->
             BoxWithConstraints(
                 contentAlignment = Alignment.CenterStart,
@@ -755,7 +758,6 @@ internal fun PhotoSliderRow(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = labelModifier,
             )
-            Spacer(Modifier.width(10.dp))
                     Spacer(Modifier.width(8.dp))
             Text(
                 slider.display(value),
@@ -790,7 +792,6 @@ internal fun PhotoSliderRow(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = labelModifier,
             )
-            Spacer(Modifier.width(10.dp))
                 Spacer(Modifier.width(10.dp))
                 track(Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))

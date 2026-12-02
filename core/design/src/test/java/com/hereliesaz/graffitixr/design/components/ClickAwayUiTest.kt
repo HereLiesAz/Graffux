@@ -348,6 +348,20 @@ class ClickAwayUiTest {
         assertFalse("a fresh press outside closes it", open)
     }
 
+    @Test fun `a rectangle with the chrome cut out leaves exactly what is not chrome`() {
+        val window = DropRect(0f, 0f, 100f, 100f)
+        val bar = DropRect(0f, 0f, 100f, 10f)
+        val rail = DropRect(0f, 20f, 15f, 80f)
+        val pieces = subtractRects(window, listOf(bar, rail))
+        fun inside(x: Float, y: Float) = pieces.any { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
+        assertFalse("on the bar", inside(50f, 5f))
+        assertFalse("on the rail", inside(5f, 50f))
+        assertTrue("on the photo", inside(50f, 50f))
+        assertTrue("beside the rail, under the bar", inside(5f, 15f))
+        assertTrue("below the rail", inside(5f, 90f))
+        assertEquals("no hole, no cut", listOf(window), subtractRects(window, emptyList()))
+    }
+
     // ---- The keyboard rule -------------------------------------------------------------------------------------
 
     private var text by mutableStateOf("")

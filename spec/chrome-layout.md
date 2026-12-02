@@ -177,7 +177,8 @@ Owner rule: "no matter what, if I click away from something that is open, it sho
 absorbs the old `SurfaceBackStack` (still available as a typealias, with `LocalSurfaceBackStack` for
 `LocalOpenSurfaceHost`): Back calls `closeTop()`, which runs the most recently opened surface's own `dismiss`, as
 before. A surface whose own window or handler already answers Back (a dialog, the project gate, the quick menu)
-registers with `backCloses = false`, so Back is unchanged for it.
+registers with `backCloses = false`, so Back is unchanged for it, and it does not hold the surface Back layer up
+(`OpenSurfaceHost.backOpen`), so Back reaches the layer below.
 
 - A surface is an `OpenSurface(id, kind, bounds, dismiss, backCloses, parent, own, trigger)`. `Modifier.openSurface(kind,
   dismiss, trigger, id, backCloses, parent)` registers it while composed and reports its screen bounds the way
@@ -253,7 +254,10 @@ drops its focus too and the field's own tap takes it back on the same press. The
 `DropdownMenu(` or `ModalBottomSheet(` without registering it (`openSurface`, `RegisterModalSurface`,
 `RegisterOpenSurface`, `InOverlay`) and without an entry in its allow-list saying why it is not an open surface (the
 layers rail's decorative drag ghost). `MainActivity` keeps no list of closers: the registry is the only thing that closes
-what is open, and Back still goes through the `BackLayer` list for the surfaces registered with `backCloses = false`.
+what is open on a press. Back goes through the `BackLayer` list: the surface layer (`surfaceBackLayer`) is up only while a
+surface that answers Back, or a modal, is open (`OpenSurfaceHost.backOpen`), so a surface registered with
+`backCloses = false` (a menu, the View pad, the Transform, Extensions and Adjust/Color panels) never claims Back and the layer
+that owns it (its menu flag, `activePanel`, the sheet) closes it. `SurfaceBackUiTest` pins this.
 
 Platform-window dialogs are not in the main window's pointer stream, so their `Modal` entry only protects the surfaces
 below by registration, not by touch.

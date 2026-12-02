@@ -581,7 +581,7 @@ private fun GraffuxApp(
         BackLayer(layerMenuFor != null) { layerMenuFor = null },
         BackLayer(showAbout) { showAbout = false },
         BackLayer(showGestureHelp) { showGestureHelp = false },
-    ) + BackLayer(surfaceBackStack.isOpen) { surfaceBackStack.closeTop() } + windowLayers + listOf(
+    ) + surfaceBackLayer(surfaceBackStack) + windowLayers + listOf(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
     )

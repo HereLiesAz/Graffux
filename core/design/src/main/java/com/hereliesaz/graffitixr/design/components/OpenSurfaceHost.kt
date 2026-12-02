@@ -158,6 +158,13 @@ class OpenSurfaceHost {
 
     val isOpen: Boolean get() = entries.isNotEmpty()
 
+    /**
+     * Whether Back has something here to do: a surface that answers Back is open, or a modal is (which holds Back
+     * without closing). A surface that closes on a press and not on Back must not claim it, or the layer below it
+     * (the active panel, the sheet, a window) would never see Back.
+     */
+    val backOpen: Boolean get() = entries.any { it.backCloses || it.kind == OpenSurfaceKind.Modal }
+
     /** How many surfaces are open. */
     val size: Int get() = entries.size
 
@@ -270,8 +277,14 @@ fun Modifier.openSurface(
     backCloses: Boolean = true,
     /** The surface this one opened from; null takes [LocalOpenSurfaceParent], else infers it from [trigger]. */
     parent: Any? = null,
+    /**
+     * The part of the surface's own rectangle that counts as inside: a full-window surface that must not claim the
+     * chrome drawn over it (see [subtractRects]). Null is the whole rectangle.
+     */
+    region: ((DropRect) -> List<DropRect>)? = null,
 ): Modifier = composed {
     val host = LocalOpenSurfaceHost.current
+    val latestRegion = rememberUpdatedState(region)
     val key = id ?: remember { Any() }
     val parentId = parent ?: LocalOpenSurfaceParent.current
     val latestDismiss = rememberUpdatedState(dismiss)
@@ -281,7 +294,11 @@ fun Modifier.openSurface(
         val surface = OpenSurface(
             id = key,
             kind = kind,
-            bounds = { listOfNotNull(own.value, latestTrigger.value()) },
+            bounds = {
+                val r = own.value
+                val inside = if (r == null) emptyList() else latestRegion.value?.invoke(r) ?: listOf(r)
+                inside + listOfNotNull(latestTrigger.value())
+            },
             dismiss = { latestDismiss.value() },
             backCloses = backCloses,
             parent = parentId,
@@ -292,6 +309,27 @@ fun Modifier.openSurface(
         onDispose { host.unregister(surface) }
     }
     Modifier.onGloballyPositioned { own.value = it.screenBounds() }
+}
+
+/** [base] with every rectangle of [holes] cut out of it: the pieces left, which together cover what is not a hole. */
+fun subtractRects(base: DropRect, holes: List<DropRect>): List<DropRect> {
+    var pieces = listOf(base)
+    for (h in holes) {
+        pieces = pieces.flatMap { p ->
+            val cut = p.intersect(h)
+            if (cut == null || cut.isEmpty) {
+                listOf(p)
+            } else {
+                listOf(
+                    DropRect(p.left, p.top, p.right, cut.top),
+                    DropRect(p.left, cut.bottom, p.right, p.bottom),
+                    DropRect(p.left, cut.top, cut.left, cut.bottom),
+                    DropRect(cut.right, cut.top, p.right, cut.bottom),
+                ).filter { !it.isEmpty }
+            }
+        }
+    }
+    return pieces
 }
 
 /**

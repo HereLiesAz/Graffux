@@ -5,6 +5,14 @@ package com.hereliesaz.graffux
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import com.hereliesaz.graffitixr.design.components.screenBounds
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.click
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -67,6 +75,8 @@ class PhotoOverlayClickAwayUiTest {
     private val retouch = RetouchState()
     private val camera = CanvasCamera(1f, Offset.Zero, 0f)
     private var wrapOverlays = true
+    private val obstacles = ChromeObstacles()
+    private var topBarPresses = 0
 
     private val cropActions = object : CropActions {
         override fun gestureStart() { calls += "start" }
@@ -119,7 +129,7 @@ class PhotoOverlayClickAwayUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(
-                    LocalChromeObstacles provides remember { ChromeObstacles() },
+                    LocalChromeObstacles provides obstacles,
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
                     LocalOpenSurfaceHost provides host,
                     LocalSurfaceAnchor provides anchor,
@@ -140,6 +150,12 @@ class PhotoOverlayClickAwayUiTest {
                         if (sheet.eyedropperArmed && shown == PhotoTab.HSL) Wrapped {
                             HslEyedropperOverlay(sheet, photoActions, hueAt = { null }, saturationOf = { 0f }, modifier = Modifier.fillMaxSize())
                         }
+                        // The top bar, a chrome obstacle as in the app, drawn over the overlays like the app's rails.
+                        Box(
+                            Modifier.align(androidx.compose.ui.Alignment.TopStart).fillMaxWidth().height(56.dp).testTag("topbar")
+                                .onGloballyPositioned { obstacles.update("topbar", it.screenBounds()) }
+                                .clickable { topBarPresses++ },
+                        )
                         UnifiedMenuStack(
                             ui, { ui = it }, EditorUiState(), RailLayout(emptyList()), vm, ToolRailCallbacks({}, {}, {}),
                             remember { SideRailAnchors() }, surfaceId = menuId,
@@ -171,6 +187,18 @@ class PhotoOverlayClickAwayUiTest {
         assertTrue("the menu is up on ${tab.name}", ui.sheetOpen)
         assertTrue("$overlay is composed", exists(overlay))
         assertTrue("the menu and its overlay are registered: ${host.size}", host.size >= 2)
+    }
+
+    @Test
+    fun `a press on the top bar with an overlay up closes the menu and reaches the bar, while a press on the overlay does not`() {
+        show(PhotoTab.CROP)
+        gesture("photo.crop.overlay", ::lowerRight)
+        assertTrue("a press on the overlay keeps the menu", ui.sheetOpen)
+        assertEquals(0, topBarPresses)
+        rule.onNodeWithTag("topbar").performTouchInput { click(center) }
+        rule.waitForIdle()
+        assertFalse("a press on the top bar shuts the menu", ui.sheetOpen)
+        assertEquals("and reaches the bar", 1, topBarPresses)
     }
 
     @Test
