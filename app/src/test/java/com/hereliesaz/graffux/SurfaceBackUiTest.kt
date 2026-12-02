@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.design.components.AdjustmentsPanel
 import com.hereliesaz.graffitixr.design.components.AdjustmentsState
 import com.hereliesaz.graffitixr.design.components.LocalOpenSurfaceHost
@@ -22,6 +23,12 @@ import com.hereliesaz.graffitixr.design.components.SurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.openSurface
 import com.hereliesaz.graffitixr.design.components.trackSurfaceAnchor
 import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
+import com.hereliesaz.graffitixr.feature.editor.ExtensionsPanel
+import com.hereliesaz.graffitixr.feature.editor.TransformPanel
+import com.hereliesaz.graffitixr.feature.editor.dockedPanelSurface
+import io.mockk.mockk
+import androidx.compose.ui.unit.IntOffset
+import com.hereliesaz.graffitixr.design.GraffuxIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -93,6 +100,107 @@ class SurfaceBackUiTest {
         layers().topmost()!!.close()
         assertEquals("Back reached the layer below the panel", 1, panelClosed)
         assertEquals(0, surfaceClosed)
+    }
+
+    /**
+     * The real Transform and Extensions panels with the registration EditorUi gives them
+     * ([dockedPanelSurface], the one definition), under the layers MainActivity stacks. A press-only surface must not
+     * swallow Back: `activePanel`'s layer is what closes them.
+     */
+    @Test
+    fun `the real Transform panel registers without claiming Back`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
+                    TransformPanel(
+                        activeLayer = Layer("a", "A"),
+                        actions = mockk(relaxed = true),
+                        modifier = Modifier.dockedPanelSurface({ null }) { surfaceClosed++ },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("the panel is a registered surface", 1, host.size)
+        layers().topmost()!!.close()
+        assertEquals("Back reached activePanel's layer", 1, panelClosed)
+        assertEquals("not the surface's own dismiss", 0, surfaceClosed)
+    }
+
+    @Test
+    fun `the real Extensions panel registers without claiming Back`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
+                    Box(Modifier.dockedPanelSurface({ null }) { surfaceClosed++ }) {
+                        ExtensionsPanel(
+                            extensions = emptyList(), activeExtension = null, contributionsOf = { emptyList() },
+                            onSelect = {}, onSelectContribution = { _, _ -> }, onBack = {}, onClose = {},
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("the panel is a registered surface", 1, host.size)
+        layers().topmost()!!.close()
+        assertEquals("Back reached activePanel's layer", 1, panelClosed)
+        assertEquals(0, surfaceClosed)
+    }
+
+    @Test
+    fun `an outside press closes the Transform panel through its own dismiss, not through Back`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
+                    Box(Modifier.size(100.dp).dockedPanelSurface({ null }) { surfaceClosed++ })
+                }
+            }
+        }
+        rule.waitForIdle()
+        host.onPress(androidx.compose.ui.geometry.Offset(900f, 1800f))
+        assertEquals(1, surfaceClosed)
+        assertEquals(0, panelClosed)
+    }
+
+    /**
+     * The #925 review said a floating toolbox had no openSurface registration. It has one: the open actions panel is an
+     * [AnchoredMenuPanel], which registers (the pill is its trigger, not a surface). What it lacked was Back: a
+     * press-only surface leaves Back to the layer that owns its open flag, and none owned the toolbox's, so Back left
+     * the app from under an open toolbox. MainActivity's [toolboxIdsOpen] layer now closes it.
+     */
+    @Test
+    fun `an open toolbox panel is a registered surface and Back folds it through its own layer`() {
+        var expanded by mutableStateOf(true)
+        rule.setContent {
+            CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
+                    FloatingToolbox(
+                        spec = ToolboxSpec("area.model", "3D", GraffuxIcons.GuideIsometric, false, listOf(ToolboxAction("Row") {})),
+                        expanded = expanded, onExpandedChange = { expanded = it }, initialOffset = IntOffset(100, 100),
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("the panel registers as a surface", 1, host.size)
+        assertFalse("and does not hold the surface Back layer", surfaceBackLayer(host).open)
+        val layers = listOf(
+            surfaceBackLayer(host),
+            BackLayer(toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to expanded)).isNotEmpty()) { expanded = false },
+        )
+        layers.topmost()!!.close()
+        rule.waitForIdle()
+        assertFalse("Back folded the toolbox", expanded)
+        assertEquals("the panel left the registry", 0, host.size)
+    }
+
+    @Test
+    fun `a toolbox that is not shown, or not expanded, holds no Back layer`() {
+        assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to false), mapOf("area.model" to true)))
+        assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to false)))
+        assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to true), emptyMap()))
+        assertEquals(listOf("area.figma"), toolboxIdsOpen(listOf("area.model" to true, "area.figma" to true), mapOf("area.figma" to true)))
     }
 
     @Test

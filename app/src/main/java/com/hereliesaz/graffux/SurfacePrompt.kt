@@ -2,7 +2,6 @@
 
 package com.hereliesaz.graffux
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -135,7 +134,7 @@ internal fun SurfacePromptChip(
     val strings = rememberAppStrings().surface
     val content = surfacePromptContent(armed, notice, strings, view, views) ?: return
     // Armed, Back is Cancel; this is composed after the screen's own handlers, so it is asked first.
-    BackHandler(enabled = armed, onBack = onCancel)
+    OwnedBackHandler(BackOwner.EDITOR, enabled = armed, onBack = onCancel)
     val shape = RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
     val spoken = listOfNotNull(content.title, content.text, content.status).joinToString(". ")
@@ -314,7 +313,7 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
     val content = reliefChipContent(build, relief, strings) ?: return
     val shape = RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
-    BackHandler(enabled = content.building, onBack = actions.onCancel)
+    OwnedBackHandler(BackOwner.EDITOR, enabled = content.building, onBack = actions.onCancel)
     Column(
         modifier = modifier
             .widthIn(max = 420.dp)

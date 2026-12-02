@@ -4,7 +4,6 @@
 
 package com.hereliesaz.graffux
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,8 +67,8 @@ internal object RailDesignerTags {
     const val PAGE = "rail.designer"
     const val CLOSE = "rail.designer.close"
     const val ADD = "rail.designer.add"
-    const val ONE_HAND = "rail.designer.onehand"
     const val RESET = "rail.designer.reset"
+    const val ONE_HAND = "rail.designer.onehand"
     const val PREVIEW = "rail.designer.preview"
     fun preview(railId: String) = "rail.designer.preview.$railId"
     fun remove(railId: String) = "rail.designer.rail.$railId.remove"
@@ -155,7 +154,7 @@ internal fun RailDesigner(
     saveFailed: Boolean = false,
     loadFailed: Boolean = false,
 ) {
-    BackHandler(onBack = onClose)
+    OwnedBackHandler(BackOwner.RAIL_DESIGNER, onBack = onClose)
     val title = stringResource(R.string.rail_designer_title)
     Surface(
         modifier = modifier.semantics { paneTitle = title }.testTag(RailDesignerTags.PAGE),
@@ -228,6 +227,7 @@ internal fun RailDesigner(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+
             GraffuxButton(
                 text = stringResource(R.string.rail_designer_one_hand),
                 onClick = { onChange(RailPresets.oneHand(rightHanded)) },
@@ -240,7 +240,6 @@ internal fun RailDesigner(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
-
 
             SectionHeader(stringResource(R.string.rail_designer_controls_header), top = 24.dp)
             for (control in RailControls.ALL) {

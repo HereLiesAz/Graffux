@@ -1,5 +1,9 @@
 package com.hereliesaz.graffux
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+
 /**
  * One piece of chrome that system Back can close: [open] says whether it is up, [close] shuts it.
  *
@@ -40,6 +44,10 @@ internal class WindowOpenOrder {
     }
 }
 
+/** The workspace toolboxes that are shown (a [shown] flag per id) with their actions panel open in [expansion]. */
+internal fun toolboxIdsOpen(shown: List<Pair<String, Boolean>>, expansion: Map<String, Boolean>): List<String> =
+    shown.filter { (id, on) -> on && expansion[id] == true }.map { it.first }
+
 /** What is modal over the editor right now, as far as system Back is concerned. */
 internal data class ModeBackState(
     /** A long operation (export, merge, flatten, duplicate) is running behind the progress scrim. */
@@ -51,6 +59,9 @@ internal data class ModeBackState(
     /** A Distort or Warp session is open on the active layer (its deformation is already in the pixels). */
     val warpSession: Boolean = false,
 )
+
+/** A running operation or hidden UI is up: the modes that outrank every other piece of chrome ([BackOwner.MODE]). */
+internal val ModeBackState.aboveChrome: Boolean get() = loading || uiHidden
 
 /** What Back does for each mode in [ModeBackState]: each leaves the mode, asks, or says why it cannot. */
 internal class ModeBackActions(
@@ -125,4 +136,84 @@ internal data class SettingsNav(
 internal class SettingsVisibility(private val read: () -> Boolean, private val write: (Boolean) -> Unit) {
     operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): Boolean = read()
     operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) = write(value)
+}
+
+/**
+ * Who answers system Back, topmost first. Compose hands Back to the handler registered last, so which of several
+ * enabled handlers won used to depend on the order the screens first composed in: Settings, the Rail designer, the
+ * project gate and an expanded hero card each registered their own after MainActivity's list, and so shadowed the
+ * running-operation and hidden-UI layers that spec/chrome-layout.md puts above all other chrome. Now exactly one owner
+ * is the [BackOwners.top], and a handler is enabled only while its own owner is on top ([OwnedBackHandler]).
+ */
+internal enum class BackOwner {
+    /** A running long operation or hidden UI: MainActivity's list (its first two layers) answers, over everything. */
+    MODE,
+
+    /**
+     * The first-run front door ([FrontDoor]): no project is open, so there is nothing to go back to. No handler is
+     * enabled, and Back leaves the app as it does from any root screen (the door is a modal surface, which on its own
+     * would hold Back up and swallow it).
+     */
+    FRONT_DOOR,
+
+    /** The cancellable project dialog (File > New over an open project). */
+    PROJECT_GATE,
+
+    /** The Rail designer page. */
+    RAIL_DESIGNER,
+
+    /** The Settings screen. */
+    SETTINGS,
+
+    /** The expanded hero card (a card grown in place inside the sheet). */
+    HERO_CARD,
+
+    /** Everything else: MainActivity's list (menus, windows, panels, the sheet, Animation, Warp) and armed prompts. */
+    EDITOR,
+}
+
+/** What is up now, as far as Back's owner is concerned (see [BackOwner]). */
+internal data class BackOwners(
+    val longOperationOrHiddenUi: Boolean = false,
+    val frontDoor: Boolean = false,
+    val cancellableProjectGate: Boolean = false,
+    val railDesigner: Boolean = false,
+    val settings: Boolean = false,
+    val expandedHeroCard: Boolean = false,
+) {
+    /** The one owner Back goes to: the first of [BackOwner]'s order that is up, else [BackOwner.EDITOR]. */
+    val top: BackOwner
+        get() = when {
+            longOperationOrHiddenUi -> BackOwner.MODE
+            frontDoor -> BackOwner.FRONT_DOOR
+            cancellableProjectGate -> BackOwner.PROJECT_GATE
+            railDesigner -> BackOwner.RAIL_DESIGNER
+            settings -> BackOwner.SETTINGS
+            expandedHeroCard -> BackOwner.HERO_CARD
+            else -> BackOwner.EDITOR
+        }
+}
+
+/** The current [BackOwner.top], provided by MainActivity; null (a preview or a test of one screen) leaves every handler on. */
+internal val LocalBackOwner = compositionLocalOf<BackOwner?> { null }
+
+/** Whether [owner] is the one Back goes to under [top]. A null [top] (nobody coordinating) means yes. */
+internal fun backOwnedBy(top: BackOwner?, owner: BackOwner): Boolean = top == null || top == owner
+
+/** A [BackHandler] that answers only while [owner] is [LocalBackOwner]'s top, so the order is not the composition order. */
+@Composable
+internal fun OwnedBackHandler(owner: BackOwner, enabled: Boolean = true, onBack: () -> Unit) {
+    BackHandler(enabled = enabled && backOwnedBy(LocalBackOwner.current, owner), onBack = onBack)
+}
+
+/**
+ * MainActivity's one list handler ([BackLayer]s, topmost first). It answers while [top] is [BackOwner.MODE] (the list's
+ * first layers are the running operation and hidden UI) or [BackOwner.EDITOR]; a screen above them owns Back itself.
+ * With nothing open it is off, so Back reaches the Activity.
+ */
+@Composable
+internal fun EditorBackHandler(layers: List<BackLayer>, top: BackOwner) {
+    BackHandler(enabled = (top == BackOwner.MODE || top == BackOwner.EDITOR) && layers.any { it.open }) {
+        layers.topmost()?.close?.invoke()
+    }
 }
