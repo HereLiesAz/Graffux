@@ -33,11 +33,21 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.*
 import com.hereliesaz.graffitixr.design.components.AdjustmentsPanel
 import com.hereliesaz.graffitixr.design.components.AdjustmentsState
+import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
 import com.hereliesaz.graffitixr.design.components.openSurface
 import com.hereliesaz.graffitixr.design.components.rememberPressedTrigger
 import com.hereliesaz.graffitixr.feature.editor.ui.GestureFeedback
 import com.hereliesaz.graffitixr.design.theme.AppStrings
+
+/**
+ * How the Transform and Extensions panels (the editor's `activePanel` panels) are an open surface: a press anywhere
+ * else closes them ([dismiss]) and still acts, and they do not answer Back themselves (`backCloses = false`), so Back
+ * reaches the layer that owns `activePanel`. One definition, so a test can compose the real panel with the real
+ * registration.
+ */
+fun Modifier.dockedPanelSurface(trigger: () -> DropRect?, dismiss: () -> Unit): Modifier =
+    openSurface(OpenSurfaceKind.LightDismiss, dismiss, trigger = trigger, backCloses = false)
 
 @Composable
 fun EditorUi(
@@ -107,10 +117,8 @@ fun EditorUi(
                     activeLayer = uiState.layers.find { it.id == uiState.activeLayerId },
                     actions = actions,
                     // An open surface: a press anywhere else closes the panel (the engaged tool stays) and still acts.
-                    modifier = Modifier.padding(horizontal = 16.dp).openSurface(
-                        OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() },
-                        trigger = transformTrigger, backCloses = false,
-                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                        .dockedPanelSurface(transformTrigger) { actions.onDismissPanel() },
                     cameraMoved = !uiState.sceneCamera.isDefault,
                 )
             }
@@ -125,10 +133,7 @@ fun EditorUi(
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
-                        .openSurface(
-                            OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() },
-                            trigger = extensionsTrigger, backCloses = false,
-                        )
+                        .dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                         .padding(16.dp)
                 ) {

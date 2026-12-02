@@ -1,6 +1,5 @@
 package com.hereliesaz.graffux
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -137,7 +136,7 @@ internal fun HeroExpansionEffects(expansion: HeroExpansion, position: State<Floa
     LaunchedEffect(expansion) {
         snapshotFlow { strokeActive() }.collect { if (it) expansion.collapse() }
     }
-    BackHandler(enabled = expansion.expandedKey != null) { expansion.collapse() }
+    OwnedBackHandler(BackOwner.HERO_CARD, enabled = expansion.expandedKey != null) { expansion.collapse() }
 }
 
 /**

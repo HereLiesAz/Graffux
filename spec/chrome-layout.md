@@ -213,6 +213,34 @@ A mode that is not a surface (no popover, sheet or panel to register) still answ
 app from under it. They are `BackLayer`s in `MainActivity`'s one `BackHandler` list (`BackLayer.kt`: `ModeBackState`,
 `modeBackLayersAbove`, `modeBackLayersBelow`), tested by `ModeBackLayersTest` and pinned to the source by `BackWiringTest`.
 
+### Who answers Back
+
+Compose gives Back to the handler registered last, so with several enabled handlers the winner used to be whichever
+screen composed last: Settings, the Rail designer, the project dialog and an expanded hero card each registered a
+`BackHandler` after MainActivity's list and so shadowed the running-operation and hidden-UI layers below. Now exactly one
+`BackOwner` is on top (`BackOwners.top`, computed once in `MainActivity` and provided as `LocalBackOwner`), and every
+handler is enabled only while its own owner is on top (`OwnedBackHandler`; the project dialog takes `backEnabled`).
+Topmost first:
+
+1. `MODE`: a running long operation, then hidden UI (the list's first two layers). Over everything below, whichever of
+   the screens below is up.
+2. `FRONT_DOOR`: the first-run front door (no project open). No handler is enabled, so Back leaves the app: there is
+   nothing to go back to. (The door, like the project dialog, is a modal surface, which on its own holds the surface Back
+   layer up and swallows Back; the owner turns the list off so Back is the Activity's.)
+   `PROJECT_GATE`: the project dialog while it is cancellable (File > New over an open project): Back cancels.
+3. `RAIL_DESIGNER`, then `SETTINGS` (a page opened from Settings parks it, so only one is up).
+4. `HERO_CARD`: an expanded hero card collapses, leaving the sheet.
+5. `EDITOR`: the list: the open surfaces that answer Back, menus, About and Gestures, the workspace toolboxes (an open
+   toolbox panel is a press-away surface that does not answer Back itself, so its flag's layer folds it:
+   `toolboxIdsOpen`), windows (latest opened first), the active panel, the sheet, then Animation Assist and a Warp
+   session. The armed surface-draw prompt, the relief build chip and the View pad register their own handlers at this
+   tier, so among them and the list the latest opened answers first.
+
+`BackOrderUiTest` presses Back through the activity's dispatcher with the real Settings, Rail designer, hero card and
+project dialog composed after the list, as MainActivity composes them, for each of these against a running operation and
+hidden UI. `SurfaceBackUiTest` composes the real Transform and Extensions panels (registered by `dockedPanelSurface`, the
+one definition `EditorUi` uses) and a floating toolbox under the list.
+
 - Above all other chrome, topmost first: a running long operation (its scrim covers everything). Back on a cancellable one
   (an export, a merge) asks "Stop this?" and stops it on Stop; on one that cannot stop (flatten, duplicate) it says so.
   Then hidden UI (four-finger tap, full-screen art): Back brings the interface back.
