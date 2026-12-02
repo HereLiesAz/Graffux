@@ -27,7 +27,8 @@ import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 /**
  * Whether the launch lands on the front door rather than the New project form: when the gate is up with no project
  * open ([ProjectGateState.cancellable] false), which is a first run, or the last project having been deleted. A New
- * project over an open project is cancellable and still opens [com.hereliesaz.graffitixr.feature.editor.ProjectGateDialog].
+ * project over an open project is cancellable and still opens
+ * [com.hereliesaz.graffitixr.feature.editor.ProjectGateDialog].
  * (A launch with a project on disk never raises the gate: the editor reopens the most recent one.)
  */
 internal fun frontDoorApplies(gate: ProjectGateState): Boolean = !gate.cancellable

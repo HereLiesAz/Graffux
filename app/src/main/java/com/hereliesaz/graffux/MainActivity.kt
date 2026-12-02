@@ -633,8 +633,9 @@ private fun GraffuxApp(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
     ) + modeBackLayersBelow(modeBackState, modeBackActions)
-    // One owner answers Back at a time, in the order of BackOwner: the screens below register their own handlers, but only
-    // while they are on top, so a running operation or hidden UI is asked first however the screens were composed.
+    // One owner answers Back at a time, in the order of BackOwner: the screens below register their own handlers,
+    // but only while they are on top, so a running operation or hidden UI is asked first however the screens were
+    // composed.
     val backTop = BackOwners(
         longOperationOrHiddenUi = modeBackState.aboveChrome,
         frontDoor = projectGate?.let { frontDoorApplies(it) } == true,
@@ -717,7 +718,9 @@ private fun GraffuxApp(
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
         val gate = projectGate
-        if (uris.isNotEmpty() && gate != null) vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, uris)
+        if (uris.isNotEmpty() && gate != null) {
+            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, uris)
+        }
     }
 
     val referencePicker = rememberLauncherForActivityResult(
@@ -2427,7 +2430,9 @@ private fun GraffuxApp(
                     busy = gate.busyLabel != null,
                     onDraw = { vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight) },
                     onPhoto = {
-                        frontDoorPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        frontDoorPhotoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
                     },
                 )
             } else ProjectGateDialog(

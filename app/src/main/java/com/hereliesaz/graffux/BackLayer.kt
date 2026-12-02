@@ -194,13 +194,20 @@ internal data class BackOwners(
         }
 }
 
-/** The current [BackOwner.top], provided by MainActivity; null (a preview or a test of one screen) leaves every handler on. */
+/**
+ * The current [BackOwner.top], provided by MainActivity; null (a preview or a test of one screen) leaves every
+ * handler on.
+ */
 internal val LocalBackOwner = compositionLocalOf<BackOwner?> { null }
 
 /** Whether [owner] is the one Back goes to under [top]. A null [top] (nobody coordinating) means yes. */
 internal fun backOwnedBy(top: BackOwner?, owner: BackOwner): Boolean = top == null || top == owner
 
-/** A [BackHandler] that answers only while [owner] is [LocalBackOwner]'s top, so the order is not the composition order. */
+/**
+ * A [BackHandler] that answers only while [owner] is [LocalBackOwner]'s top, so the order is not the composition
+ * order.
+ */
+@Suppress("FunctionNaming")
 @Composable
 internal fun OwnedBackHandler(owner: BackOwner, enabled: Boolean = true, onBack: () -> Unit) {
     BackHandler(enabled = enabled && backOwnedBy(LocalBackOwner.current, owner), onBack = onBack)
@@ -211,6 +218,7 @@ internal fun OwnedBackHandler(owner: BackOwner, enabled: Boolean = true, onBack:
  * first layers are the running operation and hidden UI) or [BackOwner.EDITOR]; a screen above them owns Back itself.
  * With nothing open it is off, so Back reaches the Activity.
  */
+@Suppress("FunctionNaming")
 @Composable
 internal fun EditorBackHandler(layers: List<BackLayer>, top: BackOwner) {
     BackHandler(enabled = (top == BackOwner.MODE || top == BackOwner.EDITOR) && layers.any { it.open }) {

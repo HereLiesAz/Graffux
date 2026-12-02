@@ -176,7 +176,9 @@ class SurfaceBackUiTest {
             CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
                 Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
                     FloatingToolbox(
-                        spec = ToolboxSpec("area.model", "3D", GraffuxIcons.GuideIsometric, false, listOf(ToolboxAction("Row") {})),
+                        spec = ToolboxSpec(
+                            "area.model", "3D", GraffuxIcons.GuideIsometric, false, listOf(ToolboxAction("Row") {}),
+                        ),
                         expanded = expanded, onExpandedChange = { expanded = it }, initialOffset = IntOffset(100, 100),
                     )
                 }
@@ -187,7 +189,9 @@ class SurfaceBackUiTest {
         assertFalse("and does not hold the surface Back layer", surfaceBackLayer(host).open)
         val layers = listOf(
             surfaceBackLayer(host),
-            BackLayer(toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to expanded)).isNotEmpty()) { expanded = false },
+            BackLayer(
+                toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to expanded)).isNotEmpty(),
+            ) { expanded = false },
         )
         layers.topmost()!!.close()
         rule.waitForIdle()
@@ -200,7 +204,8 @@ class SurfaceBackUiTest {
         assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to false), mapOf("area.model" to true)))
         assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to false)))
         assertEquals(emptyList<String>(), toolboxIdsOpen(listOf("area.model" to true), emptyMap()))
-        assertEquals(listOf("area.figma"), toolboxIdsOpen(listOf("area.model" to true, "area.figma" to true), mapOf("area.figma" to true)))
+        val both = listOf("area.model" to true, "area.figma" to true)
+        assertEquals(listOf("area.figma"), toolboxIdsOpen(both, mapOf("area.figma" to true)))
     }
 
     @Test
