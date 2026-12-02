@@ -38,6 +38,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -165,17 +166,12 @@ fun ToolSurface(
  */
 
 /**
- * The trigger's stand-in: the last press (where the control that opened this was just tapped), padded to a touch
- * target. Real control bounds are not registered anywhere cheap, so a press on a large trigger away from where it
- * was first tapped counts as outside.
+ * The trigger of a surface opening now: the control the press that opened it landed on, with its live bounds
+ * ([surfaceTrigger], [rememberPressedTrigger]). An opener that does not report itself falls back to the press, padded
+ * to a touch target, so tapping it again does not close and re-open the surface.
  */
 @Composable
-private fun rememberTriggerBounds(): () -> DropRect? {
-    val anchorHolder = LocalSurfaceAnchor.current
-    val half = with(LocalDensity.current) { TriggerHalfSize.toPx() }
-    val press = remember { anchorHolder.lastPress }
-    return { press?.let { DropRect(it.x - half, it.y - half, it.x + half, it.y + half) } }
-}
+private fun rememberTriggerBounds(): () -> DropRect? = rememberPressedTrigger(TriggerHalfSize)
 
 private val TriggerHalfSize = 24.dp
 
@@ -199,10 +195,11 @@ val LocalSurfaceAnchor = staticCompositionLocalOf { SurfaceAnchor() }
  * Initial pass and only reads the event type), so the canvas and every control below see the same
  * touches as before.
  */
-fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor): Modifier = composed {
+fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor, restoreFocus: FocusRequester? = null): Modifier = composed {
     // The host's own [OpenSurfaceHost], read where this is applied (inside its provider): the same root node
     // also runs the outside-press observer, so a host that tracks the anchor gets "click away closes" with it.
-    Modifier.openSurfaceObserver(LocalOpenSurfaceHost.current).trackAnchorOnly(anchor)
+    // [restoreFocus] is where focus goes when a press outside a text field takes it away (the keyboard rule).
+    Modifier.openSurfaceObserver(LocalOpenSurfaceHost.current, restoreFocus).trackAnchorOnly(anchor)
 }
 
 private fun Modifier.trackAnchorOnly(anchor: SurfaceAnchor): Modifier = this

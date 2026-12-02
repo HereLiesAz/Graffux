@@ -9,6 +9,10 @@ package com.hereliesaz.graffux
  */
 internal class BackLayer(val open: Boolean, val close: () -> Unit)
 
+/** Back's layer for the open surfaces: up while one of them answers Back, and then it closes the newest of those. */
+internal fun surfaceBackLayer(host: com.hereliesaz.graffitixr.design.components.OpenSurfaceHost): BackLayer =
+    BackLayer(host.backOpen) { host.closeTop() }
+
 /** The layer Back should close now, or null when nothing is open. */
 internal fun List<BackLayer>.topmost(): BackLayer? = firstOrNull { it.open }
 

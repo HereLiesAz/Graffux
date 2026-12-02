@@ -351,7 +351,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   the button, so it avoids every rail, the top bar, docked panels, toolboxes and any registered rail whatever the layout.
   The body is laid out against the screen's height as before (its detents are fractions of it); the card shows as much
   as the room allows and scrolls the rest. There is no drag handle, scrim or inset: it shuts by its stage controls, the
-  button, a canvas touch (`afterCanvasTouch`) or back. It is composed only while open: it opens from the rail (Brush,
+  button, a press outside it (the root open-surface observer; see spec/chrome-layout.md) or back. It is composed only while open: it opens from the rail (Brush,
   the Retouch group, Tool Options) or the button, never from a pill or strip left along an edge. The sheet's
   open state lives in `CarouselUi`, held by `remember`. Only the card's own pixels take touches, so the canvas keeps its
   strokes while it is open. It is the only drop-down of its kind: opening another menu makes its mode pages make way (`otherMenuOpen`, `afterOtherMenuOpened`). `SheetDropDownUiTest`, `MenuControlsUiTest`, `MenuPhotoPageUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`

@@ -16,7 +16,7 @@ internal val CarouselUi.photoTabShown: PhotoTab? get() = if (onPhotoPage) PhotoT
 
 /**
  * The menu on the photo page's [tab] ([lastTab], the tab last shown, when null; the first tab the first time). An
- * adjustment layer's tile opens it on that layer's tab; the "A" key and the Adjust row of the layer menu open it on
+ * adjustment layer's tile opens it on that layer's tab; the "A" key opens it on
  * the last one.
  */
 internal fun CarouselUi.openPhoto(tab: PhotoTab?, lastTab: PhotoTab? = null): CarouselUi = copy(
@@ -46,6 +46,8 @@ internal fun CarouselUi.afterToolPicked(tool: Tool): CarouselUi =
         this
     }
 
-/** The menu after another menu opened: the pages that are a mode of their own make way for it. */
+/**
+ * The menu after another menu opened (the logo, View, poster, brush, mesh, surface-views or layer menu): it makes way.
+ */
 internal fun CarouselUi.afterOtherMenuOpened(): CarouselUi =
-    if (sheetOpen && category.isModePage) copy(sheetOpen = false, showingCarousel = false) else this
+    if (sheetOpen) copy(sheetOpen = false, showingCarousel = false) else this

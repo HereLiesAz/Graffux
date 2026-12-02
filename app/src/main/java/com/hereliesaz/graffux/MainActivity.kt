@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -118,6 +119,9 @@ import com.hereliesaz.graffitixr.design.components.LocalSurfaceBackStack
 import com.hereliesaz.graffitixr.design.components.SurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.SurfaceBackStack
 import com.hereliesaz.graffitixr.design.components.trackSurfaceAnchor
+import com.hereliesaz.graffitixr.design.components.LocalOverlayPortal
+import com.hereliesaz.graffitixr.design.components.OverlayPortal
+import com.hereliesaz.graffitixr.design.components.OverlayPortalHost
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 import com.hereliesaz.graffitixr.design.theme.Cyan
 import com.hereliesaz.graffitixr.design.theme.GraffitiXRTheme
@@ -162,6 +166,7 @@ import com.hereliesaz.graffitixr.common.model.RailControls
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
+import com.hereliesaz.graffitixr.design.components.containsPoint
 
 /**
  * Graffux entry point — hosts the shared [EditorScreen] (the single source of truth for the
@@ -429,7 +434,7 @@ private fun GraffuxApp(
     var carouselUi by rememberSaveable(stateSaver = CarouselUi.Saver) {
         mutableStateOf(CarouselUi(CarouselCategory.BRUSHES, sheetOpen = false, showingCarousel = false))
     }
-    // The photo tab last shown (a PhotoTab key): "A" and the layer menu's Adjust row open the menu's photo page on it,
+    // The photo tab last shown (a PhotoTab key): "A" opens the menu's photo page on it,
     // so shutting the menu and opening it again returns to the same tab.
     var lastPhotoTabKey by rememberSaveable { mutableStateOf<String?>(null) }
     carouselUi.photoTabShown?.let { lastPhotoTabKey = it.key }
@@ -564,6 +569,9 @@ private fun GraffuxApp(
     // for anything shown without a surface (the phone's collapsed reference thumbnail).
     val surfaceBackStack = remember { SurfaceBackStack() }
     val surfaceAnchor = remember { SurfaceAnchor() }
+    // The root layer pop-ups are posted to (the View pad): ordinary nodes of this window, so the root observer sees
+    // a press outside them, and it reaches whatever is beneath.
+    val overlayPortal = remember { OverlayPortal() }
     // Windows are closed latest-opened first, not in a fixed order.
     val windowLayers = windowOrder.topFirst(
         listOf(
@@ -611,7 +619,7 @@ private fun GraffuxApp(
         BackLayer(layerMenuFor != null) { layerMenuFor = null },
         BackLayer(showAbout) { showAbout = false },
         BackLayer(showGestureHelp) { showGestureHelp = false },
-    ) + BackLayer(surfaceBackStack.isOpen) { surfaceBackStack.closeTop() } + windowLayers + listOf(
+    ) + surfaceBackLayer(surfaceBackStack) + windowLayers + listOf(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
     ) + modeBackLayersBelow(modeBackState, modeBackActions)
@@ -925,7 +933,7 @@ private fun GraffuxApp(
     // A finger on the canvas hides every piece of chrome at once and closes whatever was open; the
     // rails and the sheet's pill come back DRAWING_UI_RETURN_DELAY_MS after it lifts. See CanvasTouch.
     val canvasTouch = remember { CanvasTouch() }
-    // "A" on a keyboard, and the layer menu's Adjust row: the menu on its photo page, the other menus made way.
+    // "A" on a keyboard: the menu on its photo page, the other menus made way.
     val openPhotoPage: () -> Unit = {
         heroExpansion.collapse()
         if (!carouselUi.onPhotoPage) {
@@ -943,24 +951,28 @@ private fun GraffuxApp(
     // Opening any other menu makes the menu's mode pages (photo, Tools) make way (afterOtherMenuOpened).
     val otherMenuOpen = menuOpen || showViewMenu || showPosterMenu || brushMenuOpen || meshMenuOpen ||
         uiState.surfaceViewsMenuOpen || layerMenuFor != null
-    LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) carouselUi = carouselUi.afterOtherMenuOpened() }
+    // Keyed by each menu, not by "any": a second menu opening while one is already open (Grid's long press, Axis on a
+    // surface group) must still shut the sheet.
+    LaunchedEffect(
+        menuOpen, showViewMenu, showPosterMenu, brushMenuOpen, meshMenuOpen, uiState.surfaceViewsMenuOpen, layerMenuFor,
+    ) {
+        if (otherMenuOpen) carouselUi = carouselUi.afterOtherMenuOpened()
+    }
+    // The menu sheet's id in the registry: the photo overlays register as its children (PhotoOverlaySurface).
+    val sheetSurfaceId = remember { Any() }
     val keysFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { keysFocus.requestFocus() } }
-    val chrome = rememberChromeVisibility(canvasTouch, strokeGate, forceHidden = { photoDrag.active }) {
-        menuOpen = false
-        showViewMenu = false
-        showPosterMenu = false
-        brushMenuOpen = false
-        meshMenuOpen = false
-        vm.onDismissSurfaceViews()
-        layerMenuFor = null
-        carouselUi = carouselUi.afterCanvasTouch(uiState.activeTool)
-        heroExpansion.collapse()
-        TOOLBOX_IDS.filter { railExpansion[it] == true }.forEach { vm.onRailHostExpansionChanged(it, false) }
-    }
+    // Nothing closes by hand here: every menu, panel, card and pop-up is an open surface in the registry
+    // (OpenSurfaceHost), and the first press anywhere outside one closes it, on the canvas or off it
+    // (spec/chrome-layout.md, "Open surfaces"). The brush's own sheet stays while the brush is in hand: it registers as
+    // Persistent then (menuSurfaceKind).
+    val chrome = rememberChromeVisibility(canvasTouch, strokeGate, forceHidden = { photoDrag.active })
     // What the chrome occupies (every rail, the top bar, a docked panel, a floating toolbox report themselves into
     // it): the surfaces below, in the editor and here, are placed clear of it, never from a side or a width.
     val chromeObstacles = remember { ChromeObstacles() }
+    // What counts as the canvas to the brush sheet that stays over it (StaysOverCanvas): not a rail, the top bar or
+    // a panel.
+    SideEffect { surfaceBackStack.canvasAt = { at -> chromeObstacles.snapshot().none { it.containsPoint(at) } } }
     val toolRailActions = remember(vm) { vm.toolRailActions() }
     val toolCorner = if (uiState.isRightHanded) Alignment.TopStart else Alignment.TopEnd
     val layerCorner = if (uiState.isRightHanded) Alignment.TopEnd else Alignment.TopStart
@@ -1000,12 +1012,13 @@ private fun GraffuxApp(
         LocalChromeHidden provides { chrome.hidden },
         LocalSurfaceBackStack provides surfaceBackStack,
         LocalSurfaceAnchor provides surfaceAnchor,
+        LocalOverlayPortal provides overlayPortal,
     ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             // Remembers where the last press landed, so a value popover opens by its control.
-            .trackSurfaceAnchor(surfaceAnchor)
+            .trackSurfaceAnchor(surfaceAnchor, restoreFocus = keysFocus)
             // Not while the export frame is up: a tap-undo would change what is about to be exported.
             .historyGestures(strokeGate, uiState.exportPreview) { slot, at ->
                 performGestureAction(uiState.gestureMapping, slot, vm, at)
@@ -1032,7 +1045,7 @@ private fun GraffuxApp(
         }
 
         // Crop: the frame over the photo while the Crop tab is open.
-        if (photoTabShown == PhotoTab.CROP) {
+        if (photoTabShown == PhotoTab.CROP) PhotoOverlaySurface(sheetSurfaceId) {
             CropOverlay(
                 crop = uiState.documentCrop,
                 docW = uiState.documentWidth,
@@ -1047,21 +1060,28 @@ private fun GraffuxApp(
         // Retouch: Heal's spots, Red-eye's circles, Local's mask brush, on the photo.
         val retouchCtx = RetouchContext(retouchState, retouchActions, null)
         when (photoTabShown) {
-            PhotoTab.HEAL -> HealOverlay(
-                uiState.layers.lastOrNull { it.adjustment?.tool == PhotoTool.HEAL }?.adjustment?.healSpots.orEmpty(),
-                canvasCamera, retouchCtx,
-            )
-            PhotoTab.RED_EYE -> RedEyeOverlay(
-                uiState.layers.lastOrNull { it.adjustment?.tool == PhotoTool.RED_EYE }
-                    ?.adjustment?.redEyeSpots.orEmpty(),
-                canvasCamera, retouchCtx,
-            )
-            PhotoTab.LOCAL -> LocalMaskOverlay(maskOverlay, canvasCamera, retouchCtx)
+            PhotoTab.HEAL -> PhotoOverlaySurface(sheetSurfaceId) {
+                HealOverlay(
+                    uiState.layers.lastOrNull { it.adjustment?.tool == PhotoTool.HEAL }
+                        ?.adjustment?.healSpots.orEmpty(),
+                    canvasCamera, retouchCtx,
+                )
+            }
+            PhotoTab.RED_EYE -> PhotoOverlaySurface(sheetSurfaceId) {
+                RedEyeOverlay(
+                    uiState.layers.lastOrNull { it.adjustment?.tool == PhotoTool.RED_EYE }
+                        ?.adjustment?.redEyeSpots.orEmpty(),
+                    canvasCamera, retouchCtx,
+                )
+            }
+            PhotoTab.LOCAL -> PhotoOverlaySurface(sheetSurfaceId) {
+                LocalMaskOverlay(maskOverlay, canvasCamera, retouchCtx)
+            }
             else -> Unit
         }
 
         // HSL's eyedropper: while armed, a touch on the photo picks a range and drags it.
-        if (photoSheet.eyedropperArmed && photoTabShown == PhotoTab.HSL) {
+        if (photoSheet.eyedropperArmed && photoTabShown == PhotoTab.HSL) PhotoOverlaySurface(sheetSurfaceId) {
             HslEyedropperOverlay(
                 state = photoSheet,
                 actions = photoActions,
@@ -1121,6 +1141,7 @@ private fun GraffuxApp(
                     anchor = railAnchors.menu,
                     cardDrawn = { !photoDrag.active },
                     surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),
+                    surfaceId = sheetSurfaceId,
                     // Shut, it leaves the screen; a tab, or "Show more" from the tab list, brings the carousel
                     // back where it was.
                     onOpenChange = { open ->
@@ -1572,6 +1593,8 @@ private fun GraffuxApp(
                         rows = buildMenu { layerMenu(layer, uiState, env) },
                         onDismiss = { layerMenuFor = null },
                         title = layer.name,
+                        // Hangs from the whole rail, but it was the tapped tile that opened it.
+                        openedByPress = true,
                     )
                 }
 
@@ -1801,6 +1824,9 @@ private fun GraffuxApp(
                     .padding(top = RailEdgeGap, start = besideRail, end = besideRail),
             )
         }
+
+        // Pop-ups posted to the root layer, over the rails and the sheet, under the windows.
+        OverlayPortalHost(overlayPortal, Modifier.zIndex(OVERLAY_Z))
 
         // Windows and dialogs, over the rails and the sheet.
         Box(Modifier.fillMaxSize().zIndex(WINDOWS_Z)) {
@@ -2411,6 +2437,7 @@ private val VECTOR_TOOLS: List<Tool> = listOf(
 /** Drawing order of the editor's sibling chrome layers; canvas and rails use the default zero. */
 private const val SHEET_Z = 1f
 private const val GIZMO_Z = 2f
+private const val OVERLAY_Z = 2.5f
 private const val WINDOWS_Z = 3f
 private const val PROGRESS_Z = 4f
 
@@ -2556,9 +2583,6 @@ internal fun secondaryRailClassifiers(uiState: EditorUiState): Set<String> = bui
     LinkOps.linkedPeers(uiState.layers, uiState.activeLayerId).forEach { add("layer.$it") }
     if (uiState.selection != null) add(SELECT_ID)
 }
-
-/** Every floating toolbox, by id; a canvas touch folds the open ones. */
-private val TOOLBOX_IDS = listOf("area.animation", "area.model", "area.reference", "area.figma", "area.extensions")
 
 /** The Animation toolbox: Animation Assist, and its transport while it is on. */
 private fun animationToolbox(vm: EditorViewModel, uiState: EditorUiState, lit: Set<String>): ToolboxSpec {

@@ -20,6 +20,7 @@ import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
+import com.hereliesaz.graffitixr.design.components.OverlayRoot
 
 /**
  * The editor's rail chrome composed as MainActivity composes it, with the production pieces and the real state
@@ -74,6 +75,12 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
 
     @Composable
     fun Content(extra: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
+        // The root layer the View pad is posted to, as MainActivity provides it.
+        OverlayRoot { ContentIn(extra) }
+    }
+
+    @Composable
+    private fun ContentIn(extra: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
         CompositionLocalProvider(
             LocalChromeObstacles provides registry,
             LocalTopChromeBottom provides rememberTopChromeBottom(),

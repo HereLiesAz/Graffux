@@ -42,6 +42,7 @@ import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.DropSide
 import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceScope
 import com.hereliesaz.graffitixr.design.components.openSurface
 
 /**
@@ -75,8 +76,8 @@ internal fun carouselSheetShownOpen(userOpen: Boolean, hiddenForDrawing: Boolean
  * The card registers as an open surface ([openSurface], [surfaceKind]), with the menu button ([anchor]) as its trigger:
  * a light-dismiss one closes on the first pointer-down anywhere outside the card and its button (the root
  * [com.hereliesaz.graffitixr.design.components.openSurfaceObserver] sees the press first and consumes nothing), and the
- * host passes [OpenSurfaceKind.Persistent] for the one page that stays (the brush sheet in hand). Dismissal is also
- * Back, the stage controls and the sheet button.
+ * host passes [OpenSurfaceKind.StaysOverCanvas] for the one page that stays (the brush sheet in hand). Dismissal is
+ * also Back, the stage controls and the sheet button.
  */
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -90,6 +91,8 @@ internal fun SheetDropDown(
     nameLabel: () -> String? = { null },
     cardDrawn: () -> Boolean = { true },
     surfaceKind: OpenSurfaceKind = OpenSurfaceKind.LightDismiss,
+    /** The card's id in the registry when the host needs to name it (the photo overlays are its children). */
+    surfaceId: Any? = null,
     content: @Composable () -> Unit,
 ) {
     val hiddenNow by rememberUpdatedState(hiddenForDrawing)
@@ -109,7 +112,7 @@ internal fun SheetDropDown(
             DropRect(container.left, container.top, container.left + 1f, container.top + 1f)
         },
     ) {
-        SheetPanel(stages, { onOpenChange(false) }, nameLabel, cardDrawn(), surfaceKind, { anchor }, content)
+        SheetPanel(stages, { onOpenChange(false) }, nameLabel, cardDrawn(), surfaceKind, { anchor }, surfaceId, content)
     }
 }
 
@@ -125,9 +128,13 @@ private fun SheetPanel(
     cardDrawn: Boolean,
     surfaceKind: OpenSurfaceKind,
     trigger: () -> DropRect?,
+    givenId: Any?,
     content: @Composable () -> Unit,
 ) {
     val paneName = stringResource(R.string.menu_pane_title)
+    // What the card's own surfaces (the expanded hero card, the View pad) are children of: a press in one is a press
+    // in the card, so it does not close it.
+    val surfaceId = givenId ?: remember { Any() }
     // The body is laid out against the screen's height as it always was (its detents are fractions of it); the
     // card shows as much of it as the room allows and scrolls the rest.
     val bodyMaxHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -149,7 +156,7 @@ private fun SheetPanel(
                         },
                     )
                     .semantics { paneTitle = paneName; isTraversalGroup = true }
-                    .openSurface(surfaceKind, onClose, trigger = trigger)
+                    .openSurface(surfaceKind, onClose, trigger = trigger, id = surfaceId)
                     .testTag("carousel.sheet"),
             ) {
                 Column(
@@ -160,7 +167,7 @@ private fun SheetPanel(
                     nameLabel()?.let { name ->
                         NamePill(name)
                     }
-                    Box(Modifier.heightIn(max = bodyMaxHeight)) { content() }
+                    Box(Modifier.heightIn(max = bodyMaxHeight)) { OpenSurfaceScope(surfaceId, content) }
                 }
                 // Over the body's top corners, taking no height: see SheetStageControls.
                 if (stages != null) {

@@ -100,9 +100,10 @@ when they apply.
 (`trackSurfaceAnchor`) closes it on the first pointer-down anywhere outside the card and the menu button (canvas,
 rails, top bar, another menu's button), with no delay and no second tap, and the press still reaches its target (it is
 observed, never consumed). The one exception is the brush sheet while a brush is in hand: `menuSurfaceKind` makes the
-card `Persistent` then (it only hides while a finger draws, see `afterCanvasTouch`). `SheetDropDownUiTest` presses the
-canvas, a rail, the top bar and another menu's button. Popup-window menus are not seen by the observer, but opening
-one already closes the menu's pages (`afterOtherMenuOpened`). Back, a canvas touch and a tool pick still close it.
+card `StaysOverCanvas` then: a press on the canvas leaves it up (it only hides while a finger draws), but a press on a rail,
+the top bar, the layers rail or another menu's button closes it. `SheetDropDownUiTest` presses the canvas, a rail, the top
+bar and another menu's button. Opening any other menu shuts it on every page (`afterOtherMenuOpened`). Back and a tool
+pick still close it.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `menuButtonAnchor` for the top bar's menu button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
@@ -176,25 +177,35 @@ Owner rule: "no matter what, if I click away from something that is open, it sho
 absorbs the old `SurfaceBackStack` (still available as a typealias, with `LocalSurfaceBackStack` for
 `LocalOpenSurfaceHost`): Back calls `closeTop()`, which runs the most recently opened surface's own `dismiss`, as
 before. A surface whose own window or handler already answers Back (a dialog, the project gate, the quick menu)
-registers with `backCloses = false`, so Back is unchanged for it.
+registers with `backCloses = false`, so Back is unchanged for it, and it does not hold the surface Back layer up
+(`OpenSurfaceHost.backOpen`), so Back reaches the layer below.
 
-- A surface is an `OpenSurface(id, kind, bounds, dismiss, backCloses)`. `Modifier.openSurface(kind, dismiss, trigger,
-  id)` registers it while composed and reports its screen bounds the way `chromeObstacle()`
-  does (`positionOnScreen`); `trigger` adds the rectangle of the control that opened it, so pressing the trigger does
-  not close and re-open it. `dismiss` is the close button's own lambda.
+- A surface is an `OpenSurface(id, kind, bounds, dismiss, backCloses, parent, own, trigger)`. `Modifier.openSurface(kind,
+  dismiss, trigger, id, backCloses, parent)` registers it while composed and reports its screen bounds the way
+  `chromeObstacle()` does (`positionOnScreen`). `trigger` is the live rectangle of the control that opened it, so
+  pressing the trigger does not close and re-open it. `dismiss` is the close button's own lambda.
 - Kinds: `Modal` (never closed by a press; blocks closing everything below it), `LightDismiss` (closes on an outside
-  press), `Persistent` (never closed by a press, never blocks).
-- One root observer, `Modifier.openSurfaceObserver(host)`, watches `PointerEventPass.Initial`, acts on the first DOWN
-  only (a drag that starts inside never closes anything), consumes nothing, and calls `host.onPress`. It closes the
-  light-dismiss surfaces whose bounds do not contain the press, top-most first, synchronously. `trackSurfaceAnchor`
-  (already on the root node) installs it from `LocalOpenSurfaceHost`, so the host needs no extra wiring.
-- The decision is the pure function `surfacesToClose(surfaces, press, modalActive)`, unit-tested
-  (`OpenSurfaceDecisionTest`); `OpenSurfaceHostUiTest` drives real touches through the tool-surface families.
+  press), `Persistent` (never closed by a press, never blocks) and `StaysOverCanvas` (a light-dismiss surface that
+  survives a press on the canvas only: the brush sheet while the brush is in hand; a press on a rail, the top bar, the
+  layers rail, a panel or any registered control still closes it; the host supplies "canvas" as `host.canvasAt`, from
+  the chrome obstacles).
+- One root observer, `Modifier.openSurfaceObserver(host, restoreFocus)`, watches `PointerEventPass.Initial`, acts on the
+  first DOWN only (a drag that starts inside never closes anything, and a second finger does not either), consumes
+  nothing, and calls `host.onPress`. It closes the light-dismiss surfaces whose bounds do not contain the press,
+  top-most first, synchronously, and the press goes on to whatever is under it: a stroke, drag or pan that starts
+  outside closes the surface and still acts. `trackSurfaceAnchor` (already on the root node) installs it from
+  `LocalOpenSurfaceHost`, so the host needs no extra wiring.
+- The decision is the pure function `surfacesToClose(surfaces, press, modalActive, canvasPress)`, unit-tested
+  (`OpenSurfaceDecisionTest`); `OpenSurfaceHostUiTest` and `ClickAwayUiTest` drive real touches through every family.
 
-Registered today: the `ToolSurface` popover, bottom sheet and centred sheet as `LightDismiss`; docked panel and
-full-screen page as `Persistent`; `GraffuxAlertDialog`, `ProjectGateDialog` and `QuickMenu` as `Modal` (via
-`RegisterModalSurface`). The popover and sheet scrim is a visual dim only: it takes no touch, so the outside press
-reaches whatever is under it.
+### Trigger bounds
+
+A control that opens a surface reports its live screen bounds with `Modifier.surfaceTrigger()` and the surface reads
+them with `rememberPressedTrigger()`: the control under the first press, taken from the host's control registry
+(`registerControl`, `controlBounds`, `lastPressedControl`). A press on the trigger is inside the surface, so it
+toggles exactly once (it neither closes then re-opens, nor opens twice). `rememberPressedTrigger(fallbackHalfSize)`
+falls back to a padded 48dp square around the press only for an opener that is not registered as a control
+(`ToolSurface`'s own); every first-party opener is registered.
 
 ## Back from the editor's modes
 
@@ -216,18 +227,62 @@ app from under it. They are `BackLayer`s in `MainActivity`'s one `BackHandler` l
 - A brush or other raster tool on a locked or hidden layer says why (a transient notice with Unlock or Show layer) instead
   of doing nothing: `EditorViewModel.onPaintGateClosed`, `paintGateReason`.
 
-There is no per-surface "ignore outside presses" option: a surface that must survive them is `Persistent`. The
-menu (`SheetDropDown`) is `LightDismiss` with its button as the trigger, and `Persistent` only while the brush sheet is
-in hand (`menuSurfaceKind`).
+These layers sit in the same list as the surface layer (`surfaceBackLayer`, up only while `OpenSurfaceHost.backOpen`).
 
-Known approximation: the trigger rectangle of a `ToolSurface` is the last press (`SurfaceAnchor.lastPress`) padded to
-a 48dp square, not the control's true bounds. So a press on a large trigger away from where it was first tapped counts as outside.
-A press inside a child surface that lies outside its parent's bounds closes the parent (pinned by `OpenSurfaceHostNestedUiTest`).
+### Parent and child surfaces
 
-Not yet (follow-up, once the open chrome-state PRs merge): the menu and drop-down families, the view-pad `Popup`
-replacement, `activePanel`, the keyboard rule, and removing `MainActivity`'s closer list. Export preview and the
-long-operation overlay do not register yet. Platform-window dialogs are not in the main window's pointer stream, so
-their `Modal` entry only protects the surfaces below by registration, not by touch.
+A press inside a child surface is a press in its parent: a `LightDismiss` surface closes only when the press is outside
+its bounds and outside the bounds of every descendant. The link is, in order, an explicit `parent` id, the
+`LocalOpenSurfaceParent` the child is composed under (`OpenSurfaceScope(id)`, which a root-layer pop-up inherits), or
+inferred when the child's trigger lies inside an earlier surface's own bounds. The expanded hero card and the View pad
+are children of the menu card; the photo overlays are children of the menu (below).
+
+### Registered families
+
+| Family | Kind | Trigger |
+| --- | --- | --- |
+| The menu sheet (`SheetDropDown`) | `LightDismiss`; `StaysOverCanvas` while the brush is in hand (`menuSurfaceKind`) | the menu button |
+| Logo, View, poster, brush, mesh, surface-views and layer menus, the floating toolbox (`AnchoredMenuPanel`) | `LightDismiss` | the control that opened it |
+| Value popover, bottom sheet and centred sheet (`ToolSurface`) | `LightDismiss` | the control, else the padded press |
+| Docked panel, full-screen page | `Persistent` | none |
+| Expanded hero card | `LightDismiss`, child of the menu | its tile |
+| View pad (root layer, `InOverlay`; no platform `Popup`) | `LightDismiss`, child of the menu | the View button or row |
+| Adjustments panel | `LightDismiss` | its opener |
+| Transform and Extensions panels (`activePanel`) | `LightDismiss` | the rail item |
+| Photo overlays: Crop frame, Heal, Red-eye, Local mask brush, HSL eyedropper (`PhotoOverlaySurface`) | `Persistent`, child of the menu | none |
+| Confirm, gate, long operation, export preview, `QuickMenu` | `Modal` | none |
+
+The scrim of a popover or sheet is a visual dim only: it takes no touch, so the outside press reaches what is under it.
+
+The photo overlays are composed only while their photo tab is up and each claims every press on the photo, so a press
+on one is a press in the menu that holds the tab: without the child registration the observer would shut the menu on the
+first press, the overlay would leave the composition mid-gesture and the gesture would be cut after `start`.
+(`PhotoOverlayClickAwayUiTest` drives a whole gesture through each overlay with the real observer.)
+
+A tool pick or an engaged tool keeps its own semantics: a panel closes on an outside press, but the tool that was picked
+stays in hand. Opening any other menu (logo, View, poster, brush, mesh, surface-views, layer) shuts the sheet on
+every page, whether or not that menu was already open (`afterOtherMenuOpened`).
+
+### Keyboard rule
+
+A press outside every open surface takes focus off a focused text field and hides the soft keyboard; a press inside a
+surface leaves the field alone. A text field does not report its bounds to an ancestor, so a press on the field itself
+drops its focus too and the field's own tap takes it back on the same press. The root hands focus to `keysFocus`
+(`restoreFocus`) so a hardware keyboard's shortcuts keep a target.
+
+### Guard
+
+`OpenSurfaceGuardTest` fails when a production file opens a platform `Dialog(`, `Popup(`, `AlertDialog(`,
+`DropdownMenu(` or `ModalBottomSheet(` without registering it (`openSurface`, `RegisterModalSurface`,
+`RegisterOpenSurface`, `InOverlay`) and without an entry in its allow-list saying why it is not an open surface (the
+layers rail's decorative drag ghost). `MainActivity` keeps no list of closers: the registry is the only thing that closes
+what is open on a press. Back goes through the `BackLayer` list: the surface layer (`surfaceBackLayer`) is up only while a
+surface that answers Back, or a modal, is open (`OpenSurfaceHost.backOpen`), so a surface registered with
+`backCloses = false` (a menu, the View pad, the Transform, Extensions and Adjust/Color panels) never claims Back and the layer
+that owns it (its menu flag, `activePanel`, the sheet) closes it. `SurfaceBackUiTest` pins this.
+
+Platform-window dialogs are not in the main window's pointer stream, so their `Modal` entry only protects the surfaces
+below by registration, not by touch.
 
 ## Content below the top bar
 

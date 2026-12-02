@@ -17,6 +17,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +64,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.activity.compose.BackHandler
+import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -74,7 +77,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +96,9 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
  * Card heights at the small, medium and hero keylines (see [carouselCardHeight]). The hero is about
  * 1.5x a medium card; the row is as tall as the hero, and every card is centred on its middle.
  */
+/** The sets column is at least this wide: the longest set label fits in a line, whatever room the card has. */
+private val SetsColumnMinWidth = 92.dp
+private val SetLabelPadding = 4.dp
 private val SmallCardHeight = 104.dp
 private val MediumCardHeight = 136.dp
 private val HeroCardHeight = 200.dp
@@ -451,7 +456,12 @@ private fun BrushSwipeLibrary(
                         )
                     }
                 }
-            } else Row(Modifier.fillMaxWidth().weight(1f)) {
+            } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+              // The sets column is a share of the card, but never narrower than the longest set label needs: between
+              // two rails the card is about 250dp and a third of it breaks "Colour" and "Curves" mid-word.
+              val share = if (photoTab != null) 0.3f else 0.35f
+              val setsWidth = maxOf(maxWidth * share, SetsColumnMinWidth).coerceAtMost(maxWidth * 0.5f)
+              Row(Modifier.fillMaxSize()) {
                 // The sets, under a heading for each type that has more than its own name to say. The sets
                 // column scrolls to the open set, which can be far down a menu that lists every page.
                 val rows = remember(tabs) {
@@ -473,7 +483,7 @@ private fun BrushSwipeLibrary(
                 LazyColumn(
                     state = listState,
                     userScrollEnabled = !dragging,
-                    modifier = Modifier.weight(if (photoTab != null) 0.3f else 0.35f).fillMaxSize()
+                    modifier = Modifier.width(setsWidth).fillMaxHeight()
                         .alpha(if (dragging) 0f else 1f)
                         .background(colors.surfaceVariant.copy(alpha = 0.45f))
                         .testTag("$prefix.sets"),
@@ -498,6 +508,7 @@ private fun BrushSwipeLibrary(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .semantics { selected = group.key == selectedTab }
                                 .testTag("carousel.set.${group.key}"),
+                            contentPadding = PaddingValues(horizontal = SetLabelPadding),
                             colors = ButtonDefaults.textButtonColors(
                                 containerColor = if (group.key == selectedTab) colors.primary.copy(alpha = 0.22f)
                                     else Color.Transparent,
@@ -537,7 +548,7 @@ private fun BrushSwipeLibrary(
                                     if (entry.selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceVariant,
                                 )
                                 .combinedClickable(
-                                    role = Role.Tab,
+                                    role = entry.clickRole(),
                                     onLongClick = content.onLongClick?.let { handle -> { handle(entry) } },
                                     onClick = { onEntryClick(entry) },
                                 )
@@ -554,7 +565,7 @@ private fun BrushSwipeLibrary(
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 // A control row is not a favourite: it comes and goes with the editor's state.
-                                if (entry.action !is CarouselAction.RailControl) {
+                                if (!entry.isControlRow) {
                                     FavoriteToggle(entry, colors.onSurface, onToggleFavorite, Modifier)
                                 }
                                 content.onEdit?.takeIf { brushEditPlan(entry) != null }?.let { edit ->
@@ -581,7 +592,8 @@ private fun BrushSwipeLibrary(
                             if (heroState != null && content.onMore != null && heroHasMore(entry)) {
                                 TextButton(
                                     onClick = { expansion.toggle(entry.key); content.onMore.invoke(entry) },
-                                    modifier = Modifier.align(Alignment.End).testTag("swipeLibrary.more.${entry.key}"),
+                                    modifier = Modifier.align(Alignment.End).surfaceTrigger()
+                                        .testTag("swipeLibrary.more.${entry.key}"),
                                 ) { Text(stringResource(R.string.hero_more)) }
                             }
                         }
@@ -595,6 +607,7 @@ private fun BrushSwipeLibrary(
                     }
                 }
             }
+              }
         }
     }
 }
@@ -958,7 +971,7 @@ private fun CarouselItem(
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = cardHeight)
-                                .clickable(role = Role.Tab) { onEntryClick(entry) }
+                                .clickable(role = entry.clickRole()) { onEntryClick(entry) }
                                 .padding(horizontal = maskInset),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -998,7 +1011,7 @@ private fun CompactHero(
         Box(
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Tab) { onEntryClick(entry) }
+                .clickable(role = entry.clickRole()) { onEntryClick(entry) }
                 .padding(horizontal = maskInset)
                 .padding(top = 6.dp)
                 .testTag("carousel.hero.identity"),
@@ -1028,7 +1041,7 @@ private fun CompactHero(
                     )
                 }
             }
-            FavoriteToggle(entry, tint, onToggleFavorite, Modifier.align(Alignment.TopEnd))
+            if (!entry.isControlRow) FavoriteToggle(entry, tint, onToggleFavorite, Modifier.align(Alignment.TopEnd))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = maskInset).padding(bottom = 2.dp)) {
             // All adjustments live in the swipe-up expanded card, never in the compact card.
@@ -1079,7 +1092,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.CardIdentity(
                 )
             }
         }
-        if (tier != CarouselTier.SMALL) {
+        if (tier != CarouselTier.SMALL && !entry.isControlRow) {
             FavoriteToggle(entry, tint, onToggleFavorite, Modifier.align(Alignment.TopEnd))
         }
     }

@@ -103,6 +103,23 @@ internal data class CarouselEntry(
     val set: String? = null,
 )
 
+/**
+ * A row of the menu that is a control, not a thing to pick and keep (Fill, Text, Brush size, Axis, Grid, Fit): it comes
+ * and goes with the editor's state, so it is a button, not a tab, and is never a favourite.
+ */
+internal val CarouselEntry.isControlRow: Boolean
+    get() = action is CarouselAction.RailControl ||
+        key == menuControlKey(com.hereliesaz.graffitixr.common.model.RailControls.FILL) ||
+        key == menuControlKey(com.hereliesaz.graffitixr.common.model.RailControls.TEXT)
+
+/**
+ * What a tap on this entry is to a screen reader: a control row (Fill, Text, Brush size, Axis, Grid, Fit) is a button
+ * that does something; every other entry is a tab that picks it.
+ */
+internal fun CarouselEntry.clickRole(): androidx.compose.ui.semantics.Role =
+    if (isControlRow) androidx.compose.ui.semantics.Role.Button
+    else androidx.compose.ui.semantics.Role.Tab
+
 /** Set label for saved Brush Studio brushes on the Brushes page. */
 internal const val STUDIO_SET = "Studio"
 

@@ -4,6 +4,7 @@ package com.hereliesaz.graffux
 
 import androidx.compose.runtime.saveable.SaverScope
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -59,19 +60,23 @@ class MenuPagesTest {
     }
 
     @Test
-    fun `another menu opening makes the photo and Tools pages make way, and only those`() {
+    fun `another menu opening makes the sheet make way on every page`() {
         assertFalse(on(CarouselCategory.PHOTO, PhotoTab.LIGHT.key).afterOtherMenuOpened().sheetOpen)
-        assertFalse(on(CarouselCategory.TOOLS).afterOtherMenuOpened().sheetOpen)
-        assertTrue(on(CarouselCategory.VECTOR).afterOtherMenuOpened().sheetOpen)
-        assertTrue(on(CarouselCategory.BRUSHES).afterOtherMenuOpened().sheetOpen)
+        for (page in CarouselCategory.entries) assertFalse("$page makes way", on(page).afterOtherMenuOpened().sheetOpen)
+        // A shut sheet stays as it is.
+        val shut = on(CarouselCategory.VECTOR).copy(sheetOpen = false)
+        assertEquals(shut, shut.afterOtherMenuOpened())
     }
 
     @Test
     fun `a canvas touch or outside press shuts every page but the brush sheet in hand`() {
         for (page in listOf(CarouselCategory.PHOTO, CarouselCategory.TOOLS, CarouselCategory.VIEW, CarouselCategory.VECTOR)) {
-            assertFalse("$page shuts", on(page).afterCanvasTouch(Tool.FILL).sheetOpen)
+            assertEquals("$page shuts", OpenSurfaceKind.LightDismiss, on(page).menuSurfaceKind(Tool.FILL))
         }
-        assertTrue("the brush sheet only hides while drawing", on(CarouselCategory.BRUSHES).afterCanvasTouch(Tool.BRUSH).sheetOpen)
+        assertEquals(
+            "the brush sheet only hides while drawing",
+            OpenSurfaceKind.StaysOverCanvas, on(CarouselCategory.BRUSHES).menuSurfaceKind(Tool.BRUSH),
+        )
     }
 
     @Test

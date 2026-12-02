@@ -4,6 +4,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,8 @@ internal fun ExportFrameControls(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // A modal: nothing under its window is closed by a press while it is up.
+    RegisterModalSurface()
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(

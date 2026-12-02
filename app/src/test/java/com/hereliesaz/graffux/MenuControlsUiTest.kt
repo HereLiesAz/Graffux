@@ -15,7 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -54,6 +61,7 @@ class MenuControlsUiTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val calls = mutableListOf<String>()
+    private val depthDp = mutableListOf<Float>()
     private val vm = object : ToolRailActions {
         override fun setActiveTool(tool: Tool) { calls += "tool:$tool" }
         override fun onColorClicked() = Unit
@@ -66,7 +74,7 @@ class MenuControlsUiTest {
         override fun onToggleSurfaceGrid() { calls += "surfaceGrid" }
         override fun onToggleCanvasGrid() { calls += "canvasGrid" }
         override fun onDrawDepthDragStart() { calls += "depthStart" }
-        override fun onDrawDepthDrag(dragDownDp: Float) { calls += "depth" }
+        override fun onDrawDepthDrag(dragDownDp: Float) { calls += "depth"; depthDp += dragDownDp }
         override fun onDrawDepthDragEnd() { calls += "depthEnd" }
     }
     private val callbacks = ToolRailCallbacks(
@@ -88,8 +96,10 @@ class MenuControlsUiTest {
                     LocalChromeObstacles provides remember { ChromeObstacles() },
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
                 ) {
+                    com.hereliesaz.graffitixr.design.components.OverlayRoot {
                     Box(Modifier.fillMaxSize()) {
                         UnifiedMenuStack(ui, { ui = it }, state, RailLayout(emptyList()), vm, callbacks, remember { SideRailAnchors() })
+                    }
                     }
                 }
             }
@@ -177,6 +187,59 @@ class MenuControlsUiTest {
         row("ctl.view.grid").performTouchInput { down(center); moveBy(Offset(0f, 60f)); moveBy(Offset(0f, 60f)); up() }
         rule.waitForIdle()
         assertTrue("the depth drag ran: $calls", "depthStart" in calls && "depthEnd" in calls)
+    }
+
+    @Test
+    fun `the depth drag reports dp, not pixels`() {
+        state = state.copy(layers = project, activeLayerId = "b")
+        show()
+        viewPage()
+        // 120 px down at xxhdpi (3 px per dp), less the touch slop the gesture eats first: about 24 dp after the slop, never the raw 72 px.
+        row("ctl.view.grid").performTouchInput { down(center); moveBy(Offset(0f, 60f)); moveBy(Offset(0f, 60f)); up() }
+        rule.waitForIdle()
+        val total = depthDp.sum()
+        assertTrue("dp reported, not px: $depthDp", total in 15f..45f)
+    }
+
+    @Test
+    fun `on a surface group the axis row says surface drawings, not an axis letter`() {
+        state = state.copy(layers = project, activeLayerId = "a", activeRotationAxis = com.hereliesaz.graffitixr.common.model.RotationAxis.Y)
+        show()
+        viewPage()
+        assertTrue("the axis row is there on a surface group", exists("ctl.view.axis"))
+        rule.onNodeWithText("Surface drawings", useUnmergedTree = true).assertExists()
+        assertTrue("no axis letter", rule.onAllNodesWithText("Axis Y", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `on a 3D layer outside a group the axis row names its axis`() {
+        state = state.copy(layers = listOf(Layer("a", "A", positionZ = 40f)), activeRotationAxis = com.hereliesaz.graffitixr.common.model.RotationAxis.Y)
+        show()
+        viewPage()
+        rule.onNodeWithText("Axis Y", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `control rows are buttons and never favourites`() {
+        show()
+        // The Tools page: Fill, Text and Brush size.
+        for (key in listOf("tool.fill", "tool.text", "ctl.brush.size")) {
+            assertEquals("$key is a button", Role.Button, row(key).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+            assertTrue(
+                "$key has no star",
+                rule.onAllNodes(hasContentDescription("Add to favorites") and hasAnyAncestor(hasTestTag("tool.swipeLibrary.entry.$key")), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty(),
+            )
+        }
+        viewPage()
+        for (key in listOf("ctl.view.grid")) {
+            assertEquals("$key is a button", Role.Button, row(key).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+            assertTrue(
+                "$key has no star",
+                rule.onAllNodes(hasContentDescription("Add to favorites") and hasAnyAncestor(hasTestTag("tool.swipeLibrary.entry.$key")), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty(),
+            )
+        }
     }
 
     @Test

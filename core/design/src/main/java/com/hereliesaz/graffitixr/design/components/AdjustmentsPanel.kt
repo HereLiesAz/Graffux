@@ -97,9 +97,12 @@ fun AdjustmentsPanel(
     val colorBalanceG = activeLayer?.colorBalanceG ?: 1f
     val colorBalanceB = activeLayer?.colorBalanceB ?: 1f
 
+    // An open surface: a press anywhere else (the canvas above it, a rail) closes it, and still acts.
+    val trigger = rememberPressedTrigger()
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = trigger, backCloses = false)
             .padding(bottom = bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)

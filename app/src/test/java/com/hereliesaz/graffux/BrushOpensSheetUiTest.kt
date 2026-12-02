@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -120,16 +121,16 @@ class BrushOpensSheetUiTest {
         setUp()
         rule.onNodeWithTag("rail.tool.brush").performClick()
         rule.waitForIdle()
-        // What MainActivity's chrome hook does on every canvas touch and stroke.
-        ui = ui.afterCanvasTouch(tool)
+        // A canvas press never closes it: the menu registers as StaysOverCanvas while the brush is in hand.
+        assertEquals(OpenSurfaceKind.StaysOverCanvas, ui.menuSurfaceKind(tool))
         assertBrushSheetShown()
     }
 
     @Test
     fun aStrokeStillClosesOtherSheets() {
         val effects = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = true)
-        assertFalse(effects.afterCanvasTouch(Tool.BRUSH).sheetOpen)
+        assertEquals(OpenSurfaceKind.LightDismiss, effects.menuSurfaceKind(Tool.BRUSH))
         val brushes = CarouselUi(CarouselCategory.BRUSHES, sheetOpen = true, showingCarousel = true)
-        assertFalse(brushes.afterCanvasTouch(Tool.FILL).sheetOpen)
+        assertEquals(OpenSurfaceKind.LightDismiss, brushes.menuSurfaceKind(Tool.FILL))
     }
 }

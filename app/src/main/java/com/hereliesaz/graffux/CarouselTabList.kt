@@ -374,9 +374,6 @@ internal fun CarouselTabList(
     }
 }
 
-/** Where the menu's sets begin, by type heading: brush packs first, then the tools, then the photo pages. */
-internal const val MENU_TOOLS_SET_KEY = "group.TOOLS"
-
 /**
  * The one menu's left column: every page as a set, in one list, so nothing is reached through a second menu. Brush
  * packs, then the menu's tools (the rail controls no rail holds), Vector, Selection, Transform, Retouch with the

@@ -34,7 +34,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.azphalt.AzphaltBrush
@@ -140,7 +139,7 @@ internal fun BrushCardFace(
     Column(
         modifier
             .fillMaxSize()
-            .clickable(role = Role.Tab) { onEntryClick(entry) }
+            .clickable(role = entry.clickRole()) { onEntryClick(entry) }
             .testTag("carousel.brushcard"),
     ) {
         Row(

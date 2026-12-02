@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -80,6 +81,7 @@ internal fun HeroMoreButton(entry: CarouselEntry, onMore: (CarouselEntry) -> Uni
         modifier = Modifier
             .height(MORE_ROW_DP.dp)
             .defaultMinSize(minWidth = 1.dp, minHeight = 1.dp)
+            .surfaceTrigger()
             .testTag("carousel.hero.more"),
     ) {
         Text(

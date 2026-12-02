@@ -85,9 +85,9 @@ internal class ChromeVisibility(
 }
 
 /**
- * [ChromeVisibility] for [touch] and [gate]. [onTouch] runs on every canvas touch-down and every
- * stroke start: it is where menus close, the sheet shuts and expanded cards collapse — those stay
- * closed when the chrome comes back.
+ * [ChromeVisibility] for [touch] and [gate]. [onTouch] runs on every canvas touch-down and every stroke start. The app
+ * passes nothing: what closes on a press is the open-surface registry's job (OpenSurfaceHost), which sees every
+ * press, not only the canvas's.
  */
 @Composable
 internal fun rememberChromeVisibility(
@@ -95,7 +95,7 @@ internal fun rememberChromeVisibility(
     gate: StrokeGate,
     // Hides the chrome at once, with no hold after: a photo slider drag (PhotoDrag).
     forceHidden: () -> Boolean = { false },
-    onTouch: () -> Unit,
+    onTouch: () -> Unit = {},
 ): ChromeVisibility {
     val latestForce by rememberUpdatedState(forceHidden)
     val held = rememberDrawingUiHidden { gate.strokeActive || touch.down }

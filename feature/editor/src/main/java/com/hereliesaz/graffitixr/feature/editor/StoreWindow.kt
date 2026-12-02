@@ -3,6 +3,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
@@ -708,6 +709,7 @@ private val MinTouch = 48.dp
 @Composable
 private fun RestoreCodeDialog(onRestore: (String) -> Unit, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
+    RegisterModalSurface()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Restore with a purchase code") },

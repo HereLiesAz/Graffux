@@ -38,6 +38,7 @@ import com.hereliesaz.graffitixr.common.model.is3DIn
 import com.hereliesaz.graffitixr.common.model.RotationAxis
 import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
+import com.hereliesaz.graffitixr.design.components.trackSurfaceAnchor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -426,7 +427,10 @@ class ViewControlButtonsUiTest {
 
     private fun show() = rule.setContent {
         MaterialTheme(colorScheme = darkColorScheme()) {
-            ToolRail(actions, state, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}))
+            // The root layer the View pad is posted to, as MainActivity provides it.
+            com.hereliesaz.graffitixr.design.components.OverlayRoot {
+                ToolRail(actions, state, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}))
+            }
         }
     }
 
@@ -527,39 +531,39 @@ class ViewControlButtonsUiTest {
     }
 
     @Test
-    fun `an outside tap dismisses the pad and does not reach what is behind it`() {
+    fun `an outside tap dismisses the pad the same frame and reaches what is behind it`() {
         threeD()
         var behind = 0
+        val host = com.hereliesaz.graffitixr.design.components.OpenSurfaceHost()
+        val anchor = com.hereliesaz.graffitixr.design.components.SurfaceAnchor()
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.fillMaxSize().testTag("canvas.behind").clickable { behind++ },
-                    )
-                    ToolRail(actions, state, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}))
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.hereliesaz.graffitixr.design.components.LocalOpenSurfaceHost provides host,
+                    com.hereliesaz.graffitixr.design.components.LocalSurfaceAnchor provides anchor,
+                ) {
+                    com.hereliesaz.graffitixr.design.components.OverlayRoot {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().trackSurfaceAnchor(anchor),
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxSize().testTag("canvas.behind").clickable { behind++ },
+                            )
+                            ToolRail(actions, state, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}))
+                        }
+                    }
                 }
             }
         }
         rule.onNodeWithTag("rail.view").performScrollTo().performClick()
         rule.onNodeWithTag("rail.view.reset").assertExists()
-        // performTouchInput on a main-window node bypasses the popup window altogether, so it cannot show what
-        // the popup does with a tap. Deliver the tap the way the system does: as touch events to the popup's own
-        // window root, at a point well away from the rail and the pad (the far side, mid-height).
-        val root = rule.onNodeWithTag("rail.view.reset").fetchSemanticsNode().root
-        @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
-        val view = (root as androidx.compose.ui.platform.ViewRootForTest).view.rootView
+        // The pad is no platform window any more: a tap far from the rail and the pad is an ordinary press on the root,
+        // which shuts the pad and is not swallowed.
         val screen = rule.onNodeWithTag("canvas.behind").fetchSemanticsNode().size
-        assertTrue("the layer covers the whole window", view.width >= screen.width && view.height >= screen.height)
-        val x = screen.width - 20f
-        val y = screen.height / 2f
-        rule.runOnUiThread {
-            val t = android.os.SystemClock.uptimeMillis()
-            view.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0))
-            view.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, x, y, 0))
-        }
+        rule.onNodeWithTag("canvas.behind").performTouchInput { click(Offset(screen.width - 20f, screen.height / 2f)) }
         rule.waitForIdle()
         rule.onNodeWithTag("rail.view.reset").assertDoesNotExist()
-        assertEquals("the tap that dismissed the pad did not fall through", 0, behind)
+        assertEquals("the tap that dismissed the pad reached the target beneath", 1, behind)
         assertTrue(steps.isEmpty() && resets == 0)
     }
 
@@ -626,11 +630,13 @@ class ViewControlShortScreenUiTest {
         )
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                // The padding MainActivity gives the rail (toolRailPadding).
-                ToolRail(
-                    actions, ui, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}),
-                    Modifier.withRailPadding(),
-                )
+                // The padding MainActivity gives the rail (toolRailPadding), under the root layer the View pad is posted to.
+                com.hereliesaz.graffitixr.design.components.OverlayRoot {
+                    ToolRail(
+                        actions, ui, emptySet(), emptySet(), ToolRailCallbacks({}, {}, {}),
+                        Modifier.withRailPadding(),
+                    )
+                }
             }
         }
         val rail = rule.onNodeWithTag("rail.tools").fetchSemanticsNode().boundsInRoot
@@ -642,7 +648,7 @@ class ViewControlShortScreenUiTest {
         val b = last.fetchSemanticsNode().boundsInRoot
         assertTrue("the last item is fully inside the rail, not clipped", b.bottom <= rail.bottom && b.top >= rail.top)
         last.performClick()
-        // The pad opens in its own window, inside the screen, and its far corner is reachable.
+        // The pad opens in the root layer, inside the screen, and its far corner is reachable.
         val down = rule.onNodeWithTag("rail.view.orbit.down").assertIsDisplayed()
         val pb = down.fetchSemanticsNode().boundsInWindow
         val screenW = 360f * rule.activity.resources.displayMetrics.density
