@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ fun QuickMenu(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    RegisterModalSurface()
     val density = LocalDensity.current
     val outerPx = with(density) { MENU_RADIUS.toPx() }
     val innerPx = with(density) { INNER_RADIUS.toPx() }

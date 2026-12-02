@@ -132,6 +132,42 @@ registered chrome:
 
 `ChromeSurfacesUiTest`, `ValuePopoverPlacementUiTest` and `ClearRunTest` cover these in `:core:design`.
 
+## Open surfaces
+
+Owner rule: "no matter what, if I click away from something that is open, it should be closed immediately."
+
+`OpenSurfaceHost` (`core/design`, `OpenSurfaceHost.kt`) is the one registry of what is open over the editor. It
+absorbs the old `SurfaceBackStack` (still available as a typealias, with `LocalSurfaceBackStack` for
+`LocalOpenSurfaceHost`): Back calls `closeTop()`, which runs the most recently opened surface's own `dismiss`, as
+before. A surface whose own window or handler already answers Back (a dialog, the project gate, the quick menu)
+registers with `backCloses = false`, so Back is unchanged for it.
+
+- A surface is an `OpenSurface(id, kind, bounds, dismiss, closeOnOutsidePress)`. `Modifier.openSurface(kind, dismiss,
+  closeOnOutsidePress, trigger)` registers it while composed and reports its screen bounds the way `chromeObstacle()`
+  does (`positionOnScreen`); `trigger` adds the rectangle of the control that opened it, so pressing the trigger does
+  not close and re-open it. `dismiss` is the close button's own lambda.
+- Kinds: `Modal` (never closed by a press; blocks closing everything below it), `LightDismiss` (closes on an outside
+  press), `Persistent` (never closed by a press, never blocks).
+- One root observer, `Modifier.openSurfaceObserver(host)`, watches `PointerEventPass.Initial`, acts on the first DOWN
+  only (a drag that starts inside never closes anything), consumes nothing, and calls `host.onPress`. It closes the
+  light-dismiss surfaces whose bounds do not contain the press, top-most first, synchronously. `trackSurfaceAnchor`
+  (already on the root node) installs it from `LocalOpenSurfaceHost`, so the host needs no extra wiring.
+- The decision is the pure function `surfacesToClose(surfaces, press, modalActive)`, unit-tested
+  (`OpenSurfaceDecisionTest`); `OpenSurfaceHostUiTest` drives real touches through the tool-surface families.
+
+Registered today: the `ToolSurface` popover, bottom sheet and centred sheet as `LightDismiss`; docked panel and
+full-screen page as `Persistent`; `GraffuxAlertDialog`, `ProjectGateDialog` and `QuickMenu` as `Modal` (via
+`RegisterModalSurface`). The popover and sheet scrim is a visual dim only: it takes no touch, so the outside press
+reaches whatever is under it.
+
+Known approximation: the trigger rectangle of a `ToolSurface` is the last press (`SurfaceAnchor.lastPress`) padded to
+a 48dp square, not the control's true bounds.
+
+Not yet (follow-up, once the open chrome-state PRs merge): the menu and drop-down families, the view-pad `Popup`
+replacement, `activePanel`, the keyboard rule, and removing `MainActivity`'s closer list. Export preview and the
+long-operation overlay do not register yet. Platform-window dialogs are not in the main window's pointer stream, so
+their `Modal` entry only protects the surfaces below by registration, not by touch.
+
 ## Content below the top bar
 
 Full-bleed content in modules that cannot see the app's chrome (the editor's HUD, 3D toolbar and nib dial) hangs

@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/ProjectGateDialog.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,6 +84,7 @@ fun ProjectGateDialog(
     onCancel: () -> Unit = {},
 ) {
     if (state.cancellable) BackHandler(onBack = onCancel)
+    RegisterModalSurface()
     // Saveable: a rotation (or process death) on first run must not lose the typed name, the
     // document type or a custom size.
     var name by rememberSaveable(state.defaultName) { mutableStateOf(state.defaultName) }

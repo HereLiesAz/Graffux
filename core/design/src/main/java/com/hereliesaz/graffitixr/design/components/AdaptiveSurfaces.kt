@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -50,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -162,48 +164,22 @@ fun ToolSurface(
 
 // ---- Back ---------------------------------------------------------------------------------------
 
-/**
- * The open tool surfaces, in the order they opened. Each container registers its own dismiss here
- * while it is composed; the host's BackHandler (a `BackLayer` in `MainActivity`) calls [closeTop],
- * so Back closes the most recently opened surface through the same path as its close button.
+/*
+ * The open tool surfaces register in [OpenSurfaceHost] (OpenSurfaceHost.kt), which Back closes the top of and
+ * which closes every light-dismiss surface a press lands outside of. [SurfaceBackStack] and
+ * [LocalSurfaceBackStack] are its old names.
  */
-@Stable
-class SurfaceBackStack {
-    private val entries = mutableStateListOf<SurfaceBackEntry>()
 
-    val isOpen: Boolean get() = entries.isNotEmpty()
-
-    /** How many surfaces are open. */
-    val size: Int get() = entries.size
-
-    fun closeTop() {
-        entries.lastOrNull()?.dismiss?.invoke()
-    }
-
-    internal fun push(entry: SurfaceBackEntry) {
-        entries.add(entry)
-    }
-
-    internal fun remove(entry: SurfaceBackEntry) {
-        entries.remove(entry)
-    }
-}
-
-internal class SurfaceBackEntry(val dismiss: () -> Unit)
-
-/** The host's [SurfaceBackStack]. The default is a stack nobody reads, so Back is then the host's. */
-val LocalSurfaceBackStack = staticCompositionLocalOf { SurfaceBackStack() }
-
+/** The trigger's stand-in: the last press (where the control that opened this was just tapped), padded to a touch target. */
 @Composable
-private fun RegisterBack(onDismiss: () -> Unit) {
-    val stack = LocalSurfaceBackStack.current
-    val latest = rememberUpdatedState(onDismiss)
-    DisposableEffect(stack) {
-        val entry = SurfaceBackEntry { latest.value() }
-        stack.push(entry)
-        onDispose { stack.remove(entry) }
-    }
+private fun rememberTriggerBounds(): () -> DropRect? {
+    val anchorHolder = LocalSurfaceAnchor.current
+    val half = with(LocalDensity.current) { TriggerHalfSize.toPx() }
+    val press = remember { anchorHolder.lastPress }
+    return { press?.let { DropRect(it.x - half, it.y - half, it.x + half, it.y + half) } }
 }
+
+private val TriggerHalfSize = 24.dp
 
 // ---- Anchor -------------------------------------------------------------------------------------
 
@@ -225,7 +201,13 @@ val LocalSurfaceAnchor = staticCompositionLocalOf { SurfaceAnchor() }
  * Initial pass and only reads the event type), so the canvas and every control below see the same
  * touches as before.
  */
-fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor): Modifier = this
+fun Modifier.trackSurfaceAnchor(anchor: SurfaceAnchor): Modifier = composed {
+    // The host's own [OpenSurfaceHost], read where this is applied (inside its provider): the same root node
+    // also runs the outside-press observer, so a host that tracks the anchor gets "click away closes" with it.
+    Modifier.openSurfaceObserver(LocalOpenSurfaceHost.current).trackAnchorOnly(anchor)
+}
+
+private fun Modifier.trackAnchorOnly(anchor: SurfaceAnchor): Modifier = this
     .onGloballyPositioned { anchor.origin = it.positionOnScreen() }
     .pointerInput(anchor) {
         awaitPointerEventScope {
@@ -252,22 +234,17 @@ private val WidePopoverWidth = 360.dp
 private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 /**
- * A full-size layer that darkens the canvas and closes the surface on a tap; it takes that tap. It is
- * composed first, which would make a screen reader reach it before the surface's own title, so it is read
- * last ([SCRIM_TRAVERSAL_INDEX]); the surface has its own close button.
+ * A full-size layer that only darkens the canvas: it handles no touch, so a press outside the surface goes on to
+ * whatever is under it, and the surface closes through [OpenSurfaceHost]'s outside-press rule. It is composed first,
+ * which would make a screen reader reach it before the surface's own title, so it is read last
+ * ([SCRIM_TRAVERSAL_INDEX]); the surface has its own close button.
  */
 @Composable
-private fun Scrim(onDismiss: () -> Unit) {
+private fun Scrim() {
     Box(
         Modifier
             .fillMaxSize()
             .background(ScrimColor)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClickLabel = stringResource(R.string.surface_close),
-                onClick = onDismiss,
-            )
             .semantics { traversalIndex = SCRIM_TRAVERSAL_INDEX }
             .testTag("surface.scrim"),
     )
@@ -354,13 +331,13 @@ fun AnchoredValuePopover(
     fixedFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RegisterBack(onDismiss)
+    val triggerBounds = rememberTriggerBounds()
     val anchorHolder = LocalSurfaceAnchor.current
     // Read once: the popover stays where it opened while the user works in it.
     val anchor = remember { anchorHolder.lastPress?.let(::pressAnchor) }
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }.testTag("surface.popover.host")) {
-        Scrim(onDismiss)
+        Scrim()
         AnchoredDropDown(
             anchor = anchor,
             preferredSide = if (anchor == null) DropSide.ABOVE else DropSide.BELOW,
@@ -374,6 +351,7 @@ fun AnchoredValuePopover(
                     .widthIn(min = PopoverMinWidth, max = if (wide) WidePopoverWidth else PopoverWidth)
                     .background(colors.surface, RoundedCornerShape(12.dp))
                     .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                    .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .surfacePane(title)
                     .testTag("surface.popover"),
@@ -404,19 +382,20 @@ fun AppBottomSheet(
     fixedFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RegisterBack(onDismiss)
+    val triggerBounds = rememberTriggerBounds()
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(
         Modifier.fillMaxSize().semantics { isTraversalGroup = true },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Scrim(onDismiss)
+        Scrim()
         ChromeRunLayer(vertical = RunVertical.BOTTOM, dock = RunDock.FILL) {
             Column(
                 modifier = modifier
                     .fillMaxWidth()
                     .heightIn(max = maxHeight * 0.85f)
                     .background(colors.surface, SheetShape)
+                    .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .navigationBarsPadding()
                     .imePadding()
@@ -457,19 +436,20 @@ fun CenteredSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RegisterBack(onDismiss)
+    val triggerBounds = rememberTriggerBounds()
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(
         Modifier.fillMaxSize().imePadding().semantics { isTraversalGroup = true },
         contentAlignment = Alignment.Center,
     ) {
-        Scrim(onDismiss)
+        Scrim()
         ChromeRunLayer(vertical = RunVertical.CENTER, dock = RunDock.CENTER, maxWidth = CenteredSheetMaxWidth) {
             Column(
                 modifier = modifier
                     .widthIn(min = 360.dp, max = CenteredSheetMaxWidth)
                     .heightIn(max = maxHeight * 0.85f)
                     .background(colors.surface, RoundedCornerShape(16.dp))
+                    .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .surfacePane(title)
                     .testTag("surface.centered"),
@@ -491,11 +471,11 @@ fun FullScreenPage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RegisterBack(onDismiss)
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
+            .openSurface(OpenSurfaceKind.Persistent, onDismiss)
             .blockTouchThrough()
             .safeDrawingPadding()
             .surfacePane(title)
@@ -531,7 +511,6 @@ fun DockedPanel(
     edge: DockEdge = DockEdge.SIDE,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    RegisterBack(onDismiss)
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val panel = when (edge) {
@@ -548,6 +527,7 @@ fun DockedPanel(
                     .then(modifier)
                     .background(colors.surface)
                     .border(1.dp, colors.outlineVariant)
+                    .openSurface(OpenSurfaceKind.Persistent, onDismiss)
                     .blockTouchThrough()
                     .surfacePane(title)
                     .testTag("surface.docked"),
