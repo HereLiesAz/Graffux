@@ -59,6 +59,7 @@ class RailDesignerUiTest {
     private var resetTo: RailLayout? = null
     private var ready by androidx.compose.runtime.mutableStateOf(true)
     private var saveFailed by androidx.compose.runtime.mutableStateOf(false)
+    private var loadFailed by androidx.compose.runtime.mutableStateOf(false)
 
     private fun show() {
         rule.setContent {
@@ -73,6 +74,7 @@ class RailDesignerUiTest {
                         modifier = Modifier,
                         ready = ready,
                         saveFailed = saveFailed,
+                        loadFailed = loadFailed,
                     )
                 }
             }
@@ -275,6 +277,16 @@ class RailDesignerUiTest {
         val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull().orEmpty()
         assertTrue(said, said.contains("Fill") && said.contains("Adjust"))
         assertTrue(node.config.contains(SemanticsProperties.Role))
+    }
+
+    @Test
+    fun `when the store could not be read the line says so instead of loading, and the controls stay off`() {
+        ready = false
+        loadFailed = true
+        show()
+        assertEquals(1, count(RailDesignerTags.LOAD_FAILED))
+        assertEquals(0, count(RailDesignerTags.LOADING))
+        rule.onNodeWithTag(RailDesignerTags.ADD).performScrollTo().assertIsNotEnabled()
     }
 
     @Test

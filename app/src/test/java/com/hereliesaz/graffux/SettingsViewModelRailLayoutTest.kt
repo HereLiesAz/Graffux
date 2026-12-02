@@ -166,4 +166,121 @@ class SettingsViewModelRailLayoutTest {
         coVerify(exactly = 0) { repo.setRailLayout(any()) }
         coVerify(exactly = 0) { repo.resetRailLayout() }
     }
+
+    /** A real ordering dispatcher: nothing runs until the scheduler is advanced, and delays are virtual. */
+    private fun kotlinx.coroutines.test.TestScope.orderedDispatchers(): DispatcherProvider {
+        val standard = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(standard)
+        return object : DispatcherProvider {
+            override val main: CoroutineDispatcher = standard
+            override val io: CoroutineDispatcher = standard
+            override val default: CoroutineDispatcher = standard
+            override val unconfined: CoroutineDispatcher = standard
+        }
+    }
+
+    @Test
+    fun `an earlier write that fails does not drop a later queued edit or raise the message while that edit may land`() = runTest {
+        val ordered = orderedDispatchers()
+        val a = RailLayout.DEFAULT.addRail()
+        val b = a.addRail()
+        coEvery { repo.setRailLayout(any()) } coAnswers {
+            val layout = firstArg<RailLayout>()
+            if (layout == a) return@coAnswers false
+            stored.value = layout
+            true
+        }
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        vm.setRailLayout(a)
+        vm.setRailLayout(b)
+        testScheduler.advanceUntilIdle()
+        assertEquals(b, vm.railLayout.value)
+        assertEquals(false, vm.railSaveFailed.value)
+        assertEquals(b, stored.value)
+    }
+
+    @Test
+    fun `when the latest of several queued edits fails the screen goes back to what the store holds`() = runTest {
+        val ordered = orderedDispatchers()
+        val a = RailLayout.DEFAULT.addRail()
+        val b = a.addRail()
+        coEvery { repo.setRailLayout(any()) } coAnswers {
+            val layout = firstArg<RailLayout>()
+            if (layout == b) return@coAnswers false
+            stored.value = layout
+            true
+        }
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        vm.setRailLayout(a)
+        vm.setRailLayout(b)
+        testScheduler.advanceUntilIdle()
+        assertEquals(a, vm.railLayout.value)
+        assertEquals(true, vm.railSaveFailed.value)
+    }
+
+    @Test
+    fun `the first of two queued edits failing while the second also fails reverts once to the stored layout`() = runTest {
+        val ordered = orderedDispatchers()
+        val a = RailLayout.DEFAULT.addRail()
+        val b = a.addRail()
+        coEvery { repo.setRailLayout(any()) } returns false
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        vm.setRailLayout(a)
+        vm.setRailLayout(b)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RailLayout.DEFAULT, vm.railLayout.value)
+        assertEquals(true, vm.railSaveFailed.value)
+    }
+
+    @Test
+    fun `a stale older emission after a newer edit is ignored, whatever it is, and the edit stays shown`() = runTest {
+        val ordered = orderedDispatchers()
+        val a = RailLayout.DEFAULT.addRail()
+        val b = a.addRail()
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        vm.setRailLayout(a)
+        vm.setRailLayout(b)
+        // Both writes still queued: the store reports something older than the latest edit.
+        stored.value = a
+        testScheduler.runCurrent()
+        assertEquals(b, vm.railLayout.value)
+        stored.value = RailLayout.DEFAULT
+        testScheduler.runCurrent()
+        assertEquals(b, vm.railLayout.value)
+        testScheduler.advanceUntilIdle()
+        assertEquals(b, vm.railLayout.value)
+    }
+
+    @Test
+    fun `a first read that fails is retried, and the designer comes alive when a retry answers`() = runTest {
+        val ordered = orderedDispatchers()
+        var reads = 0
+        every { repo.railLayout } answers {
+            if (++reads < 3) kotlinx.coroutines.flow.emptyFlow() else stored
+        }
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        assertEquals(3, reads)
+        assertEquals(true, vm.railReady.value)
+        assertEquals(false, vm.railLoadFailed.value)
+    }
+
+    @Test
+    fun `after the retries are used up the load is reported failed, edits stay off, and nothing is stored`() = runTest {
+        val ordered = orderedDispatchers()
+        var reads = 0
+        every { repo.railLayout } answers { reads++; kotlinx.coroutines.flow.emptyFlow() }
+        val vm = SettingsViewModel(repo, ordered)
+        testScheduler.advanceUntilIdle()
+        assertEquals(3, reads)
+        assertEquals(false, vm.railReady.value)
+        assertEquals(true, vm.railLoadFailed.value)
+        vm.setRailLayout(RailLayout.DEFAULT.addRail())
+        testScheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { repo.setRailLayout(any()) }
+    }
 }
