@@ -475,7 +475,14 @@ internal object EditorReducer {
             },
         )
         is EditorIntent.SetLayerShapes -> state.copy(layers = LayerListOps.mapLayer(state.layers, intent.layerId) { it.copy(shapes = intent.shapes) })
-        is EditorIntent.RenderTextLayer -> state.copy(layers = LayerListOps.mapLayer(state.layers, intent.layerId) { it.copy(bitmap = intent.bitmap, textParams = intent.params) })
+        is EditorIntent.RenderTextLayer -> state.copy(layers = LayerListOps.mapLayer(state.layers, intent.layerId) {
+            val f = intent.frame
+            if (f == null) it.copy(bitmap = intent.bitmap, textParams = intent.params)
+            else it.copy(
+                bitmap = intent.bitmap, textParams = intent.params,
+                frameWidth = f.width, frameHeight = f.height, originX = f.originX, originY = f.originY,
+            )
+        })
         else -> null
     }
 

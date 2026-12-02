@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** The project.json format version this build writes; see [GraffitiProject.formatVersion]. */
-const val CURRENT_FORMAT_VERSION = 15
+const val CURRENT_FORMAT_VERSION = 16
 
 /**
  * True when [formatVersion] is newer than this build writes. Such a project is opened read-only:
@@ -82,6 +82,10 @@ data class GraffitiProject(
      *   first outline may be drawn from any perspective, and a closed one is a solid. A version 14 file has none (the
      *   front is the first, and nothing is solid), which is what it always was; the step only records the version.
      *   An older build would read a side-first group's root as a front and draw it in the wrong plane, hence the bump.
+     * - 16: the text box model (spec/text-box.md): `TextLayerParams.boxWidthDp` (null = auto, no wrap) and `.align`.
+     *   A version 15 text layer gets auto width and left alignment, and keeps its saved bitmap and frame. A text
+     *   layer's bitmap is now tight to its box and placed in a canvas-sized frame, which an older build would draw
+     *   wrongly were it to edit the layer, hence the bump.
      */
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
     val id: String = UUID.randomUUID().toString(),

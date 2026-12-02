@@ -151,7 +151,7 @@ class EditorViewModelTest {
         every { com.hereliesaz.graffitixr.common.util.ImageUtils.bitmapToByteArray(any()) } returns ByteArray(0)
 
         // Mock TextRasterizer and GoogleFontCache to avoid Android dependencies
-        every { TextRasterizer.rasterize(any(), any(), any(), any(), any()) } returns mockBitmap
+        every { TextRasterizer.rasterize(any(), any(), any()) } returns mockBitmap
         coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } returns mockk(relaxed = true)
 
         every { Uri.parse(any()) } answers {
@@ -4733,5 +4733,109 @@ class EditorViewModelTest {
         val one = String.format(arabic, "%d", 1)
         val two = String.format(arabic, "%d", 2)
         assertEquals(listOf("Rectangle $one", "Rectangle $two"), viewModel.uiState.value.layers.map { it.name })
+    }
+
+    // ── Text box frame (spec/text-box.md): the tight bitmap and its frame move together ──────────
+
+    private fun sizedBitmap(w: Int, h: Int): Bitmap {
+        val b = mockk<Bitmap>(relaxed = true)
+        every { b.width } returns w
+        every { b.height } returns h
+        every { b.copy(any(), any()) } returns b
+        return b
+    }
+
+    /** Text of n characters rasterizes to a bitmap (50*n) x 40, so every edit changes the width. */
+    private fun rasterizeBySize() {
+        every { TextRasterizer.rasterize(any(), any(), any()) } answers {
+            sizedBitmap(50 * firstArg<TextLayerParams>().text.length.coerceAtLeast(1), 40)
+        }
+    }
+
+    private fun assertFramedConsistently(layer: Layer) {
+        val bmp = layer.bitmap!!
+        val want = TextMetrics.frameFor(bmp.width, bmp.height, 1080, 1920)
+        assertEquals(
+            "frame/origin must be the one TextMetrics.frameFor gives the layer's own ${bmp.width}x${bmp.height} bitmap",
+            listOf(want.width, want.height, want.originX, want.originY),
+            listOf(layer.frameWidth, layer.frameHeight, layer.originX, layer.originY),
+        )
+    }
+
+    private fun textLayer(id: String) = viewModel.uiState.value.layers.single { it.id == id }
+
+    @Test
+    fun `a new text layer is framed for its tight bitmap`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val layer = viewModel.uiState.value.layers.single()
+        assertEquals("Text 1".length * 50, layer.bitmap!!.width)
+        assertFramedConsistently(layer)
+    }
+
+    @Test
+    fun `a text edit re-places the new bitmap in the frame`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val id = viewModel.uiState.value.layers.single().id
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(500, textLayer(id).bitmap!!.width)
+        assertFramedConsistently(textLayer(id))
+    }
+
+    @Test
+    fun `undo and redo of a width-changing text edit keep bitmap and frame consistent`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val id = viewModel.uiState.value.layers.single().id
+        val before = textLayer(id).textParams!!
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(before, textLayer(id).textParams)
+        assertEquals(before.text.length * 50, textLayer(id).bitmap!!.width)
+        assertFramedConsistently(textLayer(id))
+
+        viewModel.onRedoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("abcdefghij", textLayer(id).textParams!!.text)
+        assertEquals(500, textLayer(id).bitmap!!.width)
+        assertFramedConsistently(textLayer(id))
+    }
+
+    @Test
+    fun `undo of an edit to a legacy text layer never leaves the old frame beside a tight bitmap`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        // Format 15: a full-canvas bitmap and no frame of its own (frame 0 = the bitmap's size).
+        val legacy = lyr("legacy").copy(
+            bitmap = sizedBitmap(1080, 1920), textParams = TextLayerParams(text = "old"),
+        )
+        viewModel.setLayers(listOf(legacy))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onTextContentChanged("legacy", "new text")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFramedConsistently(textLayer("legacy"))
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("old", textLayer("legacy").textParams!!.text)
+        val undone = textLayer("legacy")
+        assertTrue("the undone layer must not fall back to a bitmap-sized frame", undone.frameWidth > 0)
+        assertFramedConsistently(undone)
+
+        viewModel.onRedoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("new text", textLayer("legacy").textParams!!.text)
+        assertFramedConsistently(textLayer("legacy"))
     }
 }

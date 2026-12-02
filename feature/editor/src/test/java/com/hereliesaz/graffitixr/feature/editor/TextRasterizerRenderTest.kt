@@ -45,7 +45,7 @@ class TextRasterizerRenderTest {
     @Test
     fun `rasterize actually draws the glyph, not a blank bitmap`() {
         val params = TextLayerParams(text = "A", fontSizeDp = 80f)
-        val bmp = TextRasterizer.rasterize(params, widthPx = 200, heightPx = 200, density = 1f)
+        val bmp = TextRasterizer.rasterize(params, density = 1f)
         assertTrue("expected at least some opaque pixels for rendered text", opaquePixels(bmp).isNotEmpty())
     }
 
@@ -53,7 +53,7 @@ class TextRasterizerRenderTest {
     fun `fill colour is applied to the glyph`() {
         val red = 0xFFFF0000.toInt()
         val params = TextLayerParams(text = "I", fontSizeDp = 100f, colorArgb = red, isBold = true)
-        val bmp = TextRasterizer.rasterize(params, widthPx = 200, heightPx = 200, density = 1f)
+        val bmp = TextRasterizer.rasterize(params, density = 1f)
         val pixels = opaquePixels(bmp)
         assertTrue("expected some opaque pixels", pixels.isNotEmpty())
         // Anti-aliased edges blend towards other colours, but the solid glyph body should contain
@@ -72,7 +72,7 @@ class TextRasterizerRenderTest {
             text = "I", fontSizeDp = 120f, colorArgb = fillColor,
             hasOutline = true, outlineColorArgb = outlineColor, outlineWidthDp = 14f,
         )
-        val bmp = TextRasterizer.rasterize(params, widthPx = 200, heightPx = 200, density = 1f)
+        val bmp = TextRasterizer.rasterize(params, density = 1f)
         val pixels = opaquePixels(bmp)
         assertTrue("expected some opaque pixels", pixels.isNotEmpty())
         assertTrue(
@@ -89,7 +89,7 @@ class TextRasterizerRenderTest {
     @Test
     fun `an empty string falls back to placeholder text instead of rendering nothing`() {
         val params = TextLayerParams(text = "", fontSizeDp = 80f)
-        val bmp = TextRasterizer.rasterize(params, widthPx = 200, heightPx = 200, density = 1f)
+        val bmp = TextRasterizer.rasterize(params, density = 1f)
         assertTrue("expected the 'Text' placeholder to still render something", opaquePixels(bmp).isNotEmpty())
     }
 }

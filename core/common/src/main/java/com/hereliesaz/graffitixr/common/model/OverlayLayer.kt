@@ -7,6 +7,15 @@ import com.hereliesaz.graffitixr.common.serialization.UriSerializer
 import com.hereliesaz.graffitixr.common.serialization.OffsetSerializer
 import java.util.UUID
 
+/** Horizontal alignment of a text layer's lines inside its box (format 16). Stored by name. */
+@Serializable
+enum class TextBoxAlign { LEFT, CENTER, RIGHT }
+
+/**
+ * A text layer's content and formatting. Since format 16 the layer is a real box: [boxWidthDp] null
+ * is "auto" (the box is as wide as the widest line and nothing wraps, which is how every earlier
+ * layer renders); a number wraps the text at that width. [align] places each line inside the box.
+ */
 @Serializable
 data class TextLayerParams(
     val text: String = "",
@@ -30,6 +39,10 @@ data class TextLayerParams(
      * a style — content stays per-layer.
      */
     val styleId: String? = null,
+    /** Box width in dp; null = auto (as wide as the widest line, no wrapping). Format 16. */
+    val boxWidthDp: Float? = null,
+    /** Line alignment inside the box. Format 16. */
+    val align: TextBoxAlign = TextBoxAlign.LEFT,
 )
 
 @Serializable

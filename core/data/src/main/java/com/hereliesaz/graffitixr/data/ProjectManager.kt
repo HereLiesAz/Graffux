@@ -312,7 +312,9 @@ class ProjectManager @Inject constructor(
      * (surface profiles), 9 -> 10 (side and top views), 10 -> 11 (per-view paint images), 11 -> 12 (relief
      * surfaces), 12 -> 13 (a placed rotation point, since retired), 13 -> 14 (a flat sheet's sweep reach) and
      * 14 -> 15 (a surface's base perspective and solid flag) add only optional fields, so they record the version and
-     * change nothing else.
+     * change nothing else. 15 -> 16 (the text box model: [TextLayerParams.boxWidthDp] and
+     * [TextLayerParams.align]) gives every text layer auto width and centre alignment, as it was
+     * always drawn ([migrateTextToBox]); its bitmap and frame are left as saved.
      * Never lowers a newer version.
      */
     internal fun migrateFormat(project: GraffitiProject, fromVersion: Int): GraffitiProject {
@@ -341,10 +343,27 @@ class ProjectManager @Inject constructor(
         if (version < FORMAT_MULTIVIEW_SURFACES) version = FORMAT_MULTIVIEW_SURFACES
         if (version < FORMAT_VIEW_IMAGES) version = FORMAT_VIEW_IMAGES
         if (version < FORMAT_RELIEF) version = FORMAT_RELIEF
+        if (version < FORMAT_TEXT_BOX) {
+            migrated = migrateTextToBox(migrated)
+            version = FORMAT_TEXT_BOX
+        }
         // The hand-placed rotation point (format 13) is retired: dropped on load, so no save, rename or import
         // path that copies this project can carry it forward.
         return migrated.copy(orbitPivot = null, formatVersion = maxOf(version, CURRENT_FORMAT_VERSION))
     }
+
+    /**
+     * 15 -> 16 (spec/text-box.md): a text layer gets an explicit auto width and CENTER alignment, which
+     * is how every format 15 layer drew its lines (the new-layer default is LEFT, so this is not the
+     * field default and the step is not a no-op). The layer's saved bitmap (full-canvas, text centred)
+     * and frame are untouched, so it renders exactly as before until its text is next edited. Auto width
+     * cannot reproduce format 15's wrapping at the canvas width: see spec/text-box.md.
+     */
+    internal fun migrateTextToBox(project: GraffitiProject): GraffitiProject =
+        project.copy(layers = project.layers.map { layer ->
+            val params = layer.textParams ?: return@map layer
+            layer.copy(textParams = params.copy(boxWidthDp = null, align = TextBoxAlign.CENTER))
+        })
 
     /**
      * 6 -> 7 (spec/3d-space.md): the project-level Spatial Sketch becomes a "3D strokes" layer on
@@ -872,3 +891,6 @@ private const val FORMAT_MULTIVIEW_SURFACES = 10
  */
 private const val FORMAT_VIEW_IMAGES = 11
 private const val FORMAT_RELIEF = 12
+
+/** 15 -> 16: text layers become boxes (`TextLayerParams.boxWidthDp`, `.align`). */
+private const val FORMAT_TEXT_BOX = 16

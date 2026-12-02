@@ -46,4 +46,13 @@ class OpTest {
         val decoded = cbor.decodeFromByteArray<Op>(cbor.encodeToByteArray(original))
         assertEquals(original, decoded)
     }
+
+    @Test
+    fun `a text box's width and alignment survive the co-op wire`() {
+        val text = TextLayerParams(text = "wrap me", boxWidthDp = 120f, align = TextBoxAlign.RIGHT)
+        val original: Op = Op.LayerPropsChange("L1", Layer(id = "L1", name = "t", textParams = text).toLayerProps())
+        val decoded = cbor.decodeFromByteArray<Op>(cbor.encodeToByteArray(original)) as Op.LayerPropsChange
+        assertEquals(text, decoded.props.extended?.textParams)
+        assertEquals(original, decoded)
+    }
 }

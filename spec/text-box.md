@@ -1,0 +1,85 @@
+# Text box model (project format 16)
+
+Slice 1 of on-canvas text editing: a text layer is a real box. No UI, handles or editor overlay
+here; those are later slices and read the geometry defined below.
+
+## Fields
+
+`TextLayerParams` (core/common, `OverlayLayer.kt`) gains two fields; everything else is unchanged.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `boxWidthDp` | `Float?` | null is auto: the box is as wide as the widest line and nothing wraps. A number wraps the text at that width (dp, so it scales with density). |
+| `align` | `TextBoxAlign` (`LEFT`, `CENTER`, `RIGHT`) | Where each line sits inside the box. Default `LEFT`. |
+
+Alignment maps to `ALIGN_NORMAL`, `ALIGN_CENTER` and `ALIGN_OPPOSITE`, so in a right-to-left run
+"left" follows the text direction.
+
+## Layout: `TextMetrics`
+
+`TextMetrics` (feature/editor) is the only place text is measured and laid out. `TextRasterizer`
+draws from it, and the editing overlay will read the same `Measured` (box size, line count, line
+top, bottom, left, right and start offset) so wrap and line geometry cannot disagree.
+
+- Box width is `boxWidthPx` when set, else the widest line (`Layout.getDesiredWidth`).
+- Box height is the laid-out lines. `setIncludePad(false)`, no extra line spacing.
+- `effectPaddingPx` is how far the outline (half its width) and drop shadow (1.5 x its blur radius, plus its offset)
+  reach past the box. It is added on every side so effects are not clipped; it is 0 for a plain layer.
+- The ink of italic glyphs (a fifth of the font size) and of negative letter spacing is padded the same way;
+  `TextBoxModelTest` renders several faces and fails if any ink touches the bitmap edge.
+- A bitmap side is capped at `MAX_SIDE_PX` (4096). A longer no-wrap line is cropped, not rendered.
+
+## Raster: tight bitmap in a canvas-sized frame
+
+`TextRasterizer.rasterize(params, density, typeface)` returns a bitmap of the box plus padding, not a
+screen-sized one. The renderers fit a layer's frame to the canvas, so the tight bitmap is placed in the
+layer's frame (`Layer.frameWidth`, `frameHeight`, `originX`, `originY`; see `LayerFrame`) with
+`TextMetrics.frameFor`: the frame is the canvas size and the bitmap is centred in it, the origin going
+negative when the text is bigger than the canvas. The layer pivot stays the canvas centre. Like every layer,
+the frame is then fit to the draw area, so the text is at its true size where the draw area is the size
+the frame was made for (the device screen) and scales with it otherwise. Centring uses integer division, so
+the box can sit up to one pixel off the exact centre. `EditorIntent.RenderTextLayer` carries that frame (null keeps the layer's own).
+
+## Undo and redo
+
+A text edit's history entry holds the params, not pixels. Restoring one keeps the live bitmap, so it keeps
+the live frame and origin with it (`withLivePixels`), never an older frame beside a newer bitmap. A text
+layer whose params moved is then drawn again from the restored params (`rerasterizeRestoredText`), which
+places the new tight bitmap. A legacy format 15 layer that is edited and then undone ends up with a tight
+bitmap in a canvas-sized frame, not its original full-canvas bitmap (those pixels are not kept).
+
+## Local box
+
+`CanvasHitTest.localBox` for a layer with `textParams` is the whole bitmap where it sits in the frame,
+never its inked pixels, so hit-testing, selection corners and snapping use the text box (including its
+effect padding). A legacy format 15 layer, whose saved bitmap is the full canvas, keeps the box it had.
+
+## Migration 15 to 16
+
+`ProjectManager.migrateTextToBox` writes `boxWidthDp = null` and `align = CENTER` on every text layer.
+CENTER, not the new-layer default LEFT, because format 15 drew every line centred: the step is not a no-op
+and a migrated multi-line layer keeps its look when it is next drawn. The saved PNG and frame are untouched,
+so the layer renders exactly as before until its text is edited. `CURRENT_FORMAT_VERSION` is 16; an older
+build opens a 16 project read-only (`isNewerFormat`).
+
+What auto width cannot reproduce: format 15 wrapped text at the canvas width in pixels (a long paragraph
+became several lines). The migration has no canvas or density to turn that into a `boxWidthDp`, and an
+auto-width box never wraps. A migrated layer that relied on that wrapping keeps its saved bitmap until its
+text is edited, then lays out on one line per newline (wider than the canvas for a long paragraph) until the
+user sets a box width. Explicit newlines, with auto width and CENTER, draw the same lines as before.
+
+## Co-op
+
+`TextLayerParams` travels whole inside `LayerProps` (`Op.LayerPropsChange`) and in `Op.LayerAdd`, so
+`boxWidthDp` and `align` go with it; `OpTest` round-trips them through `Cbor`. This repository (Graffux)
+binds a no-op op emitter, so the wire is only exercised by the sibling co-op app. The op codec there is the
+default `Cbor`, which does NOT ignore unknown keys: a peer on a build from before format 16 should be
+expected to reject an op that carries the new fields, not skip them. Guard that with a co-op protocol or
+version gate in that app; nothing here does.
+
+## Known differences from format 15 rendering
+
+- See "What auto width cannot reproduce" above for wrapped paragraphs.
+- Centring the tight bitmap uses integer division, so a layer can sit up to one pixel from where the
+  full-canvas bitmap put it.
+- Left and right alignment follow the text direction in right-to-left runs.

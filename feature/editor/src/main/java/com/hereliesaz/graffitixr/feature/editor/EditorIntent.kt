@@ -282,7 +282,13 @@ internal sealed interface EditorIntent {
     /** Replaces the vector shapes on [layerId] (recolour, resize, edit). */
     data class SetLayerShapes(val layerId: String, val shapes: List<com.hereliesaz.graffitixr.common.model.VectorShape>) : EditorIntent
     /** Applies a freshly-rasterized text bitmap and its params to [layerId]. */
-    data class RenderTextLayer(val layerId: String, val bitmap: Bitmap, val params: TextLayerParams) : EditorIntent
+    data class RenderTextLayer(
+        val layerId: String,
+        val bitmap: Bitmap,
+        val params: TextLayerParams,
+        /** Where the tight bitmap sits in the layer's frame (TextMetrics.frameFor); null keeps the layer's frame. */
+        val frame: com.hereliesaz.graffitixr.common.model.LayerFrame? = null,
+    ) : EditorIntent
 
     // ── Spectator / remote-op application (by id; no active-layer side effects) ────
     data class AppendLayer(val layer: Layer) : EditorIntent
