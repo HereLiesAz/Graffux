@@ -58,6 +58,12 @@ and an undo or redo that moves a text layer's params saves after the redraw. The
 raster superseded by a newer edit hands it to the newer one. A new raster waits for the one it supersedes to
 finish, so two never write the same PNG at once.
 
+Limits. A slider drag re-rasters on every move and each raster rewrites the PNG, but the manifest is written only
+on commit, so a process kill mid-drag leaves the new pixels beside the previous params and frame until the
+next save. A raster that fails (out of memory, font load) does not land; if it was the newest, the layer's
+in-flight mark is dropped and the owed save is paid for the state as it is. A layer removed mid-raster drops its
+marks with its jobs. A commit defers only for the layer being committed; other layers save at once.
+
 ## Local box
 
 `CanvasHitTest.localBox` for a layer with `textParams` is the whole bitmap where it sits in the frame,

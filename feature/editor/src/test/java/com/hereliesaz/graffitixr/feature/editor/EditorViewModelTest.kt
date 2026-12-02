@@ -5276,6 +5276,61 @@ class EditorViewModelTest {
         assertLastSaveMatchesLive(saved, id)
     }
 
+    @Test
+    fun `a layer removed mid-raster leaves no stranded text save state`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        slowFonts()
+        viewModel.onLayerEditStart()
+        viewModel.onTextSizeChanged(id, 120f)
+        viewModel.onLayerEditEnd() // owes a save
+        testDispatcher.scheduler.advanceTimeBy(10)
+        assertTrue(viewModel.textRasterPendingForTest(id))
+
+        viewModel.onLayerRemoved(id)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse("the removed layer's raster is gone, so are its marks", viewModel.textRasterPendingForTest(id))
+    }
+
+    @Test
+    fun `a commit on one layer saves at once while another layer's text raster is in flight`() = runTest {
+        rasterizeByTextAndSize()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val (first, second) = viewModel.uiState.value.layers.map { it.id }
+        val saved = captureSaves()
+        slowFonts()
+        viewModel.onLayerActivated(first)
+        viewModel.onTextSizeChanged(first, 120f)
+        testDispatcher.scheduler.advanceTimeBy(10) // first's raster has not landed
+
+        viewModel.onLayerActivated(second)
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceTimeBy(10)
+
+        assertTrue("an unrelated layer's commit must not wait for first's raster", saved.isNotEmpty())
+    }
+
+    @Test
+    fun `a raster that fails does not strand later commits`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        io.mockk.coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } throws
+            kotlinx.coroutines.CancellationException("font load died")
+        viewModel.onTextSizeChanged(id, 120f)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.textRasterPendingForTest(id))
+
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue("a later commit must save", saved.isNotEmpty())
+    }
+
     // ── A cancelled merge leaves no undo entry (audit 2 item 4) ──────────────────────────────────
 
     @Test

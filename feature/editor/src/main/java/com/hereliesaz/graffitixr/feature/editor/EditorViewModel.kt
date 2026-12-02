@@ -2002,6 +2002,13 @@ class EditorViewModel @Inject constructor(
      */
     private val textSaveOwed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
+    /** The newest raster started for each layer: a job that ends without landing only cleans up if it is still it. */
+    private val textRasterGeneration = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val textRasterCounter = java.util.concurrent.atomic.AtomicLong()
+
+    internal fun textRasterPendingForTest(layerId: String) =
+        layerId in textRastersInFlight || layerId in textSaveOwed
+
     // Debounced project-preview thumbnail generation. saveProject() fires on nearly every edit,
     // so the thumbnail is regenerated at most once the edits settle, off the main thread.
     private var thumbnailJob: kotlinx.coroutines.Job? = null
@@ -6229,6 +6236,11 @@ class EditorViewModel @Inject constructor(
     private fun evictJobsFor(layerId: String) {
         rebuildJobs.remove(layerId)?.cancel()
         textRasterizeJobs.remove(layerId)?.cancel()
+        // The cancelled raster never reaches its landing step, so the layer's bookkeeping goes with it: a
+        // stranded in-flight mark would make every later commit on this id wait for a raster that is gone.
+        textRastersInFlight -= layerId
+        textSaveOwed -= layerId
+        textRasterGeneration.remove(layerId)
     }
 
     /**
@@ -6493,8 +6505,9 @@ class EditorViewModel @Inject constructor(
         // A text size or kerning drag re-rasters on every move; saving now would write the params of the
         // last raster that landed beside the frame and pixels of the one still coming. Those layers save
         // when their raster lands instead, once for the whole drag. Anything else saves at once.
-        val rastering = textRastersInFlight.toList()
-        if (rastering.isEmpty()) saveProject() else textSaveOwed += rastering
+        // Only the layer being committed matters: another layer's raster does not make this save inconsistent.
+        val committed = _uiState.value.activeLayerId
+        if (committed != null && committed in textRastersInFlight) textSaveOwed += committed else saveProject()
         emitActiveLayerProps()
     }
 
@@ -7013,7 +7026,7 @@ class EditorViewModel @Inject constructor(
     override fun onLayerDuplicated(id: String) {
         val layer = _uiState.value.layers.find { it.id == id } ?: return
         val projectId = _uiState.value.projectId ?: return
-        pushHistory()
+        // The undo entry is pushed when the copy lands (below), so a failed duplicate leaves none behind.
         dispatch(EditorIntent.SetLoading(true, "Duplicating layer…"))
 
         viewModelScope.launch(dispatchers.io) {
@@ -7060,6 +7073,7 @@ class EditorViewModel @Inject constructor(
 
                 copy = null // from here the layer owns it
                 withContext(dispatchers.main) {
+                    pushHistory()
                     dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
                     emitMembership(Op.LayerAdd(duplicated))
                     addViewImages(viewCopies)
@@ -19057,46 +19071,70 @@ class EditorViewModel @Inject constructor(
         if (saveWhenDone) textSaveOwed += layerId
         val previous = textRasterizeJobs[layerId]
         previous?.cancel()
+        val generation = textRasterCounter.incrementAndGet()
+        textRasterGeneration[layerId] = generation
         textRasterizeJobs[layerId] = viewModelScope.launch(dispatchers.io) {
-            // Cancelling does not stop a file write already under way, so wait the old job out: two jobs
-            // must never write the same PNG at once.
-            previous?.join()
-            val metrics = context.resources.displayMetrics
-            val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: 1080
-            val heightPx = metrics.heightPixels.takeIf { it > 0 } ?: 1920
-            val density = metrics.density
+            var landed = false
+            var failed = false
+            try {
+                // Cancelling does not stop a file write already under way, so wait the old job out: two jobs
+                // must never write the same PNG at once.
+                previous?.join()
+                val metrics = context.resources.displayMetrics
+                val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: 1080
+                val heightPx = metrics.heightPixels.takeIf { it > 0 } ?: 1920
+                val density = metrics.density
 
-            val typeface = GoogleFontCache.getTypeface(context, params.fontName, params.isBold, params.isItalic)
-            val bitmap = TextRasterizer.rasterize(params, density, typeface)
-            val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
+                val typeface = GoogleFontCache.getTypeface(context, params.fontName, params.isBold, params.isItalic)
+                val bitmap = TextRasterizer.rasterize(params, density, typeface)
+                val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
 
-            val layer = _uiState.value.layers.find { it.id == layerId } ?: run {
-                // The layer is gone: nothing will land and nothing is left to save for it.
-                textRastersInFlight -= layerId
-                textSaveOwed -= layerId
-                return@launch
-            }
-            val uri = ownPixelFile(layerId, bitmap, layer.uri)
-            if (uri != null) {
-                try {
-                    val file = java.io.File(uri.path ?: return@launch)
-                    java.io.FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-                    publishForkIfWritten(layerId, file.path)
-                } catch (e: Exception) {
-                    // Don't swallow silently — the layer bitmap is still updated in memory, but a
-                    // failed disk write means the text edit won't survive reload.
-                    android.util.Log.e("EditorViewModel", "Failed to persist text layer bitmap", e)
+                val layer = _uiState.value.layers.find { it.id == layerId } ?: run {
+                    // The layer is gone: nothing will land and nothing is left to save for it.
+                    textRastersInFlight -= layerId
+                    textSaveOwed -= layerId
+                    return@launch
                 }
-            }
+                val uri = ownPixelFile(layerId, bitmap, layer.uri)
+                if (uri != null) {
+                    try {
+                        val file = java.io.File(uri.path ?: return@launch)
+                        java.io.FileOutputStream(file).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        publishForkIfWritten(layerId, file.path)
+                    } catch (e: Exception) {
+                        // Don't swallow silently — the layer bitmap is still updated in memory, but a
+                        // failed disk write means the text edit won't survive reload.
+                        android.util.Log.e("EditorViewModel", "Failed to persist text layer bitmap", e)
+                    }
+                }
 
-            putLayerBase(layerId, bitmap)
+                putLayerBase(layerId, bitmap)
 
-            withContext(dispatchers.main) {
-                dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
-                textRastersInFlight -= layerId
-                // A first own raster of an instance moved it to a file of its own: the manifest
-                // must record that URI, or a reopen points it back at the main's file.
-                if (textSaveOwed.remove(layerId) || (uri != null && uri != layer.uri)) saveProject()
+                withContext(dispatchers.main) {
+                    dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
+                    textRastersInFlight -= layerId
+                    // A first own raster of an instance moved it to a file of its own: the manifest
+                    // must record that URI, or a reopen points it back at the main's file.
+                    landed = true
+                    if (textSaveOwed.remove(layerId) || (uri != null && uri != layer.uri)) saveProject()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
+                failed = true
+                throw t
+            } finally {
+                // Ended without landing. A successor (newer generation) now owns the layer's marks, and an
+                // evicted layer's were cleared with it. Otherwise this was the newest raster and it died
+                // (cancelled by nothing, or failed): drop the in-flight mark so commits save again, and if
+                // it failed pay the owed save for the state as it is (the old params beside the old pixels).
+                if (!landed && textRasterGeneration[layerId] == generation) {
+                    textRastersInFlight -= layerId
+                    val owed = textSaveOwed.remove(layerId)
+                    if (failed && owed) saveProject()
+                }
             }
         }
     }
