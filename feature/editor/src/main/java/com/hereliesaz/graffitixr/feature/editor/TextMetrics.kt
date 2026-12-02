@@ -82,9 +82,9 @@ object TextMetrics {
 
     /**
      * Extra pixels the ink reaches past the layout box on every side, added around the box so a tight
-     * bitmap does not clip it: the outline (half its width), the drop shadow (1.5 x its blur radius, the faint tail of the blur, plus its offset), the
-     * slant of italic glyphs (a fifth of the font size) and the overhang of negative letter spacing. Zero for a
-     * plain upright layer.
+     * bitmap does not clip it: the outline (half its width), the drop shadow (1.5 x its blur radius,
+     * the faint tail of the blur, plus its offset), the slant of italic glyphs (a fifth of the font
+     * size) and the overhang of negative letter spacing. Zero for a plain upright layer.
      */
     fun effectPaddingPx(params: TextLayerParams, density: Float): Int {
         val sizePx = params.fontSizeDp * density
@@ -95,7 +95,8 @@ object TextMetrics {
         if (params.hasDropShadow) {
             pad = max(
                 pad,
-                params.shadowRadiusDp * density * SHADOW_BLUR_REACH + max(abs(params.shadowDxDp), abs(params.shadowDyDp)) * density,
+                params.shadowRadiusDp * density * SHADOW_BLUR_REACH +
+                    max(abs(params.shadowDxDp), abs(params.shadowDyDp)) * density,
             )
         }
         return ceil(pad).toInt()

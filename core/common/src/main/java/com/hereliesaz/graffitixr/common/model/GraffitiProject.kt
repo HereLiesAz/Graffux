@@ -83,7 +83,7 @@ data class GraffitiProject(
      *   front is the first, and nothing is solid), which is what it always was; the step only records the version.
      *   An older build would read a side-first group's root as a front and draw it in the wrong plane, hence the bump.
      * - 16: the text box model (spec/text-box.md): `TextLayerParams.boxWidthDp` (null = auto, no wrap) and `.align`.
-     *   A version 15 text layer gets auto width and left alignment, and keeps its saved bitmap and frame. A text
+     *   A version 15 text layer gets auto width and centre alignment, and keeps its saved bitmap and frame. A text
      *   layer's bitmap is now tight to its box and placed in a canvas-sized frame, which an older build would draw
      *   wrongly were it to edit the layer, hence the bump.
      */

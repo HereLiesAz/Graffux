@@ -4838,4 +4838,71 @@ class EditorViewModelTest {
         assertEquals("new text", textLayer("legacy").textParams!!.text)
         assertFramedConsistently(textLayer("legacy"))
     }
+
+    @Test
+    fun `undo and redo of a layer whose frame grew after the snapshot keep its bitmap and frame together`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val small = Layer(
+            id = "g", name = "g", bitmap = sizedBitmap(100, 100),
+            frameWidth = 100, frameHeight = 100, originX = 0, originY = 0,
+        )
+        viewModel.setLayers(listOf(small))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.pushHistoryForTest() // the snapshot holds the small frame
+        // After the snapshot the layer grew: a bigger bitmap in a bigger frame, origin moved up and left.
+        val grown = sizedBitmap(200, 160)
+        viewModel.setLayers(
+            listOf(small.copy(bitmap = grown, frameWidth = 200, frameHeight = 160, originX = -50, originY = -30)),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fun assertGrown(step: String) {
+            val layer = textLayer("g")
+            assertEquals("$step: bitmap", grown, layer.bitmap)
+            assertEquals(
+                "$step: frame and origin travel with the bitmap",
+                listOf(200, 160, -50, -30),
+                listOf(layer.frameWidth, layer.frameHeight, layer.originX, layer.originY),
+            )
+        }
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertGrown("undo")
+        viewModel.onRedoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertGrown("redo")
+    }
+
+    @Test
+    fun `a text edit's manifest carries the new params and frame with the new bitmap file`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val id = viewModel.uiState.value.layers.single().id
+        // Each manifest as it was written (the transform reads live state, so apply it at call time).
+        val saved = mutableListOf<GraffitiProject>()
+        io.mockk.coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            val transform = firstArg<Any>() as (GraffitiProject) -> GraffitiProject
+            saved += transform(GraffitiProject(id = "test-project"))
+        }
+        // The font load takes a moment, as on a device: the edit's own save runs before the raster lands.
+        io.mockk.coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } coAnswers {
+            kotlinx.coroutines.delay(100)
+            mockk(relaxed = true)
+        }
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(500, textLayer(id).bitmap!!.width)
+        // Reopening from the last manifest written must draw what the user last typed, where it sits.
+        val last = saved.last().layers.single { it.id == id }
+        val want = TextMetrics.frameFor(500, 40, 1080, 1920)
+        assertEquals("abcdefghij", last.textParams!!.text)
+        assertEquals(
+            listOf(want.width, want.height, want.originX, want.originY),
+            listOf(last.frameWidth, last.frameHeight, last.originX, last.originY),
+        )
+    }
 }
