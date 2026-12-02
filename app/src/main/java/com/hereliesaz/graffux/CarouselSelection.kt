@@ -39,6 +39,7 @@ internal fun carouselAutoActivates(action: CarouselAction): Boolean = when (acti
     is CarouselAction.ExtensionContribution,
     is CarouselAction.ExtensionLut,
     is CarouselAction.GroupCommand,
+    is CarouselAction.RailControl,
     -> false
 }
 

@@ -114,15 +114,15 @@ class PhotoRetouchUiTest {
                     // The overlays are what is tested here: the drop-down is confined to the lower part of the screen
                     // (as the old sheet was), so the overlay's touch targets above it stay free.
                     Box(Modifier.fillMaxSize().padding(top = 400.dp)) {
-                    AdjustMenu(
-                        anchor = DropRect(40f, 800f, 140f, 900f),
-                        tab = tab, adjustment = null, actions = photoActions, drag = drag, state = PhotoSheetState(),
-                        crop = null, retouch = RetouchContext(state, actions, maskTarget), onSelectTab = {},
+                    if (tab != null) PhotoMenuStack(
+                        tab = tab, onSelectTab = {}, adjustment = null, actions = photoActions, drag = drag,
+                        state = PhotoSheetState(), anchor = DropRect(40f, 800f, 140f, 900f),
+                        retouch = RetouchContext(state, actions, maskTarget),
                     )
                     }
                     val ui = EditorUiState(undoCount = 1, layers = layers, activeLayerId = active, brushSize = 24f, activeColor = Color(0xFFFF3EA5))
                     ToolRail(
-                        vm = railActions, uiState = ui, lit = if (tab != null) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
+                        vm = railActions, uiState = ui, lit = emptySet(), secondary = emptySet(),
                         callbacks = ToolRailCallbacks({}, {}, {}),
                         modifier = Modifier.align(Alignment.TopStart).padding(start = RailSideInset, top = RailTopInset),
                     )

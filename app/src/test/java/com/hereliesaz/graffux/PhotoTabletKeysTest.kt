@@ -133,16 +133,9 @@ class PhotoTabletKeysTest {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    AdjustMenu(
-                        anchor = DropRect(40f, 40f, 140f, 140f),
-                        tab = tab,
-                        adjustment = adjustment,
-                        actions = actions,
-                        drag = drag,
-                        state = sheet,
-                        crop = null,
-                        retouch = null,
-                        onSelectTab = { tab = it },
+                    PhotoMenuStack(
+                        tab = tab, onSelectTab = { tab = it }, adjustment = adjustment, actions = actions, drag = drag,
+                        state = sheet, anchor = DropRect(40f, 40f, 140f, 140f),
                     )
                     if (!drag.active) {
                         val state = EditorUiState(
@@ -152,9 +145,9 @@ class PhotoTabletKeysTest {
                         ToolRail(
                             vm = railActions,
                             uiState = state,
-                            lit = setOf(PHOTO_RAIL_ID),
+                            lit = emptySet(),
                             secondary = emptySet(),
-                            callbacks = ToolRailCallbacks({}, {}, {}, onAdjust = { calls += "adjust" }),
+                            callbacks = ToolRailCallbacks({}, {}, {}),
                             modifier = Modifier.align(Alignment.TopStart).padding(start = RailSideInset, top = RailTopInset),
                         )
                         LayersRail(

@@ -99,10 +99,10 @@ class PhotoCropUiTest {
                     // The overlays are what is tested here: the drop-down is confined to the lower part of the screen
                     // (as the old sheet was), so the overlay's touch targets above it stay free.
                     Box(Modifier.fillMaxSize().padding(top = 400.dp)) {
-                    AdjustMenu(
-                        anchor = DropRect(40f, 800f, 140f, 900f),
-                        tab = PhotoTab.CROP, adjustment = null, actions = photoActions, drag = drag, state = PhotoSheetState(),
-                        crop = CropContext(crop, docW, docH, actions), retouch = null, onSelectTab = {},
+                    PhotoMenuStack(
+                        tab = PhotoTab.CROP, onSelectTab = {}, adjustment = null, actions = photoActions, drag = drag,
+                        state = PhotoSheetState(), anchor = DropRect(40f, 800f, 140f, 900f),
+                        crop = CropContext(crop, docW, docH, actions),
                     )
                     }
                 }
@@ -156,7 +156,7 @@ class PhotoCropUiTest {
         assertEquals(1, crop.quarterTurns)
         assertTrue(crop.flipH && crop.flipV)
         // The last line of the menu is below its visible part: scroll it into view.
-        rule.onNodeWithTag("adjust.menu").performTouchInput { swipeUp(startY = bottom - 2f, endY = top + 2f) }
+        rule.onNodeWithTag("carousel.sheet").performTouchInput { swipeUp(startY = bottom - 2f, endY = top + 2f) }
         rule.waitForIdle()
         rule.onNodeWithTag("photo.crop.autolevel").performClick()
         assertEquals("autoLevel", calls.last())
@@ -170,7 +170,7 @@ class PhotoCropUiTest {
     fun `a straighten slider drag is one gesture`() {
         compose()
         rule.onNodeWithTag("photo.slider.crop.straighten").performTouchInput {
-            down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up()
+            down(Offset(width * 0.6f, centerY)); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up()
         }
         rule.waitForIdle()
         assertEquals("start", calls.first())

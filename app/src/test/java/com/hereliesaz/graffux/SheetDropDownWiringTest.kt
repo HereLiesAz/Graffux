@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `SheetDropDownUiTest` composes the sheet's drop-down and its button the way MainActivity does; this fails if the
+ * `SheetDropDownUiTest` composes the one menu's drop-down and its button the way MainActivity does; this fails if the
  * production call site stops doing the same. Each piece of wiring is a rule in [problems], and every rule has a
  * mutation test that breaks that one piece of the real source and expects the rule to notice.
  */
@@ -22,21 +22,37 @@ class SheetDropDownWiringTest {
             .replace(Regex("(?s)/\\*.*?\\*/"), "")
             .replace(Regex("(?m)(?<!:)//.*$"), "")
 
-    private class Sources(val main: String, val dropDown: String, val button: String, val topBar: String)
+    private class Sources(
+        val main: String, val dropDown: String, val button: String, val topBar: String, val anchors: String,
+        val brush: String,
+    )
 
-    private fun real() = Sources(source("MainActivity.kt"), source("SheetDropDown.kt"), source("SheetMenuButton.kt"), source("TopBar.kt"))
+    private fun real() = Sources(
+        source("MainActivity.kt"), source("SheetDropDown.kt"), source("SheetMenuButton.kt"), source("TopBar.kt"),
+        source("SideRailAnchors.kt"), source("BrushSheet.kt"),
+    )
 
     @Suppress("CyclomaticComplexMethod")
     private fun problems(s: Sources): List<String> = buildList {
-        if (Regex("""SheetDropDown\(\s*open = carouselUi\.sheetOpen,\s*anchor = sheetAnchor,""").findAll(s.main).count() != 1) {
-            add("MainActivity hosts the sheet in SheetDropDown with the button's anchor")
+        if (Regex("""SheetDropDown\(\s*open = carouselUi\.sheetOpen,\s*anchor = railAnchors\.menu,""").findAll(s.main).count() != 1) {
+            add("MainActivity hosts the menu in SheetDropDown hung from the menu button's anchor")
         }
-        if (!Regex("""SheetMenuButton\(.{0,1200}?onAnchor = \{ sheetAnchor = it \}""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(s.main)) {
-            add("the button reports its anchor into sheetAnchor")
+        if (!Regex("""menuButton = \{.{0,900}?SheetMenuButton\(.{0,900}?Modifier\.menuButtonAnchor\(railAnchors\)""", RegexOption.DOT_MATCHES_ALL).containsMatchIn(s.main)) {
+            add("the button reports its anchor through menuButtonAnchor")
         }
-        if (!Regex("""sheetButtonSlot = sheetButtonShown""").containsMatchIn(s.main)) add("the top bar keeps the button's slot")
-        if (!Regex("""BackLayer\(carouselUi\.sheetOpen\)""").containsMatchIn(s.main)) add("back closes the sheet")
-        if (!Regex("""carouselUi\.afterCanvasTouch\(""").containsMatchIn(s.main)) add("a canvas touch closes the sheet")
+        if (s.main.contains("sheetButtonSlot") || s.topBar.contains("sheetButtonSlot")) add("the top bar has no overlay slot for the button")
+        if (!Regex("""BackLayer\(carouselUi\.sheetOpen\)""").containsMatchIn(s.main)) add("back closes the menu")
+        if (!Regex("""carouselUi\.afterCanvasTouch\(""").containsMatchIn(s.main)) add("a canvas touch closes the menu")
+        if (!s.main.contains(".trackSurfaceAnchor(surfaceAnchor)")) add("the root observer sees a press outside the menu first")
+        if (!s.main.contains("surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),")) {
+            add("the menu is an open surface of the host's kind")
+        }
+        if (!s.dropDown.contains(".openSurface(surfaceKind, onClose, trigger = trigger)") || !s.dropDown.contains("{ anchor }, content)")) {
+            add("the card and its button are inside the open surface")
+        }
+        if (!Regex("""fun CarouselUi\.menuSurfaceKind\(activeTool: Tool\): OpenSurfaceKind =\s*if \(activeTool == Tool\.BRUSH && category == CarouselCategory\.BRUSHES\) \{\s*OpenSurfaceKind\.Persistent""").containsMatchIn(s.brush)) {
+            add("only the brush sheet in hand stays")
+        }
         if (!Regex("""AnchoredDropDown\(\s*anchor = anchor,""").containsMatchIn(s.dropDown) ||
             !s.dropDown.contains("preferredSide = DropSide.BELOW")
         ) {
@@ -45,18 +61,26 @@ class SheetDropDownWiringTest {
         if (!s.dropDown.contains("gap = RailEdgeGap") || !s.dropDown.contains("minWidth = MenuPanelMaxWidth")) {
             add("SheetDropDown keeps the shared gap and a menu-wide minimum")
         }
-        if (!Regex("""onGloballyPositioned \{ onAnchor\(it\.screenBounds\(\)\) \}""").containsMatchIn(s.button)) {
+        if (!Regex("""onGloballyPositioned \{ anchors\.menu = it\.screenBounds\(\) \}""").containsMatchIn(s.anchors)) {
             add("the button measures its anchor in screen pixels")
         }
-        if (!Regex("""if \(sheetButtonSlot\) Spacer""").containsMatchIn(s.topBar)) add("the bar reserves the button's slot")
-        if (!Regex("""\|\|\s*\(carouselOnScreen && carouselUi\.sheetOpen\)""").containsMatchIn(s.main.substringAfter("val otherMenuOpen =").substringBefore("val keysFocus"))) {
-            add("the open sheet counts as another menu, so Adjust makes way for it")
+        if (s.button.contains("onAnchor")) add("the button no longer reports its anchor itself")
+        if (s.main.substringAfter("val otherMenuOpen =").substringBefore("LaunchedEffect(otherMenuOpen)").contains("sheetOpen")) {
+            add("the open menu is not counted as another menu")
         }
-        if (!Regex("""if \(!sheetShown\) adjust\.close\(\)""").containsMatchIn(s.main)) add("the sheet button shuts Adjust when it opens")
-        if (!s.main.substringAfter("val openAdjust: () -> Unit = {").substringBefore("val otherMenuOpen").contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)")) {
-            add("opening Adjust shuts the sheet")
+        if (!s.main.contains("LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) carouselUi = carouselUi.afterOtherMenuOpened() }")) {
+            add("another menu opening makes the mode pages make way")
         }
-        if (Regex("""chromeHidden""").containsMatchIn(s.dropDown + s.main)) add("the sheet no longer takes a photo-drag flag")
+        if (!s.main.contains("LaunchedEffect(uiState.activeTool) { carouselUi = carouselUi.afterToolPicked(uiState.activeTool) }")) {
+            add("a picked tool shuts the mode pages")
+        }
+        if (!s.main.substringAfter("menuButton = {").substringBefore("onBrush = openBrushSheet").contains("if (uiState.activePanel != EditorPanel.NONE) vm.onDismissPanel()")) {
+            add("the menu button dismisses a docked panel when it opens")
+        }
+        if (!s.main.substringAfter("val openPhotoPage: () -> Unit = {").substringBefore("val otherMenuOpen").contains("menuOpen = false")) {
+            add("opening the photo page makes the other menus make way")
+        }
+        if (Regex("""chromeHidden""").containsMatchIn(s.dropDown + s.main)) add("the menu no longer takes a photo-drag flag")
         if (!Regex("""modifier = Modifier\.chromeObstacle\(\)""").containsMatchIn(s.main)) add("the gizmo registers as an obstacle")
         if (Regex("""\bCarouselSheet\(|sheetTopPx|ModalBottomSheet|bottomInset""").containsMatchIn(s.main + s.dropDown)) {
             add("the old bottom container is gone")
@@ -68,7 +92,9 @@ class SheetDropDownWiringTest {
         dropDown: (String) -> String = { it },
         button: (String) -> String = { it },
         topBar: (String) -> String = { it },
-    ) = Sources(main(this.main), dropDown(this.dropDown), button(this.button), topBar(this.topBar))
+        anchors: (String) -> String = { it },
+        brush: (String) -> String = { it },
+    ) = Sources(main(this.main), dropDown(this.dropDown), button(this.button), topBar(this.topBar), anchors(this.anchors), brush(this.brush))
 
     private fun assertBroken(expected: String, s: Sources) {
         val found = problems(s)
@@ -82,15 +108,15 @@ class SheetDropDownWiringTest {
 
     @Test
     fun `mutation - the call site stops passing the anchor`() =
-        assertBroken("button's anchor", real().mutate(main = { it.replace("anchor = sheetAnchor,", "") }))
+        assertBroken("menu button's anchor", real().mutate(main = { it.replace("anchor = railAnchors.menu,", "") }))
 
     @Test
     fun `mutation - the button stops reporting where it is`() =
-        assertBroken("reports its anchor", real().mutate(main = { it.replace("onAnchor = { sheetAnchor = it }", "onAnchor = { }") }))
+        assertBroken("menuButtonAnchor", real().mutate(main = { it.replace("Modifier.menuButtonAnchor(railAnchors)", "Modifier") }))
 
     @Test
-    fun `mutation - the top bar loses the button slot`() =
-        assertBroken("keeps the button's slot", real().mutate(main = { it.replace("sheetButtonSlot = sheetButtonShown", "") }))
+    fun `mutation - the overlay slot comes back`() =
+        assertBroken("overlay slot", real().mutate(topBar = { it + "\nval sheetButtonSlot = true" }))
 
     @Test
     fun `mutation - back stops closing it`() =
@@ -110,23 +136,35 @@ class SheetDropDownWiringTest {
 
     @Test
     fun `mutation - the button measures in window space`() =
-        assertBroken("screen pixels", real().mutate(button = { it.replace("screenBounds()", "boundsInWindow()") }))
+        assertBroken("screen pixels", real().mutate(anchors = { it.replace("screenBounds()", "boundsInWindow()") }))
 
     @Test
-    fun `mutation - the bar stops reserving the slot`() =
-        assertBroken("reserves the button's slot", real().mutate(topBar = { it.replace("if (sheetButtonSlot) Spacer", "if (false) Spacer") }))
+    fun `mutation - the menu stops being an open surface`() =
+        assertBroken("open surface of the host", real().mutate(main = { it.replace("surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),", "") }))
 
     @Test
-    fun `mutation - the open sheet stops counting as another menu`() =
-        assertBroken("another menu", real().mutate(main = { it.replace(" || (carouselOnScreen && carouselUi.sheetOpen)", "") }))
+    fun `mutation - the button stops being the trigger`() =
+        assertBroken("inside the open surface", real().mutate(dropDown = { it.replace("{ anchor }, content)", "{ null }, content)") }))
 
     @Test
-    fun `mutation - the sheet button stops shutting Adjust`() =
-        assertBroken("shuts Adjust", real().mutate(main = { it.replace("if (!sheetShown) adjust.close()", "") }))
+    fun `mutation - the root stops observing presses`() =
+        assertBroken("sees a press", real().mutate(main = { it.replace(".trackSurfaceAnchor(surfaceAnchor)", "") }))
 
     @Test
-    fun `mutation - opening Adjust stops shutting the sheet`() =
-        assertBroken("shuts the sheet", real().mutate(main = { it.replace("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)\n        }\n    }", "}\n    }") }))
+    fun `mutation - the brush sheet in hand stops staying`() =
+        assertBroken("brush sheet in hand", real().mutate(brush = { it.replace("OpenSurfaceKind.Persistent", "OpenSurfaceKind.LightDismiss") }))
+
+    @Test
+    fun `mutation - the open menu counts as another menu`() =
+        assertBroken("not counted", real().mutate(main = { it.replace("uiState.surfaceViewsMenuOpen || layerMenuFor != null", "uiState.surfaceViewsMenuOpen || layerMenuFor != null || carouselUi.sheetOpen") }))
+
+    @Test
+    fun `mutation - another menu stops making the mode pages make way`() =
+        assertBroken("make way", real().mutate(main = { it.replace("carouselUi.afterOtherMenuOpened()", "carouselUi") }))
+
+    @Test
+    fun `mutation - a picked tool stops shutting the mode pages`() =
+        assertBroken("picked tool", real().mutate(main = { it.replace("carouselUi.afterToolPicked(uiState.activeTool)", "carouselUi") }))
 
     @Test
     fun `mutation - the gizmo stops registering`() =

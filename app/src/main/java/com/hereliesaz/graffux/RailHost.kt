@@ -87,31 +87,6 @@ internal fun railSurroundings(
 }
 
 /**
- * The Adjust drop-down's tools: every control no rail in [layout] holds ([RailLayout.unassigned]), as the
- * [ToolRailSection.MENU_TOOLS] grid. By default every tool but the brush size; with no rail, the brush size too.
- */
-@Suppress("FunctionNaming", "LongParameterList")
-@Composable
-internal fun AdjustRailTools(
-    layout: RailLayout,
-    vm: ToolRailActions,
-    uiState: EditorUiState,
-    lit: Set<String>,
-    secondary: Set<String>,
-    callbacks: ToolRailCallbacks,
-) {
-    ToolRail(
-        vm = vm,
-        uiState = uiState,
-        lit = lit,
-        secondary = secondary,
-        callbacks = callbacks,
-        section = ToolRailSection.MENU_TOOLS,
-        controls = layout.unassigned,
-    )
-}
-
-/**
  * How far in from the screen's edge a rail on [slot] starts, beyond the usual inset: past a docked panel or the
  * layers rail standing on the same edge. Top and bottom rails keep clear of both sides instead ([railRowClearance]).
  */
@@ -139,12 +114,12 @@ internal fun railRowRoom(screenWidth: Dp, around: RailSurroundings): Dp =
 /**
  * The layout as it can be drawn on a screen [screenWidth] wide: when the chrome beside a row (side rails, a docked
  * panel, the layers rail) leaves it less than [RailRowMinRoom], top and bottom rails are left out, so their controls
- * are in the Adjust drop-down ([RailLayout.unassigned]) instead of squeezed to nothing. The stored layout is untouched.
+ * are rows of the menu ([RailLayout.unassigned]) instead of squeezed to nothing. The stored layout is untouched.
  */
 internal fun RailLayout.fittingRows(screenWidth: Dp, around: RailSurroundings): RailLayout =
     if (railRowRoom(screenWidth, around) >= RailRowMinRoom) this else RailLayout(rails.filter { it.edge.vertical })
 
-/** [fittingRows] for the current screen. Both the rails and the Adjust drop-down must be given this one result. */
+/** [fittingRows] for the current screen. Both the rails and the menu's control rows must be given this one result. */
 @Composable
 internal fun visibleRailLayout(layout: RailLayout, around: RailSurroundings): RailLayout {
     val width = LocalConfiguration.current.screenWidthDp.dp
@@ -186,8 +161,7 @@ internal fun ConfiguredRails(
         onToolOptions = callbacks.onToolOptions,
         onToolGroup = callbacks.onToolGroup,
         onBrushMenu = callbacks.onBrushMenu,
-        onAdjust = callbacks.onAdjust,
-        adjustAnchor = callbacks.adjustAnchor,
+        menuButton = callbacks.menuButton,
         onBrush = callbacks.onBrush,
         onPackWheelToggle = callbacks.onPackWheelToggle,
         onPackWheelOpen = callbacks.onPackWheelOpen,

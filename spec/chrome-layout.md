@@ -62,45 +62,66 @@ that closes menus, and the rows that close themselves.
 | Wire-mesh menu | the grid control (`anchorOf(GRID)`) | beside |
 | Surface drawings menu | the axis control (`anchorOf(AXIS)`) | beside |
 | Layer menu | the layers rail | beside |
-| Adjust drop-down (`AdjustMenu`) | the top bar's Adjust button (`adjustButtonAnchor`) | below |
+| The menu (`SheetDropDown`) | the top bar's menu button (`menuButtonAnchor`), right of the colour dot | below |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
 | Value popover (`AnchoredValuePopover`: `SurfaceKind.VALUE`, a tablet's `PICKER`) | the last press (`LocalSurfaceAnchor`, screen pixels), the control that opened it | below |
 
 By default the left (tool) rail keeps only the brush-size chip (the user can rearrange rails; see
-[rail-designer.md](rail-designer.md)). Every control no rail holds is `ToolRailSection.MENU_TOOLS`, drawn by
-`AdjustMenu` above its tabs (`adjust.tools`); the drop-down is placed by the same call, so it still avoids every
-obstacle. `SideRailAnchors.tools` is the bounds of the rail holding the brush size; no menu reads it any more (menus use
-`anchorOf(id)`), it is kept for the tests that check where that rail stands.
-`AdjustToolsUiTest` composes the real `SIDE` and `MENU_TOOLS` sections with the production `AdjustState`/`AdjustHost`:
-the rail has the chip and nothing else, hugs it, the drop-down holds each moved tool once, group taps, the selection
-highlight and the close-on-pick behave as they did on the rail.
+[rail-designer.md](rail-designer.md)). Every control no rail holds is a row of the one menu (`menuControlEntries`,
+`MenuControls`): Fill, Text and the brush size on the Tools page, the axis, grid, Fit and the View pad on the View
+page; the Vector, Selection, Transform and Retouch groups are pages (sets) of the menu itself. There is one
+drop-down, the hamburger's sheet; the old Adjust drop-down and its sliders button are gone, and the hamburger sits right
+next to the colour dot. `SideRailAnchors.tools` is the bounds of the rail holding the brush size; no menu reads it any
+more (menus use `anchorOf(id)`), it is kept for the tests that check where that rail stands.
+`MenuControlsUiTest` composes the production menu (`UnifiedMenuStack`: the real `SheetDropDown`, `BottomCarousel` and
+`MenuControls`) with a recording view-model: each row does what its rail button did, and the conditional ones (axis only
+on a 3D layer, grid only on a flat one, Fit only once the view moved, the View pad in a 3D-group project) are only there
+when they apply.
 
-Anchor change on the default layout: the wire-mesh (grid) and surface-drawings (axis) menus now hang from the control
-they belong to, and while that control is in the Adjust drop-down (the default) that is the top bar's Adjust button, where
-they used to hang from the left rail; the brush menu hangs from the brush-size chip itself.
+**Where the old Adjust drop-down's things went** (every control is in exactly one place):
+
+| Old Adjust location | Now |
+| --- | --- |
+| Fill, Text rows | Tools set, rows `tool.fill` / `tool.text`, only if no designer rail holds them |
+| Brush size chip (when unassigned) | Tools set, row `ctl.brush.size` (tap Tool Options, long-press the brush menu, drag size and hardness, TalkBack slider kept) |
+| Vector / Selection / Transform / Retouch group buttons | the "Vector", "Selection", "Transform" and "Retouch" sets (`fx.tools`, Filters, LUTs, Options) |
+| Axis | View set, `ctl.view.axis`, only on a 3D layer |
+| Grid | View set, `ctl.view.grid`, only on a flat layer (tap toggles, long-press the mesh menu in a 3D-group project, depth drag) |
+| Fit | View set, `ctl.view.fit`, only once the view moved |
+| View pad | View set row that opens `ViewPadPopup` (3D-group projects) |
+| Photo tabs (Light, Colour, HSL, Curves, Detail, Effects, Crop, Heal, Red-eye, Local) | photo sets in the left column (`carousel.set.<key>`); their controls in the right pane (`photo.pane`) |
+| A plain layer's own opacity, brightness, contrast, saturation | the "Layer" photo set (`PhotoTab.LAYER`), sliders `photo.slider.layer.*`, backed by the four reducer intents through `LayerKnobActions` |
+| The layer menu's Adjust row | unchanged: it opens the legacy docked `AdjustmentsPanel` (`EditorPanel.ADJUST`) |
+| The sliders (Adjust) button | removed; the hamburger takes its slot |
+
+**An outside press closes the menu at once.** The menu's card is an open surface ([Open surfaces](#open-surfaces)):
+`SheetDropDown` applies `Modifier.openSurface(surfaceKind, close, trigger = menu button)`, so the root observer
+(`trackSurfaceAnchor`) closes it on the first pointer-down anywhere outside the card and the menu button (canvas,
+rails, top bar, another menu's button), with no delay and no second tap, and the press still reaches its target (it is
+observed, never consumed). The one exception is the brush sheet while a brush is in hand: `menuSurfaceKind` makes the
+card `Persistent` then (it only hides while a finger draws, see `afterCanvasTouch`). `SheetDropDownUiTest` presses the
+canvas, a rail, the top bar and another menu's button. Popup-window menus are not seen by the observer, but opening
+one already closes the menu's pages (`afterOtherMenuOpened`). Back, a canvas touch and a tool pick still close it.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
-`adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
-use; `SideRailAnchorsWiringTest` fails if the app stops using it. `AdjustMenuUiTest` composes the real rails and top bar with the production `AdjustState` and `AdjustHost` and checks
-the Adjust drop-down opens from its button and clears them (portrait, landscape, tablet, mirrored, status bar shown and
-hidden), hangs one rail gap below the bar, opens with the rail's tools and then its tab list, scrolls when tall and closes on back and
-on the button. `AdjustHostUiTest` drives the production `AdjustState`/`AdjustHost`: a picked tool, another menu or a
-capture hides it, a layer tile opens it on that tab, the button toggles it, and the button's anchor is cleared when the
-button leaves composition. `MainActivity` itself is not composed in tests (it needs Hilt and the engine), so
-`AdjustMenuWiringTest` checks its source: that it hands the host the live tool, menu and capture state and the button's
-anchor, and that back, the canvas touch, the tool group, the button and the layer tile each call the state.
-The rail designer's rails use the same two calls: every rail is a `RailPill`/`RailPillRow`, so it reports itself with
-`chromeObstacle()`, and every menu is placed by `placeDropDown`/`AnchoredDropDown` clear of it. A control's menu opens
-from the control itself (`SideRailAnchors.anchorOf(id)`, reported by `railControlAnchor`) and falls back to the Adjust
-button while the control lives in the drop-down. `RailHostUiTest` composes the production rail host with the real
-registry, `AdjustState` and top bar (2D, 3D, Fit, View pad, Retouch, close-on-pick, both hands); `RailDesignerUiTest`
-composes the real designer beside it on one shared layout; `RailDesignerWiringTest` checks MainActivity's wiring.
+`menuButtonAnchor` for the top bar's menu button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
+use; `SideRailAnchorsWiringTest` fails if the app stops using it. `MainActivity` itself is not composed in tests (it
+needs Hilt and the engine), so `SheetDropDownWiringTest` and `MenuWiringTest` check its source. The rail designer's rails
+use the same two calls: every rail is a `RailPill`/`RailPillRow`, so it reports itself with `chromeObstacles`, and every
+menu is placed by `placeDropDown`/`AnchoredDropDown` clear of it. A control's menu opens from the control itself
+(`SideRailAnchors.anchorOf(id)`, reported by `railControlAnchor`) and falls back to the menu button while the control
+lives in the menu. `RailHostUiTest` composes the production rail host with the real registry and top bar (2D, 3D, Fit,
+View pad, Retouch, close-on-pick, both hands); `RailDesignerUiTest` composes the real designer beside it on one shared
+layout; `RailDesignerWiringTest` checks MainActivity's wiring.
+
+Top bar at phone widths: the menu button replaces the Adjust button, right next to the colour dot, and the start-of-bar slot the old
+floating button needed is free. Measured (`TopBarUiTest`, same at 1x and 1.3x font): the bar spans 12 to 308dp at 320dp, 12 to 348dp at 360dp and 12 to 399dp at 411dp; the brush chip's right edge meets the logo slot's left edge exactly at 360dp (295dp) and 411dp (346dp), and at 320dp it overruns it by 2dp (257 against 255), the pre-existing overflow the in-flight top-bar compaction (#916) addresses. `TopBarUiTest` measures it.
 
 Rows that do not fit. A top or bottom rail needs room between the side rails, a docked panel and the layers rail. When
 that room is under `RailRowMinRoom` (104dp), `visibleRailLayout` (`fittingRows`) leaves top and bottom rails out, and the
-rails and the Adjust drop-down are both given that one result, so a control whose row is left out is in the drop-down
-(and its menus anchor to the Adjust button) rather than drawn squeezed or lost. The stored layout is unchanged and the
+rails and the menu are both given that one result, so a control whose row is left out is in the menu
+(and its menus anchor to the menu button) rather than drawn squeezed or lost. The stored layout is unchanged and the
 rows return when the room does. See [rail-designer.md](rail-designer.md) for the widths.
 
 Default menu anchor. On the default layout only the brush size is on a rail, so the brush menu hangs from its chip and
@@ -175,9 +196,9 @@ full-screen page as `Persistent`; `GraffuxAlertDialog`, `ProjectGateDialog` and 
 `RegisterModalSurface`). The popover and sheet scrim is a visual dim only: it takes no touch, so the outside press
 reaches whatever is under it.
 
-There is no per-surface "ignore outside presses" option: a surface that must survive them is `Persistent`. (The Brush
-sheet's exception, where a canvas touch with the brush tool keeps the sheet open, lives in `afterCanvasTouch` for the
-carousel sheet, which is not a `ToolSurface`; it is handled by the follow-up that removes `MainActivity`'s closer list.)
+There is no per-surface "ignore outside presses" option: a surface that must survive them is `Persistent`. The
+menu (`SheetDropDown`) is `LightDismiss` with its button as the trigger, and `Persistent` only while the brush sheet is
+in hand (`menuSurfaceKind`).
 
 Known approximation: the trigger rectangle of a `ToolSurface` is the last press (`SurfaceAnchor.lastPress`) padded to
 a 48dp square, not the control's true bounds. So a press on a large trigger away from where it was first tapped counts as outside.

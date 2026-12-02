@@ -5,7 +5,7 @@
     <string name="rail_designer_settings_title">Rail designer</string>
     <string name="rail_designer_settings_hint">Choose how many rails there are, where they sit and which controls each holds.</string>
     <string name="rail_designer_menu_entry">Rail designer…</string>
-    <string name="rail_designer_intro">Put the controls you reach for on rails at the edges of the screen. Anything not on a rail stays in the Adjust drop-down, so nothing is ever lost. The preview below shows each change at once; the screen itself follows when you close this page.</string>
+    <string name="rail_designer_intro">Put the controls you reach for on rails at the edges of the screen. Anything not on a rail stays in the menu, so nothing is ever lost. The preview below shows each change at once; the screen itself follows when you close this page.</string>
     <string name="rail_designer_loading">Loading your layout. Changes are off until it has loaded.</string>
     <string name="rail_designer_load_failed">Your saved layout could not be read, so changes stay off to keep it safe. Close the app and open it again to try once more.</string>
     <string name="rail_designer_save_failed">That change could not be saved, so the layout is back as it was stored. Try again.</string>
@@ -15,9 +15,9 @@
     <string name="rail_designer_rail_count">%1$d of %2$d rails</string>
     <string name="rail_designer_add_rail">Add a rail</string>
     <string name="rail_designer_add_rail_full">The most rails is %1$d. Remove one to add another.</string>
-    <string name="rail_designer_no_rails">No rails. Every control is in the Adjust drop-down.</string>
+    <string name="rail_designer_no_rails">No rails. Every control is in the menu.</string>
     <string name="rail_designer_rail_name">Rail %1$d</string>
-    <string name="rail_designer_remove_rail">Remove rail %1$d. Its controls go back to the Adjust drop-down.</string>
+    <string name="rail_designer_remove_rail">Remove rail %1$d. Its controls go back to the menu.</string>
     <string name="rail_designer_edge">Edge</string>
     <string name="rail_designer_edge_hand">Away from drawing hand</string>
     <string name="rail_designer_edge_left">Left</string>
@@ -33,12 +33,12 @@
     <string name="rail_designer_rail_empty">Nothing on this rail yet. Choose it for a control below.</string>
     <string name="rail_designer_move_earlier">Move %1$s earlier on rail %2$d</string>
     <string name="rail_designer_move_later">Move %1$s later on rail %2$d</string>
-    <string name="rail_designer_take_off">Take %1$s off rail %2$d, back to the Adjust drop-down</string>
+    <string name="rail_designer_take_off">Take %1$s off rail %2$d, back to the menu</string>
     <string name="rail_designer_controls_header">Where each control lives</string>
-    <string name="rail_designer_location_adjust">Adjust drop-down</string>
+    <string name="rail_designer_location_menu">Menu</string>
     <string name="rail_designer_location_rail">Rail %1$d</string>
     <string name="rail_designer_reset">Reset to the default layout</string>
-    <string name="rail_designer_reset_hint">One rail with the brush size, away from your drawing hand. Every other tool in the Adjust drop-down.</string>
+    <string name="rail_designer_reset_hint">One rail with the brush size, away from your drawing hand. Every other tool in the menu.</string>
     <string name="rail_designer_control_brush_size">Brush size</string>
     <string name="rail_designer_control_fill">Fill</string>
     <string name="rail_designer_control_text">Text</string>

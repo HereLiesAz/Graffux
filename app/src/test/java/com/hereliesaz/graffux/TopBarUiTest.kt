@@ -53,7 +53,10 @@ class TopBarUiTest {
         override fun setBrushFeathering(feathering: Float) = Unit
     }
 
-    private val callbacks = ToolRailCallbacks(onToolOptions = {}, onToolGroup = {}, onBrushMenu = {}, onBrush = {}, onPackWheelToggle = {})
+    private val callbacks = ToolRailCallbacks(
+        onToolOptions = {}, onToolGroup = {}, onBrushMenu = {}, onBrush = {}, onPackWheelToggle = {},
+        menuButton = { SheetMenuButton(open = false, onToggle = {}) },
+    )
 
     private fun showBar() {
         rule.setContent {
@@ -78,7 +81,7 @@ class TopBarUiTest {
         showBar()
         val d = rule.density.density
         assertEquals(RailWidth.value * d, rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().size.height.toFloat(), 1f)
-        for (tag in listOf("rail.tool.color", "rail.area.photo", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush")) {
+        for (tag in listOf("rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush")) {
             val size = rule.onNodeWithTag(tag).fetchSemanticsNode().size
             assertTrue("$tag target under 48dp", size.width >= 48f * d - 1f && size.height >= 48f * d - 1f)
         }
@@ -119,4 +122,73 @@ class TopBarUiTest {
             assertTrue("inside the arc is drawn", shape.getPixel(inside, inside) != bg)
         }
     }
+
+    /** The real bar and the logo, as MainActivity lays them out, at [fontScale]: where each ends up, in dp. */
+    private fun measure(fontScale: Float): Map<String, androidx.compose.ui.geometry.Rect> {
+        rule.setContent {
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, fontScale),
+            ) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    Box(Modifier.fillMaxSize()) {
+                        EditorTopBar(
+                            vm = actions, uiState = EditorUiState(), lit = emptySet(), secondary = emptySet(),
+                            callbacks = callbacks, modifier = Modifier.align(Alignment.TopStart),
+                        )
+                        LogoMenu(false, {}, emptyList(), Modifier.align(Alignment.TopEnd), fixedTopSlot = true)
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        return listOf("rail.topbar.pill", "rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush", "logo.menu")
+            .associateWith { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+    }
+
+    /**
+     * The menu button sits right after the colour dot, the controls keep their order and 48dp targets, none overlaps
+     * another, and the last control ends before the logo and the bar stays inside the screen: nothing needs compacting (no overflow logic
+     * exists in the top bar), at 1x and 1.3x font scale. At 320dp the five 48dp controls and the logo's 48dp slot are 2dp
+     * wider than the pill's 286dp interior, so the brush's and the logo's targets touch by 2dp (their glyphs do not); that
+     * is the overflow #916 compacts, and it is left to that PR. On main the bar was a whole extra 48dp slot wider.
+     */
+    private fun assertBarFits(fontScale: Float, overlapDp: Float = 0f) {
+        val boxes = measure(fontScale)
+        val d = rule.density.density
+        val root = rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(0f, 0f, rule.activity.resources.displayMetrics.widthPixels.toFloat(), 0f) }
+        val bar = boxes.getValue("rail.topbar.pill")
+        val order = listOf("rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush")
+        val rects = order.map { boxes.getValue(it) }
+        println("TOPBAR width=${root.width / d}dp font=$fontScale bar=${bar.left / d}..${bar.right / d}dp brushRight=${rects.last().right / d}dp logoLeft=${boxes.getValue("logo.menu").left / d}dp")
+        assertTrue("the bar is inside the screen", bar.left >= 0f && bar.right <= root.right + 1f)
+        assertTrue("the last control ends before the logo (allowing ${overlapDp}dp)", rects.last().right <= boxes.getValue("logo.menu").left + overlapDp * d + 1f)
+        assertTrue("controls keep their order", rects.zipWithNext().all { (a, b) -> a.right <= b.left + 1f })
+        assertTrue("the menu button is right after the colour dot", rects[1].left - rects[0].right <= 8f * d)
+        for ((tag, r) in order.zip(rects)) assertTrue("$tag target at least 48dp", r.width >= 48f * d - 1f && r.height >= 48f * d - 1f)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h640dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 320dp within the 2dp the logo slot overruns`() = assertBarFits(1f, overlapDp = 2f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 360dp`() = assertBarFits(1f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 411dp`() = assertBarFits(1f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h640dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 320dp with a 1_3 font scale within the same 2dp`() = assertBarFits(1.3f, overlapDp = 2f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 360dp with a 1_3 font scale`() = assertBarFits(1.3f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the bar fits at 411dp with a 1_3 font scale`() = assertBarFits(1.3f)
 }

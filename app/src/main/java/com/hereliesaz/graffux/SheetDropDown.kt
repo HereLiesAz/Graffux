@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.DropSide
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
+import com.hereliesaz.graffitixr.design.components.openSurface
 
 /**
  * Whether the sheet is actually drawn open: the user's choice, overridden shut while the UI is
@@ -63,10 +66,17 @@ internal fun carouselSheetShownOpen(userOpen: Boolean, hiddenForDrawing: Boolean
  * stepping through the stages and closing the sheet need no gesture. [nameLabel] puts a small name pill above the body.
  * With no [anchor] it hangs from the top-start corner of the safe area (a standalone preview has no button).
  *
+ * [cardDrawn] is false while a photo slider is dragged ([PhotoDrag]): the card, its border and the stage controls are
+ * drawn away and the body does not scroll, so only the dragged row's pill shows and stays where the finger is.
+ *
  * [hiddenForDrawing] is read, not observed by the caller's composition: while it is true the drop-down is gone at
  * once (a stroke must not wait on it) and it returns when the hold after the stroke has run out. It never calls
  * [onOpenChange], so the user's choice survives.
- * Dismissal is the canvas touch that closes menus ([CanvasTouch]), Back, the stage controls and the sheet button.
+ * The card registers as an open surface ([openSurface], [surfaceKind]), with the menu button ([anchor]) as its trigger:
+ * a light-dismiss one closes on the first pointer-down anywhere outside the card and its button (the root
+ * [com.hereliesaz.graffitixr.design.components.openSurfaceObserver] sees the press first and consumes nothing), and the
+ * host passes [OpenSurfaceKind.Persistent] for the one page that stays (the brush sheet in hand). Dismissal is also
+ * Back, the stage controls and the sheet button.
  */
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -78,6 +88,8 @@ internal fun SheetDropDown(
     hiddenForDrawing: () -> Boolean = { false },
     stages: SheetStages? = null,
     nameLabel: () -> String? = { null },
+    cardDrawn: () -> Boolean = { true },
+    surfaceKind: OpenSurfaceKind = OpenSurfaceKind.LightDismiss,
     content: @Composable () -> Unit,
 ) {
     val hiddenNow by rememberUpdatedState(hiddenForDrawing)
@@ -97,7 +109,7 @@ internal fun SheetDropDown(
             DropRect(container.left, container.top, container.left + 1f, container.top + 1f)
         },
     ) {
-        SheetPanel(stages, { onOpenChange(false) }, nameLabel, content)
+        SheetPanel(stages, { onOpenChange(false) }, nameLabel, cardDrawn(), surfaceKind, { anchor }, content)
     }
 }
 
@@ -110,6 +122,9 @@ private fun SheetPanel(
     stages: SheetStages?,
     onClose: () -> Unit,
     nameLabel: () -> String?,
+    cardDrawn: Boolean,
+    surfaceKind: OpenSurfaceKind,
+    trigger: () -> DropRect?,
     content: @Composable () -> Unit,
 ) {
     val paneName = stringResource(R.string.menu_pane_title)
@@ -124,14 +139,22 @@ private fun SheetPanel(
         content = {
             Box(
                 Modifier
-                    .clip(SheetShape)
-                    .background(RailFill.copy(alpha = 0.97f))
-                    .border(1.dp, RailBorder, SheetShape)
+                    .then(
+                        if (cardDrawn) {
+                            Modifier.clip(SheetShape)
+                                .background(RailFill.copy(alpha = 0.97f))
+                                .border(1.dp, RailBorder, SheetShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .semantics { paneTitle = paneName; isTraversalGroup = true }
+                    .openSurface(surfaceKind, onClose, trigger = trigger)
                     .testTag("carousel.sheet"),
             ) {
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()).testTag("carousel.sheet.scroll"),
+                    Modifier.verticalScroll(rememberScrollState(), enabled = cardDrawn)
+                        .testTag("carousel.sheet.scroll"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     nameLabel()?.let { name ->
@@ -144,7 +167,7 @@ private fun SheetPanel(
                     SheetStageControls(
                         stages,
                         onClose = onClose,
-                        modifier = Modifier.matchParentSize(),
+                        modifier = Modifier.matchParentSize().alpha(if (cardDrawn) 1f else 0f),
                     )
                 }
             }

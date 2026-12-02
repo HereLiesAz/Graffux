@@ -166,7 +166,7 @@ internal fun EditorViewModel.designActions(): DesignActions = object : DesignAct
     override fun addShape() = onAddShape()
 }
 
-/** The sheet's sizes, the same as the Adjust drop-down's (PhotoSheetStyle). */
+/** The sheet's sizes, the same as the menu's (PhotoSheetStyle). */
 private val SheetHeaderHeight = 44.dp
 private val SheetBodyHeight = 240.dp
 private val SheetBodyFade = 28.dp

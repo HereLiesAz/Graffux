@@ -47,7 +47,7 @@ enum class RailAlign(val key: String) {
 }
 
 /**
- * The controls a rail can hold, by stable id: the brush-size chip and every tool the Adjust drop-down holds. The
+ * The controls a rail can hold, by stable id: the brush-size chip and every tool the menu holds. The
  * ids are what is stored, so they never change meaning; a retired id is dropped when read, never an error.
  */
 object RailControls {
@@ -70,7 +70,7 @@ object RailControls {
     /** Fit the canvas (a moved 2D view) or the View pad (a project with a 3D group). */
     const val VIEW = "view.fit"
 
-    /** Every control, in the order the Adjust drop-down lists the ones no rail holds. */
+    /** Every control, in the order the menu lists the ones no rail holds. */
     val ALL: List<String> = listOf(BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW)
 
     fun isKnown(id: String): Boolean = id in ALL
@@ -86,12 +86,12 @@ data class Rail(
 
 /**
  * The user's rail layout: how many rails there are (0..[MAX_RAILS]), where each sits and which controls it holds,
- * in order. A control no rail holds lives in the Adjust drop-down, so nothing the layout does can take a control
+ * in order. A control no rail holds lives in the menu, so nothing the layout does can take a control
  * away: [unassigned] is derived, never stored. Pure and serialisable ([encode] / [decode], versioned); every edit
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is exactly the layout the editor had before the designer existed: one rail, on the hand-away side at
- * the top, holding the brush size; every other tool in the Adjust drop-down.
+ * the top, holding the brush size; every other tool in the menu.
  */
 @Suppress("TooManyFunctions")
 data class RailLayout(val rails: List<Rail>) {
@@ -108,7 +108,7 @@ data class RailLayout(val rails: List<Rail>) {
 
     fun railOf(control: String): Rail? = rails.firstOrNull { control in it.controls }
 
-    /** Every control no rail holds, in [RailControls.ALL] order: the Adjust drop-down's tools. */
+    /** Every control no rail holds, in [RailControls.ALL] order: the menu's tools. */
     val unassigned: List<String> get() {
         val placed = rails.flatMapTo(HashSet()) { it.controls }
         return RailControls.ALL.filter { it !in placed }
@@ -128,7 +128,7 @@ data class RailLayout(val rails: List<Rail>) {
         return RailLayout(rails + Rail(id, edge, align, emptyList())).normalized()
     }
 
-    /** Removes the rail; its controls fall back to the Adjust drop-down. */
+    /** Removes the rail; its controls fall back to the menu. */
     fun removeRail(id: String): RailLayout = RailLayout(rails.filterNot { it.id == id })
 
     fun withEdge(id: String, edge: RailEdge): RailLayout = map(id) { it.copy(edge = edge) }
@@ -154,7 +154,7 @@ data class RailLayout(val rails: List<Rail>) {
         ).normalized()
     }
 
-    /** Takes [control] off its rail: it is in the Adjust drop-down again. */
+    /** Takes [control] off its rail: it is in the menu again. */
     fun unplace(control: String): RailLayout = RailLayout(rails.map { it.copy(controls = it.controls - control) })
 
     /** Moves [control] [delta] places along its rail (negative: toward the start), stopping at either end. */

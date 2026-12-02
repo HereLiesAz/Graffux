@@ -66,7 +66,6 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
     var open by remember(projectId) { mutableStateOf(false) }
     var anchor by remember { mutableStateOf(DropRect(0f, 0f, 0f, 0f)) }
     val buttonFocus = remember { FocusRequester() }
-    val padFocus = remember { FocusRequester() }
     val close = {
         open = false
         runCatching { buttonFocus.requestFocus() }
@@ -81,21 +80,30 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
             onClick = { open = true },
         ) { RailGlyph(GraffuxIcons.RotateView) }
     }
-    if (open) {
-        Popup(
-            popupPositionProvider = WholeWindow,
-            onDismissRequest = close,
-            properties = PopupProperties(
-                focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true,
-                clippingEnabled = false, usePlatformDefaultWidth = false,
-            ),
-        ) {
-            // Outside the pad: dismiss and swallow the tap (the pad's buttons take theirs first). The pad itself is
-            // placed beside the button and clear of every rail ([AnchoredDropDown]).
-            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }) {
-                AnchoredDropDown(anchor, preferredSide = null) {
-                    ViewPad(vm, padFocus, onReset = close)
-                }
+    if (open) ViewPadPopup(vm, anchor, onDismiss = close)
+}
+
+/**
+ * The View pad's popup, beside [anchor] (the View button, or the menu's View row): a full-window transparent layer, so
+ * an outside tap dismisses it ([onDismiss]) and is consumed, never reaching the canvas. Back dismisses too.
+ */
+@Suppress("FunctionNaming")
+@Composable
+internal fun ViewPadPopup(vm: ToolRailActions, anchor: DropRect, onDismiss: () -> Unit) {
+    val padFocus = remember { FocusRequester() }
+    Popup(
+        popupPositionProvider = WholeWindow,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(
+            focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true,
+            clippingEnabled = false, usePlatformDefaultWidth = false,
+        ),
+    ) {
+        // Outside the pad: dismiss and swallow the tap (the pad's buttons take theirs first). The pad itself is
+        // placed beside the button and clear of every rail ([AnchoredDropDown]).
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDismiss() } }) {
+            AnchoredDropDown(anchor, preferredSide = null) {
+                ViewPad(vm, padFocus, onReset = onDismiss)
             }
         }
     }

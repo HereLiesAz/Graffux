@@ -39,10 +39,11 @@ import com.hereliesaz.graffitixr.common.model.Tool
  * Vector group with the effect packs and tool options after it). Arming the brush or eraser puts it
  * on brushes, and with the brush in hand the tab list holds nothing that isn't a brush.
  */
-internal enum class CarouselContext { BRUSHES, EFFECTS, TOOL_GROUP }
+internal enum class CarouselContext { BRUSHES, EFFECTS, TOOL_GROUP, PHOTO }
 
 internal fun carouselContextOf(category: CarouselCategory): CarouselContext = when {
     category.isToolGroup -> CarouselContext.TOOL_GROUP
+    category == CarouselCategory.PHOTO -> CarouselContext.PHOTO
     category == CarouselCategory.EFFECTS || category == CarouselCategory.OPTIONS -> CarouselContext.EFFECTS
     else -> CarouselContext.BRUSHES
 }
@@ -91,14 +92,19 @@ internal fun carouselTabSections(
             ),
         ),
     ) + if (category == CarouselCategory.VECTOR) effectSections(input) else emptyList()
+    CarouselContext.PHOTO -> photoTabSections()
 }.map { section ->
     // Favorites stays even when empty: it is always the pack wheel's first entry, and the empty set
     // says how to star something.
-    section.copy(groups = section.groups.filter { it.entries.isNotEmpty() || it.key == FAVORITES_SET_KEY })
+    section.copy(
+        groups = section.groups.filter {
+            it.entries.isNotEmpty() || it.key == FAVORITES_SET_KEY || it.category == CarouselCategory.PHOTO
+        },
+    )
 }
     .filter { it.groups.isNotEmpty() }
 
-private fun brushSections(input: CarouselInputs, packNames: Map<String, String>): List<CarouselTabSection> {
+internal fun brushSections(input: CarouselInputs, packNames: Map<String, String>): List<CarouselTabSection> {
     val brushes = carouselEntries(CarouselCategory.BRUSHES, input)
     val ink = carouselEntries(CarouselCategory.INK, input)
     val brushKeys = (brushes + ink).map { it.key }.toSet()
@@ -163,7 +169,7 @@ private fun effectSections(input: CarouselInputs): List<CarouselTabSection> {
             "EFFECTS",
             listOf(
                 CarouselTabGroup(
-                    "fx.tools", "Tools", CarouselCategory.EFFECTS,
+                    "fx.tools", "Retouch", CarouselCategory.EFFECTS,
                     effects.filter { it.action is CarouselAction.PickTool },
                 ),
             ),
@@ -199,9 +205,20 @@ private const val EXTENSION_ASSET_SEPARATOR = "::"
  * The tab to show: [requested] when it is still in the list, else the tab holding the current
  * selection, else the first with anything in it. Null only when the list is empty.
  */
-internal fun selectedTabGroup(sections: List<CarouselTabSection>, requested: String?): CarouselTabGroup? {
-    val groups = sections.flatMap { it.groups }
-    return groups.firstOrNull { it.key == requested }
+internal fun selectedTabGroup(
+    sections: List<CarouselTabSection>,
+    requested: String?,
+    category: CarouselCategory? = null,
+): CarouselTabGroup? {
+    val all = sections.flatMap { it.groups }
+    // The menu lists every page at once, so with no tab asked for the choice is made among the sets of the page
+    // [category] names: a tool group or the photo page by itself, the brush and effect pages by their context.
+    val groups = category?.let { page ->
+        all.filter {
+            if (page.keepsMenu) it.category == page else carouselContextOf(it.category) == carouselContextOf(page)
+        }
+    }.orEmpty().ifEmpty { all }
+    return all.firstOrNull { it.key == requested }
         ?: groups.firstOrNull { group ->
             group.category != CarouselCategory.FAVORITES && group.entries.any { it.selected }
         }
@@ -355,4 +372,45 @@ internal fun CarouselTabList(
             }
         }
     }
+}
+
+/** Where the menu's sets begin, by type heading: brush packs first, then the tools, then the photo pages. */
+internal const val MENU_TOOLS_SET_KEY = "group.TOOLS"
+
+/**
+ * The one menu's left column: every page as a set, in one list, so nothing is reached through a second menu. Brush
+ * packs, then the menu's tools (the rail controls no rail holds), Vector, Selection, Transform, Retouch with the
+ * installed filters, LUTs and options, the view controls, and the photo pages. [groups] holds each tool group's rows
+ * ([toolGroupCarouselEntries], or the control rows for Tools and View). A row appears in one set only: Vector keeps
+ * the retouch tools off its own list because Retouch lists them. An empty set is left out, as ever.
+ */
+internal fun carouselMenuSections(
+    input: CarouselInputs,
+    groups: Map<CarouselCategory, List<CarouselEntry>>,
+    packNames: Map<String, String> = emptyMap(),
+    photoTabs: List<PhotoTab> = PHOTO_TABS,
+): List<CarouselTabSection> {
+    fun entries(category: CarouselCategory) =
+        carouselEntries(category, input.copy(groupEntries = groups[category].orEmpty()))
+    val retouchKeys = EFFECT_TOOLS.mapNotNull { TOOL_IDS[it] }.toSet()
+    fun group(category: CarouselCategory, rows: List<CarouselEntry> = entries(category)) = CarouselTabSection(
+        category.label.uppercase(),
+        listOf(CarouselTabGroup("group.${category.name}", category.label, category, rows)),
+    )
+    return (
+        brushSections(input, packNames) +
+            group(CarouselCategory.TOOLS) +
+            group(CarouselCategory.VECTOR, entries(CarouselCategory.VECTOR).filter { it.key !in retouchKeys }) +
+            group(CarouselCategory.SELECTION) +
+            group(CarouselCategory.TRANSFORM) +
+            effectSections(input) +
+            group(CarouselCategory.VIEW) +
+            photoTabSections(photoTabs)
+        ).map { section ->
+        section.copy(
+            groups = section.groups.filter {
+                it.entries.isNotEmpty() || it.key == FAVORITES_SET_KEY || it.category == CarouselCategory.PHOTO
+            },
+        )
+    }.filter { it.groups.isNotEmpty() }
 }

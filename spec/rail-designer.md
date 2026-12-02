@@ -10,7 +10,7 @@ The user decides what goes on which rails, where they sit and how many. Reach it
 - `HAND` is the edge the tool rail has always had (away from the drawing hand); `LEFT`/`RIGHT` are the screen's own, and
   are resolved against the layout direction.
 - Controls: brush size, Fill, Text, Vector, Selection, Transform, Retouch, Axis, Grid, View. A control sits on at most
-  one rail. Every control no rail holds is in the Adjust drop-down (`unassigned`, derived, never stored), so removing a
+  one rail. Every control no rail holds is in the menu (`unassigned`, derived, never stored), so removing a
   rail or emptying the layout never loses a control or the brush size.
 - Axis, Grid and Fit/View keep their conditions wherever they are placed: Axis only on a 3D layer, Grid only on a flat
   one, View in a project with a 3D group or once the view has moved. A rail with nothing to show draws nothing.
@@ -30,12 +30,12 @@ drop-down). An empty layout (header only) is valid. Reset removes the key.
 order. Vertical rails step in past the layers rail or a docked panel on the same edge, and keep above the rotation
 gizmo on its side; top and bottom rails keep clear of the side rails, including the layers rail that stands one rail further in beside the tool rail while a panel is docked. Each place along an edge (start, middle, end) gets an equal share of the edge, so places never overlap; rails sharing a place split their share and a rail taller (or wider) than its share scrolls inside it, so a control is never covered, only scrolled to. Every rail is a registered chrome obstacle, so
 menus, sheets and panels avoid it without knowing it exists. `SideRailAnchors.anchorOf(id)` resolves a control's menu
-anchor, falling back to the Adjust button.
+anchor, falling back to the menu button.
 
 ## Designer UI
 
 Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off
-buttons), a location chip row per control (Adjust or Rail n), Add rail (disabled at the cap) and Reset. Every target is
+buttons), a location chip row per control (Menu or Rail n), Add rail (disabled at the cap) and Reset. Every target is
 at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at once and then stored, in order; if the store refuses it, the layout goes back to the stored one and a line says the change could not be saved. Until the store has answered, every control is disabled and a line says so (an edit on the default shown while loading would overwrite the saved layout). A failed first read is tried three times, half a second and then a second apart; if none answers, the line changes to say the layout could not be read and that closing and reopening the app tries again, and the controls stay off. When several edits are queued, a failed write only takes the screen back (and raises the line) if no newer edit exists, since a newer edit is built on it and may still be stored. The schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
 
 ## Limits
@@ -46,7 +46,7 @@ has no confirmation.
 
 Top and bottom rows need room between the side rails, a docked panel and the layers rail (which stands beside the tool rail
 while a panel is docked). When that room is under `RailRowMinRoom` (two rail widths, 104dp), `visibleRailLayout` leaves
-those rails out for as long as it lasts and their controls are in the Adjust drop-down instead; the stored layout is not
+those rails out for as long as it lasts and their controls are in the menu instead; the stored layout is not
 changed and the rows come back when the panel is undocked or the screen is wider. With the 320dp panel docked, a
 phone never has that room, and a 600dp tablet gets 128dp (drawn) while the layers rail is hidden but only 64dp (left
 out) while it is shown, because it then stands beside the tool rail and takes another 64dp; an 800dp tablet has room

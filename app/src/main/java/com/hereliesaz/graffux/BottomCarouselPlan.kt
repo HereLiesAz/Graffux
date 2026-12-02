@@ -28,6 +28,15 @@ internal enum class CarouselCategory(val label: String) {
     TRANSFORM("Transform"),
     SELECTION("Selection"),
     VECTOR("Vector"),
+
+    /** The menu's own tools (Fill, Text, the brush size): the rail controls no designer rail holds. */
+    TOOLS("Tools"),
+
+    /** The menu's view controls (3D axis, grid, Fit, the View pad): the rail controls no designer rail holds. */
+    VIEW("View"),
+
+    /** The photo adjustment pages (Light, Colour, HSL, Curves, Crop, ...) and the active layer's own knobs. */
+    PHOTO("Photo"),
 }
 
 /** What tapping a carousel item does. Every case maps onto an existing `EditorViewModel` call. */
@@ -49,6 +58,12 @@ internal sealed interface CarouselAction {
     data class ShapeMode(val mode: ShapeToolMode) : CarouselAction
     /** One-shot action or mode formerly under a nested (not hosted) AzNavRail popup. */
     data class GroupCommand(val id: String) : CarouselAction
+
+    /**
+     * A rail control that lives in the menu as a row ([MenuControls]): by its
+     * [com.hereliesaz.graffitixr.common.model.RailControls] id.
+     */
+    data class RailControl(val id: String) : CarouselAction
 
     /**
      * One declared filter or tool of an installed azphalt code/mixed extension, run the way the
@@ -149,7 +164,10 @@ internal fun carouselEntries(category: CarouselCategory, input: CarouselInputs):
         CarouselCategory.INK -> inkEntries(input)
         CarouselCategory.EFFECTS -> effectEntries(input)
         CarouselCategory.OPTIONS -> optionEntries(input, allOptions = false)
-        CarouselCategory.TRANSFORM, CarouselCategory.SELECTION, CarouselCategory.VECTOR -> input.groupEntries
+        CarouselCategory.TRANSFORM, CarouselCategory.SELECTION, CarouselCategory.VECTOR,
+        CarouselCategory.TOOLS, CarouselCategory.VIEW,
+        -> input.groupEntries
+        CarouselCategory.PHOTO -> emptyList()
     }
     return raw.markFavorites(input.favorites)
 }

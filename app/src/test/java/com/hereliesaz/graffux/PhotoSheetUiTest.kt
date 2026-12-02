@@ -34,6 +34,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -133,16 +134,9 @@ class PhotoSheetUiTest {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    AdjustMenu(
-                        anchor = DropRect(40f, 40f, 140f, 140f),
-                        tab = tab,
-                        adjustment = adjustment,
-                        actions = actions,
-                        drag = drag,
-                        state = sheet,
-                        crop = null,
-                        retouch = null,
-                        onSelectTab = { tab = it },
+                    PhotoMenuStack(
+                        tab = tab, onSelectTab = { tab = it }, adjustment = adjustment, actions = actions, drag = drag,
+                        state = sheet, anchor = DropRect(40f, 40f, 140f, 140f),
                     )
                     if (!drag.active) {
                         val state = EditorUiState(
@@ -152,9 +146,9 @@ class PhotoSheetUiTest {
                         ToolRail(
                             vm = railActions,
                             uiState = state,
-                            lit = setOf(PHOTO_RAIL_ID),
+                            lit = emptySet(),
                             secondary = emptySet(),
-                            callbacks = ToolRailCallbacks({}, {}, {}, onAdjust = { calls += "adjust" }),
+                            callbacks = ToolRailCallbacks({}, {}, {}),
                             modifier = Modifier.align(Alignment.TopStart).padding(start = RailSideInset, top = RailTopInset),
                         )
                         LayersRail(
@@ -183,15 +177,19 @@ class PhotoSheetUiTest {
 
     private fun dp(px: Float) = Math.round(px / rule.density.density)
 
+    private fun scrollToSet(key: String) {
+        rule.onNodeWithTag("tool.swipeLibrary.sets").performScrollToNode(androidx.compose.ui.test.hasTestTag("carousel.set.$key"))
+    }
+
     @Test
     fun `entry rests at the photo tab list and a tab opens its sliders`() {
         compose("PhotoEntry")
         save("app-PhotoEntry")
-        rule.onNodeWithTag("rail.$PHOTO_RAIL_ID").performClick()
-        assertEquals(listOf("adjust"), calls)
-        // The tab list is the brush sheet's own, with the photo tabs.
-        rule.onAllNodesWithText("Light", useUnmergedTree = true).onFirst().assertExists()
+        // The set column is the menu's own, with the photo sets at its end.
+        scrollToSet(PhotoTab.LIGHT.key)
+        rule.onNodeWithTag("carousel.set.${PhotoTab.LIGHT.key}").assertExists()
         // The set table's cell for the tab carries the click (its label is a child text with no action of its own).
+        scrollToSet(PhotoTab.COLOR.key)
         rule.onNodeWithTag("carousel.set.${PhotoTab.COLOR.key}")
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
@@ -215,9 +213,9 @@ class PhotoSheetUiTest {
         val exposure = rule.onNodeWithTag("photo.slider.exposure").fetchSemanticsNode().boundsInRoot
         assertEquals(44, dp(exposure.height))
         assertEquals(48, dp(exposure.top - panel.top))
-        // The set table is now above the Light controls rather than below them.
-        val table = rule.onNodeWithTag("carousel.tabs").fetchSemanticsNode().boundsInRoot
-        assertTrue("set table ends above Light controls", table.bottom <= panel.top)
+        // The set column is beside the Light controls, on their left: the controls are the right pane.
+        val table = rule.onNodeWithTag("tool.swipeLibrary.sets").fetchSemanticsNode().boundsInRoot
+        assertTrue("set column ends before the Light controls", table.right <= panel.left)
         // Undo and Redo have their own pill directly below the Layers rail.
         val layers = rule.onNodeWithTag("rail.layers").fetchSemanticsNode().boundsInRoot
         val history = rule.onNodeWithTag("rail.history").fetchSemanticsNode().boundsInRoot
@@ -313,11 +311,16 @@ class PhotoSheetUiTest {
         compose("PhotoCurves")
         save("app-PhotoCurves")
         rule.onNodeWithTag("photo.levels.value").assertTextEquals("12 \u00b7 1.10 \u00b7 241")
+        // The pane scrolls inside the card: bring the whole graph into view before measuring it.
+        rule.onNodeWithTag("photo.curve").performScrollTo()
         val graph = rule.onNodeWithTag("photo.curve").fetchSemanticsNode().boundsInRoot
         // The graph takes the column's width less its 20dp padding each side, whatever width the drop-down got.
         val column = rule.onNodeWithTag("photo.panel.photo.curves").fetchSemanticsNode().boundsInRoot
         assertEquals(dp(column.width) - 40, dp(graph.width))
-        assertEquals(140, dp(graph.height))
+        // The body is 340dp tall; in the narrow pane the channel chips wrap onto a second row and the graph gives up
+        // the difference (never more than its 140dp, never under 100dp).
+        val graphHeight = dp(rule.onNodeWithTag("photo.curve").fetchSemanticsNode().size.height.toFloat())
+        assertTrue("graph height $graphHeight", graphHeight in 100..140)
         // A tap on the line (at x = 0.5 the curve is about where y is) adds a point.
         val before = adjustment!!.curves.getValue(com.hereliesaz.graffitixr.common.photo.CurveChannel.RGB).size
         val lut = com.hereliesaz.graffitixr.common.photo.CurveLut.build(adjustment!!.curves.getValue(com.hereliesaz.graffitixr.common.photo.CurveChannel.RGB))
@@ -334,6 +337,7 @@ class PhotoSheetUiTest {
         rule.onNodeWithTag("photo.channel.red").performClick()
         rule.waitForIdle()
         assertEquals(com.hereliesaz.graffitixr.common.photo.CurveChannel.RED, sheet.curveChannel)
+        rule.onNodeWithTag("photo.levels.white").performScrollTo()
         // Dragging the white point left lowers it.
         rule.onNodeWithTag("photo.levels.white").performTouchInput {
             down(center); moveBy(androidx.compose.ui.geometry.Offset(-60f, 0f)); up()

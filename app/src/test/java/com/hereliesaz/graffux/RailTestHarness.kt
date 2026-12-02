@@ -17,16 +17,14 @@ import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.common.model.Tool
-import com.hereliesaz.graffitixr.common.photo.PhotoSlider
-import com.hereliesaz.graffitixr.common.photo.PhotoTool
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 
 /**
  * The editor's rail chrome composed as MainActivity composes it, with the production pieces and the real state
- * holders: [ConfiguredRails] from a layout, the top bar, the layers rail, the Adjust drop-down through the production
- * [AdjustHost] and [AdjustRailTools], one [ChromeObstacles] registry and one [SideRailAnchors]. Only the editor's
+ * holders: [ConfiguredRails] from a layout, the top bar, the layers rail, the one menu through the production
+ * [SheetDropDown]/[BottomCarousel] stack ([UnifiedMenuStack]), one [ChromeObstacles] registry and one [SideRailAnchors]. Only the editor's
  * view-model is a recording fake (it needs Hilt and the engine). The tests move [layout], [rightHanded] and [ui]
  * and read what the real rails did.
  */
@@ -47,17 +45,7 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
 
     val registry = ChromeObstacles()
     val anchors = SideRailAnchors()
-    val adjust = AdjustState()
-    private val photoActions = object : PhotoActions {
-        override fun gestureStart(tool: PhotoTool) = Unit
-        override fun slider(tool: PhotoTool, slider: PhotoSlider, value: Float) = Unit
-        override fun gestureEnd() = Unit
-        override fun resetSlider(tool: PhotoTool, slider: PhotoSlider) = Unit
-        override fun reset(tool: PhotoTool) = Unit
-        override fun compare(comparing: Boolean) = Unit
-    }
-    private val drag = PhotoDrag()
-    private val sheet = PhotoSheetState()
+    val menu = MenuHostState()
 
     val actions = object : ToolRailActions {
         override fun setActiveTool(tool: Tool) { picked += tool; ui = ui.copy(activeTool = tool) }
@@ -72,11 +60,16 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
     /** What MainActivity builds, minus the sheet and the menus the rails open (recorded instead). */
     private val callbacks = ToolRailCallbacks(
         onToolOptions = {},
-        onToolGroup = { groups += it; adjust.close() },
+        onToolGroup = { groups += it; menu.ui = menu.ui.copy(sheetOpen = false) },
         onBrushMenu = { brushMenus++ },
-        onAdjust = { adjust.toggle {} },
-        adjustAnchor = Modifier.adjustButtonAnchor(anchors),
         onMeshMenu = { meshMenus++ },
+        menuButton = {
+            SheetMenuButton(
+                open = menu.ui.sheetOpen,
+                onToggle = { menu.ui = menu.ui.copy(sheetOpen = !menu.ui.sheetOpen, showingCarousel = false) },
+                modifier = Modifier.menuButtonAnchor(anchors),
+            )
+        },
     )
 
     @Composable
@@ -94,12 +87,9 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
             // As MainActivity does: one drawable layout, handed to the rails and to the drop-down alike.
             val shown = visibleRailLayout(layout, around)
             Box(Modifier.fillMaxSize()) {
-                AdjustHost(
-                    state = adjust, activeTool = ui.activeTool, otherMenuOpen = false, hideUiForCapture = false,
-                    anchor = anchors.adjust, adjustment = { null }, actions = photoActions,
-                    drag = drag, sheet = sheet, crop = null, retouch = null,
-                    tools = { AdjustRailTools(shown, actions, ui, emptySet(), emptySet(), callbacks) },
-                )
+                // As MainActivity does: picking a tool from the Tools page shuts the menu (afterToolPicked).
+                androidx.compose.runtime.LaunchedEffect(ui.activeTool) { menu.ui = menu.ui.afterToolPicked(ui.activeTool) }
+                UnifiedMenuStack(menu.ui, { menu.ui = it }, ui, shown, actions, callbacks, anchors)
                 ChromeSafeArea {
                     ConfiguredRails(
                         layout = shown,

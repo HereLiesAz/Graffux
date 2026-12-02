@@ -26,7 +26,7 @@ val RobotoCondensedFamily = FontFamily(
 )
 
 /**
- * Roboto Mono, for the Adjust drop-down's slider values (the mockup sets them in it). Downloaded like
+ * Roboto Mono, for the menu's photo slider values (the mockup sets them in it). Downloaded like
  * Roboto Condensed; until it arrives (or with no Play services) the platform monospace stands in.
  */
 val RobotoMonoFamily = FontFamily(

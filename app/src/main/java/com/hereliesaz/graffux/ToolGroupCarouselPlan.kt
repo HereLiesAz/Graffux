@@ -20,8 +20,16 @@ internal fun carouselGroupRailId(category: CarouselCategory): String? = when (ca
     else -> null
 }
 
+/** The pages whose rows are a group's entries ([toolGroupCarouselEntries], or the menu's control rows). */
 internal val CarouselCategory.isToolGroup: Boolean get() =
-    this == CarouselCategory.TRANSFORM || this == CarouselCategory.SELECTION || this == CarouselCategory.VECTOR
+    this == CarouselCategory.TRANSFORM || this == CarouselCategory.SELECTION || this == CarouselCategory.VECTOR ||
+        this == CarouselCategory.TOOLS || this == CarouselCategory.VIEW
+
+/**
+ * Pages that are the menu's own and stay up over the Design sheet and an open panel: the tool groups and the photo
+ * page. The brush, ink and effect pages give way to those.
+ */
+internal val CarouselCategory.keepsMenu: Boolean get() = isToolGroup || this == CarouselCategory.PHOTO
 
 /** Non-destructive derivation: each entry retains the same id, icon and editor action as its old rail child. */
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Deliberate one-to-one mapping of existing nested rail commands.

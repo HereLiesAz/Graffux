@@ -194,7 +194,7 @@ class ChromeUiTest {
                 val callbacks = ToolRailCallbacks(
                     { calls += "options" }, { calls += "group:$it" }, {},
                     onPackWheelToggle = { calls += "brushSheet" },
-                    onAdjust = { calls += "adjust" },
+                    menuButton = { SheetMenuButton(false, { calls += "menu" }) },
                 )
                 Box(Modifier.fillMaxSize()) {
                     ToolRail(actions, ui, emptySet(), emptySet(), callbacks,
@@ -207,23 +207,23 @@ class ChromeUiTest {
                 }
             }
         }
-        val order = listOf("rail.tool.color", "rail.area.photo", "rail.view.axis",
+        val order = listOf("rail.tool.color", "sheet.menu", "rail.view.axis",
             "rail.tool.eraser", "rail.tool.brush", "logo.menu")
         val centers = order.map { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.center }
         assertTrue(centers.zipWithNext().all { (left, right) -> left.x < right.x })
         assertTrue(centers.all { kotlin.math.abs(it.y - centers.first().y) < 2f })
         assertFalse(shown("rail.primary.options"))
-        assertEquals(1, rule.onAllNodesWithTag("rail.area.photo").fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithTag("sheet.menu").fetchSemanticsNodes().size)
         val swatch = rule.onNodeWithTag("rail.tool.color.swatch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val target = rule.onNodeWithTag("rail.tool.color").fetchSemanticsNode().boundsInRoot
         assertEquals(22f, swatch.width / rule.density.density, 0.5f)
         assertEquals(48f, target.width / rule.density.density, 0.5f)
         screenshot("4-primary-toolbar")
-        rule.onNodeWithTag("rail.area.photo").performClick()
+        rule.onNodeWithTag("sheet.menu").performClick()
         rule.onNodeWithTag("rail.tool.brush").performClick()
         rule.onNodeWithTag("rail.tool.eraser").performClick()
         rule.onNodeWithTag("rail.tool.color").performClick()
-        assertEquals(listOf("adjust", "brushSheet", "tool:ERASER", "color"), calls)
+        assertEquals(listOf("menu", "brushSheet", "tool:ERASER", "color"), calls)
     }
 
     @Test

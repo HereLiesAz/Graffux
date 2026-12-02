@@ -138,7 +138,7 @@ object RailIcons {
 
     /**
      * Hold to compare: a rounded square split down the middle, its right half filled. Drawn 20dp
-     * in `#B4B4BA` in the Adjust drop-down's header.
+     * in `#B4B4BA` in the photo page's header.
      */
     val Compare: ImageVector by lazy {
         ImageVector.Builder("photo.compare", 24.dp, 24.dp, 24f, 24f).apply {

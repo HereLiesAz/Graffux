@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,21 +21,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.GraffuxIcons
-import com.hereliesaz.graffitixr.design.components.DropRect
-import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
- * The sheet's button: the start of the top bar, the mirror of the logo at its end. The sheet ([SheetDropDown]) hangs
- * from it and it opens and closes the sheet; [onAnchor] is told where it is on screen (screen pixels, the same space
- * as the chrome registry) after every layout, so the drop-down follows it wherever the bar puts it. Its 48dp target
- * is the bar's own slot ([EditorTopBar]'s `sheetButtonSlot`).
+ * The menu's button, in the top bar's second slot right after Colour. The menu ([SheetDropDown]: the sheet, which
+ * holds every tool, view control and photo page) hangs from it and it opens and closes the menu. The host reports
+ * where it is on screen with `Modifier.menuButtonAnchor` (screen pixels, the same space as the chrome registry), so
+ * the drop-down follows it wherever the bar puts it. Its 48dp target is the bar's own slot.
  */
 @Suppress("FunctionNaming")
 @Composable
 internal fun SheetMenuButton(
     open: Boolean,
     onToggle: () -> Unit,
-    onAnchor: (DropRect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.sheet_menu_description)
@@ -46,7 +42,6 @@ internal fun SheetMenuButton(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(RailTouchSize)
-            .onGloballyPositioned { onAnchor(it.screenBounds()) }
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onToggle)
             .semantics {

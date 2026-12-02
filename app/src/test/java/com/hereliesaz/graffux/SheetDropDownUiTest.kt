@@ -47,6 +47,9 @@ import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalOpenSurfaceHost
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceHost
+import com.hereliesaz.graffitixr.design.components.openSurfaceObserver
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,11 +62,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The editor's sheet as a drop-down ([SheetDropDown], hung from [SheetMenuButton]): it opens from its button, stays
+ * The editor's one menu as a drop-down ([SheetDropDown], hung from [SheetMenuButton] in the top bar): it opens from its button, stays
  * clear of every rail, the top bar and anything else registered with the chrome registry, in portrait, landscape, a
  * tablet and a mirrored (left-handed) layout, with the status bar shown and hidden, with and without the tool rail and
  * with an extra rail registered where none of the built-in ones is. It scrolls when the room is shorter than its
- * body, and it dismisses on an outside tap and on back. The chrome is composed as MainActivity composes it, and the
+ * body, and it dismisses on the first press anywhere outside it (the canvas, a rail, the top bar, another menu's button, which
+ * still takes its tap) and on back. The chrome is composed as MainActivity composes it, and the
  * button's anchor is wired the way MainActivity wires it (`SheetDropDownWiringTest` fails if that stops being true).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -75,7 +79,7 @@ class SheetDropDownUiTest {
 
     private val actions = object : ToolRailActions {
         override fun setActiveTool(tool: Tool) = Unit
-        override fun onColorClicked() = Unit
+        override fun onColorClicked() { colorTaps++ }
         override fun resetViewport() = Unit
         override fun onUndoClicked() = Unit
         override fun onRedoClicked() = Unit
@@ -86,7 +90,10 @@ class SheetDropDownUiTest {
 
     private var registry: ChromeObstacles? = null
     private var ui by mutableStateOf(CarouselUi(CarouselCategory.BRUSHES, sheetOpen = false, showingCarousel = false))
-    private var anchor by mutableStateOf<DropRect?>(null)
+    private var card by mutableStateOf<DropRect?>(null)
+    private var optionsTaps = 0
+    private var colorTaps = 0
+    private var logoOpen by mutableStateOf(false)
     private var rightHanded by mutableStateOf(true)
     private var leftRail by mutableStateOf(true)
     private var extraRail by mutableStateOf(false)
@@ -102,16 +109,27 @@ class SheetDropDownUiTest {
                 val anchors = remember { SideRailAnchors() }
                 val chrome = remember { ChromeObstacles() }
                 SideEffect { registry = chrome }
+                val callbacks = ToolRailCallbacks(
+                    { optionsTaps++ }, {}, {},
+                    menuButton = {
+                        SheetMenuButton(
+                            open = ui.sheetOpen,
+                            onToggle = { ui = ui.copy(sheetOpen = !ui.sheetOpen, showingCarousel = false) },
+                            modifier = Modifier.menuButtonAnchor(anchors),
+                        )
+                    },
+                )
+                val surfaces = remember { OpenSurfaceHost() }
                 CompositionLocalProvider(
                     LocalChromeObstacles provides chrome,
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
+                    LocalOpenSurfaceHost provides surfaces,
                 ) {
-                    Box(Modifier.fillMaxSize()) {
-                        // The canvas: a touch on it dismisses the sheet as MainActivity's does (afterCanvasTouch).
-                        Box(
-                            Modifier.fillMaxSize().testTag("canvas")
-                                .pointerInput(Unit) { detectTapGestures { ui = ui.afterCanvasTouch(Tool.FILL) } },
-                        )
+                    // As MainActivity wires it: the root observer sees the first press, and the open menu (an open
+                    // surface with its button as the trigger) closes when it lands outside the card and the button.
+                    Box(Modifier.fillMaxSize().openSurfaceObserver(surfaces)) {
+                        // The canvas: a press on it is outside the card like any other.
+                        Box(Modifier.fillMaxSize().testTag("canvas"))
                         BackHandler(enabled = ui.sheetOpen) {
                             backs++
                             ui = ui.copy(sheetOpen = false, showingCarousel = false)
@@ -120,7 +138,8 @@ class SheetDropDownUiTest {
                             Box(Modifier.fillMaxSize()) {
                                 SheetDropDown(
                                     open = ui.sheetOpen,
-                                    anchor = anchor,
+                                    anchor = anchors.menu,
+                                    surfaceKind = ui.menuSurfaceKind(Tool.FILL),
                                     onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
                                 ) {
                                     Box(Modifier.fillMaxWidth().height(if (tall) 3000.dp else 120.dp)) {
@@ -133,7 +152,7 @@ class SheetDropDownUiTest {
                             if (leftRail) {
                                 ToolRail(
                                     vm = actions, uiState = state, lit = emptySet(), secondary = emptySet(),
-                                    callbacks = ToolRailCallbacks({}, {}, {}),
+                                    callbacks = callbacks,
                                     modifier = Modifier.align(toolCorner).padding(horizontal = RailSideInset)
                                         .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
                                         .toolRailAnchor(anchors),
@@ -142,17 +161,10 @@ class SheetDropDownUiTest {
                             }
                             EditorTopBar(
                                 vm = actions, uiState = state, lit = emptySet(), secondary = emptySet(),
-                                callbacks = ToolRailCallbacks({}, {}, {}),
+                                callbacks = callbacks,
                                 modifier = Modifier.align(Alignment.TopStart),
-                                sheetButtonSlot = true,
                             )
-                            SheetMenuButton(
-                                open = ui.sheetOpen,
-                                onToggle = { ui = ui.copy(sheetOpen = !ui.sheetOpen, showingCarousel = false) },
-                                onAnchor = { anchor = it },
-                                modifier = Modifier.align(Alignment.TopStart)
-                                    .padding(top = TopBarButtonTop, start = RailSideInset + RailPillPadding),
-                            )
+                            LogoMenu(logoOpen, { logoOpen = it }, emptyList(), Modifier.align(Alignment.TopEnd), fixedTopSlot = true)
                             LayersRail(
                                 layers = layers, activeLayerId = "b", secondary = emptySet(), expansion = emptyMap(),
                                 callbacks = LayersRailCallbacks({}, {}, { _, _ -> }, { _, _ -> }, {}),
@@ -365,6 +377,66 @@ class SheetDropDownUiTest {
         rule.onRoot().performTouchInput { down(card.center); up() }
         rule.waitForIdle()
         assertTrue("an inside tap leaves it open", shown())
+    }
+
+    private fun phone411() {
+        rule.activityRule.scenario.onActivity { WindowCompat.setDecorFitsSystemWindows(it.window, false) }
+        setUp()
+        statusBar(24)
+        open()
+        assertTrue(shown())
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the first press on a rail closes it and still reaches the rail`() {
+        phone411()
+        val chip = bounds("rail.adj.brush").single()
+        assertFalse("the chip is outside the card", sheet().overlaps(chip))
+        rule.onNodeWithTag("rail.adj.brush").performClick()
+        rule.waitForIdle()
+        assertFalse("closed by the one press", shown())
+        assertEquals("and the rail took its tap", 1, optionsTaps)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the first press on the top bar closes it and still reaches the control`() {
+        phone411()
+        rule.onNodeWithTag("rail.tool.color").performClick()
+        rule.waitForIdle()
+        assertFalse("closed by the one press", shown())
+        assertEquals("the colour button took its tap", 1, colorTaps)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the first press on another menu's button closes it and opens that menu`() {
+        phone411()
+        rule.onNodeWithTag("logo.menu").performClick()
+        rule.waitForIdle()
+        assertFalse("closed by the one press", shown())
+        assertTrue("and the logo menu took its tap", logoOpen)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the first press on the layers rail closes it at the pointer-down, before the press lifts`() {
+        phone411()
+        val layer = bounds("rail.layers").single()
+        rule.onRoot().performTouchInput { down(Offset(layer.center.x, layer.center.y)) }
+        rule.waitForIdle()
+        assertFalse("gone on the down, with no lift and no second tap", shown())
+        rule.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+    fun `the first press on its own button toggles it once rather than closing and reopening`() {
+        phone411()
+        rule.onNodeWithTag("sheet.menu").performClick()
+        rule.waitForIdle()
+        assertFalse(shown())
     }
 
     @Test

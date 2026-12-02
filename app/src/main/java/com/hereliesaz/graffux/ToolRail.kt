@@ -128,10 +128,11 @@ internal class ToolRailCallbacks(
     val onToolGroup: (CarouselCategory) -> Unit,
     /** The brush's long-press: Brush Studio, My Brushes, Brush Tips. */
     val onBrushMenu: () -> Unit,
-    /** Adjust photo: open or shut the Adjust drop-down ([AdjustMenu]). */
-    val onAdjust: () -> Unit = {},
-    /** Reports the Adjust button's screen bounds (`Modifier.adjustButtonAnchor`): where its drop-down hangs from. */
-    val adjustAnchor: Modifier = Modifier,
+    /**
+     * The menu's button ([SheetMenuButton]), drawn in the top bar's second slot, right after Colour. The host
+     * supplies it because the menu it opens ([SheetDropDown]) lives in the host.
+     */
+    val menuButton: @Composable () -> Unit = {},
     /** The Brush item picked up from another tool: bring up the brush sheet. */
     val onBrush: () -> Unit = {},
     /** The Brush or Eraser item tapped while it is already in hand: open or shut the pack wheel. */
@@ -144,7 +145,7 @@ internal class ToolRailCallbacks(
     val onMeshMenu: () -> Unit = {},
     /**
      * Reports a control's screen bounds ([railControlAnchor]), for a control on a designer rail: where the menu that
-     * opens from it hangs from ([SideRailAnchors.anchorOf]). Not applied to the controls in the Adjust drop-down.
+     * opens from it hangs from ([SideRailAnchors.anchorOf]). Not applied to the controls in the menu.
      */
     val controlAnchor: (String) -> Modifier = { Modifier },
 )
@@ -153,19 +154,16 @@ internal class ToolRailCallbacks(
 internal enum class ToolRailSection {
     PRIMARY_START, PRIMARY,
 
-    /** The handed vertical rail: the brush-size chip only. Every other tool lives in [MENU_TOOLS]. */
+    /** The handed vertical rail: the brush-size chip only. Every other control is a row of the menu ([MenuControls]). */
     SIDE,
-
-    /** The rest of the tools, drawn as a wrapping grid of rail buttons for the Adjust drop-down ([AdjustMenu]). */
-    MENU_TOOLS,
     COMBINED,
 }
 
 /**
- * The editor's tool controls: PRIMARY_START is Colour and Adjustments at the top-left; PRIMARY
+ * The editor's tool controls: PRIMARY_START is Colour and the menu button at the top-left; PRIMARY
  * is 3D/Grid, Eraser and Brush beside the top-right logo. SIDE is the handed vertical rail: the
- * brush-size chip alone. MENU_TOOLS is every other tool the rail used to hold (Fill, Text, the tool
- * groups, Retouch, the complementary axis/grid action, Fit / View), for the Adjust drop-down.
+ * brush-size chip alone. Every other control the rail used to hold is a row of the menu ([MenuControls]) unless a
+ * designer rail holds it.
  * COMBINED retains the original standalone preview layout and its pack-wheel callbacks.
  *
  * The size chip retains the size/hardness drag and brush menu. The primary Brush/Eraser callbacks
@@ -184,8 +182,7 @@ internal fun ToolRail(
     section: ToolRailSection = ToolRailSection.COMBINED,
     /**
      * The controls this section draws, in order ([RailControls]): a designer rail's own for [ToolRailSection.SIDE]
-     * (default: the brush size alone, the rail as it shipped) and the ones no rail holds for
-     * [ToolRailSection.MENU_TOOLS] (default: every tool but the brush size). Ones that do not apply right now (the
+     * (default: the brush size alone, the rail as it shipped). Ones that do not apply right now (the
      * axis slot off a 3D layer, Fit with nothing to fit) are skipped; a section left with none draws nothing.
      */
     controls: List<String>? = null,
@@ -346,21 +343,11 @@ internal fun ToolRail(
         }
     }
 
-    /** [ids] that apply now, in order. [combined] is the standalone preview, which also draws the Adjust button. */
+    /** [ids] that apply now, in order. [combined] is the standalone preview, which shows both the axis and the grid. */
     @Composable
     fun controlList(ids: List<String>, combined: Boolean = false, anchored: Boolean = false) {
         for (id in visibleRailControls(ids, uiState, combined)) {
             if (anchored) Box(callbacks.controlAnchor(id)) { control(id) } else control(id)
-            if (combined && id == RailControls.RETOUCH) {
-                ModeButton(
-                    label = stringResource(DesignR.string.rail_adjust_photo),
-                    tag = "rail.$PHOTO_RAIL_ID",
-                    icon = RailIcons.Adjust,
-                    on = PHOTO_RAIL_ID in lit,
-                    onClick = callbacks.onAdjust,
-                    modifier = callbacks.adjustAnchor,
-                )
-            }
         }
     }
 
@@ -370,14 +357,7 @@ internal fun ToolRail(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             colour(grow = false)
-            ModeButton(
-                label = stringResource(DesignR.string.rail_adjust_photo),
-                tag = "rail.$PHOTO_RAIL_ID",
-                icon = RailIcons.Adjust,
-                on = PHOTO_RAIL_ID in lit,
-                onClick = callbacks.onAdjust,
-                modifier = callbacks.adjustAnchor,
-            )
+            callbacks.menuButton()
         }
         return
     }
@@ -391,19 +371,6 @@ internal fun ToolRail(
             tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
             tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
         }
-        return
-    }
-
-    if (section == ToolRailSection.MENU_TOOLS) {
-        // The controls no rail holds, in the Adjust drop-down: the same buttons, tags, labels and
-        // highlights, wrapped to the card's width instead of stacked in a pill.
-        val ids = controls ?: RailControls.ALL.filter { it != RailControls.BRUSH_SIZE }
-        if (visibleRailControls(ids, uiState).isEmpty()) return
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(
-            modifier = modifier.fillMaxWidth().testTag("rail.menuTools"),
-            horizontalArrangement = Arrangement.Center,
-        ) { controlList(ids) }
         return
     }
 
@@ -473,41 +440,6 @@ internal const val DEFAULT_RAIL_ID = "tools"
 /** The Retouch group's rail id: lit while an [EFFECT_TOOLS] tool is in hand or its page is open. */
 internal const val RETOUCH_RAIL_ID = "grp.effects"
 
-
-/** The Adjust circle's rail id: lit while the Adjust drop-down is open. */
-internal const val PHOTO_RAIL_ID = "area.photo"
-
-/**
- * The Adjust photo button, in the top toolbar (or after Transform in standalone combined previews).
- * Lit as the mockup draws it: a filled ink circle with
- * the glyph in the canvas's near-black, not the accent ring of the other tools, because it turns
- * the editor into a mode of its own. With no [icon], [text] is drawn as the glyph instead.
- */
-@Composable
-private fun ModeButton(
-    label: String,
-    tag: String,
-    icon: ImageVector?,
-    on: Boolean,
-    text: String? = null,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    RailButton(
-        label = label,
-        testTag = tag,
-        onClick = onClick,
-        modifier = modifier,
-    ) {
-        if (on) Box(Modifier.fillMaxSize().background(RailInk, CircleShape))
-        val tint = if (on) AdjustOnInk else RailInk
-        if (icon != null) {
-            androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(RailGlyphSize))
-        } else if (text != null) {
-            Text(text, color = tint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
 
 /** The string resource naming [mode], for the rail circle's description, the menu rows and the option chips. */
 @androidx.annotation.StringRes
@@ -584,28 +516,7 @@ private fun SurfaceMeshButton(
     canvas: Boolean = false,
     onClick: () -> Unit,
 ) {
-    // A vertical drag sets the draw plane's depth (up = nearer). Like the brush chip it owns the gesture only
-    // once the touch slop is passed, so a tap and a long-press still work and the rail still scrolls from
-    // anywhere else; the drag cancels the tap. TalkBack gets the same range as a slider.
-    val density = LocalDensity.current.density
-    val fraction = vm.drawDepthFraction()
-    // The drag reads the latest actions, and is not restarted when they change mid-gesture.
-    val latest by rememberUpdatedState(vm)
-    val drag = Modifier
-        .pointerInput(Unit) {
-            detectVerticalDragGestures(
-                onDragStart = { latest.onDrawDepthDragStart() },
-                onDragEnd = { latest.onDrawDepthDragEnd() },
-                onDragCancel = { latest.onDrawDepthDragEnd() },
-            ) { change, dragY ->
-                change.consume()
-                if (dragY != 0f) latest.onDrawDepthDrag(dragY / density)
-            }
-        }
-        .semantics {
-            progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-            setProgress { target -> vm.onSetDrawDepthFraction(target.coerceIn(0f, 1f)); true }
-        }
+    val drag = Modifier.drawDepthDrag(vm)
     RailButton(
         label = stringResource(if (canvas) R.string.rail_canvas_grid else R.string.rail_surface_mesh),
         onLongClick = if (canvas) null else onLongClick,
@@ -626,6 +537,35 @@ private fun SurfaceMeshButton(
         Text("#", color = if (on) AdjustOnInk else RailInk, fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
     }
+}
+
+/**
+ * The wire-mesh button's draw-distance drag and its slider semantics (TalkBack): a vertical drag sets the draw plane's
+ * depth (up = nearer). Like the brush chip it owns the gesture only once the touch slop is passed, so a tap and a
+ * long-press still work and what it sits in still scrolls from anywhere else; the drag cancels the tap. Shared by the
+ * rail button and the menu's Grid row.
+ */
+@Composable
+internal fun Modifier.drawDepthDrag(vm: ToolRailActions): Modifier {
+    val density = LocalDensity.current.density
+    val fraction = vm.drawDepthFraction()
+    // The drag reads the latest actions, and is not restarted when they change mid-gesture.
+    val latest by rememberUpdatedState(vm)
+    return this
+        .pointerInput(Unit) {
+            detectVerticalDragGestures(
+                onDragStart = { latest.onDrawDepthDragStart() },
+                onDragEnd = { latest.onDrawDepthDragEnd() },
+                onDragCancel = { latest.onDrawDepthDragEnd() },
+            ) { change, dragY ->
+                change.consume()
+                if (dragY != 0f) latest.onDrawDepthDrag(dragY / density)
+            }
+        }
+        .semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+            setProgress { target -> vm.onSetDrawDepthFraction(target.coerceIn(0f, 1f)); true }
+        }
 }
 
 /** The canvas-grid toggle's rail id (the "#" in a project with no 3D group). */
@@ -689,6 +629,54 @@ internal fun MenuBuilder.brushMenu(
 }
 
 /**
+ * The brush size's drag (up/down the size, across the hardness, one axis per gesture) and its TalkBack slider of the
+ * size, with the hardness read out alongside. [onAxis] is told the axis a gesture locked to, and null when it ends.
+ * Shared by the rail's chip and the menu's Brush size row.
+ */
+@Composable
+internal fun Modifier.brushSizeGestures(
+    state: EditorUiState,
+    vm: ToolRailActions,
+    description: String,
+    onAxis: (DragAxis?) -> Unit,
+): Modifier {
+    // The drag reads the latest values, not the ones it started with.
+    val latest by rememberUpdatedState(state)
+    return this
+        .semantics {
+            contentDescription = description
+            progressBarRangeInfo = ProgressBarRangeInfo(state.brushSize, MIN_BRUSH_SIZE..MAX_BRUSH_SIZE)
+            setProgress { target ->
+                vm.setBrushSize(target.coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE))
+                true
+            }
+        }
+        .pointerInput(Unit) {
+            var total = Offset.Zero
+            var axis: DragAxis? = null
+            detectDragGestures(
+                onDragStart = { total = Offset.Zero; axis = null; onAxis(null) },
+                onDragEnd = { axis = null; onAxis(null) },
+                onDragCancel = { axis = null; onAxis(null) },
+            ) { change, drag ->
+                change.consume()
+                total += drag
+                val locked = axis ?: dominantAxis(total).also { axis = it; onAxis(it) }
+                when (locked) {
+                    // Clamped to the brush's real range, never to this chip's size.
+                    DragAxis.VERTICAL -> if (drag.y != 0f) {
+                        vm.setBrushSize((latest.brushSize - drag.y * 0.5f).coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE))
+                    }
+                    // Hardness, always — never flow (a stamp brush's flow lives in Tool Options).
+                    DragAxis.HORIZONTAL -> if (drag.x != 0f) {
+                        vm.setBrushFeathering(featheringAfterHardnessDrag(latest.brushFeathering, drag.x))
+                    }
+                }
+            }
+        }
+}
+
+/**
  * The brush-size chip: the size in hand, on a filled circle. Tap grows the item's carousel card
  * (Tool Options, whose Size slider is the accessible path to the same value); drag up/down sets the
  * size and across sets the hardness; long-press opens the brush menu.
@@ -707,8 +695,6 @@ private const val HARDNESS_PER_PX = 0.005f
 @Suppress("FunctionNaming")
 @Composable
 private fun BrushSizeChip(state: EditorUiState, vm: ToolRailActions, onOpenOptions: () -> Unit, onBrushMenu: () -> Unit) {
-    // The drag reads the latest values, not the ones it started with.
-    val latest by rememberUpdatedState(state)
     val size = state.brushSize.roundToInt()
     val hardnessPercent = ((1f - state.brushFeathering.coerceIn(0f, 1f)) * 100f).roundToInt()
     // Which value this drag moves, decided once per gesture, so a drag up for size no longer drifts
@@ -727,38 +713,7 @@ private fun BrushSizeChip(state: EditorUiState, vm: ToolRailActions, onOpenOptio
                 onLongClick = onBrushMenu,
                 onClick = onOpenOptions,
             )
-            // TalkBack: a slider of the size (volume keys / swipe up-down adjust it), with the
-            // hardness read out alongside, so the drag isn't the only way in.
-            .semantics {
-                contentDescription = sizeDescription
-                progressBarRangeInfo = ProgressBarRangeInfo(state.brushSize, MIN_BRUSH_SIZE..MAX_BRUSH_SIZE)
-                setProgress { target ->
-                    vm.setBrushSize(target.coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE))
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                var total = Offset.Zero
-                detectDragGestures(
-                    onDragStart = { total = Offset.Zero; axis = null },
-                    onDragEnd = { axis = null },
-                    onDragCancel = { axis = null },
-                ) { change, drag ->
-                    change.consume()
-                    total += drag
-                    val locked = axis ?: dominantAxis(total).also { axis = it }
-                    when (locked) {
-                        // Clamped to the brush's real range, never to this chip's size.
-                        DragAxis.VERTICAL -> if (drag.y != 0f) {
-                            vm.setBrushSize((latest.brushSize - drag.y * 0.5f).coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE))
-                        }
-                        // Hardness, always — never flow (a stamp brush's flow lives in Tool Options).
-                        DragAxis.HORIZONTAL -> if (drag.x != 0f) {
-                            vm.setBrushFeathering(featheringAfterHardnessDrag(latest.brushFeathering, drag.x))
-                        }
-                    }
-                }
-            }
+            .brushSizeGestures(state, vm, sizeDescription, onAxis = { axis = it })
             .testTag("rail.adj.brush"),
     ) {
         Box(Modifier.size(RailButtonSize).clip(CircleShape).background(RailChip))

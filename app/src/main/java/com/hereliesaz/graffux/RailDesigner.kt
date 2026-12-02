@@ -79,8 +79,8 @@ internal object RailDesignerTags {
     fun takeOff(control: String) = "rail.designer.control.$control.off"
     const val LOADING = "rail.designer.loading"
     const val SAVE_FAILED = "rail.designer.save.failed"
+    const val TO_MENU = "menu"
     const val LOAD_FAILED = "rail.designer.load.failed"
-    const val TO_ADJUST = "adjust"
     fun location(control: String, where: String) = "rail.designer.control.$control.to.$where"
 }
 
@@ -132,7 +132,7 @@ private fun alignName(align: RailAlign, vertical: Boolean): Int = when (align) {
 
 /**
  * The rail designer page (spec/rail-designer.md): add and remove rails (up to [RailLayout.MAX_RAILS]), choose each
- * rail's edge and place along it, say where every control lives (a rail or the Adjust drop-down), put the controls
+ * rail's edge and place along it, say where every control lives (a rail or the menu), put the controls
  * of a rail in order, and reset to the default layout. Every action is a button or a chip, each at least 48dp: there
  * is no drag-only interaction. [onChange] gets the next layout for every edit (the host stores it); the real rails
  * update behind this page but are hidden by it until it closes, so the preview, drawn from the same layout, is what
@@ -375,7 +375,7 @@ private fun GlyphButton(glyph: String, description: String, enabled: Boolean, ta
 
 private fun locationDescription(control: String, place: String) = "$control, $place"
 
-/** One control's row: its name and, as choices, where it lives: the Adjust drop-down or one of the rails. */
+/** One control's row: its name and, as choices, where it lives: the menu or one of the rails. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ControlLocation(control: String, layout: RailLayout, onChange: (RailLayout) -> Unit, enabled: Boolean) {
@@ -391,17 +391,17 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val adjust = stringResource(R.string.rail_designer_location_adjust)
+            val menu = stringResource(R.string.rail_designer_location_menu)
             GraffuxChoiceChip(
                 selected = current == null,
                 onClick = { onChange(layout.unplace(control)) },
                 enabled = enabled,
-                label = adjust,
+                label = menu,
                 // Each choice names its control too: read alone, "Rail 2" would not say what it is a place for.
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = locationDescription(name, adjust) }
-                    .testTag(RailDesignerTags.location(control, RailDesignerTags.TO_ADJUST)),
+                    .semantics { contentDescription = locationDescription(name, menu) }
+                    .testTag(RailDesignerTags.location(control, RailDesignerTags.TO_MENU)),
             )
             layout.rails.forEachIndexed { index, rail ->
                 val place = stringResource(R.string.rail_designer_location_rail, index + 1)
