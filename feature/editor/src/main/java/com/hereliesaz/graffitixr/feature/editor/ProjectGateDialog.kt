@@ -1,7 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/ProjectGateDialog.kt
 package com.hereliesaz.graffitixr.feature.editor
 
-import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -45,13 +44,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import com.hereliesaz.graffitixr.design.components.GraffuxButton
-import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.ProjectFile
+import com.hereliesaz.graffitixr.design.components.GraffuxButton
+import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 
 /**
  * The project dialog: shown whenever there is no project to work in (first launch with no

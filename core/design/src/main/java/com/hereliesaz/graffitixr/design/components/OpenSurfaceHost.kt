@@ -46,7 +46,6 @@ class OpenSurface(
     val kind: OpenSurfaceKind,
     val bounds: () -> List<DropRect>,
     val dismiss: () -> Unit,
-    val closeOnOutsidePress: Boolean = true,
     /** False for a surface whose own window or handler already answers Back: [OpenSurfaceHost.closeTop] skips it. */
     val backCloses: Boolean = true,
 )
@@ -56,7 +55,6 @@ data class SurfaceFacts(
     val id: Any,
     val kind: OpenSurfaceKind,
     val bounds: List<DropRect>,
-    val closeOnOutsidePress: Boolean = true,
 )
 
 /** True when [point] lies in [r] (left/top inclusive, right/bottom exclusive, as [DropRect] is). */
@@ -67,25 +65,20 @@ fun DropRect.containsPoint(point: Offset): Boolean =
  * Which surfaces a press at [press] closes. [surfaces] run bottom to top, in opening order; the answer is top-most
  * first. Pure, so it is tested on the JVM.
  *
- *  - A [OpenSurfaceKind.LightDismiss] surface closes when the press is in none of its bounds and its
- *    [SurfaceFacts.closeOnOutsidePress] is set.
+ *  - A [OpenSurfaceKind.LightDismiss] surface closes when the press is in none of its bounds.
  *  - A [OpenSurfaceKind.Persistent] surface is never closed, and never blocks the ones below it.
  *  - A [OpenSurfaceKind.Modal] surface is never closed by a press and blocks every surface below it.
  *  - [modalActive] is a modal this registry does not know of (a platform dialog): nothing closes.
  */
-fun surfacesToClose(surfaces: List<SurfaceFacts>, press: Offset, modalActive: Boolean = false): List<Any> {
-    if (modalActive) return emptyList()
-    val closing = ArrayList<Any>()
-    for (s in surfaces.asReversed()) {
-        when (s.kind) {
-            OpenSurfaceKind.Modal -> return closing
-            OpenSurfaceKind.Persistent -> Unit
-            OpenSurfaceKind.LightDismiss ->
-                if (s.closeOnOutsidePress && s.bounds.none { it.containsPoint(press) }) closing += s.id
-        }
+fun surfacesToClose(surfaces: List<SurfaceFacts>, press: Offset, modalActive: Boolean = false): List<Any> =
+    if (modalActive) {
+        emptyList()
+    } else {
+        surfaces.takeLastWhile { it.kind != OpenSurfaceKind.Modal }
+            .asReversed()
+            .filter { it.kind == OpenSurfaceKind.LightDismiss && it.bounds.none { r -> r.containsPoint(press) } }
+            .map { it.id }
     }
-    return closing
-}
 
 /**
  * The open surfaces, in the order they opened. It absorbs the old `SurfaceBackStack`: Back calls [closeTop], which
@@ -120,7 +113,7 @@ class OpenSurfaceHost {
      */
     fun onPress(press: Offset): List<Any> {
         val open = entries.toList()
-        val ids = surfacesToClose(open.map { SurfaceFacts(it.id, it.kind, it.bounds(), it.closeOnOutsidePress) }, press)
+        val ids = surfacesToClose(open.map { SurfaceFacts(it.id, it.kind, it.bounds()) }, press)
         ids.forEach { id -> open.firstOrNull { it.id == id }?.dismiss?.invoke() }
         return ids
     }
@@ -143,7 +136,6 @@ val LocalSurfaceBackStack = LocalOpenSurfaceHost
 fun Modifier.openSurface(
     kind: OpenSurfaceKind,
     dismiss: () -> Unit,
-    closeOnOutsidePress: Boolean = true,
     trigger: () -> DropRect? = { null },
     id: Any? = null,
 ): Modifier = composed {
@@ -152,13 +144,12 @@ fun Modifier.openSurface(
     val latestDismiss = rememberUpdatedState(dismiss)
     val latestTrigger = rememberUpdatedState(trigger)
     val own = remember { mutableStateOf<DropRect?>(null) }
-    DisposableEffect(host, key, kind, closeOnOutsidePress) {
+    DisposableEffect(host, key, kind) {
         val surface = OpenSurface(
             id = key,
             kind = kind,
             bounds = { listOfNotNull(own.value, latestTrigger.value()) },
             dismiss = { latestDismiss.value() },
-            closeOnOutsidePress = closeOnOutsidePress,
         )
         host.register(surface)
         onDispose { host.unregister(surface) }
@@ -179,7 +170,6 @@ fun RegisterModalSurface(dismiss: () -> Unit = {}) =
 internal fun RegisterOpenSurface(
     kind: OpenSurfaceKind,
     dismiss: () -> Unit,
-    closeOnOutsidePress: Boolean = true,
     backCloses: Boolean = true,
     bounds: () -> List<DropRect> = { emptyList() },
 ) {
@@ -192,7 +182,6 @@ internal fun RegisterOpenSurface(
             kind = kind,
             bounds = { latestBounds.value() },
             dismiss = { latest.value() },
-            closeOnOutsidePress = closeOnOutsidePress,
             backCloses = backCloses,
         )
         host.register(surface)

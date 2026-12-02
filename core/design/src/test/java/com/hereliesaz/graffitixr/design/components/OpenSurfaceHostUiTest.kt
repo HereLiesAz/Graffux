@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +50,8 @@ abstract class OpenSurfaceHostUiTest(private val kind: SurfaceKind, private val 
         open = true
         rule.setContent {
             CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
-                Box(Modifier.fillMaxSize().openSurfaceObserver(host)) {
+                // The production path: the root modifier MainActivity uses, which installs the outside-press observer.
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
                     Box(
                         Modifier.fillMaxWidth().height(100.dp).testTag("target")
                             .clickable { targetPresses++ },
@@ -121,3 +124,42 @@ class BottomSheetOpenSurfaceUiTest : OpenSurfaceHostUiTest(SurfaceKind.FORM, "su
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w840dp-h1200dp-xxhdpi", application = Application::class)
 class CenteredSheetOpenSurfaceUiTest : OpenSurfaceHostUiTest(SurfaceKind.FORM, "surface.centered")
+
+/** Pins current behaviour: a press inside a child surface that lies outside its parent's bounds closes the parent. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
+class OpenSurfaceHostNestedUiTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val host = OpenSurfaceHost()
+    private val anchor = SurfaceAnchor()
+    private var parentOpen by mutableStateOf(true)
+    private var childOpen by mutableStateOf(true)
+
+    @Test fun `a press in a child outside the parent closes the parent but not the child`() {
+        rule.setContent {
+            CompositionLocalProvider(LocalOpenSurfaceHost provides host, LocalSurfaceAnchor provides anchor) {
+                Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
+                    if (parentOpen) {
+                        Box(
+                            Modifier.size(100.dp).openSurface(OpenSurfaceKind.LightDismiss, { parentOpen = false })
+                                .testTag("parent"),
+                        )
+                    }
+                    if (childOpen) {
+                        Box(
+                            Modifier.offset(y = 300.dp).size(100.dp)
+                                .openSurface(OpenSurfaceKind.LightDismiss, { childOpen = false })
+                                .testTag("child"),
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("child", useUnmergedTree = true).performTouchInput { click(center) }
+        rule.waitForIdle()
+        assertFalse("the parent closes", parentOpen)
+        assertTrue("the child stays", childOpen)
+    }
+}

@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,11 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +76,7 @@ import com.hereliesaz.graffitixr.design.R
  *
  * None of them are separate windows (no Popup, no Dialog, no ModalBottomSheet): they lay out in the
  * host's own overlay, so system Back reaches the host's single BackHandler, which closes the most
- * recently opened one through [SurfaceBackStack]. None of them read drawing state either, so the
+ * recently opened one through [OpenSurfaceHost]. None of them read drawing state either, so the
  * stroke path pays nothing for them.
  */
 
@@ -131,10 +126,9 @@ fun containerFor(kind: SurfaceKind, compact: Boolean): SurfaceContainer = when (
  * chrome registered in [LocalChromeObstacles] (rails, the top bar, a docked panel, a floating toolbox) wherever
  * it is and however many there are: a popover is placed beside the control that opened it ([placeDropDown]), a
  * sheet, card or docked panel takes the widest stretch the chrome leaves free ([ChromeRunLayer]); a full-screen
- * page is the whole screen by definition. [onDismiss] runs on the
- * close button, a tap on the scrim and system Back alike. A picker may supply [fixedFooter] for
- * tabs that must remain visible while its body scrolls. A dialog that applies on close still
- * applies however it closes.
+ * page is the whole screen by definition. [onDismiss] runs on the close button, a press outside it (light-dismiss
+ * surfaces) and system Back alike. A picker may supply [fixedFooter] for tabs that must remain visible while its
+ * body scrolls. A dialog that applies on close still applies however it closes.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -170,7 +164,11 @@ fun ToolSurface(
  * [LocalSurfaceBackStack] are its old names.
  */
 
-/** The trigger's stand-in: the last press (where the control that opened this was just tapped), padded to a touch target. */
+/**
+ * The trigger's stand-in: the last press (where the control that opened this was just tapped), padded to a touch
+ * target. Real control bounds are not registered anywhere cheap, so a press on a large trigger away from where it
+ * was first tapped counts as outside.
+ */
 @Composable
 private fun rememberTriggerBounds(): () -> DropRect? {
     val anchorHolder = LocalSurfaceAnchor.current

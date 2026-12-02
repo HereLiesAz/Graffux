@@ -11,8 +11,8 @@ class OpenSurfaceDecisionTest {
     private val inside = Offset(150f, 150f)
     private val outside = Offset(400f, 400f)
 
-    private fun light(id: String, vararg bounds: DropRect, outsideCloses: Boolean = true) =
-        SurfaceFacts(id, OpenSurfaceKind.LightDismiss, bounds.toList(), outsideCloses)
+    private fun light(id: String, vararg bounds: DropRect) =
+        SurfaceFacts(id, OpenSurfaceKind.LightDismiss, bounds.toList())
 
     @Test fun `an outside press closes a light-dismiss surface`() =
         assertEquals(listOf<Any>("a"), surfacesToClose(listOf(light("a", box)), outside))
@@ -24,7 +24,10 @@ class OpenSurfaceDecisionTest {
         assertEquals(emptyList<Any>(), surfacesToClose(listOf(light("a", box, trigger)), Offset(10f, 10f)))
 
     @Test fun `stacked surfaces close top-most first`() =
-        assertEquals(listOf<Any>("c", "b", "a"), surfacesToClose(listOf(light("a", box), light("b", box), light("c", box)), outside))
+        assertEquals(
+            listOf<Any>("c", "b", "a"),
+            surfacesToClose(listOf(light("a", box), light("b", box), light("c", box)), outside),
+        )
 
     @Test fun `only the surfaces the press is outside of close`() =
         assertEquals(
@@ -45,9 +48,6 @@ class OpenSurfaceDecisionTest {
         val docked = SurfaceFacts("p", OpenSurfaceKind.Persistent, listOf(box))
         assertEquals(listOf<Any>("a"), surfacesToClose(listOf(light("a", box), docked), outside))
     }
-
-    @Test fun `closeOnOutsidePress false keeps it open`() =
-        assertEquals(emptyList<Any>(), surfacesToClose(listOf(light("a", box, outsideCloses = false)), outside))
 
     @Test fun `rect edges are left and top inclusive, right and bottom exclusive`() {
         assertEquals(emptyList<Any>(), surfacesToClose(listOf(light("a", box)), Offset(100f, 100f)))

@@ -1,6 +1,5 @@
 package com.hereliesaz.graffitixr.feature.editor
 
-import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.util.RadialMenuGeometry
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import kotlin.math.cos
 import kotlin.math.sin
 
