@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +35,7 @@ fun AdjustmentsKnobsRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Gx.Space.s16),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         Knob(
@@ -100,7 +101,7 @@ fun ColorBalanceKnobsRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Gx.Space.s16),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         // Red Knob

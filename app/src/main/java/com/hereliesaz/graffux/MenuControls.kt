@@ -44,7 +44,7 @@ internal fun rememberMenuControlLabels(brushSize: Int, hardnessPercent: Int): Me
         brushSize = stringResource(R.string.menu_row_brush_size, brushSize, hardnessPercent),
         axisMake3d = stringResource(R.string.menu_row_axis_make_3d),
         axis = { axisFormat.replace("%s", it) },
-        axisSurface = stringResource(R.string.menu_row_axis_surface),
+        axisSurface = stringResource(R.string.menu_surface_drawings),
         axisArmed = stringResource(R.string.menu_row_axis_armed),
         canvasGrid = stringResource(R.string.rail_canvas_grid),
         surfaceMesh = stringResource(R.string.rail_surface_mesh),

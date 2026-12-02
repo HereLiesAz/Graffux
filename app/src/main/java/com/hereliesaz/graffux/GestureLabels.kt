@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.R as DesignR
 import androidx.annotation.StringRes
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
@@ -17,9 +18,9 @@ internal fun GestureSlot.labelRes(): Int = when (this) {
 /** The Settings and gesture-help name of what a gesture does, as a string resource. */
 @StringRes
 internal fun GestureAction.labelRes(): Int = when (this) {
-    GestureAction.NONE -> R.string.gesture_action_none
-    GestureAction.UNDO -> R.string.gesture_action_undo
-    GestureAction.REDO -> R.string.gesture_action_redo
+    GestureAction.NONE -> R.string.settings_off
+    GestureAction.UNDO -> DesignR.string.rail_undo
+    GestureAction.REDO -> DesignR.string.rail_redo
     GestureAction.HIDE_UI -> R.string.gesture_action_hide_ui
     GestureAction.QUICK_MENU -> R.string.gesture_action_quick_menu
     GestureAction.CLEAR_LAYER -> R.string.gesture_action_clear_layer

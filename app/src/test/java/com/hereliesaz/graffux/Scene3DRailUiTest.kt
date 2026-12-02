@@ -161,7 +161,7 @@ class Scene3DRailUiTest {
             assertEquals(axis, vm.uiState.value.activeRotationAxis)
             assertEquals(it % 2 == 0, vm.uiState.value.surfaceViewsMenuOpen)
         }
-        assertEquals(androidx.compose.ui.graphics.Color(0xFF39FF14), RotationAxis.Z.railColor())
+        assertEquals(com.hereliesaz.graffitixr.design.theme.Ash, RotationAxis.Z.railColor())
     }
 
     @Test

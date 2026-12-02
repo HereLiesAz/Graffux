@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -244,7 +245,7 @@ internal class EffectPreviewEngine(
 
 /** Taller than the stroke preview, so a layer thumbnail reads; it grows upward from the same slot. */
 internal val EffectPreviewHeight = 72.dp
-private val ThumbShape = RoundedCornerShape(8.dp)
+private val ThumbShape = Gx.Corner.Control
 
 /**
  * The hero preview for an effect: the active layer with the effect applied, aspect-fit, rounded,

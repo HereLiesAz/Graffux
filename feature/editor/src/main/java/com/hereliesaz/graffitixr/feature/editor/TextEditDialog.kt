@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/TextEditDialog.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,7 +88,7 @@ fun TextEditDialog(
     // A bottom sheet on phone and tablet alike, for now: editing in place on the canvas, with a
     // formatting bar over the keyboard, needs the text layer's on-screen bounds and an IME-driven
     // canvas edit mode that do not exist yet. A sheet leaves the upper canvas (and the text) visible.
-    AppBottomSheet(title = "Text", onDismiss = onDismiss, largeTargets = true) {
+    AppBottomSheet(title = stringResource(R.string.text_text), onDismiss = onDismiss, largeTargets = true) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -95,7 +96,7 @@ fun TextEditDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it; onTextChange(it) },
-                    label = { Text("Content") },
+                    placeholder = { Text(stringResource(R.string.text_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -104,11 +105,11 @@ fun TextEditDialog(
                 OutlinedTextField(
                     value = fontName,
                     onValueChange = { fontName = it; onFontChange(it) },
-                    label = { Text("Font") },
+                    label = { Text(stringResource(R.string.text_font)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Text("Size ${size.roundToInt()} dp")
+                Text(stringResource(R.string.text_size, size.roundToInt()))
                 Slider(
                     value = size,
                     onValueChange = {
@@ -120,7 +121,7 @@ fun TextEditDialog(
                     valueRange = 8f..300f,
                 )
 
-                Text("Kerning ${"%.2f".format(kerning)} em")
+                Text(stringResource(R.string.text_tracking, "%.2f".format(kerning)))
                 Slider(
                     value = kerning,
                     onValueChange = {
@@ -158,24 +159,27 @@ fun TextEditDialog(
                 // Bold / italic / outline / drop-shadow toggles.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GraffuxButton(
-                        text = if (bold) "Bold ✓" else "Bold",
+                        text = if (bold) stringResource(R.string.text_bold) else stringResource(R.string.text_bold_2),
                         onClick = { bold = !bold; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                     GraffuxButton(
-                        text = if (italic) "Italic ✓" else "Italic",
+                        text = if (italic) stringResource(R.string.text_italic)
+                            else stringResource(R.string.text_italic_2),
                         onClick = { italic = !italic; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GraffuxButton(
-                        text = if (hasOutline) "Outline ✓" else "Outline",
+                        text = if (hasOutline) stringResource(R.string.text_outline)
+                            else stringResource(R.string.text_outline_2),
                         onClick = { hasOutline = !hasOutline; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                     GraffuxButton(
-                        text = if (hasDropShadow) "Shadow ✓" else "Shadow",
+                        text = if (hasDropShadow) stringResource(R.string.text_shadow)
+                            else stringResource(R.string.text_shadow_2),
                         onClick = { hasDropShadow = !hasDropShadow; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
@@ -183,17 +187,45 @@ fun TextEditDialog(
 
                 // Layer alignment on the artboard.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GraffuxButton(text = "Left", onClick = { onAlign(AlignMode.LEFT) }, shape = GraffuxButtonShape.RECTANGLE)
-                    GraffuxButton(text = "Center", onClick = { onAlign(AlignMode.H_CENTER) }, shape = GraffuxButtonShape.RECTANGLE)
-                    GraffuxButton(text = "Right", onClick = { onAlign(AlignMode.RIGHT) }, shape = GraffuxButtonShape.RECTANGLE)
+                    GraffuxButton(
+                        text = stringResource(R.string.text_left),
+                        onClick = { onAlign(AlignMode.LEFT) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                    GraffuxButton(
+                        text = stringResource(R.string.text_center),
+                        onClick = { onAlign(AlignMode.H_CENTER) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                    GraffuxButton(
+                        text = stringResource(R.string.text_right),
+                        onClick = { onAlign(AlignMode.RIGHT) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GraffuxButton(text = "Top", onClick = { onAlign(AlignMode.TOP) }, shape = GraffuxButtonShape.RECTANGLE)
-                    GraffuxButton(text = "Middle", onClick = { onAlign(AlignMode.V_CENTER) }, shape = GraffuxButtonShape.RECTANGLE)
-                    GraffuxButton(text = "Bottom", onClick = { onAlign(AlignMode.BOTTOM) }, shape = GraffuxButtonShape.RECTANGLE)
+                    GraffuxButton(
+                        text = stringResource(R.string.text_top),
+                        onClick = { onAlign(AlignMode.TOP) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                    GraffuxButton(
+                        text = stringResource(R.string.text_middle),
+                        onClick = { onAlign(AlignMode.V_CENTER) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                    GraffuxButton(
+                        text = stringResource(R.string.text_bottom),
+                        onClick = { onAlign(AlignMode.BOTTOM) },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
                 }
 
-                GraffuxButton(text = "Done", onClick = onDismiss, shape = GraffuxButtonShape.RECTANGLE)
+                GraffuxButton(
+                    text = stringResource(R.string.text_done),
+                    onClick = onDismiss,
+                    shape = GraffuxButtonShape.RECTANGLE,
+                )
         }
     }
 }

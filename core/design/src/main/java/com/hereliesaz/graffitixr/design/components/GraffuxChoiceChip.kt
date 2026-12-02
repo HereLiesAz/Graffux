@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.LocalStrokes
 
 /**
  * One option in a row of mutually exclusive choices (Settings option rows).
@@ -72,8 +73,8 @@ fun GraffuxChoiceChip(
             selectedBorderColor = scheme.primary,
             disabledBorderColor = scheme.outlineVariant,
             disabledSelectedBorderColor = scheme.primary.copy(alpha = DISABLED_ALPHA),
-            borderWidth = 1.dp,
-            selectedBorderWidth = 2.dp,
+            borderWidth = LocalStrokes.current.hair,
+            selectedBorderWidth = LocalStrokes.current.heavy,
         ),
     )
 }

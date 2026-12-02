@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.R as DesignR
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +19,7 @@ internal fun StrokeAgeDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_stroke_age_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_stroke_age_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.cancel_button)) }
         },
     )
 }

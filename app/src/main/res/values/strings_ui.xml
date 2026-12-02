@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Chrome text that used to be hard-coded in the app module: dialogs, alerts, rail labels, wheel and photo-sheet semantics. -->
-    <string name="install_ext_title">Install extension?</string>
-    <string name="install_ext_link_message">Something wants Graffux to download and install an extension from:\n\n%1$s\n\nFull address:\n%2$s\n\nAdd-ons may run code in a Graffux sandbox.</string>
+    <string name="install_ext_title">Install add-on?</string>
+    <string name="install_ext_link_message">Install from %1$s?\n\n%2$s\n\nIt runs sandboxed code.</string>
     <string name="install_ext_confirm">Install</string>
-    <string name="install_ext_store_message">The Add-ons app returned %1$s for Graffux to install.\n\nAdd-ons may run code in a Graffux sandbox.</string>
-    <string name="install_ext_count">%1$d extension(s)</string>
-    <string name="store_unreachable_title">No way to reach Add-ons</string>
-    <string name="store_unreachable_message">Add-ons failed to load.</string>
+    <string name="install_ext_store_message">The Add-ons app sent %1$s.\n\nIt runs sandboxed code.</string>
+    <string name="install_ext_count">Add-ons: %1$d</string>
+    <string name="store_unreachable_title">Add-ons didn\'t load</string>
+    <string name="store_unreachable_message">Try again in a minute.</string>
     <string name="add_ons_open_with">Open Add-ons with</string>
     <string name="no_browser_title">No browser</string>
     <string name="no_browser_store">Nothing on this device can open azphalt.store.</string>
     <string name="no_browser_url">Nothing on this device can open %1$s.</string>
     <string name="purchase_failed_title">Can\'t start a purchase</string>
-    <string name="purchase_failed_message">Try again from the main screen.</string>
+    <string name="purchase_failed_message">Try again.</string>
     <string name="menu_wire_mesh">Wire mesh</string>
     <string name="menu_surface_drawings">Surface drawings</string>
     <string name="show_interface">Show interface</string>
     <string name="forget_selection_title">Forget \"%1$s\"?</string>
-    <string name="forget_selection_message">This selection can\'t be recovered afterward — forgetting it isn\'t undoable.</string>
+    <string name="forget_selection_message">Forgetting can\'t be undone.</string>
     <string name="forget_selection_confirm">Forget</string>
     <string name="layers_trash_description">Delete layer: drag a layer here</string>
     <string name="photo_levels">Levels</string>

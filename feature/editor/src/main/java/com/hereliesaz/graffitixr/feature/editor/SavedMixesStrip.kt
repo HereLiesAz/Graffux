@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -215,7 +216,7 @@ private fun MixChip(board: PaletteBoard, mix: SavedMix, selected: Boolean, onSel
             .border(
                 if (selected) 2.dp else 1.dp,
                 MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 1f else 0.4f),
-                RoundedCornerShape(8.dp),
+                Gx.Corner.Control,
             )
             .clickable(role = Role.Button, onClick = onSelect)
             .padding(horizontal = 8.dp)

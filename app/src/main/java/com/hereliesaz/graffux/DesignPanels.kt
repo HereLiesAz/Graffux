@@ -162,7 +162,7 @@ internal fun ConstraintsSection(links: DesignLinks, actions: DesignLibraryAction
     val body: @Composable () -> Unit = {
         val c = links.constraints
         if (c == null) {
-            DesignNote("Put this layer in a frame to pin it to the frame's edges.", density, "design.constraints.none")
+            DesignNote(stringResource(R.string.design_note_no_frame), density, "design.constraints.none")
         } else {
             DesignRow("Pin X", density) {
                 DesignChoice(PIN_X, c.horizontal, "design.pinx") { actions.setConstraints(c.copy(horizontal = it)) }
@@ -222,7 +222,7 @@ internal fun ColorStylesSection(
     val newStyle = { actions.newColorStyle("Colour ${library.colorStyles.size + 1}") }
     val body: @Composable () -> Unit = {
         if (!links.hasShape) {
-            DesignNote("Select a shape to give its ${title.lowercase()} a colour style.", density, "design.${title.lowercase()}.none")
+            DesignNote(stringResource(R.string.design_note_pick_shape), density, "design.${title.lowercase()}.none")
         } else {
             DesignRow(title, density) {
                 DesignSwatch(if (stroke) links.strokeArgb else links.fillArgb, if (density == DesignDensity.SHEET) 28.dp else 20.dp)
@@ -274,7 +274,7 @@ internal fun TextStylesSection(links: DesignLinks, library: DesignLibrary, actio
     val newStyle = { actions.newTextStyle("Text ${library.textStyles.size + 1}") }
     val body: @Composable () -> Unit = {
         if (!links.isText) {
-            DesignNote("Select a text layer to give it a text style.", density, "design.text.none")
+            DesignNote(stringResource(R.string.design_note_pick_text), density, "design.text.none")
         } else {
             library.textStyles.forEach { style ->
                 val linked = style.id == links.textStyleId
@@ -339,7 +339,7 @@ internal fun ComponentsSection(links: DesignLinks, library: DesignLibrary, actio
             }
         }
         if (library.components.isEmpty()) {
-            DesignNote("No components yet. Make one from a layer, then place instances of it.", density, "design.components.none")
+            DesignNote(stringResource(R.string.design_note_no_components), density, "design.components.none")
         }
         library.components.forEach { entry ->
             Row(

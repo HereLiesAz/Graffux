@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -173,7 +174,7 @@ fun ToolSurface(
 @Composable
 private fun rememberTriggerBounds(): () -> DropRect? = rememberPressedTrigger(TriggerHalfSize)
 
-private val TriggerHalfSize = 24.dp
+private val TriggerHalfSize = Gx.Space.s24
 
 // ---- Anchor -------------------------------------------------------------------------------------
 
@@ -223,10 +224,10 @@ private val CloseTargetSize = 48.dp
 private val PopoverMinWidth = 240.dp
 
 /** How far inside the safe area a popover stays on every side. */
-private val PopoverEdgeMargin = 16.dp
+private val PopoverEdgeMargin = Gx.Space.s16
 private val PopoverWidth = 320.dp
 private val WidePopoverWidth = 360.dp
-private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val SheetShape = RoundedCornerShape(topStart = Gx.Space.s16, topEnd = Gx.Space.s16)
 
 /**
  * A full-size layer that only darkens the canvas: it handles no touch, so a press outside the surface goes on to
@@ -289,7 +290,9 @@ private fun SurfaceHeader(title: String, onDismiss: () -> Unit, back: Boolean = 
             color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 16.dp).semantics { heading() },
+            modifier = Modifier.weight(1f)
+                .padding(start = if (back) Gx.Space.s4 else Gx.Space.s16)
+                .semantics { heading() },
         )
         if (!back) close()
     }
@@ -301,7 +304,7 @@ private fun SurfaceBody(modifier: Modifier = Modifier, content: @Composable Colu
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            .padding(start = Gx.Space.s16, end = Gx.Space.s16, bottom = Gx.Space.s16),
         content = content,
     )
 }
@@ -344,8 +347,8 @@ fun AnchoredValuePopover(
             Column(
                 modifier = modifier
                     .widthIn(min = PopoverMinWidth, max = if (wide) WidePopoverWidth else PopoverWidth)
-                    .background(colors.surface, RoundedCornerShape(12.dp))
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                    .background(colors.surface, Gx.Corner.Panel)
+                    .border(1.dp, colors.outlineVariant, Gx.Corner.Panel)
                     .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .surfacePane(title)
@@ -398,11 +401,11 @@ fun AppBottomSheet(
                     .testTag("surface.sheet"),
             ) {
                 // Grab pill, as on the carousel sheet.
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(top = Gx.Space.s8), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
-                            .size(width = 32.dp, height = 4.dp)
-                            .background(colors.outlineVariant, RoundedCornerShape(2.dp)),
+                            .size(width = 32.dp, height = Gx.Space.s4)
+                            .background(colors.outlineVariant, Gx.Corner.Control),
                     )
                 }
                 SurfaceHeader(title, onDismiss)
@@ -443,7 +446,7 @@ fun CenteredSheet(
                 modifier = modifier
                     .widthIn(min = 360.dp, max = CenteredSheetMaxWidth)
                     .heightIn(max = maxHeight * 0.85f)
-                    .background(colors.surface, RoundedCornerShape(16.dp))
+                    .background(colors.surface, Gx.Corner.Panel)
                     .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .surfacePane(title)

@@ -89,7 +89,7 @@ class GraffuxButtonUiTest {
             }
         }
         rule.waitForIdle()
-        assertLabelNotCut("+ New project")
+        assertLabelNotCut("New")
         assertLabelNotCut("Choose location…")
     }
 

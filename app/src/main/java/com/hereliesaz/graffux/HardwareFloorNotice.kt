@@ -16,7 +16,7 @@ object HardwareFloorNotice {
     private const val PREFS = "hardware_floor"
     private const val KEY_SHOWN = "notice_shown"
 
-    const val MESSAGE = "Drawing isn't available on this device: it needs Vulkan 1.1."
+    const val MESSAGE = "This device can't draw. Its graphics are too old for Graffux."
 
     /** [MESSAGE] the first time this is called on a device below the floor; null otherwise. */
     fun takeOnce(context: Context): String? {

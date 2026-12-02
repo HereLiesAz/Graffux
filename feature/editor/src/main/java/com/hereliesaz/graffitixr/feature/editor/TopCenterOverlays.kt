@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,7 +44,7 @@ internal fun BoxScope.EditorHud(message: String) {
         modifier = Modifier
             .align(Alignment.TopCenter)
             .belowTopChrome(BelowTopChromeGap + HudExtraGap)
-            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+            .background(Color.Black.copy(alpha = 0.65f), Gx.Corner.Panel)
             .padding(horizontal = 18.dp, vertical = 6.dp)
             // Announced by TalkBack: "Cleared layer - Undo on the rail" must not be silent.
             .semantics { liveRegion = LiveRegionMode.Polite }

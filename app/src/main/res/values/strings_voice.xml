@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_note_no_frame">Not in a frame.</string>
+    <string name="design_note_pick_shape">Select a shape.</string>
+    <string name="design_note_pick_text">Select a text layer.</string>
+    <string name="design_note_no_components">No components.</string>
+    <string name="design_nothing_selected">Nothing selected.</string>
+    <string name="carousel_empty_favorites">Starred cards live here.</string>
+    <string name="carousel_empty_options">No options.</string>
+    <string name="carousel_empty_favorites_short">Nothing starred.</string>
+    <string name="carousel_empty_items">Nothing here.</string>
+    <plurals name="withdrawn_removed">
+        <item quantity="one">Removed a withdrawn add-on: %1$s</item>
+        <item quantity="other">Removed %2$d withdrawn add-ons: %1$s</item>
+    </plurals>
+</resources>

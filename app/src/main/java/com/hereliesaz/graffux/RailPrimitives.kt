@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +48,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hereliesaz.graffitixr.design.theme.Amber
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
@@ -55,17 +56,17 @@ import com.hereliesaz.graffitixr.design.components.chromeObstacle
  * so a rail looks the same wherever it is.
  */
 
-/** Pill fill: near-black, faintly translucent, so the artwork reads through at the edges. */
-internal val RailFill = Color(0xE6161618)
+/** Rail fill: opaque black. The canvas is the lighting, not a ghost grey laid over it. */
+internal val RailFill = com.hereliesaz.graffitixr.design.theme.Black
 
-/** Pill and menu outline. */
-internal val RailBorder = Color(0xFF2A2A2E)
+/** Rail and menu outline. */
+internal val RailBorder = com.hereliesaz.graffitixr.design.theme.Graphite700
 
 /** What a rail draws its glyphs and labels in. */
-internal val RailInk = Color(0xFFEDEDED)
+internal val RailInk = com.hereliesaz.graffitixr.design.theme.Ink
 
 /** The brush-size chip's fill. */
-internal val RailChip = Color(0xFF232326)
+internal val RailChip = com.hereliesaz.graffitixr.design.theme.Graphite800
 
 /** The pill's width (border included); also what a floating window keeps clear of. */
 internal val RailWidth = 52.dp
@@ -83,19 +84,19 @@ internal val RailButtonSize = 34.dp
  * One rail button's touch target: the 48dp accessibility minimum. The visible face may shrink
  * without reducing the target or changing the rail's vertical pitch.
  */
-internal val RailTouchSize = 48.dp
+internal val RailTouchSize = com.hereliesaz.graffitixr.design.theme.Gx.Hit.Min
 
 /** Space between a rail and what opens beside it. */
-internal val RailEdgeGap = 8.dp
+internal val RailEdgeGap = Gx.Space.s8
 
 /** Space between a rail and the side of the screen it sits on. */
-internal val RailSideInset = 12.dp
+internal val RailSideInset = Gx.Space.s12
 
 /** The tool rail's distance from the top; the logo's too. */
-internal val RailTopInset = 16.dp
+internal val RailTopInset = Gx.Space.s16
 
 /** The top bar's gap below the status bar (or, with it hidden, below the cutout or the screen's top edge). */
-internal val TopBarGap = 4.dp
+internal val TopBarGap = Gx.Space.s4
 
 /** The top bar's height: the same pill thickness as a vertical rail's [RailWidth]. */
 internal val TopBarHeight = RailWidth
@@ -111,19 +112,23 @@ internal val LayersRailTopInset = TopBarGap + TopBarHeight + RailEdgeGap
  */
 private val RailItemGap = 2.dp
 
-/** The rails' and the top bar's pill outline. */
-internal val RailPillShape = RoundedCornerShape(RailWidth / 2)
+/** The rails' and the top bar's outline: square, like every other panel (Gx.Corner.Panel). */
+internal val RailPillShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Panel
 
 /** The pill's inner padding along its length (a vertical rail's top and bottom; the top bar's ends). */
 internal val RailPillPadding = 5.dp
 
-/** The pill surface every rail and the top bar share: clipped, filled and outlined. */
-internal fun Modifier.railPillSurface(): Modifier = this
-    .clip(RailPillShape)
-    .background(RailFill)
-    .border(1.dp, RailBorder, RailPillShape)
+/** The rail surface every rail and the top bar share: clipped, filled and outlined (thicker in high contrast). */
+internal fun Modifier.railPillSurface(): Modifier = composed {
+    val line = com.hereliesaz.graffitixr.design.theme.LocalStrokes.current.hair
+    val edge = if (line > 1.dp) com.hereliesaz.graffitixr.design.theme.White else RailBorder
+    this
+        .clip(RailPillShape)
+        .background(RailFill)
+        .border(line, edge, RailPillShape)
+}
 
-private val ButtonShape = CircleShape
+private val ButtonShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Control
 
 /**
  * A vertical rail: as tall as its buttons, never taller than the space it is given (it scrolls
@@ -270,7 +275,7 @@ private fun RailButtonFace(
                 width = if (light.active || light.secondary) 1.5.dp else 0.dp,
                 color = when {
                     light.active -> accent
-                    light.secondary -> Amber
+                    light.secondary -> com.hereliesaz.graffitixr.design.theme.Ash
                     else -> Color.Transparent
                 },
                 shape = ButtonShape,
@@ -287,7 +292,7 @@ private fun RailButtonFace(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 1.dp, end = 1.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(Gx.Corner.Control)
                         .background(Color.Black.copy(alpha = 0.7f))
                         .padding(horizontal = 3.dp),
                 )

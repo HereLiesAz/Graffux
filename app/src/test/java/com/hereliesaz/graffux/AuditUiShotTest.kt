@@ -77,7 +77,7 @@ class AuditUiShotTest {
     @Test
     fun `the layer menu is sectioned, with destructive rows last and 48dp rows`() {
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     MenuPanel(
                         rows = buildMenu {
@@ -146,14 +146,14 @@ class AuditUiShotTest {
         rule.onNodeWithContentDescription("Foreground brush").assertIsDisplayed()
         rule.onNodeWithTag("mixer.board").assertIsDisplayed()
         rule.onNodeWithTag("mixer.hex").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Digital: match a colour").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Type a colour").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `a message's OK is a 48dp target`() {
         val controller = MessageController().apply { show(message = "Saved poster.pdf to Downloads", actionLabel = "Open", onAction = {}) }
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 MessageHost(controller, okLabel = "OK")
             }
         }
@@ -177,7 +177,7 @@ class AuditUiShotTest {
             override fun setBrushFeathering(feathering: Float) = Unit
         }
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 // A landscape phone's height: 360dp less the bars.
                 Box(Modifier.fillMaxSize().padding(bottom = 844.dp - 320.dp).background(Color(0xFF0E0E0F))) {
                     // #888 docked undo/redo beneath the layers rail, so that is the rail that must fit.
