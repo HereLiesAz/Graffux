@@ -402,7 +402,7 @@ class ProjectManagerTest {
             val text = """{"formatVersion":$v,"id":"s","layers":[{"id":"g","name":"G","uri":"","layerType":"GROUP",""" +
                 """"surface":{"points":[0,0,0,100,0,0],"sweepZ":1.0}}]}"""
             val project = manager.decodeProject(text)
-            assertEquals(16, project.formatVersion)
+            assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, project.formatVersion)
             val surface = project.layers.single().surface!!
             assertNull(surface.relief)
             assertTrue(surface.isValid)
@@ -493,10 +493,10 @@ class ProjectManagerTest {
         )
         val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
         val text = json.encodeToString(GraffitiProject.serializer(), project)
-        assertTrue(text.contains("\"formatVersion\":16"))
+        assertTrue(text.contains("\"formatVersion\":${com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION}"))
         val back = manager.decodeProject(text)
         assertEquals(adjustment, back.layers.single().adjustment)
-        assertEquals(16, back.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, back.formatVersion)
     }
 
     @Test
@@ -527,7 +527,7 @@ class ProjectManagerTest {
         val project = GraffitiProject(id = "guide-scene", spatialGuide = storedGuide)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
         val restored = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
-        assertEquals(16, restored.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, restored.formatVersion)
         assertEquals(storedGuide, restored.spatialGuide)
 
         // Independent historical format-5 fixture: no guide key was ever written in that format.
@@ -535,7 +535,7 @@ class ProjectManagerTest {
             {"id":"old-line","points":[{"x":1.0,"y":0.0,"z":0.0}],
              "colorArgb":-1,"width":0.2}]}"""
         val reopened = manager.decodeProject(legacy)
-        assertEquals(16, reopened.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, reopened.formatVersion)
         // Format 7 moves the sketch into a 3D strokes layer, with the original view-plane guide.
         val content = reopened.layers.single().spatial!!
         assertEquals(com.hereliesaz.graffitixr.common.mesh.SpatialGuide(), content.guide)
@@ -550,7 +550,7 @@ class ProjectManagerTest {
             "spatialStrokes":[{"id":"ink","points":[{"x":0.5,"y":-1.0,"z":2.0,"pressure":0.4}],"colorArgb":-65536,"width":0.1}],
             "spatialGuide":{"kind":"SPHERE","radius":1.5}}"""
         val project = manager.decodeProject(v6)
-        assertEquals(16, project.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, project.formatVersion)
         assertEquals(listOf("photo", project.layers[1].id), project.layers.map { it.id })
         val photo = project.layers[0]
         assertEquals(0f, photo.positionZ)
@@ -571,7 +571,7 @@ class ProjectManagerTest {
             "modelPath":"/data/user/0/app/files/projects/m/model.obj","modelName":"head.obj",
             "modelTexturePath":"/data/user/0/app/files/projects/m/model_texture.png"}"""
         val project = manager.decodeProject(v7)
-        assertEquals(16, project.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, project.formatVersion)
         assertEquals(2, project.layers.size)
         val model = project.layers.last()
         assertEquals("head", model.name)
@@ -658,8 +658,8 @@ class ProjectManagerTest {
     fun `a version 13 project becomes version 16 and nothing else changes`() {
         val v13 = GraffitiProject(id = "p", name = "Wall", formatVersion = 13)
         val migrated = manager.migrateFormat(v13, 13)
-        assertEquals(16, migrated.formatVersion)
-        assertEquals(v13.copy(formatVersion = 16), migrated)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, migrated.formatVersion)
+        assertEquals(v13.copy(formatVersion = com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION), migrated)
     }
 
     @Test
@@ -668,7 +668,7 @@ class ProjectManagerTest {
         val text = """{"formatVersion":14,"id":"s","layers":[{"id":"g","name":"G","uri":"","layerType":"GROUP",""" +
             """"surface":{"points":[0,0,0,100,0,0],"sweepZ":1.0,"reach":300.0}}]}"""
         val project = manager.decodeProject(text)
-        assertEquals(16, project.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, project.formatVersion)
         val surface = project.layers.single().surface!!
         assertNull(surface.base)
         assertNull(surface.front)
@@ -707,8 +707,9 @@ class ProjectManagerTest {
 
     @Test
     fun `a newer format is never lowered`() {
-        val newer = GraffitiProject(id = "p", formatVersion = 16)
-        assertEquals(16, manager.migrateFormat(newer, 16).formatVersion)
+        val ahead = com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION + 1
+        val newer = GraffitiProject(id = "p", formatVersion = ahead)
+        assertEquals(ahead, manager.migrateFormat(newer, ahead).formatVersion)
     }
 
     @Test
@@ -843,34 +844,73 @@ class ProjectManagerTest {
         val base = OverlayLayer(id = "a", name = "A", uri = mockk(relaxed = true))
         val project = GraffitiProject(id = "p", layers = listOf(base, image))
         val back = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
-        assertEquals(16, back.formatVersion)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, back.formatVersion)
         assertEquals("a", back.layers[1].surfaceViewOf)
         assertEquals(com.hereliesaz.graffitixr.common.scene.SurfaceView.SIDE, back.layers[1].surfaceView)
         assertNull(back.layers[0].surfaceViewOf)
         for (v in listOf(9, 10)) {
             val layers = """[{"id":"a","name":"A","uri":""}]"""
             val old = manager.decodeProject("""{"formatVersion":$v,"id":"old","name":"Old","layers":$layers}""")
-            assertEquals(16, old.formatVersion)
+            assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, old.formatVersion)
             assertNull(old.layers.single().surfaceViewOf)
             assertNull(old.layers.single().surfaceView)
         }
     }
 
+    /**
+     * A realistic format 15 project: a group holding a multi-line, outlined, shadowed, italic text layer
+     * that is rotated, scaled, moved, masked (clipped to the layer below and inverted), beside an
+     * untouched image layer. (Undo history is not part of project.json: it is in-memory only.)
+     */
+    private val v15Text = """{"formatVersion":15,"id":"t","name":"Wall","layers":[
+        {"id":"g","name":"Group","uri":"","layerType":"GROUP"},
+        {"id":"a","name":"Text1","uri":"file:///projects/t/text_layer_1.png","parentId":"g",
+         "scale":1.5,"offset":"12.0,-30.0","rotationZ":30.0,"rotationX":5.0,"positionZ":40.0,"opacity":0.8,
+         "clipToLayerBelow":true,"isInverted":true,"alphaLock":true,
+         "frameWidth":1080,"frameHeight":1920,"originX":0,"originY":0,
+         "textParams":{"text":"first line\nsecond, longer line","fontName":"Lobster","fontSizeDp":96.0,
+           "colorArgb":-65536,"letterSpacingEm":0.05,"isBold":true,"isItalic":true,
+           "hasOutline":true,"outlineWidthDp":6.0,"outlineColorArgb":-16777216,
+           "hasDropShadow":true,"shadowRadiusDp":9.0,"shadowDxDp":3.0,"shadowDyDp":5.0,"shadowColorArgb":-2013265920,
+           "styleId":"headline"}},
+        {"id":"b","name":"Photo","uri":"file:///projects/t/photo.png","scale":2.0}]}"""
+
+    private val textJson = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
+
     @Test
-    fun `a version 15 text layer becomes version 16 with auto width and left alignment`() {
-        val text = """{"formatVersion":15,"id":"t","layers":[{"id":"a","name":"A","uri":"file:///x.png",""" +
-            """"frameWidth":1080,"frameHeight":1920,"textParams":{"text":"Hi","fontSizeDp":40.0}}]}"""
-        val project = manager.decodeProject(text)
-        assertEquals(16, project.formatVersion)
-        val layer = project.layers.single()
-        val params = layer.textParams!!
+    fun `a version 15 text layer becomes version 16 centred and auto width, everything else untouched`() {
+        val raw = textJson.decodeFromString(GraffitiProject.serializer(), v15Text)
+        val project = manager.decodeProject(v15Text)
+        assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, project.formatVersion)
+        val text = project.layers.first { it.id == "a" }
+        val params = text.textParams!!
+        // The step's whole effect: format 15 drew every line centred, which the new default (LEFT) is not.
+        assertEquals(com.hereliesaz.graffitixr.common.model.TextBoxAlign.CENTER, params.align)
         assertNull(params.boxWidthDp)
-        assertEquals(com.hereliesaz.graffitixr.common.model.TextBoxAlign.LEFT, params.align)
-        assertEquals("Hi", params.text)
-        assertEquals(40f, params.fontSizeDp, 0f)
-        // The saved bitmap and frame are untouched, so the layer renders as before.
-        assertEquals(1080, layer.frameWidth)
-        assertEquals(1920, layer.frameHeight)
+        // Bitmap/frame/pose/params/style are untouched: the layer equals its raw decode but for the alignment.
+        val rawText = raw.layers.first { it.id == "a" }
+        assertEquals(com.hereliesaz.graffitixr.common.model.TextBoxAlign.LEFT, rawText.textParams!!.align)
+        assertEquals(rawText.copy(textParams = rawText.textParams!!.copy(align = com.hereliesaz.graffitixr.common.model.TextBoxAlign.CENTER)), text)
+        assertEquals(1080, text.frameWidth); assertEquals(1920, text.frameHeight)
+        assertEquals(0, text.originX); assertEquals(0, text.originY)
+        assertEquals("g", text.parentId)
+        assertEquals(30f, text.rotationZ, 0f); assertEquals(1.5f, text.scale, 0f)
+        assertEquals(true, text.clipToLayerBelow); assertEquals(true, text.isInverted)
+        assertEquals("headline", params.styleId)
+        assertEquals("first line\nsecond, longer line", params.text)
+        // Non-text layers are not touched at all.
+        assertEquals(raw.layers.first { it.id == "b" }, project.layers.first { it.id == "b" })
+        assertEquals(raw.layers.first { it.id == "g" }, project.layers.first { it.id == "g" })
+    }
+
+    @Test
+    fun `a migrated version 15 text layer saves as version 16 and round trips`() {
+        val migrated = manager.decodeProject(v15Text)
+        val encoded = textJson.encodeToString(GraffitiProject.serializer(), migrated)
+        assertTrue(encoded.contains("\"formatVersion\":${com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION}"))
+        assertTrue(encoded.contains("\"align\":\"CENTER\""))
+        // Loading the saved file again must not migrate it a second time or change a field.
+        assertEquals(migrated, manager.decodeProject(encoded))
     }
 
     @Test
@@ -882,7 +922,7 @@ class ProjectManagerTest {
         val project = GraffitiProject(id = "p", layers = listOf(layer))
         val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
         val encoded = json.encodeToString(GraffitiProject.serializer(), project)
-        assertTrue(encoded.contains("\"formatVersion\":16"))
+        assertTrue(encoded.contains("\"formatVersion\":${com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION}"))
         val back = manager.decodeProject(encoded)
         assertEquals(params, back.layers.single().textParams)
     }

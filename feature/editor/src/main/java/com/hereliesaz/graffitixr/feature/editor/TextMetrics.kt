@@ -26,6 +26,12 @@ object TextMetrics {
     /** No bitmap side is allowed past this; a longer no-wrap line is cropped rather than exhausting memory. */
     const val MAX_SIDE_PX = 4096
 
+    /** How far a shadow's blur visibly reaches, as a multiple of its radius. */
+    const val SHADOW_BLUR_REACH = 1.5f
+
+    /** How far, in em, an italic glyph may lean past its advance box. */
+    const val ITALIC_OVERHANG_EM = 0.2f
+
     /** What an empty text layer shows (and measures as). */
     const val PLACEHOLDER = "Text"
 
@@ -75,16 +81,21 @@ object TextMetrics {
     }
 
     /**
-     * Extra pixels the outline and drop shadow reach past the layout box on every side. Added around
-     * the box so effects are not clipped by a tight bitmap; zero for a plain layer.
+     * Extra pixels the ink reaches past the layout box on every side, added around the box so a tight
+     * bitmap does not clip it: the outline (half its width), the drop shadow (1.5 x its blur radius, the faint tail of the blur, plus its offset), the
+     * slant of italic glyphs (a fifth of the font size) and the overhang of negative letter spacing. Zero for a
+     * plain upright layer.
      */
     fun effectPaddingPx(params: TextLayerParams, density: Float): Int {
+        val sizePx = params.fontSizeDp * density
         var pad = 0f
+        if (params.isItalic) pad = max(pad, sizePx * ITALIC_OVERHANG_EM)
+        if (params.letterSpacingEm < 0f) pad = max(pad, -params.letterSpacingEm * sizePx)
         if (params.hasOutline) pad = max(pad, params.outlineWidthDp * density / 2f)
         if (params.hasDropShadow) {
             pad = max(
                 pad,
-                params.shadowRadiusDp * density + max(abs(params.shadowDxDp), abs(params.shadowDyDp)) * density,
+                params.shadowRadiusDp * density * SHADOW_BLUR_REACH + max(abs(params.shadowDxDp), abs(params.shadowDyDp)) * density,
             )
         }
         return ceil(pad).toInt()

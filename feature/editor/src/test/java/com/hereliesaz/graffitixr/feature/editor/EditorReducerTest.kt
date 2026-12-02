@@ -414,6 +414,31 @@ class EditorReducerTest {
         val out = reduce(s, EditorIntent.SetBrightness(0.2f))
         assertSame(out, EditorReducer.withInstancesFollowing(s, out))
     }
+
+    @Test
+    fun `RenderTextLayer with a frame sets each frame field from its own source`() {
+        val bmp = io.mockk.mockk<android.graphics.Bitmap>(relaxed = true)
+        val params = com.hereliesaz.graffitixr.common.model.TextLayerParams(text = "hi", boxWidthDp = 80f)
+        val frame = com.hereliesaz.graffitixr.common.model.LayerFrame(1080, 1920, 111, 222)
+        val s = state(lyr("t").copy(frameWidth = 7, frameHeight = 8, originX = 9, originY = 10))
+        val out = reduce(s, EditorIntent.RenderTextLayer("t", bmp, params, frame)).layers.single()
+        assertEquals(1080, out.frameWidth)
+        assertEquals(1920, out.frameHeight)
+        assertEquals(111, out.originX)
+        assertEquals(222, out.originY)
+        assertSame(bmp, out.bitmap)
+        assertEquals(params, out.textParams)
+    }
+
+    @Test
+    fun `RenderTextLayer without a frame keeps the layer's frame`() {
+        val bmp = io.mockk.mockk<android.graphics.Bitmap>(relaxed = true)
+        val s = state(lyr("t").copy(frameWidth = 7, frameHeight = 8, originX = 9, originY = 10))
+        val out = reduce(
+            s, EditorIntent.RenderTextLayer("t", bmp, com.hereliesaz.graffitixr.common.model.TextLayerParams()),
+        ).layers.single()
+        assertEquals(listOf(7, 8, 9, 10), listOf(out.frameWidth, out.frameHeight, out.originX, out.originY))
+    }
 }
 
 /** A paint layer's per-view images (project format 11) have no life of their own. */

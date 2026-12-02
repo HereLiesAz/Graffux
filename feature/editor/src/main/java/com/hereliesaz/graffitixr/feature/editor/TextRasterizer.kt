@@ -25,7 +25,9 @@ object TextRasterizer {
 
         // Outline pass (drawn before fill so fill sits on top)
         if (params.hasOutline) {
-            val outlinePaint = TextMetrics.paint(params, density, typeface, Paint.Style.STROKE, params.outlineColorArgb).apply {
+            val outlinePaint = TextMetrics.paint(
+                params, density, typeface, Paint.Style.STROKE, params.outlineColorArgb,
+            ).apply {
                 strokeWidth = params.outlineWidthDp * density
                 strokeJoin = Paint.Join.ROUND
                 strokeCap = Paint.Cap.ROUND

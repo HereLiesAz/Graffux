@@ -16,8 +16,8 @@ project (section 2's table), which stays as it was until the panel can replace t
 coexist meanwhile: while the guide is open they are ignored. It changes no undo or history code. It does change the
 surface model, additively (section 6a, "Any perspective first"), which needed one project-format bump (to 15). A
 project that never uses the new fields loads, renders and saves exactly as before: the three fields are never written
-while unset (every project this build saves is written as format 15, so an older build opens it read-only, whether or
-not it holds a guided field: an owner call). **Known limits of phase 1:** (a) content that arrives while the guide is
+while unset (every project this build saved was written as format 15, so an older build opens it read-only, whether or
+not it holds a guided field: an owner call; the current format has since moved to 16, `spec/text-box.md`). **Known limits of phase 1:** (a) content that arrives while the guide is
 open is caught when it has a recorded sign (an import, text, shapes, a stroke) on every state write, and at Done when a
 landed `PaintScans` result already found paint (main-thread cache read only, no scan); pixel-only paint that no scan has
 reported yet is not caught, and a guided commit does not carry it onto the base image (`carry = false`). (b) "Closed"

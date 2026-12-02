@@ -313,8 +313,8 @@ class ProjectManager @Inject constructor(
      * surfaces), 12 -> 13 (a placed rotation point, since retired), 13 -> 14 (a flat sheet's sweep reach) and
      * 14 -> 15 (a surface's base perspective and solid flag) add only optional fields, so they record the version and
      * change nothing else. 15 -> 16 (the text box model: [TextLayerParams.boxWidthDp] and
-     * [TextLayerParams.align]) gives every text layer the auto width and left alignment it was always
-     * rendered with ([migrateTextToBox]); its bitmap and frame are left as saved.
+     * [TextLayerParams.align]) gives every text layer auto width and centre alignment, as it was
+     * always drawn ([migrateTextToBox]); its bitmap and frame are left as saved.
      * Never lowers a newer version.
      */
     internal fun migrateFormat(project: GraffitiProject, fromVersion: Int): GraffitiProject {
@@ -353,15 +353,16 @@ class ProjectManager @Inject constructor(
     }
 
     /**
-     * 15 -> 16 (spec/text-box.md): a text layer gets an explicit auto width (no wrapping) and left
-     * alignment, the fields' defaults, so a file that never carried them and one that does are the
-     * same project. The layer's saved bitmap (full-canvas, text centred) and frame are untouched, so it
-     * renders exactly as before until its text is next edited.
+     * 15 -> 16 (spec/text-box.md): a text layer gets an explicit auto width and CENTER alignment, which
+     * is how every format 15 layer drew its lines (the new-layer default is LEFT, so this is not the
+     * field default and the step is not a no-op). The layer's saved bitmap (full-canvas, text centred)
+     * and frame are untouched, so it renders exactly as before until its text is next edited. Auto width
+     * cannot reproduce format 15's wrapping at the canvas width: see spec/text-box.md.
      */
     internal fun migrateTextToBox(project: GraffitiProject): GraffitiProject =
         project.copy(layers = project.layers.map { layer ->
             val params = layer.textParams ?: return@map layer
-            layer.copy(textParams = params.copy(boxWidthDp = null, align = TextBoxAlign.LEFT))
+            layer.copy(textParams = params.copy(boxWidthDp = null, align = TextBoxAlign.CENTER))
         })
 
     /**

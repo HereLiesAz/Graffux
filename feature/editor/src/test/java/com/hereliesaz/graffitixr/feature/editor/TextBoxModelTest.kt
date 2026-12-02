@@ -45,7 +45,8 @@ class TextBoxModelTest {
         val wrapped = TextMetrics.measure(TextLayerParams(text = long, fontSizeDp = 30f, boxWidthDp = 200f), 1f)
         assertEquals(200, wrapped.boxWidthPx)
         assertTrue(wrapped.lineCount > 1)
-        assertTrue(wrapped.boxHeightPx > auto.boxHeightPx)
+        // Independent of measure(): each wrapped line is as tall as the one line of the auto box.
+        assertEquals(wrapped.lineCount * auto.boxHeightPx.toFloat(), wrapped.boxHeightPx.toFloat(), wrapped.lineCount.toFloat())
         for (i in 0 until wrapped.lineCount) assertTrue(wrapped.lineRight(i) <= 200.5f)
     }
 
@@ -53,6 +54,53 @@ class TextBoxModelTest {
     fun `box width is dp so it scales with density`() {
         val m = TextMetrics.measure(TextLayerParams(text = long, boxWidthDp = 100f), 2f)
         assertEquals(200, m.boxWidthPx)
+        // 100.3dp x 2 = 200.6px rounds to 201, it is not truncated.
+        assertEquals(201, TextMetrics.measure(TextLayerParams(text = long, boxWidthDp = 100.3f), 2f).boxWidthPx)
+    }
+
+    @Test
+    fun `font size, padding and shadow scale with density`() {
+        val p = TextLayerParams(
+            text = "Hi", fontSizeDp = 20f, hasOutline = true, outlineWidthDp = 6f,
+            hasDropShadow = true, shadowRadiusDp = 4f, shadowDxDp = 3f, shadowDyDp = 2f,
+        )
+        val one = TextMetrics.measure(p, 1f)
+        val two = TextMetrics.measure(p, 2f)
+        assertEquals(one.paddingPx * 2, two.paddingPx)
+        assertEquals(9, one.paddingPx) // 1.5 x radius 4 + max offset 3 beats the outline's 3
+        assertEquals(one.boxWidthPx * 2f, two.boxWidthPx.toFloat(), 3f)
+        assertEquals(one.boxHeightPx * 2f, two.boxHeightPx.toFloat(), 3f)
+        val bmp = TextRasterizer.rasterize(p, 2f)
+        assertEquals(two.bitmapWidthPx, bmp.width)
+        assertEquals(two.bitmapHeightPx, bmp.height)
+    }
+
+    private fun inkBounds(b: android.graphics.Bitmap): IntArray {
+        var l = b.width; var t = b.height; var r = -1; var bt = -1
+        for (y in 0 until b.height) for (x in 0 until b.width) {
+            if (android.graphics.Color.alpha(b.getPixel(x, y)) > 0) {
+                if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > bt) bt = y
+            }
+        }
+        return intArrayOf(l, t, r, bt)
+    }
+
+    @Test
+    fun `ink is never clipped by the tight bitmap`() {
+        val cases = listOf(
+            TextLayerParams(text = "fjgy", fontSizeDp = 90f, isItalic = true),
+            TextLayerParams(text = "fjgy", fontSizeDp = 90f, isItalic = true, isBold = true),
+            TextLayerParams(text = "WAVE", fontSizeDp = 90f, letterSpacingEm = -0.15f),
+            TextLayerParams(text = "Qgjpy|", fontSizeDp = 90f),
+            TextLayerParams(text = "fjgy", fontSizeDp = 90f, hasOutline = true, outlineWidthDp = 12f, isItalic = true),
+            TextLayerParams(text = "fjgy", fontSizeDp = 60f, hasDropShadow = true, shadowRadiusDp = 10f),
+        )
+        for (params in cases) {
+            val bmp = TextRasterizer.rasterize(params, 1f)
+            val (l, t, r, b) = inkBounds(bmp).toList()
+            val msg = "ink [$l,$t,$r,$b] touches the edge of ${bmp.width}x${bmp.height} for $params"
+            assertTrue(msg, l > 0 && t > 0 && r < bmp.width - 1 && b < bmp.height - 1)
+        }
     }
 
     @Test
@@ -126,5 +174,49 @@ class TextBoxModelTest {
         assertEquals("t", CanvasHitTest.topHit(listOf(layer), Offset(500f, 500f), 1000f, 1000f))
         assertNull(CanvasHitTest.topHit(listOf(layer), Offset(500f + bmp.width, 500f), 1000f, 1000f))
         assertNotNull(c)
+    }
+
+    private fun corners(layer: Layer, w: Float, h: Float): FloatArray {
+        val c = CanvasHitTest.layerScreenCorners(layer, w, h)!!
+        val xs = c.map { it.x }; val ys = c.map { it.y }
+        return floatArrayOf(xs.min(), ys.min(), xs.max(), ys.max())
+    }
+
+    @Test
+    fun `localBox with a frame that is not the canvas is fitted to it like any layer`() {
+        // A portrait 540x960 frame on a 1000x1000 canvas: fit = min(1000/540, 1000/960) = 1.0417.
+        val params = TextLayerParams(text = "Hi", fontSizeDp = 40f)
+        val bmp = TextRasterizer.rasterize(params, 1f)
+        val f = TextMetrics.frameFor(bmp.width, bmp.height, 540, 960)
+        val layer = Layer(
+            id = "t", name = "t", bitmap = bmp, textParams = params,
+            frameWidth = f.width, frameHeight = f.height, originX = f.originX, originY = f.originY,
+        )
+        val fit = 1000f / 960f
+        val (l, t, r, b) = corners(layer, 1000f, 1000f).toList()
+        assertEquals(500f + (f.originX - 270f) * fit, l, 0.5f)
+        assertEquals(500f + (f.originY - 480f) * fit, t, 0.5f)
+        assertEquals(bmp.width * fit, r - l, 0.5f)
+        assertEquals(bmp.height * fit, b - t, 0.5f)
+    }
+
+    @Test
+    fun `localBox of a legacy full-canvas text layer is the whole canvas`() {
+        val bmp = android.graphics.Bitmap.createBitmap(1000, 1000, android.graphics.Bitmap.Config.ARGB_8888)
+        val layer = Layer(id = "t", name = "t", bitmap = bmp, textParams = TextLayerParams(text = "Hi"))
+        val (l, t, r, b) = corners(layer, 1000f, 1000f).toList()
+        assertEquals(0f, l, 0.5f); assertEquals(0f, t, 0.5f)
+        assertEquals(1000f, r, 0.5f); assertEquals(1000f, b, 0.5f)
+    }
+
+    @Test
+    fun `a real rasterized layer is framed consistently (what the view model stores)`() {
+        val params = TextLayerParams(text = long, fontSizeDp = 30f, boxWidthDp = 200f)
+        val bmp = TextRasterizer.rasterize(params, 2.625f)
+        val f = TextMetrics.frameFor(bmp.width, bmp.height, 1080, 1920)
+        assertEquals(1080, f.width); assertEquals(1920, f.height)
+        assertEquals(Math.floorDiv(1080 - bmp.width, 2), f.originX)
+        assertEquals(Math.floorDiv(1920 - bmp.height, 2), f.originY)
+        assertEquals(525, bmp.width - 2 * TextMetrics.effectPaddingPx(params, 2.625f)) // 200dp x 2.625
     }
 }
