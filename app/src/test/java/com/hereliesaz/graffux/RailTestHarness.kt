@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength")
+@file:Suppress("MaxLineLength", "LongMethod")
 
 package com.hereliesaz.graffux
 
@@ -85,16 +85,24 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
             LocalChromeObstacles provides registry,
             LocalTopChromeBottom provides rememberTopChromeBottom(),
         ) {
+            val around = railSurroundings(
+                rightHanded = rightHanded,
+                layersRailShown = showLayersRail,
+                panelDocked = panelDocked,
+                gizmoClearance = 0.dp,
+            )
+            // As MainActivity does: one drawable layout, handed to the rails and to the drop-down alike.
+            val shown = visibleRailLayout(layout, around)
             Box(Modifier.fillMaxSize()) {
                 AdjustHost(
                     state = adjust, activeTool = ui.activeTool, otherMenuOpen = false, hideUiForCapture = false,
                     anchor = anchors.adjust, adjustment = { null }, actions = photoActions,
                     drag = drag, sheet = sheet, crop = null, retouch = null,
-                    tools = { AdjustRailTools(layout, actions, ui, emptySet(), emptySet(), callbacks) },
+                    tools = { AdjustRailTools(shown, actions, ui, emptySet(), emptySet(), callbacks) },
                 )
                 ChromeSafeArea {
                     ConfiguredRails(
-                        layout = layout,
+                        layout = shown,
                         rightHanded = rightHanded,
                         vm = actions,
                         uiState = ui,
@@ -102,12 +110,7 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
                         secondary = emptySet(),
                         callbacks = callbacks,
                         anchors = anchors,
-                        around = railSurroundings(
-                            rightHanded = rightHanded,
-                            layersRailShown = showLayersRail,
-                            panelDocked = panelDocked,
-                            gizmoClearance = 0.dp,
-                        ),
+                        around = around,
                     )
                     EditorTopBar(
                         vm = actions, uiState = ui, lit = emptySet(), secondary = emptySet(), callbacks = callbacks,

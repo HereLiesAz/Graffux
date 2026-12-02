@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.hereliesaz.graffux
 
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -125,6 +128,28 @@ internal fun railRowClearance(side: RailSlot, around: RailSurroundings): Dp =
         (if (side == around.panelSlot) PropertiesPanelWidth else 0.dp) +
         // The layers rail stands one rail further in beside the tool rail while a panel is docked.
         (if (side == around.layersBesideSlot) RailWidth + RailSideInset else 0.dp)
+
+/** The least width a top or bottom row needs to be usable: two controls' worth. */
+internal val RailRowMinRoom = RailWidth * 2
+
+/** The width a top or bottom row has between the side rails, a docked panel and the layers rail. */
+internal fun railRowRoom(screenWidth: Dp, around: RailSurroundings): Dp =
+    screenWidth - railRowClearance(RailSlot.START, around) - railRowClearance(RailSlot.END, around)
+
+/**
+ * The layout as it can be drawn on a screen [screenWidth] wide: when the chrome beside a row (side rails, a docked
+ * panel, the layers rail) leaves it less than [RailRowMinRoom], top and bottom rails are left out, so their controls
+ * are in the Adjust drop-down ([RailLayout.unassigned]) instead of squeezed to nothing. The stored layout is untouched.
+ */
+internal fun RailLayout.fittingRows(screenWidth: Dp, around: RailSurroundings): RailLayout =
+    if (railRowRoom(screenWidth, around) >= RailRowMinRoom) this else RailLayout(rails.filter { it.edge.vertical })
+
+/** [fittingRows] for the current screen. Both the rails and the Adjust drop-down must be given this one result. */
+@Composable
+internal fun visibleRailLayout(layout: RailLayout, around: RailSurroundings): RailLayout {
+    val width = LocalConfiguration.current.screenWidthDp.dp
+    return remember(layout, width, around) { layout.fittingRows(width, around) }
+}
 
 /** How far up from the bottom edge a bottom rail sits: clear of the rotation triangle while there is one. */
 internal fun railBottomLift(around: RailSurroundings): Dp = maxOf(RailEdgeGap, around.gizmoClearance)

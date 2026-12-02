@@ -36,10 +36,16 @@ anchor, falling back to the Adjust button.
 
 Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off
 buttons), a location chip row per control (Adjust or Rail n), Add rail (disabled at the cap) and Reset. Every target is
-at least 48dp with a spoken label; nothing needs a drag. Every edit is stored at once and the schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
+at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at once and then stored, in order; if the store refuses it, the layout goes back to the stored one and a line says the change could not be saved. Until the store has answered, every control is disabled and a line says so (an edit on the default shown while loading would overwrite the saved layout). The schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
 
 ## Limits
 
 The middle place gets a third (or half) of the edge, not the screen's true middle. A crowded rail scrolls, so a control can
-be off-screen until scrolled to; it is still on its rail and never lost. Very narrow screens with a docked panel leave a top
-or bottom row little or no width (it scrolls). The gizmo is cleared by a vertical lift only. Reset has no confirmation.
+be off-screen until scrolled to; it is still on its rail and never lost. The gizmo is cleared by a vertical lift only. Reset
+has no confirmation.
+
+Top and bottom rows need room between the side rails, a docked panel and the layers rail (which stands beside the tool rail
+while a panel is docked). When that room is under `RailRowMinRoom` (two rail widths, 104dp), `visibleRailLayout` leaves
+those rails out for as long as it lasts and their controls are in the Adjust drop-down instead; the stored layout is not
+changed and the rows come back when the panel is undocked or the screen is wider. With the 320dp panel that is every phone
+and a 600dp tablet (64dp left); an 800dp tablet has room. The designer does not say which rows are hidden right now.

@@ -78,7 +78,6 @@ import kotlinx.coroutines.withContext
  * build version. Values are read from and written straight through
  * [SettingsViewModel]; there's no local editing state to commit.
  */
-@Suppress("LongParameterList")
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,

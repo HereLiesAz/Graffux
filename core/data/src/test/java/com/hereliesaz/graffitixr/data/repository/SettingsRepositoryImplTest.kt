@@ -12,6 +12,7 @@ import com.hereliesaz.graffitixr.common.model.RailEdge
 import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.common.util.PaletteEdit
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import androidx.compose.ui.graphics.toArgb
@@ -334,5 +335,30 @@ class SettingsRepositoryImplTest {
         assertTrue(repo.setRailLayout(edited))
         assertEquals(edited, repo.railLayout.first())
         repo.resetRailLayout()
+    }
+
+    @Test
+    fun `a read error emits no rail layout at all, and what was stored is never replaced by the default`() = runTest {
+        val key = stringPreferencesKey("rail_layout_v1")
+        val stored = RailLayout.DEFAULT.addRail()
+        val storedPrefs = mutablePreferencesOf(key to stored.encode())
+        // The store fails before it answers: nothing is emitted, so no default can be mistaken for the stored layout.
+        val failing = railLayoutOf(kotlinx.coroutines.flow.flow { throw java.io.IOException("disk") }, key)
+        assertEquals(emptyList<RailLayout>(), failing.toList())
+        // It answers, then fails: only what it said, never a default after it.
+        val late = railLayoutOf(
+            kotlinx.coroutines.flow.flow { emit(storedPrefs); throw java.io.IOException("disk") },
+            key,
+        )
+        assertEquals(listOf(stored), late.toList())
+        // Anything that is not an I/O error is still an error.
+        val broken = railLayoutOf(kotlinx.coroutines.flow.flow { throw IllegalStateException("bug") }, key)
+        assertTrue(runCatching { broken.toList() }.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun `resetting the rail layout says whether it was stored`() = runTest {
+        assertTrue(repo.setRailLayout(RailLayout.DEFAULT.addRail()))
+        assertTrue(repo.resetRailLayout())
     }
 }

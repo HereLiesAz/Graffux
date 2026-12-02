@@ -141,8 +141,9 @@ interface SettingsRepository {
 
     /**
      * The user's rail layout (the rail designer, spec/rail-designer.md): how many rails, where they sit and which
-     * controls each holds. Never null: nothing stored, or an unreadable store, is [RailLayout.DEFAULT], the layout
-     * the editor shipped with. Default (fakes): the default layout.
+     * controls each holds. Nothing stored, or stored text this build cannot read, is [RailLayout.DEFAULT], the
+     * layout the editor shipped with. A store that cannot be read at all (an I/O error) emits nothing, so the
+     * default is never mistaken for a stored layout. Default (fakes): the default layout.
      */
     val railLayout: Flow<com.hereliesaz.graffitixr.common.model.RailLayout>
         get() = kotlinx.coroutines.flow.flowOf(com.hereliesaz.graffitixr.common.model.RailLayout.DEFAULT)
@@ -150,8 +151,8 @@ interface SettingsRepository {
     /** Stores [layout]; true only if it was really persisted. No-op (false) by default (fakes). */
     suspend fun setRailLayout(layout: com.hereliesaz.graffitixr.common.model.RailLayout): Boolean = false
 
-    /** Forgets the stored layout, so the editor's default applies again. No-op by default (fakes). */
-    suspend fun resetRailLayout() {}
+    /** Forgets the stored layout, so the editor's default applies again; true only if it was really persisted. */
+    suspend fun resetRailLayout(): Boolean = false
 
     /**
      * The bottom carousel's starred entries, as the entries' stable keys (`builtin.<name>`,

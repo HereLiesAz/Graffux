@@ -99,71 +99,79 @@ class SettingsViewModel @Inject constructor(
 
     /**
      * The rail designer's layout (spec/rail-designer.md): the stored one, starting from the default for the instant
-     * the store takes to answer. An edit shows at once (before the write lands), so two quick taps build on each
-     * other instead of the second starting from the layout the first replaced.
+     * the store takes to answer ([railReady] says when it has). An edit shows at once (before the write lands), so two
+     * quick taps build on each other instead of the second starting from the layout the first replaced. A write that
+     * fails puts the stored layout back and raises [railSaveFailed], so the screen never shows what restart will lose.
      */
     private val _railLayout = MutableStateFlow(RailLayout.DEFAULT)
     val railLayout: StateFlow<RailLayout> = _railLayout
 
-    /** True once the store has answered. Until then [railLayout] is only the default shown while loading. */
-    @Volatile
-    private var railLoaded = false
+    private val _railReady = MutableStateFlow(false)
 
-    /** Edits made and not yet persisted; while any, the store's emissions are older than what the user sees. */
-    private val railPending = java.util.concurrent.atomic.AtomicInteger(0)
+    /** True once the store has answered. Until then [railLayout] is only the default and the designer is disabled. */
+    val railReady: StateFlow<Boolean> = _railReady
+
+    private val _railSaveFailed = MutableStateFlow(false)
+
+    /** True after an edit could not be stored (and was taken back); cleared by the next edit. */
+    val railSaveFailed: StateFlow<Boolean> = _railSaveFailed
+
+    /** The layout the store last reported: what a failed write goes back to. */
+    @Volatile
+    private var railStored: RailLayout? = null
 
     /** The last layout this view-model wrote: once there is one, it is the only emission the screen follows. */
     @Volatile
     private var railLastWritten: RailLayout? = null
 
     /** Writes in the order they were made, one at a time (launches on the IO pool alone are unordered). */
-    private val railWrites = kotlinx.coroutines.channels.Channel<suspend () -> Unit>(
+    private val railWrites = kotlinx.coroutines.channels.Channel<suspend () -> Boolean>(
         kotlinx.coroutines.channels.Channel.UNLIMITED,
     )
 
     init {
         viewModelScope.launch {
             settings.railLayout.collect {
-                railLoaded = true
-                // Never let an emission older than the user's latest edit take the screen back.
+                railStored = it
+                _railReady.value = true
+                // Never let an emission older than the user's latest edit take the screen back: once there is an
+                // edit, only the emission that equals it (its own write landing) is followed.
                 val written = railLastWritten
-                if (railPending.get() == 0 && (written == null || it == written)) {
-                    _railLayout.value = it
-                }
+                if (written == null || it == written) _railLayout.value = it
             }
         }
         viewModelScope.launch(dispatchers.io) {
             for (write in railWrites) {
-                try {
-                    write()
-                } finally {
-                    railPending.decrementAndGet()
+                val stored = runCatching { write() }.getOrDefault(false)
+                if (!stored) {
+                    railLastWritten = null
+                    railStored?.let { _railLayout.value = it }
+                    _railSaveFailed.value = true
                 }
             }
         }
     }
 
-    /**
-     * Shows [layout] at once and stores it, after every earlier edit. Ignored until the store has answered: an edit
-     * made on the default shown while loading must not overwrite the layout the user saved.
-     */
-    fun setRailLayout(layout: RailLayout) {
-        if (!railLoaded) return
-        val next = layout.normalized()
+    private fun writeRail(next: RailLayout, write: suspend () -> Boolean) {
+        if (!_railReady.value) return
+        _railSaveFailed.value = false
         _railLayout.value = next
         railLastWritten = next
-        railPending.incrementAndGet()
-        railWrites.trySend { settings.setRailLayout(next) }
+        railWrites.trySend(write)
+    }
+
+    /**
+     * Shows [layout] at once and stores it, after every earlier edit. Ignored until the store has answered (the
+     * designer is disabled then): an edit made on the default shown while loading must not overwrite the layout the
+     * user saved.
+     */
+    fun setRailLayout(layout: RailLayout) {
+        val next = layout.normalized()
+        writeRail(next) { settings.setRailLayout(next) }
     }
 
     /** Back to the layout the editor ships with. */
-    fun resetRailLayout() {
-        if (!railLoaded) return
-        _railLayout.value = RailLayout.DEFAULT
-        railLastWritten = RailLayout.DEFAULT
-        railPending.incrementAndGet()
-        railWrites.trySend { settings.resetRailLayout() }
-    }
+    fun resetRailLayout() = writeRail(RailLayout.DEFAULT) { settings.resetRailLayout() }
 
     val surfaceOutlineAssist: StateFlow<Boolean> =
         settings.surfaceOutlineAssist.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

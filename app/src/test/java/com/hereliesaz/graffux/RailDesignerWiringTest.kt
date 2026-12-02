@@ -40,6 +40,11 @@ class RailDesignerWiringTest {
         assertEquals(1, count(call, """onChange = settingsVm::setRailLayout"""))
         assertEquals(1, count(call, """onReset = settingsVm::resetRailLayout"""))
         assertEquals(1, count(call, """onClose = \{ showRailDesigner = false \}"""))
+        // The designer is disabled until the store answers and says so when a save fails.
+        assertEquals(1, count(call, """ready = railReady"""))
+        assertEquals(1, count(call, """saveFailed = railSaveFailed"""))
+        assertEquals(1, count(main, """val railReady by settingsVm\.railReady\.collectAsState"""))
+        assertEquals(1, count(main, """val railSaveFailed by settingsVm\.railSaveFailed\.collectAsState"""))
         assertEquals(1, count(main, """val railLayout by settingsVm\.railLayout\.collectAsState"""))
     }
 

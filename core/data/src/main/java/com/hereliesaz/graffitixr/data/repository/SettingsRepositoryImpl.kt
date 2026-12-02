@@ -351,15 +351,11 @@ class SettingsRepositoryImpl @Inject constructor(
 
     // A read error emits nothing (unlike the other settings): "could not read" must not look like "nothing stored", or
     // the settings view-model would treat the default as loaded and a later edit would overwrite the stored layout.
-    override val railLayout: Flow<RailLayout> = context.dataStore.data
-        .catch { if (it !is IOException) throw it }
-        .map { RailLayout.decode(it[railLayoutKey]) }
+    override val railLayout: Flow<RailLayout> = railLayoutOf(context.dataStore.data, railLayoutKey)
 
     override suspend fun setRailLayout(layout: RailLayout): Boolean = update { it[railLayoutKey] = layout.encode() }
 
-    override suspend fun resetRailLayout() {
-        update { it.remove(railLayoutKey) }
-    }
+    override suspend fun resetRailLayout(): Boolean = update { it.remove(railLayoutKey) }
 
     override val carouselItemSettings: Flow<Map<String, CarouselItemSettings>> = context.dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -377,3 +373,12 @@ class SettingsRepositoryImpl @Inject constructor(
         const val CAROUSEL_FAVORITES_SEPARATOR = "\n"
     }
 }
+
+/**
+ * The rail layout read from [data]. A read error (an [IOException]) emits nothing at all, unlike the other settings'
+ * reads: "could not read" must not look like "nothing stored", or the settings view-model would take the default for
+ * the stored layout and a later edit would overwrite it.
+ */
+internal fun railLayoutOf(data: Flow<Preferences>, key: Preferences.Key<String>): Flow<RailLayout> = data
+    .catch { if (it !is IOException) throw it }
+    .map { RailLayout.decode(it[key]) }
