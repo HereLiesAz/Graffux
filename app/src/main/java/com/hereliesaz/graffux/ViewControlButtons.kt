@@ -88,7 +88,7 @@ internal fun ViewControlButtons(vm: ToolRailActions, projectId: String? = null) 
 @Composable
 internal fun ViewPadPopup(vm: ToolRailActions, anchor: DropRect, onDismiss: () -> Unit) {
     val padFocus = remember { FocusRequester() }
-    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    OwnedBackHandler(BackOwner.EDITOR, onBack = onDismiss)
     val latestAnchor = rememberUpdatedState(anchor)
     InOverlay {
         AnchoredDropDown(anchor, preferredSide = null) {

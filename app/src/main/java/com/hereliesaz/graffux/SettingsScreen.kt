@@ -3,7 +3,6 @@ package com.hereliesaz.graffux
 import android.content.Context
 import com.hereliesaz.graffitixr.feature.editor.prediction.GoogleInkGesturePredictor
 import com.hereliesaz.graffitixr.feature.editor.prediction.PredictionTournament
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -89,7 +88,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
 ) {
-    BackHandler(onBack = onClose)
+    OwnedBackHandler(BackOwner.SETTINGS, onBack = onClose)
 
     val rightHanded by vm.isRightHanded.collectAsStateWithLifecycle()
     val imperial by vm.isImperialUnits.collectAsStateWithLifecycle()

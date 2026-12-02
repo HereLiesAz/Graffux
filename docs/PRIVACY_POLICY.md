@@ -113,7 +113,8 @@ The App contains no advertising. It connects to third-party services only as fol
   service for a Play install, or the public GitHub releases page of HereLiesAz/Graffux otherwise.
   The request carries no personal data, though, as with any web request, the service you ask sees your IP address.
   Settings → Privacy → "Check for updates at launch" turns the launch check off, and "Later" on the update dialog holds
-  it back for a week; the "Check for updates" row under About checks only when you tap it.
+  it back for a week (closing the dialog any other way, with Back or a tap outside it, does not: it asks again at
+  the next launch); the "Check for updates" row under About checks only when you tap it.
 - **Figma import.** If you connect a Figma personal access token to import frames from a Figma
   file, that token is stored on your device (encrypted) and sent to Figma's own API, along with
   the file link/key you provide. This only happens if you enter a token and use Figma import.

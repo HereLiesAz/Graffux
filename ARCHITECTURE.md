@@ -517,7 +517,9 @@ codebase is deferred scope or a real gap in the install-report flow.
   0x401000, so Play offers the app only to devices whose GPU can run the wgpu engine (on Vulkan). The shared
   library modules stay at 26 for GraffitiXR. Inside the floor, a short calibration picks a tier from
   one table (`GpuTierTable`). It runs behind the mandatory project dialog (`ProjectGateDialog`: no
-  project, nothing to do, so the dialog has no cancel path), capped at 2 s beyond Save/Load. Its
+  project, nothing to do, so the dialog has no cancel path; with no project open its face is the first-run front door,
+  `FrontDoor`: one line and two ways in, Draw or Pull in a photo, both going through the same gate state, so the
+  calibration is unchanged; a launch with a project on disk reopens the most recent one and shows neither), capped at 2 s beyond Save/Load. Its
   result is stored per GPU+driver+app version. Thermal state scales the tier through
   `GpuBudgetProvider`, the hook the multipass scheduler consumes. Per-family and per-driver knobs
   change only where documented (Mali's 8x8 workgroup, from Arm's guide) or evidenced (the driver
