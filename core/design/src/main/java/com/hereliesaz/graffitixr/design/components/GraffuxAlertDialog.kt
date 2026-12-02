@@ -30,6 +30,7 @@ fun GraffuxAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
+    RegisterModalSurface()
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismissRequest,

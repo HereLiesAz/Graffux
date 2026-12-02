@@ -44,13 +44,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import com.hereliesaz.graffitixr.design.components.GraffuxButton
-import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.ProjectFile
+import com.hereliesaz.graffitixr.design.components.GraffuxButton
+import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 
 /**
  * The project dialog: shown whenever there is no project to work in (first launch with no
@@ -83,6 +84,7 @@ fun ProjectGateDialog(
     onCancel: () -> Unit = {},
 ) {
     if (state.cancellable) BackHandler(onBack = onCancel)
+    RegisterModalSurface()
     // Saveable: a rotation (or process death) on first run must not lose the typed name, the
     // document type or a custom size.
     var name by rememberSaveable(state.defaultName) { mutableStateOf(state.defaultName) }
