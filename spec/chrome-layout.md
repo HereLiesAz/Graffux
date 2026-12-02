@@ -70,10 +70,15 @@ that closes menus, and the rows that close themselves.
 By default the left (tool) rail keeps only the brush-size chip (the user can rearrange rails; see
 [rail-designer.md](rail-designer.md)). Every control no rail holds is `ToolRailSection.MENU_TOOLS`, drawn by
 `AdjustMenu` above its tabs (`adjust.tools`); the drop-down is placed by the same call, so it still avoids every
-obstacle, and `SideRailAnchors.tools` still resolves to the (now short) rail pill for the menus that open beside it.
+obstacle. `SideRailAnchors.tools` is the bounds of the rail holding the brush size; no menu reads it any more (menus use
+`anchorOf(id)`), it is kept for the tests that check where that rail stands.
 `AdjustToolsUiTest` composes the real `SIDE` and `MENU_TOOLS` sections with the production `AdjustState`/`AdjustHost`:
 the rail has the chip and nothing else, hugs it, the drop-down holds each moved tool once, group taps, the selection
 highlight and the close-on-pick behave as they did on the rail.
+
+Anchor change on the default layout: the wire-mesh (grid) and surface-drawings (axis) menus now hang from the control
+they belong to, and while that control is in the Adjust drop-down (the default) that is the top bar's Adjust button, where
+they used to hang from the left rail; the brush menu hangs from the brush-size chip itself.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both

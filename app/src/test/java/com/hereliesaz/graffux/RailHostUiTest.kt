@@ -250,6 +250,56 @@ class RailHostUiTest {
     }
 
     @Test
+    fun `a top row keeps clear of the layers rail that stands beside the tool rail while a panel is docked`() {
+        // The phone is too narrow to also show a row beside a docked panel, so check the clearance against where the
+        // production layers rail really stands: the row's start must be at or past that rail's far edge, both hands.
+        h.panelDocked = true
+        show()
+        for (right in listOf(true, false)) {
+            h.rightHanded = right
+            rule.waitForIdle()
+            val layers = h.anchors.layers!!
+            val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+            val around = railSurroundings(right, layersRailShown = true, panelDocked = true, gizmoClearance = 0.dp)
+            val side = if (right) RailSlot.START else RailSlot.END
+            assertEquals(side, around.layersBesideSlot)
+            val reach = if (right) layers.right else root.right - layers.left
+            assertTrue(
+                "clearance ${px(railRowClearance(side, around))} reaches the layers rail at $reach",
+                px(railRowClearance(side, around)) >= reach,
+            )
+        }
+    }
+
+    @Test
+    fun `places that share an edge get their own share of it, and a crowded one scrolls instead of covering the other`() {
+        val many = listOf(
+            RailControls.FILL, RailControls.TEXT, RailControls.VECTOR, RailControls.SELECTION,
+            RailControls.TRANSFORM, RailControls.GRID, RailControls.BRUSH_SIZE, RailControls.VIEW,
+        )
+        h.layout = RailLayout(
+            listOf(
+                Rail("a", RailEdge.RIGHT, RailAlign.START, many.take(4)),
+                Rail("b", RailEdge.RIGHT, RailAlign.START, many.drop(4)),
+                Rail("c", RailEdge.RIGHT, RailAlign.END, emptyList()),
+            ),
+        )
+        h.layout = h.layout.place(RailControls.RETOUCH, "c")
+        h.showLayersRail = false
+        show()
+        val a = bounds("rail.a.pill"); val b = bounds("rail.b.pill"); val c = bounds("rail.c.pill")
+        assertTrue("every rail keeps a real size", a.height > 0f && b.height > 0f && c.height > 0f)
+        assertTrue("the start group stays above the end group", b.bottom <= c.top)
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "the end group sits at the end of the edge",
+            px(RailWidth + RailEdgeGap * 2), root.bottom - c.bottom, 2f,
+        )
+        assertEquals("the brush size is still the tool rail", 1, count("rail.b"))
+        assertTrue(h.anchors.tools != null)
+    }
+
+    @Test
     fun `handedness mirrors the hand edge and leaves left and right alone`() {
         h.layout = RailLayout(
             listOf(

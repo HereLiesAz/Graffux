@@ -349,8 +349,10 @@ class SettingsRepositoryImpl @Inject constructor(
         update { it[swatchesMigratedKey] = true }
     }
 
+    // A read error emits nothing (unlike the other settings): "could not read" must not look like "nothing stored", or
+    // the settings view-model would treat the default as loaded and a later edit would overwrite the stored layout.
     override val railLayout: Flow<RailLayout> = context.dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .catch { if (it !is IOException) throw it }
         .map { RailLayout.decode(it[railLayoutKey]) }
 
     override suspend fun setRailLayout(layout: RailLayout): Boolean = update { it[railLayoutKey] = layout.encode() }

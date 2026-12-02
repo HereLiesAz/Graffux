@@ -115,15 +115,24 @@ internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
                     )
                     if (showLayersRail) {
                         val layerCorner = if (rightHanded) Alignment.TopEnd else Alignment.TopStart
+                        // As MainActivity does: with a panel docked the layers rail stands beside the tool rail.
+                        val toolCorner = if (rightHanded) Alignment.TopStart else Alignment.TopEnd
                         LayersRail(
                             layers = ui.layers, activeLayerId = ui.activeLayerId, secondary = emptySet(),
                             expansion = emptyMap(),
                             callbacks = LayersRailCallbacks({}, {}, { _, _ -> }, { _, _ -> }, {}),
                             historyActions = actions, undoCount = 1, redoCount = 0,
-                            modifier = Modifier.align(layerCorner)
-                                .padding(horizontal = RailSideInset)
-                                .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
-                                .layersRailAnchor(anchors),
+                            modifier = (
+                                if (panelDocked) {
+                                    Modifier.align(toolCorner)
+                                        .padding(horizontal = RailSideInset + RailWidth + RailSideInset)
+                                        .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
+                                } else {
+                                    Modifier.align(layerCorner)
+                                        .padding(horizontal = RailSideInset)
+                                        .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
+                                }
+                                ).layersRailAnchor(anchors),
                         )
                     }
                 }

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -49,6 +51,8 @@ internal fun railsBySlot(
 internal data class RailSurroundings(
     /** The side the layers rail stands on, null while it is hidden or moved beside the tool rail by a docked panel. */
     val layersSlot: RailSlot? = null,
+    /** The side the layers rail stands on beside the tool rail while a panel is docked, null when it does not. */
+    val layersBesideSlot: RailSlot? = null,
     /** The side a docked side panel takes, null when there is none. */
     val panelSlot: RailSlot? = null,
     /** The side the rotation triangle sits on (the brush hand's). */
@@ -71,6 +75,8 @@ internal fun railSurroundings(
     val handSide = if (rightHanded) RailSlot.END else RailSlot.START
     return RailSurroundings(
         layersSlot = handSide.takeIf { layersRailShown && !panelDocked },
+        layersBesideSlot = (if (rightHanded) RailSlot.START else RailSlot.END)
+            .takeIf { layersRailShown && panelDocked },
         panelSlot = handSide.takeIf { panelDocked },
         gizmoSlot = handSide,
         gizmoClearance = gizmoClearance,
@@ -115,7 +121,10 @@ internal fun railInnerInset(slot: RailSlot, around: RailSurroundings): Dp = when
 
 /** How far a top or bottom rail's row stays from [side]: past the vertical rails there (and a docked panel). */
 internal fun railRowClearance(side: RailSlot, around: RailSurroundings): Dp =
-    RailSideInset * 2 + RailWidth + if (side == around.panelSlot) PropertiesPanelWidth else 0.dp
+    RailSideInset * 2 + RailWidth +
+        (if (side == around.panelSlot) PropertiesPanelWidth else 0.dp) +
+        // The layers rail stands one rail further in beside the tool rail while a panel is docked.
+        (if (side == around.layersBesideSlot) RailWidth + RailSideInset else 0.dp)
 
 /** How far up from the bottom edge a bottom rail sits: clear of the rotation triangle while there is one. */
 internal fun railBottomLift(around: RailSurroundings): Dp = maxOf(RailEdgeGap, around.gizmoClearance)
@@ -197,12 +206,23 @@ internal fun ConfiguredRails(
                                 bottom = bottom,
                             ),
                     ) {
-                        for ((align, rails) in byAlign) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
-                                horizontalAlignment = if (atStart) Alignment.Start else Alignment.End,
-                                modifier = Modifier.align(verticalAlignment(align, atStart)),
-                            ) { for (r in rails) rail(r, horizontal = false) }
+                        // Each place along the edge gets its own share of the height, so groups never overlap and
+                        // none is squeezed to nothing; a rail taller than its share scrolls inside it (RailPill).
+                        Column(Modifier.fillMaxSize()) {
+                            for (align in RailAlign.entries) {
+                                val rails = byAlign[align] ?: continue
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
+                                        horizontalAlignment = if (atStart) Alignment.Start else Alignment.End,
+                                        modifier = Modifier.align(verticalAlignment(align, atStart)),
+                                    ) {
+                                        for (r in rails) {
+                                            Box(Modifier.weight(1f, fill = false)) { rail(r, horizontal = false) }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -217,12 +237,22 @@ internal fun ConfiguredRails(
                                 bottom = if (top) 0.dp else railBottomLift(around),
                             ),
                     ) {
-                        for ((align, rails) in byAlign) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(RailEdgeGap),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.align(horizontalAlignment(align, top)),
-                            ) { for (r in rails) rail(r, horizontal = true) }
+                        // As above, along the width: a share per place, scrolling inside it.
+                        Row(Modifier.fillMaxSize()) {
+                            for (align in RailAlign.entries) {
+                                val rails = byAlign[align] ?: continue
+                                Box(Modifier.weight(1f).fillMaxHeight()) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(RailEdgeGap),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.align(horizontalAlignment(align, top)),
+                                    ) {
+                                        for (r in rails) {
+                                            Box(Modifier.weight(1f, fill = false)) { rail(r, horizontal = true) }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

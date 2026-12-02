@@ -28,7 +28,7 @@ drop-down). An empty layout (header only) is valid. Reset removes the key.
 
 `ConfiguredRails` places each rail by slot (start, end, top, bottom) and place; rails sharing a place stack in layout
 order. Vertical rails step in past the layers rail or a docked panel on the same edge, and keep above the rotation
-gizmo on its side; top and bottom rails keep clear of the side rails. Every rail is a registered chrome obstacle, so
+gizmo on its side; top and bottom rails keep clear of the side rails, including the layers rail that stands one rail further in beside the tool rail while a panel is docked. Each place along an edge (start, middle, end) gets an equal share of the edge, so places never overlap; rails sharing a place split their share and a rail taller (or wider) than its share scrolls inside it, so a control is never covered, only scrolled to. Every rail is a registered chrome obstacle, so
 menus, sheets and panels avoid it without knowing it exists. `SideRailAnchors.anchorOf(id)` resolves a control's menu
 anchor, falling back to the Adjust button.
 
@@ -36,9 +36,10 @@ anchor, falling back to the Adjust button.
 
 Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off
 buttons), a location chip row per control (Adjust or Rail n), Add rail (disabled at the cap) and Reset. Every target is
-at least 48dp with a spoken label; nothing needs a drag. Edits apply live: the real rails redraw behind it.
+at least 48dp with a spoken label; nothing needs a drag. Every edit is stored at once and the schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
 
 ## Limits
 
-Many rails or controls on one edge may overlap or run past the screen; the designer does not prevent it. The gizmo is
-cleared by a vertical lift only. Reset has no confirmation.
+The middle place gets a third (or half) of the edge, not the screen's true middle. A crowded rail scrolls, so a control can
+be off-screen until scrolled to; it is still on its rail and never lost. Very narrow screens with a docked panel leave a top
+or bottom row little or no width (it scrolls). The gizmo is cleared by a vertical lift only. Reset has no confirmation.

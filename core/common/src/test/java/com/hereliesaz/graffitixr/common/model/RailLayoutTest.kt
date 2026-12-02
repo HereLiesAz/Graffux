@@ -94,13 +94,13 @@ class RailLayoutTest {
     }
 
     @Test
-    fun `new rails take the free edges bottom first and ids are never reused`() {
+    fun `new rails take the free edges bottom first and a freed id comes back, never a duplicate`() {
         val one = RailLayout.DEFAULT.addRail()
         assertEquals(RailEdge.BOTTOM, one.rails.last().edge)
         assertEquals(RailAlign.CENTER, one.rails.last().align)
         val two = one.addRail()
         assertEquals(RailEdge.TOP, two.rails.last().edge)
-        // Remove the first and add again: the freed id comes back, no duplicate.
+        // Remove the first and add again: the freed id is taken again, and no id is ever duplicated.
         val gap = two.removeRail("r1").addRail()
         assertEquals(setOf("tools", "r1", "r2"), gap.rails.map { it.id }.toSet())
     }

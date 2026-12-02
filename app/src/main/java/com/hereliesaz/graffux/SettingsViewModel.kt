@@ -105,20 +105,64 @@ class SettingsViewModel @Inject constructor(
     private val _railLayout = MutableStateFlow(RailLayout.DEFAULT)
     val railLayout: StateFlow<RailLayout> = _railLayout
 
+    /** True once the store has answered. Until then [railLayout] is only the default shown while loading. */
+    @Volatile
+    private var railLoaded = false
+
+    /** Edits made and not yet persisted; while any, the store's emissions are older than what the user sees. */
+    private val railPending = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** The last layout this view-model wrote: once there is one, it is the only emission the screen follows. */
+    @Volatile
+    private var railLastWritten: RailLayout? = null
+
+    /** Writes in the order they were made, one at a time (launches on the IO pool alone are unordered). */
+    private val railWrites = kotlinx.coroutines.channels.Channel<suspend () -> Unit>(
+        kotlinx.coroutines.channels.Channel.UNLIMITED,
+    )
+
     init {
-        viewModelScope.launch { settings.railLayout.collect { _railLayout.value = it } }
+        viewModelScope.launch {
+            settings.railLayout.collect {
+                railLoaded = true
+                // Never let an emission older than the user's latest edit take the screen back.
+                val written = railLastWritten
+                if (railPending.get() == 0 && (written == null || it == written)) {
+                    _railLayout.value = it
+                }
+            }
+        }
+        viewModelScope.launch(dispatchers.io) {
+            for (write in railWrites) {
+                try {
+                    write()
+                } finally {
+                    railPending.decrementAndGet()
+                }
+            }
+        }
     }
 
+    /**
+     * Shows [layout] at once and stores it, after every earlier edit. Ignored until the store has answered: an edit
+     * made on the default shown while loading must not overwrite the layout the user saved.
+     */
     fun setRailLayout(layout: RailLayout) {
+        if (!railLoaded) return
         val next = layout.normalized()
         _railLayout.value = next
-        viewModelScope.launch(dispatchers.io) { settings.setRailLayout(next) }
+        railLastWritten = next
+        railPending.incrementAndGet()
+        railWrites.trySend { settings.setRailLayout(next) }
     }
 
     /** Back to the layout the editor ships with. */
     fun resetRailLayout() {
+        if (!railLoaded) return
         _railLayout.value = RailLayout.DEFAULT
-        viewModelScope.launch(dispatchers.io) { settings.resetRailLayout() }
+        railLastWritten = RailLayout.DEFAULT
+        railPending.incrementAndGet()
+        railWrites.trySend { settings.resetRailLayout() }
     }
 
     val surfaceOutlineAssist: StateFlow<Boolean> =
