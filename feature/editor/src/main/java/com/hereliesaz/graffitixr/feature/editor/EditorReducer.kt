@@ -318,6 +318,9 @@ internal object EditorReducer {
             activeFrameIndex = 0,
             undoCount = 0,
             redoCount = 0,
+            // The page colour is the closed project's own pick (or the Settings default it followed): the view
+            // model re-applies the Settings default on top, this is the floor if it has none.
+            canvasBackground = com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND,
         )
         else -> null
     }

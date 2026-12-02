@@ -226,7 +226,8 @@ to the art instead of the screen:
 
 Built (the appearance only; the document boundary is a later slice).
 
-- **Fill:** the canvas background colour the user has set. That is `SettingsRepository.backgroundColor`,
+- **Fill:** the canvas background colour: the project's own pick, else the default
+  `SettingsRepository.backgroundColor` (no Settings control writes it yet, so the built-in default),
   mirrored into `EditorUiState.canvasBackground` (the page fill `ArtboardPage` paints); the screen
   background is the separate fixed `Workspace` colour (`SurfaceLook.fill(canvas, workspace)`; if the two
   are equal the edge is outlined in the grid colour). The canvas and the screen background were already

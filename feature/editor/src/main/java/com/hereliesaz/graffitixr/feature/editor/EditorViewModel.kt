@@ -920,7 +920,12 @@ class EditorViewModel @Inject constructor(
     /** The Colour sheet's recent colours, newest first (at most [RECENT_COLORS_MAX]), kept across restarts. */
     val recentColors: StateFlow<List<Color>> = recentColorStore.colors
 
-    /** The Settings default colour, for a project that has none of its own (see [projectHasBackground]). */
+    /**
+     * The Settings default colour, for a project that has none of its own (see [projectHasBackground]).
+     * Nothing in the app writes the setting yet (no Settings control), so this is always
+     * [com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND] today; the channel is kept so a
+     * Settings control only has to write the preference.
+     */
     private var defaultCanvasBackground: Color = com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND
 
     /** True once the open project carries its own page colour (loaded with it, or picked since). */
@@ -1983,6 +1988,27 @@ class EditorViewModel @Inject constructor(
     // rasterize is the same discipline rebuildJobs above already follows for paint layers.
     private val textRasterizeJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
+    /**
+     * Layers whose newest re-raster has not landed in the state yet. Until it does, the layer's params,
+     * bitmap and frame in the state are the previous edit's, so a save made now would write a manifest that
+     * disagrees with the pixel file the raster is about to write.
+     */
+    private val textRastersInFlight: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /**
+     * Layers that owe a save once their raster lands: an edit that wanted one, or a slider commit that
+     * arrived while it was still in flight. It is per layer, not per job, so a job superseded before it landed
+     * hands its save to the job that supersedes it instead of losing it.
+     */
+    private val textSaveOwed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** The newest raster started for each layer: a job that ends without landing only cleans up if it is still it. */
+    private val textRasterGeneration = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val textRasterCounter = java.util.concurrent.atomic.AtomicLong()
+
+    internal fun textRasterPendingForTest(layerId: String) =
+        layerId in textRastersInFlight || layerId in textSaveOwed
+
     // Debounced project-preview thumbnail generation. saveProject() fires on nearly every edit,
     // so the thumbnail is regenerated at most once the edits settle, off the main thread.
     private var thumbnailJob: kotlinx.coroutines.Job? = null
@@ -2694,6 +2720,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch(dispatchers.io) { recentColorStore.runWriter() }
         // The Settings colour is only the default for a project that has not chosen its own: it is
         // re-emitted whenever any setting changes, so it must never overwrite a project's saved colour.
+        // No Settings control writes it yet, so until one does this only ever delivers the built-in default.
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
                 defaultCanvasBackground = Color(argb.toLong() and 0xFFFFFFFFL)
@@ -2950,6 +2977,10 @@ class EditorViewModel @Inject constructor(
                     }
                 } else {
                     dispatch(EditorIntent.ClearProject)
+                    // The page colour belonged to the project that closed: the next one (or a save with none
+                    // open) starts from the Settings default, not the closed project's pick.
+                    projectHasBackground = false
+                    dispatch(EditorIntent.SetCanvasBackground(defaultCanvasBackground))
                     layerStore.clear()
                     inheritedBases.clear()
                     pendingForks.clear()
@@ -3016,13 +3047,19 @@ class EditorViewModel @Inject constructor(
     /**
      * A text edit changes pixels and params together but its history entry holds only the params,
      * so after an undo or redo a text layer whose params moved ([before]) is drawn again from the
-     * restored ones, which also re-places its tight bitmap in the frame.
+     * restored ones, which also re-places its tight bitmap in the frame. Returns whether any raster was
+     * started: each saves the project itself when it lands, so the caller saves only when none was.
      */
-    private fun rerasterizeRestoredText(restored: List<Layer>, before: Map<String, TextLayerParams?>) {
+    private fun rerasterizeRestoredText(restored: List<Layer>, before: Map<String, TextLayerParams?>): Boolean {
+        var started = false
         restored.forEach { layer ->
             val params = layer.textParams ?: return@forEach
-            if (layer.id in before && before[layer.id] != params) rerasterizeTextLayer(layer.id, params)
+            if (layer.id in before && before[layer.id] != params) {
+                rerasterizeTextLayer(layer.id, params, saveWhenDone = true)
+                started = true
+            }
         }
+        return started
     }
 
     /** The current layer set, stripped of bitmaps — what we record so an undo can be reverted. */
@@ -3128,10 +3165,11 @@ class EditorViewModel @Inject constructor(
                 val restoredLayers = withLivePixels(command.oldLayers)
                 dispatch(EditorIntent.SetLayers(restoredLayers))
                 command.crop?.let { dispatch(EditorIntent.SetDocumentCrop(it)) }
-                saveProject()
                 emitLayerStateResync(restoredLayers)
                 rebuildMissingBitmaps(restoredLayers)
-                rerasterizeRestoredText(restoredLayers, liveText)
+                // A text layer redrawn from its restored params saves when that raster lands (the state holds
+                // the restored params beside the old bitmap and frame until then); with none, save now.
+                if (!rerasterizeRestoredText(restoredLayers, liveText)) saveProject()
             }
         }
         updateHistoryCounts()
@@ -3200,10 +3238,11 @@ class EditorViewModel @Inject constructor(
                 val restoredLayers = withLivePixels(command.oldLayers)
                 dispatch(EditorIntent.SetLayers(restoredLayers))
                 command.crop?.let { dispatch(EditorIntent.SetDocumentCrop(it)) }
-                saveProject()
                 emitLayerStateResync(restoredLayers)
                 rebuildMissingBitmaps(restoredLayers)
-                rerasterizeRestoredText(restoredLayers, liveText)
+                // A text layer redrawn from its restored params saves when that raster lands (the state holds
+                // the restored params beside the old bitmap and frame until then); with none, save now.
+                if (!rerasterizeRestoredText(restoredLayers, liveText)) saveProject()
             }
         }
         updateHistoryCounts()
@@ -3670,6 +3709,19 @@ class EditorViewModel @Inject constructor(
         } finally {
             file.delete()
         }
+    }
+
+    /**
+     * Runs [block] (the body of an operation that raised [EditorIntent.SetLoading]) and, if it dies with anything
+     * (an out-of-memory or I/O error included), takes the spinner down before the failure propagates. The failure
+     * is not swallowed: a loading state that never clears turns Back into "cannot stop" for good, so every
+     * operation that raises one needs a path that lowers it however it ends.
+     */
+    private inline fun <T> lowerLoadingOnFailure(block: () -> T): T = try {
+        block()
+    } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
+        dispatch(EditorIntent.SetLoading(false))
+        throw t
     }
 
     /** Clears the loading overlay and tells the user why an export died (including out-of-memory). */
@@ -5267,51 +5319,53 @@ class EditorViewModel @Inject constructor(
         val projectId = _uiState.value.projectId ?: return
         viewModelScope.launch(dispatchers.io) {
             dispatch(EditorIntent.SetLoading(true, "Loading background…"))
-            val bitmap = ImageUtils.loadBitmapAsync(context, uri)
-            val path = bitmap?.let {
-                try {
-                    val bytes = ImageUtils.bitmapToByteArray(it)
-                    projectRepository.saveArtifact(projectId, "bg_${UUID.randomUUID()}.png", bytes)
-                } catch (e: java.io.IOException) {
-                    android.util.Log.e("EditorViewModel", "Background not saved", e)
-                    withContext(dispatchers.main) {
-                        notify("Couldn't save the background: ${plainFailure(e)}.", NoticeKind.WARNING)
-                    }
-                    null
-                }
-            }
-            if (bitmap != null && path == null) {
-                bitmap.recycle()
-                withContext(dispatchers.main) { dispatch(EditorIntent.SetLoading(false)) }
-            } else if (bitmap != null && path != null) {
-                val localUri = "file://$path".toUri()
-
-                // The transform overload, not updateProject(project.copy(...)): loadBitmapAsync and
-                // saveArtifact above are real suspending IO, and a project snapshot taken before them
-                // is stale by the time this runs. The plain overload writes that stale snapshot
-                // unconditionally, silently reverting anything else that changed in the gap — e.g. the
-                // debounced autosave that lands after every stroke. The transform overload applies
-                // against whatever the live project actually is at write time and is mutex-protected
-                // against a concurrent delete, the same guarantee the editor's own layer save relies on.
-                try {
-                    projectRepository.updateProject { current -> current.copy(backgroundImageUri = localUri) }
-                } catch (e: ProjectNotSavedException) {
-                    // Read-only project: shown for this session, not recorded on the manifest.
-                    android.util.Log.w("EditorViewModel", "Background not recorded: ${e.message}")
-                } catch (e: java.io.IOException) {
-                    // A transient failure, not read-only: say so, the background is session-only.
-                    android.util.Log.e("EditorViewModel", "Background not recorded", e)
-                    withContext(dispatchers.main) {
-                        notify("Background shown but not saved: ${plainFailure(e)}.", NoticeKind.WARNING)
+            lowerLoadingOnFailure {
+                val bitmap = ImageUtils.loadBitmapAsync(context, uri)
+                val path = bitmap?.let {
+                    try {
+                        val bytes = ImageUtils.bitmapToByteArray(it)
+                        projectRepository.saveArtifact(projectId, "bg_${UUID.randomUUID()}.png", bytes)
+                    } catch (e: java.io.IOException) {
+                        android.util.Log.e("EditorViewModel", "Background not saved", e)
+                        withContext(dispatchers.main) {
+                            notify("Couldn't save the background: ${plainFailure(e)}.", NoticeKind.WARNING)
+                        }
+                        null
                     }
                 }
+                if (bitmap != null && path == null) {
+                    bitmap.recycle()
+                    withContext(dispatchers.main) { dispatch(EditorIntent.SetLoading(false)) }
+                } else if (bitmap != null && path != null) {
+                    val localUri = "file://$path".toUri()
 
-                withContext(dispatchers.main) {
-                    dispatch(EditorIntent.SetBackgroundBitmap(bitmap)); dispatch(EditorIntent.SetLoading(false))
-                }
-            } else {
-                withContext(dispatchers.main) {
-                    dispatch(EditorIntent.SetLoading(false))
+                    // The transform overload, not updateProject(project.copy(...)): loadBitmapAsync and
+                    // saveArtifact above are real suspending IO, and a project snapshot taken before them
+                    // is stale by the time this runs. The plain overload writes that stale snapshot
+                    // unconditionally, silently reverting anything else that changed in the gap — e.g. the
+                    // debounced autosave that lands after every stroke. The transform overload applies
+                    // against whatever the live project actually is at write time and is mutex-protected
+                    // against a concurrent delete, the same guarantee the editor's own layer save relies on.
+                    try {
+                        projectRepository.updateProject { current -> current.copy(backgroundImageUri = localUri) }
+                    } catch (e: ProjectNotSavedException) {
+                        // Read-only project: shown for this session, not recorded on the manifest.
+                        android.util.Log.w("EditorViewModel", "Background not recorded: ${e.message}")
+                    } catch (e: java.io.IOException) {
+                        // A transient failure, not read-only: say so, the background is session-only.
+                        android.util.Log.e("EditorViewModel", "Background not recorded", e)
+                        withContext(dispatchers.main) {
+                            notify("Background shown but not saved: ${plainFailure(e)}.", NoticeKind.WARNING)
+                        }
+                    }
+
+                    withContext(dispatchers.main) {
+                        dispatch(EditorIntent.SetBackgroundBitmap(bitmap)); dispatch(EditorIntent.SetLoading(false))
+                    }
+                } else {
+                    withContext(dispatchers.main) {
+                        dispatch(EditorIntent.SetLoading(false))
+                    }
                 }
             }
         }
@@ -5854,8 +5908,8 @@ class EditorViewModel @Inject constructor(
         val session = _uiState.value
         if (tool != Tool.NONE && session.transformMode != TransformMode.FREEFORM && session.warpHandles.isNotEmpty()) {
             val label = session.transformMode.label
-            onApplyWarp()
-            showHud(context.getString(DesignR.string.hud_warp_applied_for_tool, label))
+            // Only said when the session really applied: with no layer to apply to it just ends (see applyWarpSession).
+            if (applyWarpSession()) showHud(context.getString(DesignR.string.hud_warp_applied_for_tool, label))
         }
         if (tool == Tool.TEXT) {
             onAddTextLayer()
@@ -6182,6 +6236,11 @@ class EditorViewModel @Inject constructor(
     private fun evictJobsFor(layerId: String) {
         rebuildJobs.remove(layerId)?.cancel()
         textRasterizeJobs.remove(layerId)?.cancel()
+        // The cancelled raster never reaches its landing step, so the layer's bookkeeping goes with it: a
+        // stranded in-flight mark would make every later commit on this id wait for a raster that is gone.
+        textRastersInFlight -= layerId
+        textSaveOwed -= layerId
+        textRasterGeneration.remove(layerId)
     }
 
     /**
@@ -6443,7 +6502,12 @@ class EditorViewModel @Inject constructor(
 
     /** See [onLayerEditStart]. */
     fun onLayerEditEnd() {
-        saveProject()
+        // A text size or kerning drag re-rasters on every move; saving now would write the params of the
+        // last raster that landed beside the frame and pixels of the one still coming. Those layers save
+        // when their raster lands instead, once for the whole drag. Anything else saves at once.
+        // Only the layer being committed matters: another layer's raster does not make this save inconsistent.
+        val committed = _uiState.value.activeLayerId
+        if (committed != null && committed in textRastersInFlight) textSaveOwed += committed else saveProject()
         emitActiveLayerProps()
     }
 
@@ -6474,19 +6538,21 @@ class EditorViewModel @Inject constructor(
         pushHistory()
         dispatch(EditorIntent.SetLoading(true, "Applying look…"))
         viewModelScope.launch(dispatchers.default) {
-            val graded = gradeWithInstalledLut(extensionId, bitmap)
-            if (graded == null) {
-                withContext(dispatchers.main) {
-                    dispatch(EditorIntent.SetLoading(false))
-                    notify("Couldn't load that filter — it may be missing or corrupt", NoticeKind.WARNING)
+            lowerLoadingOnFailure {
+                val graded = gradeWithInstalledLut(extensionId, bitmap)
+                if (graded == null) {
+                    withContext(dispatchers.main) {
+                        dispatch(EditorIntent.SetLoading(false))
+                        notify("Couldn't load that filter — it may be missing or corrupt", NoticeKind.WARNING)
+                    }
+                    return@launch
                 }
-                return@launch
+                putLayerBase(layerId, graded)
+                graded.recycle()
+                layerStore.initStrokes(layerId)
+                rebuildLayerBitmap(layerId, emitOp = true)
+                dispatch(EditorIntent.SetLoading(false))
             }
-            putLayerBase(layerId, graded)
-            graded.recycle()
-            layerStore.initStrokes(layerId)
-            rebuildLayerBitmap(layerId, emitOp = true)
-            dispatch(EditorIntent.SetLoading(false))
         }
     }
 
@@ -6521,13 +6587,15 @@ class EditorViewModel @Inject constructor(
         pushHistory()
         dispatch(EditorIntent.SetLoading(true, "Applying curves…"))
         viewModelScope.launch(dispatchers.default) {
-            val lut = CurvesUtil.calculateAdjustmentCurve(points.map { android.graphics.PointF(it.x, it.y) })
-            val adjusted = bitmap.applyCurveLut(lut)
-            putLayerBase(layerId, adjusted)
-            adjusted.recycle()
-            layerStore.initStrokes(layerId)
-            rebuildLayerBitmap(layerId, emitOp = true)
-            dispatch(EditorIntent.SetLoading(false))
+            lowerLoadingOnFailure {
+                val lut = CurvesUtil.calculateAdjustmentCurve(points.map { android.graphics.PointF(it.x, it.y) })
+                val adjusted = bitmap.applyCurveLut(lut)
+                putLayerBase(layerId, adjusted)
+                adjusted.recycle()
+                layerStore.initStrokes(layerId)
+                rebuildLayerBitmap(layerId, emitOp = true)
+                dispatch(EditorIntent.SetLoading(false))
+            }
         }
     }
 
@@ -6958,7 +7026,7 @@ class EditorViewModel @Inject constructor(
     override fun onLayerDuplicated(id: String) {
         val layer = _uiState.value.layers.find { it.id == id } ?: return
         val projectId = _uiState.value.projectId ?: return
-        pushHistory()
+        // The undo entry is pushed when the copy lands (below), so a failed duplicate leaves none behind.
         dispatch(EditorIntent.SetLoading(true, "Duplicating layer…"))
 
         viewModelScope.launch(dispatchers.io) {
@@ -7005,6 +7073,7 @@ class EditorViewModel @Inject constructor(
 
                 copy = null // from here the layer owns it
                 withContext(dispatchers.main) {
+                    pushHistory()
                     dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
                     emitMembership(Op.LayerAdd(duplicated))
                     addViewImages(viewCopies)
@@ -11562,10 +11631,10 @@ class EditorViewModel @Inject constructor(
             notify("Nothing below this layer to merge into", NoticeKind.NOTICE)
             return
         }
-        pushHistory()
         // Cancellable: Back during the merge offers to stop it. A stop before the composite lands leaves both layers
         // as they were (the catch below takes the spinner down); once it has, the one main-thread step that adopts
         // it runs to the end (NonCancellable), so a late Cancel never strands the spinner or half a merge.
+        // The undo entry is pushed in that step too, so a merge that is stopped or fails leaves none behind.
         dispatch(EditorIntent.SetLoading(true, "Merging layers…", cancellable = true))
 
         viewModelScope.launch(dispatchers.default) {
@@ -11618,6 +11687,7 @@ class EditorViewModel @Inject constructor(
                     return@withContext
                 }
                 val at = current.indexOfFirst { it.id == lower.id }
+                pushHistory()
                 putLayerBase(mergedLayer.id, merged)
                 layerStore.initStrokes(mergedLayer.id)
                 val next = current.filterNot { it.id == upper.id || it.id == lower.id }
@@ -12166,10 +12236,26 @@ class EditorViewModel @Inject constructor(
      * way write pixels but record nothing; this is the only thing that records.)
      */
     fun onApplyWarp() {
+        applyWarpSession()
+    }
+
+    /**
+     * Commits the open Distort/Warp session to the active layer and leaves it. Returns whether anything was
+     * applied: with no active layer, or one that is gone, the session still ends (its handles would otherwise
+     * stay up over a layer that cannot take them) but nothing is committed.
+     */
+    @Suppress("ReturnCount")
+    private fun applyWarpSession(): Boolean {
         _uiState.value.activeLayerId?.let(::invalidateResident)
         val state = _uiState.value
-        val layerId = state.activeLayerId ?: return
-        val layer = state.layers.find { it.id == layerId } ?: return
+        val layer = state.activeLayerId?.let { id -> state.layers.find { it.id == id } }
+        if (layer == null) {
+            warpJob?.cancel()
+            warpOriginalBitmap = null
+            dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
+            return false
+        }
+        val layerId = layer.id
         val original = warpOriginalBitmap
         val handles = state.warpHandles
         val canvasW = state.canvasSize.width.takeIf { it > 0 } ?: (original?.width ?: 0)
@@ -12197,7 +12283,7 @@ class EditorViewModel @Inject constructor(
         // memory. Releasing the reference is enough.
         warpOriginalBitmap = null
         dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
-        if (bitmap == null || handles.isEmpty()) return
+        if (bitmap == null || handles.isEmpty()) return false
         // Recorded as a command rather than rebased into the layer, so it undoes by replay like a
         // stroke does. It lands *after* the strokes already on this layer, which is the order it was
         // applied in: the pixels it deformed were those strokes' output.
@@ -12224,6 +12310,7 @@ class EditorViewModel @Inject constructor(
             }
         }
         showHud("Applied")
+        return true
     }
 
     /** Throws the warp away and puts the original pixels back. */
@@ -18817,60 +18904,62 @@ class EditorViewModel @Inject constructor(
         pushHistory()
         dispatch(EditorIntent.SetLoading(true, "Flattening layers…"))
         viewModelScope.launch(dispatchers.default) {
-            val metrics = context.resources.displayMetrics
-            val camera = _uiState.value.sceneCamera
-            val canvas = _uiState.value.canvasSize
-            // Under a moved camera the image is the view as seen, so it is rendered at the canvas's
-            // own size and placed on the view plane below; a default camera flattens as it always did.
-            val seen = !camera.isDefault && canvas.width > 0 && canvas.height > 0
-            val w = if (seen) canvas.width else metrics.widthPixels.takeIf { it > 0 } ?: 1080
-            val h = if (seen) canvas.height else metrics.heightPixels.takeIf { it > 0 } ?: 1920
-            // Through the scene camera: 3D layers flatten as they are seen, models and 3D ink included.
-            val composite = exportManager.compositeLayers(_uiState.value.layers, w, h, camera = camera)
-            // The view plane (facing the camera through its orbit target, at its distance scale)
-            // projects its box onto the canvas pixel for pixel, so the flattened image shows exactly
-            // as the layers did instead of being projected through the camera a second time.
-            val pose = if (seen) SceneMath.viewPlanePose(camera, w.toFloat(), h.toFloat()) else null
+            lowerLoadingOnFailure {
+                val metrics = context.resources.displayMetrics
+                val camera = _uiState.value.sceneCamera
+                val canvas = _uiState.value.canvasSize
+                // Under a moved camera the image is the view as seen, so it is rendered at the canvas's
+                // own size and placed on the view plane below; a default camera flattens as it always did.
+                val seen = !camera.isDefault && canvas.width > 0 && canvas.height > 0
+                val w = if (seen) canvas.width else metrics.widthPixels.takeIf { it > 0 } ?: 1080
+                val h = if (seen) canvas.height else metrics.heightPixels.takeIf { it > 0 } ?: 1920
+                // Through the scene camera: 3D layers flatten as they are seen, models and 3D ink included.
+                val composite = exportManager.compositeLayers(_uiState.value.layers, w, h, camera = camera)
+                // The view plane (facing the camera through its orbit target, at its distance scale)
+                // projects its box onto the canvas pixel for pixel, so the flattened image shows exactly
+                // as the layers did instead of being projected through the camera a second time.
+                val pose = if (seen) SceneMath.viewPlanePose(camera, w.toFloat(), h.toFloat()) else null
 
-            val filename = "flattened_${UUID.randomUUID()}.png"
-            val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(composite))
-            val localUri = "file://$path".toUri()
+                val filename = "flattened_${UUID.randomUUID()}.png"
+                val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(composite))
+                val localUri = "file://$path".toUri()
 
-            val flatLayer = Layer(
-                id = UUID.randomUUID().toString(),
-                name = "Flattened",
-                uri = localUri,
-                bitmap = composite,
-            ).let { flat ->
-                if (pose == null) {
-                    flat
-                } else {
-                    flat.copy(
-                        offset = Offset(pose.offsetX, pose.offsetY), positionZ = pose.positionZ,
-                        rotationX = pose.rotationX, rotationY = pose.rotationY, rotationZ = pose.rotationZ,
-                        scale = pose.scale,
-                    )
+                val flatLayer = Layer(
+                    id = UUID.randomUUID().toString(),
+                    name = "Flattened",
+                    uri = localUri,
+                    bitmap = composite,
+                ).let { flat ->
+                    if (pose == null) {
+                        flat
+                    } else {
+                        flat.copy(
+                            offset = Offset(pose.offsetX, pose.offsetY), positionZ = pose.positionZ,
+                            rotationX = pose.rotationX, rotationY = pose.rotationY, rotationZ = pose.rotationZ,
+                            scale = pose.scale,
+                        )
+                    }
                 }
-            }
 
-            withContext(dispatchers.main) {
-                // Deliberately NOT layerStore.remove() on the pre-flatten layers: pushHistory()
-                // above stripped their bitmaps out of the undo snapshot, so undoing this flatten has
-                // nothing to rebuild them from except LayerStore's still-cached base+strokes. See
-                // onLayerRemoved for the same reasoning and onUndoClicked/onRedoClicked for the
-                // rebuild-on-restore that depends on this cache surviving.
-                val oldLayerIds = _uiState.value.layers.map { it.id }
-                putLayerBase(flatLayer.id, composite)
-                layerStore.initStrokes(flatLayer.id)
-                dispatch(EditorIntent.ReplaceLayers(listOf(flatLayer), flatLayer.id))
-                oldLayerIds.forEach(::evictJobsFor)
-                // Without this a spectator's layer list silently diverges from the host's until some
-                // unrelated action forces a full resync — flatten replaced every layer wholesale, so
-                // guests need the removes and the add, not just a props/transform resync.
-                oldLayerIds.forEach { emitMembership(Op.LayerRemove(it)) }
-                emitMembership(Op.LayerAdd(flatLayer))
-                saveProject()
-                dispatch(EditorIntent.SetLoading(false))
+                withContext(dispatchers.main) {
+                    // Deliberately NOT layerStore.remove() on the pre-flatten layers: pushHistory()
+                    // above stripped their bitmaps out of the undo snapshot, so undoing this flatten has
+                    // nothing to rebuild them from except LayerStore's still-cached base+strokes. See
+                    // onLayerRemoved for the same reasoning and onUndoClicked/onRedoClicked for the
+                    // rebuild-on-restore that depends on this cache surviving.
+                    val oldLayerIds = _uiState.value.layers.map { it.id }
+                    putLayerBase(flatLayer.id, composite)
+                    layerStore.initStrokes(flatLayer.id)
+                    dispatch(EditorIntent.ReplaceLayers(listOf(flatLayer), flatLayer.id))
+                    oldLayerIds.forEach(::evictJobsFor)
+                    // Without this a spectator's layer list silently diverges from the host's until some
+                    // unrelated action forces a full resync — flatten replaced every layer wholesale, so
+                    // guests need the removes and the add, not just a props/transform resync.
+                    oldLayerIds.forEach { emitMembership(Op.LayerRemove(it)) }
+                    emitMembership(Op.LayerAdd(flatLayer))
+                    saveProject()
+                    dispatch(EditorIntent.SetLoading(false))
+                }
             }
         }
     }
@@ -18971,42 +19060,81 @@ class EditorViewModel @Inject constructor(
 
     /**
      * [saveWhenDone]: save once the new raster has landed in the state. A save launched beside the job
-     * reads the layers before it, writing the new pixel file under the old params and frame.
+     * reads the layers before it, writing the new pixel file under the old params and frame. The save is owed
+     * by the layer, so it survives this job being superseded before it lands (see [textSaveOwed]).
+     *
+     * Returns nothing; callers that must not save until the raster lands pass [saveWhenDone] and skip their own save.
      */
     private fun rerasterizeTextLayer(layerId: String, params: TextLayerParams, saveWhenDone: Boolean = false) {
         invalidateResident(layerId)
-        textRasterizeJobs[layerId]?.cancel()
+        textRastersInFlight += layerId
+        if (saveWhenDone) textSaveOwed += layerId
+        val previous = textRasterizeJobs[layerId]
+        previous?.cancel()
+        val generation = textRasterCounter.incrementAndGet()
+        textRasterGeneration[layerId] = generation
         textRasterizeJobs[layerId] = viewModelScope.launch(dispatchers.io) {
-            val metrics = context.resources.displayMetrics
-            val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: 1080
-            val heightPx = metrics.heightPixels.takeIf { it > 0 } ?: 1920
-            val density = metrics.density
+            var landed = false
+            var failed = false
+            try {
+                // Cancelling does not stop a file write already under way, so wait the old job out: two jobs
+                // must never write the same PNG at once.
+                previous?.join()
+                val metrics = context.resources.displayMetrics
+                val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: 1080
+                val heightPx = metrics.heightPixels.takeIf { it > 0 } ?: 1920
+                val density = metrics.density
 
-            val typeface = GoogleFontCache.getTypeface(context, params.fontName, params.isBold, params.isItalic)
-            val bitmap = TextRasterizer.rasterize(params, density, typeface)
-            val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
+                val typeface = GoogleFontCache.getTypeface(context, params.fontName, params.isBold, params.isItalic)
+                val bitmap = TextRasterizer.rasterize(params, density, typeface)
+                val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
 
-            val layer = _uiState.value.layers.find { it.id == layerId } ?: return@launch
-            val uri = ownPixelFile(layerId, bitmap, layer.uri)
-            if (uri != null) {
-                try {
-                    val file = java.io.File(uri.path ?: return@launch)
-                    java.io.FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-                    publishForkIfWritten(layerId, file.path)
-                } catch (e: Exception) {
-                    // Don't swallow silently — the layer bitmap is still updated in memory, but a
-                    // failed disk write means the text edit won't survive reload.
-                    android.util.Log.e("EditorViewModel", "Failed to persist text layer bitmap", e)
+                val layer = _uiState.value.layers.find { it.id == layerId } ?: run {
+                    // The layer is gone: nothing will land and nothing is left to save for it.
+                    textRastersInFlight -= layerId
+                    textSaveOwed -= layerId
+                    return@launch
                 }
-            }
+                val uri = ownPixelFile(layerId, bitmap, layer.uri)
+                if (uri != null) {
+                    try {
+                        val file = java.io.File(uri.path ?: return@launch)
+                        java.io.FileOutputStream(file).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                        }
+                        publishForkIfWritten(layerId, file.path)
+                    } catch (e: Exception) {
+                        // Don't swallow silently — the layer bitmap is still updated in memory, but a
+                        // failed disk write means the text edit won't survive reload.
+                        android.util.Log.e("EditorViewModel", "Failed to persist text layer bitmap", e)
+                    }
+                }
 
-            putLayerBase(layerId, bitmap)
+                putLayerBase(layerId, bitmap)
 
-            withContext(dispatchers.main) {
-                dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
-                // A first own raster of an instance moved it to a file of its own: the manifest
-                // must record that URI, or a reopen points it back at the main's file.
-                if (saveWhenDone || (uri != null && uri != layer.uri)) saveProject()
+                withContext(dispatchers.main) {
+                    dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
+                    textRastersInFlight -= layerId
+                    // A first own raster of an instance moved it to a file of its own: the manifest
+                    // must record that URI, or a reopen points it back at the main's file.
+                    landed = true
+                    if (textSaveOwed.remove(layerId) || (uri != null && uri != layer.uri)) saveProject()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
+                failed = true
+                throw t
+            } finally {
+                // Ended without landing. A successor (newer generation) now owns the layer's marks, and an
+                // evicted layer's were cleared with it. Otherwise this was the newest raster and it died
+                // (cancelled by nothing, or failed): drop the in-flight mark so commits save again, and if
+                // it failed pay the owed save for the state as it is (the old params beside the old pixels).
+                if (!landed && textRasterGeneration[layerId] == generation) {
+                    textRastersInFlight -= layerId
+                    val owed = textSaveOwed.remove(layerId)
+                    if (failed && owed) saveProject()
+                }
             }
         }
     }
