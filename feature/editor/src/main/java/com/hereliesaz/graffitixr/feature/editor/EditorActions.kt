@@ -11,10 +11,6 @@ interface EditorActions {
     /** The palette board or a brush load changed: save it with the project (debounced). */
     fun onPaletteChanged() {}
 
-    fun onOpacityChanged(v: Float)
-    fun onBrightnessChanged(v: Float)
-    fun onContrastChanged(v: Float)
-    fun onSaturationChanged(v: Float)
     fun onColorBalanceRChanged(v: Float)
     fun onColorBalanceGChanged(v: Float)
     fun onColorBalanceBChanged(v: Float)
@@ -65,7 +61,6 @@ interface EditorActions {
     // interface member that every implementation must write and no caller can reach is a
     // instruction to write dead code.
 
-    fun onAdjustClicked()
     fun onColorClicked()
     fun onDismissPanel()
 

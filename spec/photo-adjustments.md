@@ -115,7 +115,14 @@ It hangs from the top bar's Adjust button, next to the Colour button, and is pla
 logo menu: clear of every rail, the top bar and any docked panel, inside the safe area (spec/chrome-layout.md). The
 button opens it on the last tab used; the first time, at the tab list. A second press, back, a touch on the
 canvas, opening another menu, or picking another tool closes it. Tapping an adjustment layer's tile opens it on that
-layer's tab. A menu taller than its room scrolls inside it.
+layer's tab. A layer's long-press menu has an Adjust row that opens this same drop-down (`AdjustState.openForLayer`):
+the row selects the menu's layer first, so the drop-down edits that layer; an adjustment layer opens on its own
+tab, any other layer on the last tab used, and its first edit adds an adjustment layer directly above it. It makes
+way for the other menus exactly as the button does, and is closed by the same things (second pick of the button,
+back, a canvas touch, another menu or tool) and hidden by a capture. The tab and the open state survive a rotation
+(`AdjustState.Saver`). No docked Adjust panel remains: the opacity, brightness, contrast and saturation knobs it held
+for a layer's own properties are gone; a layer's opacity is in the design sheet, and the same tones are the Light and
+Colour tabs. A menu taller than its room scrolls inside it.
 
 Dragging a slider hides all chrome except the row under the finger (`PhotoDrag`). That row stays
 in place as a pill showing its live value. The drop-down does not move or scroll and its card is drawn away.

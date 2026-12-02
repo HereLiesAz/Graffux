@@ -2351,12 +2351,12 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `onOpacityChanged in Design updates only the active layer`() = runTest {
+    fun `SetOpacity in Design updates only the active layer`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
         viewModel.setLayers(listOf(lyr("a"), lyr("b")))
         viewModel.onLayerActivated("a")
         testDispatcher.scheduler.advanceUntilIdle()
-        viewModel.onOpacityChanged(0.25f)
+        viewModel.dispatchForTest(EditorIntent.SetOpacity(0.25f))
         testDispatcher.scheduler.advanceUntilIdle()
         val layers = viewModel.uiState.value.layers
         assertEquals(0.25f, layers.first { it.id == "a" }.opacity)

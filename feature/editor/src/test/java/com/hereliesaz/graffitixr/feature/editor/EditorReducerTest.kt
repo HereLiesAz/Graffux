@@ -94,23 +94,22 @@ class EditorReducerTest {
 
     @Test
     fun `SetActiveTool sets the tool and dismisses the panel`() {
-        val s = state(lyr("a")).copy(activePanel = EditorPanel.ADJUST)
+        val s = state(lyr("a")).copy(activePanel = EditorPanel.COLOR)
         val out = reduce(s, EditorIntent.SetActiveTool(Tool.LIQUIFY))
         assertEquals(Tool.LIQUIFY, out.activeTool)
         assertEquals(EditorPanel.NONE, out.activePanel)
     }
 
     @Test
-    fun `ToggleAdjustPanel toggles between ADJUST and NONE`() {
-        val none = state(lyr("a"))
-        val opened = reduce(none, EditorIntent.ToggleAdjustPanel)
-        assertEquals(EditorPanel.ADJUST, opened.activePanel)
-        assertEquals(EditorPanel.NONE, reduce(opened, EditorIntent.ToggleAdjustPanel).activePanel)
+    fun `ToggleColorPanel toggles between COLOR and NONE`() {
+        val opened = reduce(state(lyr("a")), EditorIntent.ToggleColorPanel)
+        assertEquals(EditorPanel.COLOR, opened.activePanel)
+        assertEquals(EditorPanel.NONE, reduce(opened, EditorIntent.ToggleColorPanel).activePanel)
     }
 
     @Test
     fun `AddLayer appends, activates, clears the tool, and resets the panel by default`() {
-        val s = state(lyr("a"), active = "a").copy(activeTool = Tool.LIQUIFY, activePanel = EditorPanel.ADJUST)
+        val s = state(lyr("a"), active = "a").copy(activeTool = Tool.LIQUIFY, activePanel = EditorPanel.COLOR)
         val out = reduce(s, EditorIntent.AddLayer(lyr("b")))
         assertEquals(listOf("a", "b"), out.layers.map { it.id })
         assertEquals("b", out.activeLayerId)
@@ -120,8 +119,9 @@ class EditorReducerTest {
 
     @Test
     fun `AddLayer with resetActivePanel false leaves the panel open`() {
-        val s = state(lyr("a")).copy(activePanel = EditorPanel.ADJUST)
-        assertEquals(EditorPanel.ADJUST, reduce(s, EditorIntent.AddLayer(lyr("b"), resetActivePanel = false)).activePanel)
+        val s = state(lyr("a")).copy(activePanel = EditorPanel.COLOR)
+        val out = reduce(s, EditorIntent.AddLayer(lyr("b"), resetActivePanel = false))
+        assertEquals(EditorPanel.COLOR, out.activePanel)
     }
 
     @Test
@@ -289,7 +289,7 @@ class EditorReducerTest {
 
     @Test
     fun `BeginGesture flags the gesture and dismisses the panel`() {
-        val s = state(lyr("a")).copy(activePanel = EditorPanel.ADJUST)
+        val s = state(lyr("a")).copy(activePanel = EditorPanel.COLOR)
         val out = reduce(s, EditorIntent.BeginGesture)
         assertTrue(out.gestureInProgress)
         assertEquals(EditorPanel.NONE, out.activePanel)

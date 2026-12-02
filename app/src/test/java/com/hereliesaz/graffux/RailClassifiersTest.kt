@@ -74,7 +74,7 @@ class RailClassifiersTest {
         // no persistent state to light — the panel on screen is its own indication.
         assertTrue("adj.transform" in classifiers(EditorUiState(activePanel = EditorPanel.TRANSFORM)))
         assertTrue("adj.extensions" in classifiers(EditorUiState(activePanel = EditorPanel.EXTENSIONS)))
-        val adjust = classifiers(EditorUiState(activePanel = EditorPanel.ADJUST))
+        val adjust = classifiers(EditorUiState(activePanel = EditorPanel.COLOR))
         assertFalse("adj.adjust" in adjust)
         assertFalse("adj.transform" in adjust)
     }

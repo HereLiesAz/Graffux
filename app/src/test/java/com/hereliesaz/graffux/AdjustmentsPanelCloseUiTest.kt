@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * The stray "✕" in the bottom-right corner of the editor: AdjustmentsPanel's close button, which
  * used to be composed whenever the document had any layer at all (the editor passes
  * `hasImage = layers.isNotEmpty()`), with no knobs open for it to close. The editor's default
- * screen — layers present, no Adjust/Colour panel — must have no close node; an open panel still
+ * screen — layers present, no Adjust/Colour panel — must have no close node; an open Colour Balance panel still
  * gets one.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -33,17 +33,15 @@ class AdjustmentsPanelCloseUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun closeNodesWith(showKnobs: Boolean, showColorBalance: Boolean, arMode: Boolean = false): Int {
+    private fun closeNodesWith(showColorBalance: Boolean, arMode: Boolean = false): Int {
         rule.setContent {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 AdjustmentsPanel(
                     state = AdjustmentsState(hasImage = true, isArMode = arMode),
-                    showKnobs = showKnobs,
                     showColorBalance = showColorBalance,
                     isLandscape = false,
                     screenHeight = 891.dp,
-                    onOpacityChange = {}, onBrightnessChange = {}, onContrastChange = {},
-                    onSaturationChange = {}, onColorBalanceRChange = {}, onColorBalanceGChange = {},
+                    onColorBalanceRChange = {}, onColorBalanceGChange = {},
                     onColorBalanceBChange = {}, onAdjustmentStart = {}, onAdjustmentEnd = {},
                     onDismiss = {},
                     strings = rememberAppStrings(),
@@ -57,21 +55,16 @@ class AdjustmentsPanelCloseUiTest {
 
     @Test
     fun `default editor screen with layers has no close button`() {
-        assertEquals(0, closeNodesWith(showKnobs = false, showColorBalance = false))
+        assertEquals(0, closeNodesWith(showColorBalance = false))
     }
 
     @Test
     fun `AR mode with no panel open has no close button`() {
-        assertEquals(0, closeNodesWith(showKnobs = false, showColorBalance = false, arMode = true))
-    }
-
-    @Test
-    fun `open adjust knobs keep their close button`() {
-        assertEquals(1, closeNodesWith(showKnobs = true, showColorBalance = false))
+        assertEquals(0, closeNodesWith(showColorBalance = false, arMode = true))
     }
 
     @Test
     fun `open colour balance keeps its close button`() {
-        assertEquals(1, closeNodesWith(showKnobs = false, showColorBalance = true))
+        assertEquals(1, closeNodesWith(showColorBalance = true))
     }
 }

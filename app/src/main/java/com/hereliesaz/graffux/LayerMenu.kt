@@ -23,6 +23,8 @@ internal class LayerMenuEnv(
     val onBlendMode: () -> Unit,
     val onEditClicked: () -> Unit,
     val onCurves: () -> Unit,
+    /** The Adjust row: opens the Adjust drop-down (AdjustHost) for [Layer], which the row has just made active. */
+    val onAdjust: (Layer) -> Unit,
 )
 
 /** A layer's menu: the same rows for a leaf layer and a group. */
@@ -42,7 +44,7 @@ internal fun MenuBuilder.layerMenu(layer: Layer, uiState: EditorUiState, env: La
 
     val m = strings.layerMenu
     section(m.sectionLayer)
-    listItem(strings.nav.adjust, on { vm.onAdjustClicked() })
+    listItem(strings.nav.adjust, on { env.onAdjust(layer) })
     listItem(m.balance, on { vm.onBalanceClicked() })
     listItem(m.blendMode, on(onBlendMode))
     if (!isGroup) listItem(m.curves, on(onCurves))

@@ -62,6 +62,7 @@ that closes menus, and the rows that close themselves.
 | Wire-mesh menu | the grid control (`anchorOf(GRID)`) | beside |
 | Surface drawings menu | the axis control (`anchorOf(AXIS)`) | beside |
 | Layer menu | the layers rail | beside |
+| Layer menu, Adjust row | opens the Adjust drop-down below, from the Adjust button (there is no docked Adjust panel) | below |
 | Adjust drop-down (`AdjustMenu`) | the top bar's Adjust button (`adjustButtonAnchor`) | below |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |

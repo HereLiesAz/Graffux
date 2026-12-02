@@ -217,8 +217,6 @@ internal object EditorReducer {
 
     private fun reduceEditorSettings(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
         is EditorIntent.SetActiveTool -> state.copy(activeTool = intent.tool, activePanel = EditorPanel.NONE)
-        EditorIntent.ToggleAdjustPanel ->
-            state.copy(activePanel = if (state.activePanel == EditorPanel.ADJUST) EditorPanel.NONE else EditorPanel.ADJUST)
         EditorIntent.ToggleTransformPanel ->
             state.copy(activePanel = if (state.activePanel == EditorPanel.TRANSFORM) EditorPanel.NONE else EditorPanel.TRANSFORM)
         EditorIntent.DismissPanel -> state.copy(activePanel = EditorPanel.NONE)

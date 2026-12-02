@@ -30,7 +30,7 @@ Read before proposing structural changes. Never recalled — opened.
 | `:core:domain` | Repository interfaces. |
 | `:core:data` | Project + settings persistence, the `azphalt` runtime: `AzpInstaller`, `ExtensionRepository`, `ExtensionStateStore`/`ExtensionStateProvider` (state-reporting persistence and its exported, read-only `ContentProvider` — `spec/state-reporting.md`), and the Chicory-based sandboxes (`JsSandbox`, `WasmSandbox`). |
 | `:core:ml` | Host-side ML runtime (ONNX Runtime Android). `DepthEstimator` / `OnnxDepthEstimator`: bitmap (or a region of it) in, `DepthMap` out (raw relative inverse depth; `normalized()` and `resampledTo()` helpers), run off the main thread and cancellable. The letterbox/alpha/tensor math lives in `DepthPipeline` with no `android.*` so it is JVM-tested. Only ever handed weights that `:core:data`'s `ModelAssetCache` verified. |
-| `:core:design` | Design system: theme, `AppStrings`, reusable components (the adaptive tool-surface containers in `AdaptiveSurfaces.kt`, `AdjustmentsPanel`, `ConfirmDialog`, etc.). |
+| `:core:design` | Design system: theme, `AppStrings`, reusable components (the adaptive tool-surface containers in `AdaptiveSurfaces.kt`, `AdjustmentsPanel` (the docked Colour Balance panel only), `ConfirmDialog`, etc.). |
 | `:core:nativebridge` | JNI bridge to the native (GLES/wgpu) world used by Liquify (`LiquifyEngine`, `ImageWarper.cpp`), drawing, and GPU compositing. Hosts the GPU stamp engine behind `StampEngine.h`: the adapter over the wgpu engine (the Vulkan and OpenGL ES engines were retired). |
 | `core/wgpu-engine` | Not a Gradle module: the Rust crate of the wgpu GPU stamp engine (WGSL compute), built by cargo from `:core:nativebridge` (Android, arm64-v8a and armeabi-v7a) and `:desktop` (host). Exposes a C ABI for the C++ adapter and JNI for `core:engine`'s `WgpuStampEngine`. |
 | `:core:engine` | The azphalt stamp-brush engine as pure Kotlin Multiplatform math/data (`BrushStamps`, `AzphaltBrush`, `BrushSensorDynamics`, `TileGrid`, `DirtyRegion`, ...), zero Android dependency, targeting both `androidMain` and `jvm("desktop")`. `:core:common` depends on this under the same package name. Its `jvmShared` source set (Android + desktop) holds the JNI wrapper of the wgpu engine. |
@@ -225,7 +225,8 @@ codebase is deferred scope or a real gap in the install-report flow.
   highlight and long-presses) that `AdjustMenu` draws above its tab list (`adjust.tools`). The rail pill shrinks to the
   chip, still registers as an obstacle and still reports `SideRailAnchors.tools`, so the menus that open beside it
   (brush, wire-mesh, surface drawings) resolve as before. Picking a tool shuts the drop-down through `AdjustHost`
-  (`activeTool != NONE`) as before; a tool group opens the sheet and closes it. `COMBINED` (standalone previews) still
+  (`activeTool != NONE`) as before; a tool group opens the sheet and closes it. A layer's long-press menu Adjust row opens the same drop-down (`AdjustState.openForLayer`, through
+  `MainActivity`'s shared make-way) on the layer the row just activated; the docked Adjust knobs panel is gone. `COMBINED` (standalone previews) still
   draws everything on one pill.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
   expose the applicable grid. The complementary grid or axis/surface-view action is among the tools

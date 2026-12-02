@@ -463,16 +463,17 @@ data class BrushStroke(
 /**
  * UI panels available for interaction within the editor interface.
  *
- * No `LAYERS` and no `ADJUSTMENTS`. The layers moved into their own floating rail, so the panel that
- * constant selected was deleted along with the intent that used to select it — and `ADJUSTMENTS` was
- * never referenced anywhere at all, a second spelling of `ADJUST` that no reducer produced and no
- * screen rendered. A constant nothing can produce is a branch every reader has to rule out.
+ * No `LAYERS`, no `ADJUSTMENTS` and no `ADJUST`. The layers moved into their own floating rail, so the
+ * panel that constant selected was deleted along with the intent that used to select it. The layer menu's
+ * Adjust row now opens the Adjust drop-down (`AdjustHost`), so the docked Adjust panel went too; Colour
+ * Balance is the one panel left that docks. `ADJUSTMENTS` was never referenced anywhere at all, a second
+ * spelling of `ADJUST` that no reducer produced and no screen rendered. A constant nothing can produce is a
+ * branch every reader has to rule out.
  */
 enum class EditorPanel {
     NONE,
     TRANSFORM,
     COLOR,
-    ADJUST,
     EXTENSIONS
 }
 

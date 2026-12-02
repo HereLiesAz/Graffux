@@ -42,6 +42,17 @@ internal class AdjustState(open: Boolean = false, tab: PhotoTab? = null) {
         }
     }
 
+    /**
+     * The layer menu's Adjust row: always opens, never toggles (the row was just picked), after [makeWay] shuts the
+     * other menus. [tab] is the targeted layer's own tab when that layer is an adjustment layer; null keeps the last
+     * tab used. The target layer itself is the active layer, which the menu row selects first.
+     */
+    fun openForLayer(tab: PhotoTab?, makeWay: () -> Unit) {
+        makeWay()
+        if (tab != null) this.tab = tab
+        open = true
+    }
+
     /** An adjustment layer's tile: open on that layer's tab. */
     fun openOn(tab: PhotoTab) {
         this.tab = tab

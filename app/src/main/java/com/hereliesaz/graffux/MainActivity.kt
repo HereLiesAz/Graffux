@@ -880,22 +880,30 @@ private fun GraffuxApp(
     // A finger on the canvas hides every piece of chrome at once and closes whatever was open; the
     // rails and the sheet's pill come back DRAWING_UI_RETURN_DELAY_MS after it lifts. See CanvasTouch.
     val canvasTouch = remember { CanvasTouch() }
+    // What opening the Adjust drop-down shuts first, whichever way it is opened (the top bar's button, "A" on a
+    // keyboard, or a layer menu's Adjust row): the picked tool, every other menu, the sheet. One drop-down at a time.
+    val makeWayForAdjust: () -> Unit = {
+        if (uiState.activeTool != Tool.NONE) vm.setActiveTool(Tool.NONE)
+        // Straight to the last tab used; the first time, the tab list.
+        menuOpen = false
+        showViewMenu = false
+        showPosterMenu = false
+        brushMenuOpen = false
+        meshMenuOpen = false
+        vm.onDismissSurfaceViews()
+        layerMenuFor = null
+        carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)
+    }
     // The top bar's Adjust button, and "A" on a keyboard.
     val openAdjust: () -> Unit = {
         heroExpansion.collapse()
-        adjust.toggle {
-            if (uiState.activeTool != Tool.NONE) vm.setActiveTool(Tool.NONE)
-            // One drop-down at a time: the menus and the sheet make way. Straight to the last tab used; the
-            // first time, the tab list.
-            menuOpen = false
-            showViewMenu = false
-            showPosterMenu = false
-            brushMenuOpen = false
-            meshMenuOpen = false
-            vm.onDismissSurfaceViews()
-            layerMenuFor = null
-            carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)
-        }
+        adjust.toggle(makeWayForAdjust)
+    }
+    // A layer menu's Adjust row: the layer was made active by the row, so the drop-down edits it; an adjustment layer
+    // opens on its own tab, any other layer on the last tab used (its first edit adds an adjustment layer above it).
+    val openAdjustForLayer: (Layer) -> Unit = { target ->
+        heroExpansion.collapse()
+        adjust.openForLayer(target.adjustment?.let { PhotoTab.of(it.tool) }, makeWayForAdjust)
     }
     // Opening any other menu shuts the Adjust drop-down (AdjustHost): the sheet's drop-down is one of them, and
     // opening Adjust shuts the sheet in turn (openAdjust), so only one of the two hangs from the top bar at a time.
@@ -1531,6 +1539,7 @@ private fun GraffuxApp(
                         onBlendMode = { showBlendDialog = true },
                         onEditClicked = { showLayerOptionsDialog = true },
                         onCurves = { showCurvesDialog = true },
+                        onAdjust = openAdjustForLayer,
                     )
                     AnchoredMenuPanel(
                         anchor = railAnchors.layers,

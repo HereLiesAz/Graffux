@@ -6157,7 +6157,6 @@ class EditorViewModel @Inject constructor(
         saveProject()
     }
 
-    override fun onAdjustClicked() = dispatch(EditorIntent.ToggleAdjustPanel)
     fun onTransformClicked() = dispatch(EditorIntent.ToggleTransformPanel)
     fun onBalanceClicked() = dispatch(EditorIntent.ToggleColorPanel)
     fun onExtensionsClicked() = dispatch(EditorIntent.ToggleExtensionsPanel)
@@ -6393,11 +6392,6 @@ class EditorViewModel @Inject constructor(
         emitActiveLayerProps()
     }
 
-    /** Opacity / brightness / contrast / saturation knobs adjust the active layer. */
-    override fun onOpacityChanged(v: Float) = dispatch(EditorIntent.SetOpacity(v))
-    override fun onBrightnessChanged(v: Float) = dispatch(EditorIntent.SetBrightness(v))
-    override fun onContrastChanged(v: Float) = dispatch(EditorIntent.SetContrast(v))
-    override fun onSaturationChanged(v: Float) = dispatch(EditorIntent.SetSaturation(v))
     override fun onColorBalanceRChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceR(v))
     override fun onColorBalanceGChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceG(v))
     override fun onColorBalanceBChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceB(v))

@@ -53,7 +53,7 @@ class SheetDropDownWiringTest {
             add("the open sheet counts as another menu, so Adjust makes way for it")
         }
         if (!Regex("""if \(!sheetShown\) adjust\.close\(\)""").containsMatchIn(s.main)) add("the sheet button shuts Adjust when it opens")
-        if (!s.main.substringAfter("val openAdjust: () -> Unit = {").substringBefore("val otherMenuOpen").contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)")) {
+        if (!s.main.substringAfter("val makeWayForAdjust: () -> Unit = {").substringBefore("val otherMenuOpen").contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)")) {
             add("opening Adjust shuts the sheet")
         }
         if (Regex("""chromeHidden""").containsMatchIn(s.dropDown + s.main)) add("the sheet no longer takes a photo-drag flag")
@@ -126,7 +126,7 @@ class SheetDropDownWiringTest {
 
     @Test
     fun `mutation - opening Adjust stops shutting the sheet`() =
-        assertBroken("shuts the sheet", real().mutate(main = { it.replace("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)\n        }\n    }", "}\n    }") }))
+        assertBroken("shuts the sheet", real().mutate(main = { it.replace("layerMenuFor = null\n        carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)\n    }", "layerMenuFor = null\n    }") }))
 
     @Test
     fun `mutation - the gizmo stops registering`() =

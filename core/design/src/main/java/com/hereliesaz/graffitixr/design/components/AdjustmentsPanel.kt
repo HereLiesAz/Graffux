@@ -42,8 +42,9 @@ data class AdjustmentsState(
 )
 
 /**
- * Integrated panel for image adjustments and color balance controls. This panel handles the
- * visibility of the adjustment knobs and the persistent action row.
+ * The docked Colour Balance panel (the layer menu's Balance row). The opacity / brightness / contrast /
+ * saturation knobs it once held are gone: the layer menu's Adjust row opens the Adjust drop-down instead
+ * (spec/photo-adjustments.md).
  *
  * Undo/redo used to live here too (as [UndoRedoRow]), duplicating the AzNavRail onscreen
  * composable's buttons (MainActivity.GraffuxApp) — removed in favor of that single copy.
@@ -51,14 +52,9 @@ data class AdjustmentsState(
 @Composable
 fun AdjustmentsPanel(
     state: AdjustmentsState,
-    showKnobs: Boolean,
     showColorBalance: Boolean,
     isLandscape: Boolean,
     screenHeight: Dp,
-    onOpacityChange: (Float) -> Unit,
-    onBrightnessChange: (Float) -> Unit,
-    onContrastChange: (Float) -> Unit,
-    onSaturationChange: (Float) -> Unit,
     onColorBalanceRChange: (Float) -> Unit,
     onColorBalanceGChange: (Float) -> Unit,
     onColorBalanceBChange: (Float) -> Unit,
@@ -66,12 +62,6 @@ fun AdjustmentsPanel(
     onAdjustmentEnd: () -> Unit,
     onDismiss: () -> Unit,
     strings: AppStrings,
-    // When non-null (i.e. in a Mode), the knobs reflect the whole-design mode adjustment instead of
-    // the active layer's values.
-    modeOpacity: Float? = null,
-    modeBrightness: Float? = null,
-    modeContrast: Float? = null,
-    modeSaturation: Float? = null,
     modifier: Modifier = Modifier
 ) {
     // Hide entirely during capture or if touch is locked
@@ -79,20 +69,16 @@ fun AdjustmentsPanel(
 
     val hasImage = state.hasImage
 
-    // Only while a set of knobs is actually open. It used to stay up whenever any layer existed
+    // Only while the Colour Balance knobs are actually open. It used to stay up whenever any layer existed
     // (hasImage) or in AR mode, for a persistent action row (undo/redo, Magic Wand) that has since
     // been removed — which left this panel's close button alone in the bottom-right corner of every
     // editor screen, closing nothing.
-    if (!showKnobs && !showColorBalance) return
+    if (!showColorBalance) return
 
     val bottomPadding = if (isLandscape) 16.dp else (screenHeight * 0.0f)
 
     // Resolve active layer properties
     val activeLayer = state.activeLayer
-    val opacity = modeOpacity ?: activeLayer?.opacity ?: 1f
-    val brightness = modeBrightness ?: activeLayer?.brightness ?: 0f
-    val contrast = modeContrast ?: activeLayer?.contrast ?: 1f
-    val saturation = modeSaturation ?: activeLayer?.saturation ?: 1f
     val colorBalanceR = activeLayer?.colorBalanceR ?: 1f
     val colorBalanceG = activeLayer?.colorBalanceG ?: 1f
     val colorBalanceB = activeLayer?.colorBalanceB ?: 1f
@@ -136,26 +122,6 @@ fun AdjustmentsPanel(
                 )
             }
 
-            AnimatedVisibility(
-                visible = showKnobs,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-            ) {
-                AdjustmentsKnobsRow(
-                    opacity = opacity,
-                    brightness = brightness,
-                    contrast = contrast,
-                    saturation = saturation,
-                    onOpacityChange = onOpacityChange,
-                    onBrightnessChange = onBrightnessChange,
-                    onContrastChange = onContrastChange,
-                    onSaturationChange = onSaturationChange,
-                    onAdjustmentStart = onAdjustmentStart,
-                    onAdjustmentEnd = onAdjustmentEnd,
-                    strings = strings,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
         }
     }
 }

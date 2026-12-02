@@ -126,6 +126,29 @@ class AdjustHostUiTest {
     }
 
     @Test
+    fun `the layer menu's row always opens it, making way first, on the adjustment layer's tab or the last one`() {
+        setUp()
+        var madeWay = 0
+        rule.runOnUiThread { state.tab = PhotoTab.LIGHT }
+        // A plain layer: keeps the last tab used.
+        rule.runOnUiThread { state.openForLayer(null) { madeWay++ } }
+        rule.waitForIdle()
+        assertEquals(1, madeWay)
+        assertTrue(shown())
+        rule.onNodeWithTag("photo.title").assertTextEquals("Light")
+        // An adjustment layer: its own tab, and a second pick does not toggle it shut.
+        rule.runOnUiThread { state.openForLayer(PhotoTab.COLOR) { madeWay++ } }
+        rule.waitForIdle()
+        assertEquals(2, madeWay)
+        assertTrue("still open, never toggled", state.open && shown())
+        rule.onNodeWithTag("photo.title").assertTextEquals("Colour")
+        // Every other way it shuts still applies to a layer-menu opening.
+        rule.runOnUiThread { otherMenu = true }
+        rule.waitForIdle()
+        assertTrue(!state.open && !shown())
+    }
+
+    @Test
     fun `the button toggles it, making way for the other menus only when it opens, and keeps the tab`() {
         setUp()
         var madeWay = 0

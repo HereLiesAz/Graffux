@@ -108,8 +108,8 @@ class AdjustMenuWiringTest {
     @Test
     fun `the button toggles it and makes way for every other menu`() {
         val open = block(main, "val openAdjust: () -> Unit = {")
-        assertTrue(open.contains("adjust.toggle {"))
-        val makeWay = block(open, "adjust.toggle {")
+        assertTrue(open.contains("adjust.toggle(makeWayForAdjust)"))
+        val makeWay = block(main, "val makeWayForAdjust: () -> Unit = {")
         listOf(
             "menuOpen = false", "showViewMenu = false", "showPosterMenu = false", "brushMenuOpen = false",
             "meshMenuOpen = false", "vm.onDismissSurfaceViews()", "layerMenuFor = null",
@@ -125,7 +125,7 @@ class AdjustMenuWiringTest {
             val counted = Regex("""(\|\||=)\s*${Regex.escape(term)}(\s|\|)""").containsMatchIn(another)
             assertTrue("another menu counts: $term", counted)
         }
-        val beforeToggle = open.substringBefore("adjust.toggle {")
+        val beforeToggle = open.substringBefore("adjust.toggle(")
         assertTrue("it collapses the hero first", beforeToggle.contains("heroExpansion.collapse()"))
         assertTrue("onAdjust = openAdjust drives it", main.contains("onAdjust = openAdjust"))
     }
@@ -135,6 +135,27 @@ class AdjustMenuWiringTest {
         val tile = block(main, "uiState.layers.find { it.id == id }?.adjustment?.let {")
         assertTrue(tile.contains("adjust.openOn(PhotoTab.of(adjustment.tool))"))
         assertTrue(tile.contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)"))
+    }
+
+    @Test
+    fun `the layer menu's Adjust row opens this same drop-down on the targeted layer, not the docked panel`() {
+        // Production wiring: the menu's env hands the row to the drop-down, through the same make-way as the button.
+        val env = main.substringAfter("val env = LayerMenuEnv(").substringBefore("AnchoredMenuPanel(")
+        assertTrue(env.contains("onAdjust = openAdjustForLayer"))
+        val route = block(main, "val openAdjustForLayer: (Layer) -> Unit = {")
+        assertTrue("it collapses the hero like the button", route.contains("heroExpansion.collapse()"))
+        assertTrue(
+            "an adjustment layer opens on its own tab, any other on the last one",
+            route.contains("adjust.openForLayer(target.adjustment?.let { PhotoTab.of(it.tool) }, makeWayForAdjust)"),
+        )
+        // The row selects the layer first (the drop-down edits the active layer), then opens the drop-down.
+        val menu = source("LayerMenu.kt")
+        assertTrue(menu.contains("listItem(strings.nav.adjust, on { env.onAdjust(layer) })"))
+        val activate = "fun on(action: () -> Unit): () -> Unit = { vm.onLayerActivated(layer.id); action() }"
+        assertTrue("on() activates the menu's layer first", menu.contains(activate))
+        // The docked panel is no longer reachable from it: no toggle, no panel, no knob callbacks.
+        assertFalse(menu.contains("onAdjustClicked"))
+        assertFalse(Regex("""EditorPanel\.ADJUST|ToggleAdjustPanel""").containsMatchIn(main))
     }
 
     @Test
