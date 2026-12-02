@@ -127,8 +127,10 @@ internal class ToolRailCallbacks(
     val onToolGroup: (CarouselCategory) -> Unit,
     /** The brush's long-press: Brush Studio, My Brushes, Brush Tips. */
     val onBrushMenu: () -> Unit,
-    /** Adjust photo: put the sheet on the photo tabs. */
+    /** Adjust photo: open or shut the Adjust drop-down ([AdjustMenu]). */
     val onAdjust: () -> Unit = {},
+    /** Reports the Adjust button's screen bounds (`Modifier.adjustButtonAnchor`): where its drop-down hangs from. */
+    val adjustAnchor: Modifier = Modifier,
     /** The Brush item picked up from another tool: bring up the brush sheet. */
     val onBrush: () -> Unit = {},
     /** The Brush or Eraser item tapped while it is already in hand: open or shut the pack wheel. */
@@ -278,6 +280,7 @@ internal fun ToolRail(
                 icon = RailIcons.Adjust,
                 on = PHOTO_RAIL_ID in lit,
                 onClick = callbacks.onAdjust,
+                modifier = callbacks.adjustAnchor,
             )
         }
         return
@@ -345,6 +348,7 @@ internal fun ToolRail(
                 icon = RailIcons.Adjust,
                 on = PHOTO_RAIL_ID in lit,
                 onClick = callbacks.onAdjust,
+                modifier = callbacks.adjustAnchor,
             )
         }
         // When the primary slot is Grid, the original axis/surface-view action stays here.
@@ -385,15 +389,14 @@ internal fun dominantAxis(total: Offset): DragAxis =
 internal const val RETOUCH_RAIL_ID = "grp.effects"
 
 
-/** The Adjust circle's rail id: lit while the sheet shows the photo tabs. */
+/** The Adjust circle's rail id: lit while the Adjust drop-down is open. */
 internal const val PHOTO_RAIL_ID = "area.photo"
 
 /**
  * The Adjust photo button, in the top toolbar (or after Transform in standalone combined previews).
  * Lit as the mockup draws it: a filled ink circle with
  * the glyph in the canvas's near-black, not the accent ring of the other tools, because it turns
- * the sheet (and, on a tablet, the side panel) into a mode of its own. With no [icon], [text] is
- * drawn as the glyph instead.
+ * the editor into a mode of its own. With no [icon], [text] is drawn as the glyph instead.
  */
 @Composable
 private fun ModeButton(
@@ -402,12 +405,14 @@ private fun ModeButton(
     icon: ImageVector?,
     on: Boolean,
     text: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     RailButton(
         label = label,
         testTag = tag,
         onClick = onClick,
+        modifier = modifier,
     ) {
         if (on) Box(Modifier.fillMaxSize().background(RailInk, CircleShape))
         val tint = if (on) AdjustOnInk else RailInk

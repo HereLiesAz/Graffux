@@ -138,7 +138,7 @@ class RailPackWheelUiTest {
                         opensRight = rightHanded,
                         onPick = { group ->
                             picks += group.key
-                            ui = ui.copy(sheetOpen = true, photo = false).withSet(group)
+                            ui = ui.copy(sheetOpen = true).withSet(group)
                         },
                         onGetMore = { storeOpens++ },
                         closeWhen = { stroke },

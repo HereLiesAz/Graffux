@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.azphalt.BuiltInBrushes
 import com.hereliesaz.graffitixr.common.model.Tool
@@ -254,7 +255,7 @@ internal fun previousSetAfter(picked: String, current: String?, previous: String
  * the very same [CarouselEntry] action as its original card. The brush swipe library uses the
  * same section/group model, but places its sets and brush rows in independent columns.
  */
-@Suppress("FunctionNaming", "LongMethod")
+@Suppress("FunctionNaming", "LongMethod", "LongParameterList")
 @Composable
 internal fun CarouselTabList(
     sections: List<CarouselTabSection>,
@@ -262,6 +263,8 @@ internal fun CarouselTabList(
     onSelect: (CarouselTabGroup) -> Unit,
     modifier: Modifier = Modifier,
     onEntryClick: ((CarouselEntry) -> Unit)? = null,
+    /** Space kept above the rows for the sheet's stage buttons; none where the table has no stage buttons over it. */
+    topClearance: Dp = StageControlClearance,
 ) {
     if (sections.none { it.groups.isNotEmpty() }) return
     val ink = MaterialTheme.colorScheme.onSurface
@@ -275,7 +278,7 @@ internal fun CarouselTabList(
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), RoundedCornerShape(12.dp))
             .onGloballyPositioned { avoidance?.value = it.boundsInRoot() }
             // Fixed space outside scrolling content keeps the sheet's stage buttons off the set rows.
-            .padding(top = StageControlClearance)
+            .padding(top = topClearance)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("carousel.tabs"),

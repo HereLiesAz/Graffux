@@ -62,12 +62,16 @@ that closes menus, and the rows that close themselves.
 | Wire-mesh menu | the side tool rail | beside |
 | Surface drawings menu | the side tool rail | beside |
 | Layer menu | the layers rail | beside |
+| Adjust drop-down (`AdjustMenu`) | the top bar's Adjust button (`adjustButtonAnchor`) | below |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
 | Value popover (`AnchoredValuePopover`: `SurfaceKind.VALUE`, a tablet's `PICKER`) | the last press (`LocalSurfaceAnchor`, screen pixels), the control that opened it | below |
 
-The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`), the one
-wiring `MainActivity` and `MenuAvoidsRailsUiTest` both use; `SideRailAnchorsWiringTest` fails if the app stops using it.
+The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
+`adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
+use; `SideRailAnchorsWiringTest` fails if the app stops using it. `AdjustMenuUiTest` composes the real rails and top
+bar and checks the Adjust drop-down opens from its button and clears them (portrait, landscape, tablet, mirrored, status
+bar shown and hidden), scrolls when tall and closes; `AdjustMenuWiringTest` fails if `MainActivity` stops wiring it.
 The planned left drop-down and the rail designer are meant to use the same two calls (`chromeObstacle()` to report,
 `placeDropDown` or `AnchoredDropDown` to place); neither exists yet.
 

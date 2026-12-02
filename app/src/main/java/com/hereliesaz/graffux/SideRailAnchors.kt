@@ -10,10 +10,11 @@ import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.screenBounds
 
 /**
- * Where the two side rails are on screen (screen pixels), for the menus that open from one. The menus are placed
- * from these (and clear of every other registered rail), never from a hard-coded side or width. `MainActivity`
- * and `MenuAvoidsRailsUiTest` both wire the rails through [toolRailAnchor] and [layersRailAnchor], so what the
- * test checks is what ships; `SideRailAnchorsWiringTest` fails if the app stops using them.
+ * Where the two side rails and the top bar's Adjust button are on screen (screen pixels), for the menus that open
+ * from one. The menus are placed from these (and clear of every other registered rail), never from a hard-coded side
+ * or width. `MainActivity` and `MenuAvoidsRailsUiTest` both wire them through [toolRailAnchor], [layersRailAnchor]
+ * and [adjustButtonAnchor], so what the test checks is what ships; `SideRailAnchorsWiringTest` and
+ * `AdjustMenuWiringTest` fail if the app stops using them.
  */
 @Stable
 internal class SideRailAnchors {
@@ -22,6 +23,9 @@ internal class SideRailAnchors {
 
     /** The layers rail's bounds; null until it has been laid out. */
     var layers by mutableStateOf<DropRect?>(null)
+
+    /** The top bar's Adjust button's bounds; null until it has been laid out. The Adjust drop-down hangs from it. */
+    var adjust by mutableStateOf<DropRect?>(null)
 }
 
 /** Reports this rail as the tool rail: the anchor of the menus that open from it. */
@@ -31,3 +35,7 @@ internal fun Modifier.toolRailAnchor(anchors: SideRailAnchors): Modifier =
 /** Reports this rail as the layers rail: the anchor of the menus that open from it. */
 internal fun Modifier.layersRailAnchor(anchors: SideRailAnchors): Modifier =
     onGloballyPositioned { anchors.layers = it.screenBounds() }
+
+/** Reports this button as the Adjust button: the anchor of the Adjust drop-down ([AdjustMenu]). */
+internal fun Modifier.adjustButtonAnchor(anchors: SideRailAnchors): Modifier =
+    onGloballyPositioned { anchors.adjust = it.screenBounds() }

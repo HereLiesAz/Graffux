@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -26,9 +23,9 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
 /**
  * The sheet's stages as [SheetStages], from one place: MainActivity and the tests build them with this,
  * so what the controls offer cannot drift from what the swipes do. [ui] reads the current state, [set]
- * writes it; the card sheets (not the design or photo sheets) have the grid stages, and the brush page has
+ * writes it; the card sheets (not the design sheet) have the grid stages, and the brush page has
  * no tab-list stage, so a step down from its short detent shuts the sheet. In [listMode] all card
- * categories use the same list detents; photo and design retain their separate controls stages.
+ * categories use the same list detents; the design sheet retains its separate controls stages.
  */
 internal fun sheetStagesFor(
     ui: () -> CarouselUi,
@@ -37,12 +34,9 @@ internal fun sheetStagesFor(
     wheelOnRight: Boolean,
     listMode: Boolean = false,
 ): SheetStages {
-    fun gridAllowed() = !designMode && !ui().photo
+    fun gridAllowed() = !designMode
     fun brushPage() = gridAllowed() && (listMode || carouselContextOf(ui().category) == CarouselContext.BRUSHES)
-    // The photo sheet opens on its tab list with no tab chosen; its body is blank until one is, so there is
-    // nothing to step up to yet (picking a set from the table is how it gets one).
-    fun somethingAbove() = !ui().photo || ui().tab != null
-    fun canUp() = somethingAbove() && ui().steppedUp(gridAllowed = gridAllowed()) != ui()
+    fun canUp() = ui().steppedUp(gridAllowed = gridAllowed()) != ui()
     return SheetStages(
         onStepUp = { if (canUp()) set(ui().steppedUp(gridAllowed = gridAllowed())) },
         onStepDown = { ui().steppedDown(tabListStage = !brushPage())?.let(set) != null },
@@ -66,12 +60,8 @@ internal fun sheetStagesFor(
 internal fun SheetStageControls(
     stages: SheetStages,
     onClose: () -> Unit,
-    hidden: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // While the chrome is hidden (a photo slider is being dragged) the controls are drawn away; alpha alone
-    // would leave them tappable, so they are also disabled and unannounced for as long as it lasts.
-    val hiddenNow by remember { derivedStateOf { hidden() } }
     val canDown = stages.canStepDown()
     val canUp = stages.canStepUp()
     val downLabel = stringResource(if (canDown) R.string.sheet_show_less else R.string.sheet_close)
@@ -92,7 +82,6 @@ internal fun SheetStageControls(
                 icon = GraffuxIcons.ChevronDown,
                 label = downLabel,
                 tag = "carousel.stage.down",
-                enabled = !hiddenNow,
                 modifier = Modifier.align(downAlign),
             ) { if (!stages.onStepDown()) onClose() }
         }
@@ -101,7 +90,7 @@ internal fun SheetStageControls(
                 icon = GraffuxIcons.ChevronUp,
                 label = upLabel,
                 tag = "carousel.stage.up",
-                enabled = canUp && !hiddenNow,
+                enabled = canUp,
                 modifier = Modifier
                     .align(upAlign)
                     // Beside the other control, toward the middle, when both share one corner.
@@ -120,7 +109,7 @@ private fun StageButton(
     icon: Int,
     label: String,
     tag: String,
-    enabled: Boolean,
+    enabled: Boolean = true,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -155,7 +144,7 @@ internal val StageControlClearance = StageButtonSize
 
 /**
  * Where a sheet panel's title starts so the "Show less" control in the sheet's start corner never sits over
- * it (the photo and design panels' headers; their end side is free because those sheets have no "Show more"
- * above their carousel).
+ * it (the design panel's header; its end side is free because that sheet has no "Show more"
+ * above its carousel).
  */
 internal val StageHeaderStart = StageButtonSize + 4.dp

@@ -10,14 +10,13 @@ import com.hereliesaz.graffitixr.common.model.Tool
 
 /**
  * The sheet open on the Brushes page with its carousel up. A brush tab already chosen is kept;
- * anything else (photo tabs, a tool group) gives way to brushes.
+ * anything else (a tool group) gives way to brushes.
  */
 internal fun CarouselUi.openOnBrushes(): CarouselUi = copy(
     category = CarouselCategory.BRUSHES,
     sheetOpen = true,
-    tab = tab.takeIf { category == CarouselCategory.BRUSHES && !photo },
+    tab = tab.takeIf { category == CarouselCategory.BRUSHES },
     showingCarousel = true,
-    photo = false,
 )
 
 /**
@@ -40,7 +39,7 @@ internal fun brushOpensSheet(activeTool: Tool, onOpen: () -> Unit) {
  * after the stroke. Closing it here left the brush in hand with no sheet until it was re-picked.
  */
 internal fun CarouselUi.afterCanvasTouch(activeTool: Tool): CarouselUi {
-    val brushSheet = activeTool == Tool.BRUSH && !photo && category == CarouselCategory.BRUSHES
+    val brushSheet = activeTool == Tool.BRUSH && category == CarouselCategory.BRUSHES
     return if (sheetOpen && !brushSheet) copy(sheetOpen = false, showingCarousel = false) else this
 }
 
@@ -50,7 +49,7 @@ internal fun CarouselUi.afterCanvasTouch(activeTool: Tool): CarouselUi {
  * The pack wheel stays open exactly while this holds.
  */
 internal fun CarouselUi.brushSheetUp(showCarousel: Boolean, activeTool: Tool): Boolean =
-    showCarousel && sheetOpen && !photo && carouselContextOf(category) == CarouselContext.BRUSHES &&
+    showCarousel && sheetOpen && carouselContextOf(category) == CarouselContext.BRUSHES &&
         activeTool in PACK_WHEEL_TOOLS
 
 /**

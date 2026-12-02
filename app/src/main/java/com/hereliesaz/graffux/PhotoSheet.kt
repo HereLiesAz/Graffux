@@ -89,13 +89,13 @@ import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import kotlin.math.abs
 
 /*
- * The photo sheet (the approved mockup's "Photo tools — adjustment layers" boards). The rail's
- * Adjust circle swaps the sheet's tab list from brushes to these tabs; the carousel slot then holds
- * the tab's controls instead of brush cards. Each tab that adjusts the photo edits its own
- * adjustment layer (EditorViewModel.onPhotoGestureStart).
+ * The photo tools (the approved mockup's "Photo tools — adjustment layers" boards). The top bar's
+ * Adjust button opens them as a drop-down ([AdjustMenu]): the tab list, and below it the open tab's
+ * controls. Each tab that adjusts the photo edits its own adjustment layer
+ * (EditorViewModel.onPhotoGestureStart).
  */
 
-/** The photo sheet's tabs, in the mockup's order, with the type heading each sits under. */
+/** The Adjust drop-down's tabs, in the mockup's order, with the type heading each sits under. */
 internal enum class PhotoTab(val label: String, val section: String, val tool: PhotoTool?) {
     LIGHT("Light", "LIGHT & COLOUR", PhotoTool.LIGHT),
     COLOR("Colour", "LIGHT & COLOUR", PhotoTool.COLOR),
@@ -126,7 +126,7 @@ internal val PHOTO_TABS: List<PhotoTab> = listOf(
 )
 
 /**
- * The tab list's sections for the photo sheet: [CarouselTabList] draws them exactly as it draws the
+ * The tab list's sections for the Adjust drop-down: [CarouselTabList] draws them exactly as it draws the
  * brush packs. The groups carry no carousel entries; the photo panel stands in for the carousel.
  */
 internal fun photoTabSections(tabs: List<PhotoTab> = PHOTO_TABS): List<CarouselTabSection> =
@@ -137,7 +137,7 @@ internal fun photoTabSections(tabs: List<PhotoTab> = PHOTO_TABS): List<CarouselT
         )
     }
 
-/** The editor calls the photo sheet makes, as an interface tests can fake. */
+/** The editor calls the Adjust drop-down makes, as an interface tests can fake. */
 internal interface PhotoActions {
     /** A gesture on [tool]'s controls begins (one undo step; makes the layer if needed). */
     fun gestureStart(tool: PhotoTool)
@@ -169,7 +169,7 @@ internal fun EditorViewModel.photoActions(): PhotoActions = object : PhotoAction
 }
 
 /**
- * The photo sheet's own choices that are not settings of a layer: which HSL range and curve
+ * The Adjust drop-down's own choices that are not settings of a layer: which HSL range and curve
  * channel are shown, whether HSL's eyedropper is armed, and the luma histogram drawn behind the
  * curve. Host-owned, so they survive switching tabs.
  */
@@ -201,7 +201,7 @@ internal class PhotoSheetState {
 
 /**
  * Which slider row a finger is dragging, shared with the host: while one is, every piece of chrome
- * hides (the rails, the logo, the scrim and the rest of the sheet) except that row, which stays
+ * hides (the rails, the logo and the rest of the drop-down) except that row, which stays
  * exactly where it was with its live value. Lift the finger and it all returns.
  */
 internal class PhotoDrag {
@@ -210,8 +210,8 @@ internal class PhotoDrag {
 }
 
 /**
- * The photo set/option table sits above the active tab's controls. Swiping down to the first
- * stage leaves only the table, which hides with the chrome while a slider is dragged.
+ * The photo set/option table sits above the active tab's controls; it hides while a slider is
+ * dragged. Hosted by [AdjustMenu].
  */
 @Composable
 internal fun PhotoSheetBody(
@@ -234,6 +234,7 @@ internal fun PhotoSheetBody(
                 photoTabSections(tabs),
                 tab?.key,
                 onSelect = { group -> PhotoTab.ofKey(group.key)?.let(onSelectTab) },
+                topClearance = 0.dp,
             )
         }
         if (showingControls && tab != null) {
@@ -245,7 +246,7 @@ internal fun PhotoSheetBody(
 /**
  * HSL's eyedropper on the photo, over the canvas while it is armed: touch a colour to pick its
  * range, then drag up or down to raise or lower that range's saturation, without looking at the
- * sheet. One gesture is one undo step.
+ * drop-down. One gesture is one undo step.
  */
 @Composable
 internal fun HslEyedropperOverlay(
@@ -285,12 +286,13 @@ internal fun HslEyedropperOverlay(
     )
 }
 
-/** The sheet's colours and sizes, from the mockup. */
+/** The photo tools' colours and sizes, from the mockup. */
 internal object PhotoSheetStyle {
     val Ink = Color(0xFFEDEDED)
     val Muted = Color(0xFFB4B4BA)
     val Track = Color(0xFF3A3A3F)
     val HeaderHeight = 44.dp
+    val HeaderStart = 16.dp
     val BodyHeight = 240.dp
     val RowHeight = 44.dp
 
@@ -304,7 +306,7 @@ internal object PhotoSheetStyle {
 }
 
 /**
- * The photo tab's controls in the carousel's slot: the header (tab name, hold-to-compare, Reset)
+ * The photo tab's controls under the tab list: the header (tab name, hold-to-compare, Reset)
  * and the tab's body (slider rows for Light and Color). [adjustment] is the layer the tab edits
  * now, null before the first slider move makes one.
  */
@@ -375,7 +377,7 @@ internal fun PhotoHeader(
         modifier = modifier
             .fillMaxWidth()
             .height(PhotoSheetStyle.HeaderHeight)
-            .padding(start = StageHeaderStart, end = 12.dp),
+            .padding(start = PhotoSheetStyle.HeaderStart, end = 12.dp),
     ) {
         Text(
             title,

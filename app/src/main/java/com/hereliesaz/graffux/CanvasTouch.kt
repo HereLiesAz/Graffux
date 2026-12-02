@@ -82,9 +82,6 @@ internal class ChromeVisibility(
     private val forced: () -> Boolean = { false },
 ) {
     val hidden: Boolean get() = touch.down || gate.strokeActive || held.value || forced()
-
-    /** Hidden only by [forced] (a photo slider drag), not by a canvas touch or stroke. */
-    val forcedOnly: Boolean get() = forced() && !(touch.down || gate.strokeActive || held.value)
 }
 
 /**

@@ -215,7 +215,9 @@ codebase is deferred scope or a real gap in the install-report flow.
   Rail selection faces and layer tiles are 34dp; both pills are 52dp wide, with 48dp touch targets.
   The bottom sheet and its settings draw above the rails; the rotation gizmo, windows and
   blocking progress overlay retain their higher priority.
-  Adjustments moves from the side rail to the top; the logo menu opens from the fixed right slot.
+  Adjustments moves from the side rail to the top and opens a drop-down (`AdjustMenu`, `AdjustMenu.kt`),
+  not a sheet: it hangs from the Adjust button, reported through `adjustButtonAnchor` into `SideRailAnchors`, and
+  `AnchoredDropDown` places it clear of the rails and the top bar. The logo menu opens from the fixed right slot.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
   expose the applicable grid. The side rail retains the complementary grid or axis/surface-view
   action. The existing reducer and active classifiers remain authoritative. Both side rails
@@ -344,7 +346,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   height and 45% at the screen's bottom edge. It runs down behind `bottomInset`, fades out as the
   sheet shuts, and is a sibling with no pointer input, so it never takes a canvas touch. Drag it
   down to shut it. It is composed only while open: it opens from the rail (Brush, the Retouch group,
-  Adjust, Tool Options), never from a pill or strip left along the bottom edge.
+  Tool Options), never from a pill or strip left along the bottom edge.
   `carouselSheetSettlesOpen` decides where it settles. The sheet's open state lives in `CarouselUi`,
   held by `remember` as the old collapse state was. It is its own sheet, not a library bottom sheet,
   so only the sheet's own pixels take touches and the canvas keeps its strokes while it is open.

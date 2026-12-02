@@ -73,7 +73,6 @@ class BrushOpensSheetUiTest {
     private fun assertBrushSheetShown() {
         assertTrue(ui.sheetOpen)
         assertTrue(ui.showingCarousel)
-        assertFalse(ui.photo)
         assertEquals(CarouselCategory.BRUSHES, ui.category)
     }
 

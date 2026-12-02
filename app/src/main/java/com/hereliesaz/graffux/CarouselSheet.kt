@@ -122,9 +122,6 @@ internal fun CarouselSheet(
     hiddenForDrawing: () -> Boolean = { false },
     bottomInset: Dp = 0.dp,
     stages: SheetStages? = null,
-    // True while a photo slider is dragged: the sheet stays where it is (the row under the finger
-    // must not move) but its scrim and pill vanish, so only that row is left over the photo.
-    chromeHidden: () -> Boolean = { false },
     // The name for the small pill above the content, or null for none. The sheet has no drag
     // handle: the pill is a label, and the sheet drags from anywhere on it, pill included.
     nameLabel: () -> String? = { null },
@@ -135,7 +132,6 @@ internal fun CarouselSheet(
     swipeCard: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val hideChrome by rememberUpdatedState(chromeHidden)
     val panelColor = MaterialTheme.colorScheme.surface
     val handleColor = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
@@ -207,7 +203,7 @@ internal fun CarouselSheet(
                 .matchParentSize()
                 .graphicsLayer {
                     val max = contentHeight.toFloat()
-                    alpha = if (swipeCard) 0f else scrimAlpha(hideChrome(), offset.value, max)
+                    alpha = if (swipeCard) 0f else scrimAlpha(offset.value, max)
                 }
                 .background(CarouselScrimBrush)
                 .testTag("carousel.scrim"),
@@ -228,7 +224,7 @@ internal fun CarouselSheet(
                         .onGloballyPositioned { onTopChanged(it.positionInRoot().y) }
                         .then(if (swipeCard) Modifier.onSizeChanged { contentHeight = it.height }
                             .drawWithContent {
-                                if (!hideChrome()) drawRoundRect(panelColor, cornerRadius = CornerRadius(16.dp.toPx()))
+                                drawRoundRect(panelColor, cornerRadius = CornerRadius(16.dp.toPx()))
                                 drawContent()
                             } else Modifier)
                         .draggable(dragState, Orientation.Vertical, onDragStopped = { settle(it) })
@@ -238,7 +234,6 @@ internal fun CarouselSheet(
                     if (swipeCard) {
                         Box(
                             Modifier.fillMaxWidth().height(28.dp)
-                                .graphicsLayer { alpha = if (hideChrome()) 0f else 1f }
                                 .testTag("carousel.swipeHandle"),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -247,7 +242,7 @@ internal fun CarouselSheet(
                         }
                     }
                     nameLabel()?.let { name ->
-                        Box(Modifier.graphicsLayer { alpha = if (hideChrome()) 0f else 1f }) { NamePill(name) }
+                        NamePill(name)
                     }
                     Box(if (swipeCard) Modifier else Modifier.onSizeChanged { contentHeight = it.height }) {
                         content()
@@ -256,10 +251,7 @@ internal fun CarouselSheet(
                             SheetStageControls(
                                 stages,
                                 onClose = { onOpenChange(false) },
-                                hidden = hideChrome,
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .graphicsLayer { alpha = if (hideChrome()) 0f else 1f },
+                                modifier = Modifier.matchParentSize(),
                             )
                         }
                     }
@@ -400,9 +392,8 @@ internal fun carouselSheetSettlesOpen(fractionShut: Float, velocityDpPerSec: Flo
     else -> fractionShut < SHEET_HALFWAY
 }
 
-/** The scrim's opacity: gone while [hidden], else fading out as the sheet shuts ([offset] of [max]). */
-private fun scrimAlpha(hidden: Boolean, offset: Float, max: Float): Float = when {
-    hidden -> 0f
+/** The scrim's opacity: fading out as the sheet shuts ([offset] of [max]). */
+private fun scrimAlpha(offset: Float, max: Float): Float = when {
     max <= 0f -> 1f
     else -> (1f - offset / max).coerceIn(0f, 1f)
 }

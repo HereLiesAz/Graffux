@@ -88,9 +88,9 @@ internal fun HslBody(adjustment: PhotoAdjustment?, actions: PhotoActions, drag: 
         actions = actions,
         drag = drag,
         header = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
+            // One line at the slider column's width; the swatches wrap in a narrower drop-down.
+            WrapRow(
+                    modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 44.dp)
                     .padding(horizontal = 19.dp)
@@ -126,9 +126,8 @@ internal fun CurvesBody(adjustment: PhotoAdjustment?, actions: PhotoActions, dra
     val channel = state.curveChannel
     val points = (adjustment?.curves?.get(channel) ?: PhotoAdjustment.IDENTITY_CURVE)
     Column(Modifier.fillMaxWidth().alpha(if (drag.active) 0f else 1f)) {
-        Row(
+        WrapRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp),
         ) {
             CurveChannel.entries.forEach { c -> ChannelChip(c, c == channel) { state.curveChannel = c } }
