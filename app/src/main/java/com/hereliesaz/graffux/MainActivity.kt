@@ -712,6 +712,14 @@ private fun GraffuxApp(
                     val seg = it.lastPathSegment?.lowercase(java.util.Locale.ROOT) ?: ""
                     seg.endsWith(".png") || seg.endsWith(".jpg") || seg.endsWith(".jpeg") ||
                         seg.endsWith(".webp") || seg.endsWith(".gif") || seg.endsWith(".bmp")
+    // The front door's "pull in a photo": the picked images start the project as layers, on this screen's canvas size.
+    val frontDoorPhotoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        val gate = projectGate
+        if (uris.isNotEmpty() && gate != null) vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, uris)
+    }
+
                 }
                 else -> false
             }
@@ -2391,7 +2399,17 @@ private fun GraffuxApp(
         // cancellable over one (File > New). Load goes through the same picker as File > Open; a cancelled picker
         // returns null and the dialog simply stays.
         projectGate?.let { gate ->
-            ProjectGateDialog(
+            if (frontDoorApplies(gate)) {
+                // No project yet: one line and two ways in, not the form. The form stays one tap away in the menu's
+                // New project (it is cancellable over an open project, so it shows there).
+                FrontDoor(
+                    busy = gate.busyLabel != null,
+                    onDraw = { vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight) },
+                    onPhoto = {
+                        frontDoorPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                )
+            } else ProjectGateDialog(
                 state = gate,
                 onLoad = { projectOpener.launch(arrayOf("*/*")) },
                 onSave = { name, w, h ->
