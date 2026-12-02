@@ -47,6 +47,8 @@ class AdjustMenuWiringTest {
     @Test
     fun `the drop-down is composed once, from the production host, with the live inputs`() {
         assertEquals(1, Regex("""\bAdjustHost\(""").findAll(main).count())
+        val dead = Regex("""if\s*\(\s*(false|true\s*&&\s*false)\s*\)\s*AdjustHost\(""")
+        assertFalse("not a dead call", dead.containsMatchIn(main))
         val host = main.substringAfter("AdjustHost(").substringBefore("modifier = Modifier.zIndex(SHEET_Z)")
         assertTrue(host.contains("state = adjust,"))
         assertTrue("a picked tool shuts it", host.contains("activeTool = uiState.activeTool,"))
@@ -85,8 +87,17 @@ class AdjustMenuWiringTest {
             "carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)",
         ).forEach { assertTrue("opening it must run `$it`", makeWay.contains(it)) }
         assertTrue(makeWay.contains("vm.setActiveTool(Tool.NONE)"))
-        val another = Regex("""val otherMenuOpen = [^\n]*menuOpen[^\n]*\n[^\n]*layerMenuFor != null""")
-        assertTrue("another menu counts", another.containsMatchIn(main))
+        val definition = main.substringAfter("val otherMenuOpen =").substringBefore("val keysFocus")
+        val another = "=" + definition.replace("\n", " ") + " "
+        listOf(
+            "menuOpen", "showViewMenu", "showPosterMenu", "brushMenuOpen", "meshMenuOpen",
+            "uiState.surfaceViewsMenuOpen", "layerMenuFor != null",
+        ).forEach { term ->
+            val counted = Regex("""(\|\||=)\s*${Regex.escape(term)}(\s|\|)""").containsMatchIn(another)
+            assertTrue("another menu counts: $term", counted)
+        }
+        val beforeToggle = open.substringBefore("adjust.toggle {")
+        assertTrue("it collapses the hero first", beforeToggle.contains("heroExpansion.collapse()"))
         assertTrue("onAdjust = openAdjust drives it", main.contains("onAdjust = openAdjust"))
     }
 

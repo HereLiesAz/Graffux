@@ -1,5 +1,4 @@
 @file:Suppress("MagicNumber", "LongMethod", "MaxLineLength")
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.hereliesaz.graffux
 
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -164,33 +162,21 @@ class WrapRowTest {
         assertEquals(px(100), y("b") - y("a"), 1f)
     }
 
-    private fun dropDownWith(flow: Boolean): Boolean {
-        val tag = if (flow) "flow" else "wrap"
+    @Test
+    fun `wrapped lines do not overlap inside the drop-down host`() {
         rule.setContent {
             AnchoredDropDown(DropRect(0f, 0f, 10f, 10f), minWidth = 240.dp) {
                 // A BoxWithConstraints (the slider rows have one) cannot answer an intrinsic query, so the host measures
                 // its content without intrinsics.
                 androidx.compose.foundation.layout.Column(Modifier.width(240.dp).verticalScroll(rememberScrollState())) {
                     androidx.compose.foundation.layout.BoxWithConstraints { Box(Modifier.size(10.dp)) }
-                    if (flow) {
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Action("flow-a", "Rotate 90"); Action("flow-b", "Flip"); Action("flow-c", "Flip"); Action("flow-d", "Auto level")
-                        }
-                    } else {
-                        WrapRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                            Action("wrap-a", "Rotate 90"); Action("wrap-b", "Flip"); Action("wrap-c", "Flip"); Action("wrap-d", "Auto level")
-                        }
+                    WrapRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                        Action("a", "Rotate 90"); Action("b", "Flip"); Action("c", "Flip"); Action("d", "Auto level")
                     }
                 }
             }
         }
         rule.waitForIdle()
-        println("EVIDENCE $tag a=(${x("$tag-a")},${y("$tag-a")}) d=(${x("$tag-d")},${y("$tag-d")}) b=(${x("$tag-b")},${y("$tag-b")})")
-        return y("$tag-d") < y("$tag-a") + h("$tag-a") - 1f
-    }
-
-    @Test
-    fun `WrapRow lines do not overlap inside the drop-down host`() {
-        assertTrue("WrapRow lines overlapped", !dropDownWith(flow = false))
+        assertTrue("the last line sits below the first", y("d") >= y("a") + h("a") - 1f)
     }
 }

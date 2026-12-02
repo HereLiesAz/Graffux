@@ -19,7 +19,7 @@ import com.hereliesaz.graffitixr.design.components.DropRect
 
 /**
  * Whether the Adjust drop-down is open and the tab it shows. The tab is kept when it shuts, so the next opening
- * returns to it. `MainActivity` drives every opening and closing through these functions, and `AdjustMenuHostUiTest`
+ * returns to it. `MainActivity` drives every opening and closing through these functions, and `AdjustHostUiTest`
  * drives them as it does.
  */
 @Stable
