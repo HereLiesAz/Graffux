@@ -46,7 +46,8 @@ class TextBoxModelTest {
         assertEquals(200, wrapped.boxWidthPx)
         assertTrue(wrapped.lineCount > 1)
         // Independent of measure(): each wrapped line is as tall as the one line of the auto box.
-        assertEquals(wrapped.lineCount * auto.boxHeightPx.toFloat(), wrapped.boxHeightPx.toFloat(), wrapped.lineCount.toFloat())
+        val expectedHeight = wrapped.lineCount * auto.boxHeightPx.toFloat()
+        assertEquals(expectedHeight, wrapped.boxHeightPx.toFloat(), wrapped.lineCount.toFloat())
         for (i in 0 until wrapped.lineCount) assertTrue(wrapped.lineRight(i) <= 200.5f)
     }
 
@@ -75,14 +76,21 @@ class TextBoxModelTest {
         assertEquals(two.bitmapHeightPx, bmp.height)
     }
 
-    private fun inkBounds(b: android.graphics.Bitmap): IntArray {
-        var l = b.width; var t = b.height; var r = -1; var bt = -1
-        for (y in 0 until b.height) for (x in 0 until b.width) {
-            if (android.graphics.Color.alpha(b.getPixel(x, y)) > 0) {
-                if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > bt) bt = y
+    /** The bounding box of every non-transparent pixel; [right] and [bottom] are -1 when there is none. */
+    private data class Ink(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+    private fun inkBounds(b: android.graphics.Bitmap): Ink {
+        val xs = mutableListOf<Int>()
+        val ys = mutableListOf<Int>()
+        for (y in 0 until b.height) {
+            for (x in 0 until b.width) {
+                if (android.graphics.Color.alpha(b.getPixel(x, y)) > 0) {
+                    xs += x
+                    ys += y
+                }
             }
         }
-        return intArrayOf(l, t, r, bt)
+        return Ink(xs.minOrNull() ?: b.width, ys.minOrNull() ?: b.height, xs.maxOrNull() ?: -1, ys.maxOrNull() ?: -1)
     }
 
     @Test
@@ -97,9 +105,9 @@ class TextBoxModelTest {
         )
         for (params in cases) {
             val bmp = TextRasterizer.rasterize(params, 1f)
-            val (l, t, r, b) = inkBounds(bmp).toList()
-            val msg = "ink [$l,$t,$r,$b] touches the edge of ${bmp.width}x${bmp.height} for $params"
-            assertTrue(msg, l > 0 && t > 0 && r < bmp.width - 1 && b < bmp.height - 1)
+            val ink = inkBounds(bmp)
+            val msg = "ink $ink touches the edge of ${bmp.width}x${bmp.height} for $params"
+            assertTrue(msg, ink.left > 0 && ink.top > 0 && ink.right < bmp.width - 1 && ink.bottom < bmp.height - 1)
         }
     }
 
@@ -114,7 +122,9 @@ class TextBoxModelTest {
         val (l0, _) = shortLine(TextBoxAlign.LEFT)
         val (lc, rc) = shortLine(TextBoxAlign.CENTER)
         val (lr, rr) = shortLine(TextBoxAlign.RIGHT)
-        val w = TextMetrics.measure(TextLayerParams(text = "a very long first line\nb", fontSizeDp = 30f), 1f).boxWidthPx
+        val w = TextMetrics.measure(
+            TextLayerParams(text = "a very long first line\nb", fontSizeDp = 30f), 1f,
+        ).boxWidthPx
         assertEquals(0f, l0, 0.5f)
         assertEquals(w / 2f, (lc + rc) / 2f, 1f)
         assertEquals(w.toFloat(), rr, 0.5f)
@@ -176,10 +186,13 @@ class TextBoxModelTest {
         assertNotNull(c)
     }
 
-    private fun corners(layer: Layer, w: Float, h: Float): FloatArray {
+    private data class Rect4(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+    private fun corners(layer: Layer, w: Float, h: Float): Rect4 {
         val c = CanvasHitTest.layerScreenCorners(layer, w, h)!!
-        val xs = c.map { it.x }; val ys = c.map { it.y }
-        return floatArrayOf(xs.min(), ys.min(), xs.max(), ys.max())
+        val xs = c.map { it.x }
+        val ys = c.map { it.y }
+        return Rect4(xs.min(), ys.min(), xs.max(), ys.max())
     }
 
     @Test
@@ -193,20 +206,22 @@ class TextBoxModelTest {
             frameWidth = f.width, frameHeight = f.height, originX = f.originX, originY = f.originY,
         )
         val fit = 1000f / 960f
-        val (l, t, r, b) = corners(layer, 1000f, 1000f).toList()
-        assertEquals(500f + (f.originX - 270f) * fit, l, 0.5f)
-        assertEquals(500f + (f.originY - 480f) * fit, t, 0.5f)
-        assertEquals(bmp.width * fit, r - l, 0.5f)
-        assertEquals(bmp.height * fit, b - t, 0.5f)
+        val box = corners(layer, 1000f, 1000f)
+        assertEquals(500f + (f.originX - 270f) * fit, box.left, 0.5f)
+        assertEquals(500f + (f.originY - 480f) * fit, box.top, 0.5f)
+        assertEquals(bmp.width * fit, box.right - box.left, 0.5f)
+        assertEquals(bmp.height * fit, box.bottom - box.top, 0.5f)
     }
 
     @Test
     fun `localBox of a legacy full-canvas text layer is the whole canvas`() {
         val bmp = android.graphics.Bitmap.createBitmap(1000, 1000, android.graphics.Bitmap.Config.ARGB_8888)
         val layer = Layer(id = "t", name = "t", bitmap = bmp, textParams = TextLayerParams(text = "Hi"))
-        val (l, t, r, b) = corners(layer, 1000f, 1000f).toList()
-        assertEquals(0f, l, 0.5f); assertEquals(0f, t, 0.5f)
-        assertEquals(1000f, r, 0.5f); assertEquals(1000f, b, 0.5f)
+        val box = corners(layer, 1000f, 1000f)
+        assertEquals(0f, box.left, 0.5f)
+        assertEquals(0f, box.top, 0.5f)
+        assertEquals(1000f, box.right, 0.5f)
+        assertEquals(1000f, box.bottom, 0.5f)
     }
 
     @Test
