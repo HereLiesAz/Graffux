@@ -59,7 +59,6 @@ internal fun UnifiedMenuStack(
     photoActions: PhotoActions = remember { RecordingPhotoActions() },
     knobActions: LayerKnobActions = remember { RecordingKnobActions() },
     drag: PhotoDrag = remember { PhotoDrag() },
-    onCardBounds: (com.hereliesaz.graffitixr.design.components.DropRect?) -> Unit = {},
 ) {
     if (!ui.sheetOpen) return
     val photoSheet = remember { PhotoSheetState() }
@@ -70,7 +69,7 @@ internal fun UnifiedMenuStack(
             onOpenChange = { onUi(ui.copy(sheetOpen = it, showingCarousel = false)) },
             stages = sheetStagesFor({ ui }, onUi, designMode = false, wheelOnRight = true, listMode = true),
             cardDrawn = { !drag.active },
-            onCardBounds = onCardBounds,
+            surfaceKind = ui.menuSurfaceKind(uiState.activeTool),
         ) {
             val labels = rememberMenuControlLabels(uiState.brushSize.toInt(), 0)
             val rows = menuControlEntries(visibleRailControls(shownLayout.unassigned, uiState), uiState, labels)

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
 
 /**
  * The sheet open on the Brushes page with its carousel up. A brush tab already chosen is kept;
@@ -42,6 +43,17 @@ internal fun CarouselUi.afterCanvasTouch(activeTool: Tool): CarouselUi {
     val brushSheet = activeTool == Tool.BRUSH && category == CarouselCategory.BRUSHES
     return if (sheetOpen && !brushSheet) copy(sheetOpen = false, showingCarousel = false) else this
 }
+
+/**
+ * How the open menu answers a press outside it: it closes ([OpenSurfaceKind.LightDismiss]), except the brush's own sheet
+ * (see [afterCanvasTouch]), which stays ([OpenSurfaceKind.Persistent]) so the brush in hand keeps its sheet.
+ */
+internal fun CarouselUi.menuSurfaceKind(activeTool: Tool): OpenSurfaceKind =
+    if (activeTool == Tool.BRUSH && category == CarouselCategory.BRUSHES) {
+        OpenSurfaceKind.Persistent
+    } else {
+        OpenSurfaceKind.LightDismiss
+    }
 
 /**
  * Whether the brush sheet is up: shown, open, on a brush-context page (Favorites, Brushes, Ink),

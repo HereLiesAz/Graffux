@@ -47,6 +47,9 @@ import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalOpenSurfaceHost
+import com.hereliesaz.graffitixr.design.components.OpenSurfaceHost
+import com.hereliesaz.graffitixr.design.components.openSurfaceObserver
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -116,18 +119,15 @@ class SheetDropDownUiTest {
                         )
                     },
                 )
+                val surfaces = remember { OpenSurfaceHost() }
                 CompositionLocalProvider(
                     LocalChromeObstacles provides chrome,
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
+                    LocalOpenSurfaceHost provides surfaces,
                 ) {
-                    // As MainActivity wires it: the first press outside the card and its button closes the menu.
-                    Box(
-                        Modifier.fillMaxSize().closeOnOutsidePress(
-                            isOpen = { ui.sheetOpen },
-                            inside = { listOf(card, anchors.menu) },
-                            onOutside = { ui = ui.afterCanvasTouch(Tool.FILL) },
-                        ),
-                    ) {
+                    // As MainActivity wires it: the root observer sees the first press, and the open menu (an open
+                    // surface with its button as the trigger) closes when it lands outside the card and the button.
+                    Box(Modifier.fillMaxSize().openSurfaceObserver(surfaces)) {
                         // The canvas: a press on it is outside the card like any other.
                         Box(Modifier.fillMaxSize().testTag("canvas"))
                         BackHandler(enabled = ui.sheetOpen) {
@@ -139,7 +139,7 @@ class SheetDropDownUiTest {
                                 SheetDropDown(
                                     open = ui.sheetOpen,
                                     anchor = anchors.menu,
-                                    onCardBounds = { card = it },
+                                    surfaceKind = ui.menuSurfaceKind(Tool.FILL),
                                     onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
                                 ) {
                                     Box(Modifier.fillMaxWidth().height(if (tall) 3000.dp else 120.dp)) {

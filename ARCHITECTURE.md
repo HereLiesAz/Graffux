@@ -227,7 +227,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   and drags). The rail pill shrinks to the chip, still registers as an obstacle and still reports
   `SideRailAnchors.tools`, so the menus that open beside it (brush, wire-mesh, surface drawings) resolve as before. Picking
   a tool shuts the menu (`afterToolPicked`); a press anywhere outside it shuts it on the first pointer-down
-  (`closeOnOutsidePress`). `COMBINED` (standalone previews) still draws everything on one pill.
+  (an open surface, `LightDismiss` with the menu button as its trigger; `Persistent` for the brush sheet in hand). `COMBINED` (standalone previews) still draws everything on one pill.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
   expose the applicable grid. The complementary grid or axis/surface-view action is a row of the menu's View page. The existing reducer and active classifiers remain authoritative. Both side rails
   start below the top row. Brush-pack navigation moves into the bottom swipe card, with

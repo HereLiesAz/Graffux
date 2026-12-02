@@ -421,7 +421,6 @@ private fun GraffuxApp(
     carouselUi.photoTabShown?.let { lastPhotoTabKey = it.key }
     val photoDrag = remember { PhotoDrag() }
     // The open menu's card on screen: a press outside it (and outside its button) closes it at once.
-    var sheetCard by remember { mutableStateOf<com.hereliesaz.graffitixr.design.components.DropRect?>(null) }
     val photoSheet = rememberSaveable(saver = PhotoSheetState.Saver) { PhotoSheetState() }
     val photoHistogram by vm.photoHistogram.collectAsState()
     photoSheet.histogram = photoHistogram
@@ -485,6 +484,7 @@ private fun GraffuxApp(
     val railLayout by settingsVm.railLayout.collectAsState()
     val railReady by settingsVm.railReady.collectAsState()
     val railSaveFailed by settingsVm.railSaveFailed.collectAsState()
+    val railLoadFailed by settingsVm.railLoadFailed.collectAsState()
     val railDesignerEntry = stringResource(R.string.rail_designer_menu_entry)
     val propertiesPlacement =
         PropertiesPlacement.resolve(storedPlacement, LocalConfiguration.current.smallestScreenWidthDp)
@@ -968,15 +968,6 @@ private fun GraffuxApp(
             .fillMaxSize()
             // Remembers where the last press landed, so a value popover opens by its control.
             .trackSurfaceAnchor(surfaceAnchor)
-            // A press outside the open menu closes it on the first pointer-down, seen before any control and
-            // consumed by none, so tapping another control also activates it. Its own card and its button are
-            // inside (the button toggles). The brush sheet alone stays (afterCanvasTouch): it only hides while a
-            // finger draws.
-            .closeOnOutsidePress(
-                isOpen = { carouselUi.sheetOpen },
-                inside = { listOf(sheetCard, railAnchors.menu) },
-                onOutside = { carouselUi = carouselUi.afterCanvasTouch(uiState.activeTool) },
-            )
             // Not while the export frame is up: a tap-undo would change what is about to be exported.
             .historyGestures(strokeGate, uiState.exportPreview) { slot, at ->
                 performGestureAction(uiState.gestureMapping, slot, vm, at)
@@ -1091,7 +1082,7 @@ private fun GraffuxApp(
                     open = carouselUi.sheetOpen,
                     anchor = railAnchors.menu,
                     cardDrawn = { !photoDrag.active },
-                    onCardBounds = { sheetCard = it },
+                    surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),
                     // Shut, it leaves the screen; a tab, or "Show more" from the tab list, brings the carousel
                     // back where it was.
                     onOpenChange = { open ->
@@ -2209,6 +2200,7 @@ private fun GraffuxApp(
                         modifier = Modifier.fillMaxSize(),
                         ready = railReady,
                         saveFailed = railSaveFailed,
+                        loadFailed = railLoadFailed,
                     )
                 }
             }

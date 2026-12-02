@@ -80,6 +80,7 @@ internal object RailDesignerTags {
     const val LOADING = "rail.designer.loading"
     const val SAVE_FAILED = "rail.designer.save.failed"
     const val TO_MENU = "menu"
+    const val LOAD_FAILED = "rail.designer.load.failed"
     fun location(control: String, where: String) = "rail.designer.control.$control.to.$where"
 }
 
@@ -136,7 +137,8 @@ private fun alignName(align: RailAlign, vertical: Boolean): Int = when (align) {
  * is no drag-only interaction. [onChange] gets the next layout for every edit (the host stores it); the real rails
  * update behind this page but are hidden by it until it closes, so the preview, drawn from the same layout, is what
  * shows the change meanwhile. [onReset] forgets the stored layout. While [ready] is false (the store has not
- * answered) every control is disabled and a line says why; [saveFailed] shows a line that the last change could not
+ * answered) every control is disabled and a line says why, or, when [loadFailed] (it could not be read after retries),
+ * says that instead; [saveFailed] shows a line that the last change could not
  * be stored and was taken back.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -150,6 +152,7 @@ internal fun RailDesigner(
     modifier: Modifier = Modifier,
     ready: Boolean = true,
     saveFailed: Boolean = false,
+    loadFailed: Boolean = false,
 ) {
     BackHandler(onBack = onClose)
     val title = stringResource(R.string.rail_designer_title)
@@ -183,7 +186,9 @@ internal fun RailDesigner(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
             )
-            if (!ready) {
+            if (!ready && loadFailed) {
+                StatusLine(R.string.rail_designer_load_failed, RailDesignerTags.LOAD_FAILED, error = true)
+            } else if (!ready) {
                 StatusLine(R.string.rail_designer_loading, RailDesignerTags.LOADING, error = false)
             }
             if (saveFailed) {

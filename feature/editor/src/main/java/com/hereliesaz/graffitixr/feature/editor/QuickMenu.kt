@@ -24,6 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.util.RadialMenuGeometry
+import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -56,6 +57,7 @@ fun QuickMenu(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    RegisterModalSurface()
     val density = LocalDensity.current
     val outerPx = with(density) { MENU_RADIUS.toPx() }
     val innerPx = with(density) { INNER_RADIUS.toPx() }

@@ -95,12 +95,14 @@ when they apply.
 | The layer menu's Adjust row | unchanged: it opens the legacy docked `AdjustmentsPanel` (`EditorPanel.ADJUST`) |
 | The sliders (Adjust) button | removed; the hamburger takes its slot |
 
-**An outside press closes the menu at once.** `closeOnOutsidePress` (`OutsidePress.kt`) watches the root on the Initial
-pointer pass, so the first pointer-down anywhere outside the card and the menu button (canvas, rails, top bar, another
-menu's button) closes it with no delay and no second tap, and the press still reaches its target (it is observed, never
-consumed). `SheetDropDownUiTest` presses the canvas, a rail, the top bar and another menu's button. Popup-window menus
-are not seen by that observer, but opening one already closes the menu's pages (`afterOtherMenuOpened`). The one
-exception is the brush sheet while a brush is in hand. Back, a canvas touch and a tool pick still close it as before.
+**An outside press closes the menu at once.** The menu's card is an open surface ([Open surfaces](#open-surfaces)):
+`SheetDropDown` applies `Modifier.openSurface(surfaceKind, close, trigger = menu button)`, so the root observer
+(`trackSurfaceAnchor`) closes it on the first pointer-down anywhere outside the card and the menu button (canvas,
+rails, top bar, another menu's button), with no delay and no second tap, and the press still reaches its target (it is
+observed, never consumed). The one exception is the brush sheet while a brush is in hand: `menuSurfaceKind` makes the
+card `Persistent` then (it only hides while a finger draws, see `afterCanvasTouch`). `SheetDropDownUiTest` presses the
+canvas, a rail, the top bar and another menu's button. Popup-window menus are not seen by the observer, but opening
+one already closes the menu's pages (`afterOtherMenuOpened`). Back, a canvas touch and a tool pick still close it.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `menuButtonAnchor` for the top bar's menu button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
@@ -115,6 +117,21 @@ layout; `RailDesignerWiringTest` checks MainActivity's wiring.
 
 Top bar at phone widths: the menu button replaces the Adjust button, right next to the colour dot, and the start-of-bar slot the old
 floating button needed is free. Measured (`TopBarUiTest`, same at 1x and 1.3x font): the bar spans 12 to 308dp at 320dp, 12 to 348dp at 360dp and 12 to 399dp at 411dp; the brush chip's right edge meets the logo slot's left edge exactly at 360dp (295dp) and 411dp (346dp), and at 320dp it overruns it by 2dp (257 against 255), the pre-existing overflow the in-flight top-bar compaction (#916) addresses. `TopBarUiTest` measures it.
+
+Rows that do not fit. A top or bottom rail needs room between the side rails, a docked panel and the layers rail. When
+that room is under `RailRowMinRoom` (104dp), `visibleRailLayout` (`fittingRows`) leaves top and bottom rails out, and the
+rails and the menu are both given that one result, so a control whose row is left out is in the menu
+(and its menus anchor to the menu button) rather than drawn squeezed or lost. The stored layout is unchanged and the
+rows return when the room does. See [rail-designer.md](rail-designer.md) for the widths.
+
+Default menu anchor. On the default layout only the brush size is on a rail, so the brush menu hangs from its chip and
+every other control's menu (wire mesh, surface drawings, and any other) hangs from the Adjust button;
+`SideRailAnchors.anchorOf(id)` returns the control's own bounds while it is on a visible rail and the Adjust button
+otherwise, including when the designer moves it to or from a rail.
+
+Rail designer page. `RailDesigner` is a full-screen page (not placed), so it registers no obstacle. It disables every
+control with a line until the settings store has answered, says so when the store could not be read after its retries,
+and says so when a change could not be saved and was taken back.
 
 The quick menu (`QuickMenu`) is not placed by these rules on purpose: it opens centred on the point where four fingers
 landed, a position the user chose with their hand, and dismisses on the next touch; moving it would defeat the gesture.
@@ -150,6 +167,47 @@ registered chrome:
 - A full-screen page is the whole screen by definition and is not placed.
 
 `ChromeSurfacesUiTest`, `ValuePopoverPlacementUiTest` and `ClearRunTest` cover these in `:core:design`.
+
+## Open surfaces
+
+Owner rule: "no matter what, if I click away from something that is open, it should be closed immediately."
+
+`OpenSurfaceHost` (`core/design`, `OpenSurfaceHost.kt`) is the one registry of what is open over the editor. It
+absorbs the old `SurfaceBackStack` (still available as a typealias, with `LocalSurfaceBackStack` for
+`LocalOpenSurfaceHost`): Back calls `closeTop()`, which runs the most recently opened surface's own `dismiss`, as
+before. A surface whose own window or handler already answers Back (a dialog, the project gate, the quick menu)
+registers with `backCloses = false`, so Back is unchanged for it.
+
+- A surface is an `OpenSurface(id, kind, bounds, dismiss, backCloses)`. `Modifier.openSurface(kind, dismiss, trigger,
+  id)` registers it while composed and reports its screen bounds the way `chromeObstacle()`
+  does (`positionOnScreen`); `trigger` adds the rectangle of the control that opened it, so pressing the trigger does
+  not close and re-open it. `dismiss` is the close button's own lambda.
+- Kinds: `Modal` (never closed by a press; blocks closing everything below it), `LightDismiss` (closes on an outside
+  press), `Persistent` (never closed by a press, never blocks).
+- One root observer, `Modifier.openSurfaceObserver(host)`, watches `PointerEventPass.Initial`, acts on the first DOWN
+  only (a drag that starts inside never closes anything), consumes nothing, and calls `host.onPress`. It closes the
+  light-dismiss surfaces whose bounds do not contain the press, top-most first, synchronously. `trackSurfaceAnchor`
+  (already on the root node) installs it from `LocalOpenSurfaceHost`, so the host needs no extra wiring.
+- The decision is the pure function `surfacesToClose(surfaces, press, modalActive)`, unit-tested
+  (`OpenSurfaceDecisionTest`); `OpenSurfaceHostUiTest` drives real touches through the tool-surface families.
+
+Registered today: the `ToolSurface` popover, bottom sheet and centred sheet as `LightDismiss`; docked panel and
+full-screen page as `Persistent`; `GraffuxAlertDialog`, `ProjectGateDialog` and `QuickMenu` as `Modal` (via
+`RegisterModalSurface`). The popover and sheet scrim is a visual dim only: it takes no touch, so the outside press
+reaches whatever is under it.
+
+There is no per-surface "ignore outside presses" option: a surface that must survive them is `Persistent`. The
+menu (`SheetDropDown`) is `LightDismiss` with its button as the trigger, and `Persistent` only while the brush sheet is
+in hand (`menuSurfaceKind`).
+
+Known approximation: the trigger rectangle of a `ToolSurface` is the last press (`SurfaceAnchor.lastPress`) padded to
+a 48dp square, not the control's true bounds. So a press on a large trigger away from where it was first tapped counts as outside.
+A press inside a child surface that lies outside its parent's bounds closes the parent (pinned by `OpenSurfaceHostNestedUiTest`).
+
+Not yet (follow-up, once the open chrome-state PRs merge): the menu and drop-down families, the view-pad `Popup`
+replacement, `activePanel`, the keyboard rule, and removing `MainActivity`'s closer list. Export preview and the
+long-operation overlay do not register yet. Platform-window dialogs are not in the main window's pointer stream, so
+their `Modal` entry only protects the surfaces below by registration, not by touch.
 
 ## Content below the top bar
 

@@ -7,6 +7,7 @@
     <string name="rail_designer_menu_entry">Rail designer…</string>
     <string name="rail_designer_intro">Put the controls you reach for on rails at the edges of the screen. Anything not on a rail stays in the menu, so nothing is ever lost. The preview below shows each change at once; the screen itself follows when you close this page.</string>
     <string name="rail_designer_loading">Loading your layout. Changes are off until it has loaded.</string>
+    <string name="rail_designer_load_failed">Your saved layout could not be read, so changes stay off to keep it safe. Close the app and open it again to try once more.</string>
     <string name="rail_designer_save_failed">That change could not be saved, so the layout is back as it was stored. Try again.</string>
     <string name="rail_designer_preview_title">Preview</string>
     <string name="rail_designer_preview_description">Preview of the screen: %1$d of %2$d rails</string>

@@ -24,12 +24,12 @@ class SheetDropDownWiringTest {
 
     private class Sources(
         val main: String, val dropDown: String, val button: String, val topBar: String, val anchors: String,
-        val outside: String,
+        val brush: String,
     )
 
     private fun real() = Sources(
         source("MainActivity.kt"), source("SheetDropDown.kt"), source("SheetMenuButton.kt"), source("TopBar.kt"),
-        source("SideRailAnchors.kt"), source("OutsidePress.kt"),
+        source("SideRailAnchors.kt"), source("BrushSheet.kt"),
     )
 
     @Suppress("CyclomaticComplexMethod")
@@ -43,12 +43,15 @@ class SheetDropDownWiringTest {
         if (s.main.contains("sheetButtonSlot") || s.topBar.contains("sheetButtonSlot")) add("the top bar has no overlay slot for the button")
         if (!Regex("""BackLayer\(carouselUi\.sheetOpen\)""").containsMatchIn(s.main)) add("back closes the menu")
         if (!Regex("""carouselUi\.afterCanvasTouch\(""").containsMatchIn(s.main)) add("a canvas touch closes the menu")
-        if (!Regex("""\.closeOnOutsidePress\(\s*isOpen = \{ carouselUi\.sheetOpen \},\s*inside = \{ listOf\(sheetCard, railAnchors\.menu\) \},\s*onOutside = \{ carouselUi = carouselUi\.afterCanvasTouch\(uiState\.activeTool\) \},""").containsMatchIn(s.main)) {
-            add("a press outside the card and its button closes the menu")
+        if (!s.main.contains(".trackSurfaceAnchor(surfaceAnchor)")) add("the root observer sees a press outside the menu first")
+        if (!s.main.contains("surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),")) {
+            add("the menu is an open surface of the host's kind")
         }
-        if (!s.main.contains("onCardBounds = { sheetCard = it }")) add("the menu reports its card bounds to the outside-press close")
-        if (!s.outside.contains("PointerEventPass.Initial") || s.outside.contains(".consume")) {
-            add("the outside press is seen first and consumed by nobody")
+        if (!s.dropDown.contains(".openSurface(surfaceKind, onClose, trigger = trigger)") || !s.dropDown.contains("{ anchor }, content)")) {
+            add("the card and its button are inside the open surface")
+        }
+        if (!Regex("""fun CarouselUi\.menuSurfaceKind\(activeTool: Tool\): OpenSurfaceKind =\s*if \(activeTool == Tool\.BRUSH && category == CarouselCategory\.BRUSHES\) \{\s*OpenSurfaceKind\.Persistent""").containsMatchIn(s.brush)) {
+            add("only the brush sheet in hand stays")
         }
         if (!Regex("""AnchoredDropDown\(\s*anchor = anchor,""").containsMatchIn(s.dropDown) ||
             !s.dropDown.contains("preferredSide = DropSide.BELOW")
@@ -90,8 +93,8 @@ class SheetDropDownWiringTest {
         button: (String) -> String = { it },
         topBar: (String) -> String = { it },
         anchors: (String) -> String = { it },
-        outside: (String) -> String = { it },
-    ) = Sources(main(this.main), dropDown(this.dropDown), button(this.button), topBar(this.topBar), anchors(this.anchors), outside(this.outside))
+        brush: (String) -> String = { it },
+    ) = Sources(main(this.main), dropDown(this.dropDown), button(this.button), topBar(this.topBar), anchors(this.anchors), brush(this.brush))
 
     private fun assertBroken(expected: String, s: Sources) {
         val found = problems(s)
@@ -136,20 +139,20 @@ class SheetDropDownWiringTest {
         assertBroken("screen pixels", real().mutate(anchors = { it.replace("screenBounds()", "boundsInWindow()") }))
 
     @Test
-    fun `mutation - the outside press stops closing the menu`() =
-        assertBroken("outside the card", real().mutate(main = { it.replace("onOutside = { carouselUi = carouselUi.afterCanvasTouch(uiState.activeTool) },", "onOutside = { },") }))
+    fun `mutation - the menu stops being an open surface`() =
+        assertBroken("open surface of the host", real().mutate(main = { it.replace("surfaceKind = carouselUi.menuSurfaceKind(uiState.activeTool),", "") }))
 
     @Test
-    fun `mutation - the card and its button stop being inside`() =
-        assertBroken("outside the card", real().mutate(main = { it.replace("inside = { listOf(sheetCard, railAnchors.menu) },", "inside = { emptyList() },") }))
+    fun `mutation - the button stops being the trigger`() =
+        assertBroken("inside the open surface", real().mutate(dropDown = { it.replace("{ anchor }, content)", "{ null }, content)") }))
 
     @Test
-    fun `mutation - the outside press waits for the main pass`() =
-        assertBroken("seen first", real().mutate(outside = { it.replace("PointerEventPass.Initial", "PointerEventPass.Main") }))
+    fun `mutation - the root stops observing presses`() =
+        assertBroken("sees a press", real().mutate(main = { it.replace(".trackSurfaceAnchor(surfaceAnchor)", "") }))
 
     @Test
-    fun `mutation - the outside press eats the tap`() =
-        assertBroken("consumed by nobody", real().mutate(outside = { it + "\nval x = down.consume()" }))
+    fun `mutation - the brush sheet in hand stops staying`() =
+        assertBroken("brush sheet in hand", real().mutate(brush = { it.replace("OpenSurfaceKind.Persistent", "OpenSurfaceKind.LightDismiss") }))
 
     @Test
     fun `mutation - the open menu counts as another menu`() =
