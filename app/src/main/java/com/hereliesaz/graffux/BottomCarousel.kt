@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -98,7 +99,7 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
  */
 /** The sets column is at least this wide: the longest set label fits in a line, whatever room the card has. */
 private val SetsColumnMinWidth = 92.dp
-private val SetLabelPadding = 4.dp
+private val SetLabelPadding = Gx.Space.s4
 private val SmallCardHeight = 104.dp
 private val MediumCardHeight = 136.dp
 private val HeroCardHeight = 200.dp
@@ -125,7 +126,7 @@ private const val EXPANDED_WIDTH_FACTOR = 1.5f
 internal val PreviewGap = 48.dp
 
 /** The carousel column's spacing between its children (see [BottomCarousel]). */
-private val ColumnSpacing = 4.dp
+private val ColumnSpacing = Gx.Space.s4
 
 /** The preview's height, for the expanded layer that lifts it. */
 internal val HeroPreviewHeight = PreviewHeight
@@ -139,7 +140,7 @@ internal val HeroExpandedSize = androidx.compose.ui.unit.DpSize(
     HeroCardHeight + PreviewHeight + PreviewGap,
 )
 
-internal val CardShape = RoundedCornerShape(20.dp)
+internal val CardShape = Gx.Corner.Panel
 
 /**
  * Which page is showing and how much of the sheet is up — host-owned, so it survives recomposition.
@@ -367,9 +368,9 @@ internal fun BottomCarousel(
             // it here so the tabs land on the exact same baseline in empty categories.
             Box(Modifier.fillMaxWidth().height(PreviewHeight + PreviewGap - ColumnSpacing))
             if (ui.category == CarouselCategory.FAVORITES) {
-                EmptyHint("No favorites yet. Tap the star on any brush, Ink, effect or option card to add it.")
+                EmptyHint(stringResource(R.string.carousel_empty_favorites))
             } else if (ui.category == CarouselCategory.OPTIONS) {
-                EmptyHint("No options for this tool. A card's More shows all of its settings.")
+                EmptyHint(stringResource(R.string.carousel_empty_options))
             }
         }
     }
@@ -432,7 +433,7 @@ private fun BrushSwipeLibrary(
             if (expanded != null && heroState != null) {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f).testTag("swipeLibrary.settings"),
-                    contentPadding = PaddingValues(8.dp),
+                    contentPadding = PaddingValues(Gx.Space.s8),
                 ) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -487,7 +488,7 @@ private fun BrushSwipeLibrary(
                         .alpha(if (dragging) 0f else 1f)
                         .background(colors.surfaceVariant.copy(alpha = 0.45f))
                         .testTag("$prefix.sets"),
-                    contentPadding = PaddingValues(4.dp),
+                    contentPadding = PaddingValues(Gx.Space.s4),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     items(rows, key = { if (it is CarouselTabGroup) it.key else "section.$it" }) { row ->
@@ -497,7 +498,7 @@ private fun BrushSwipeLibrary(
                                 color = colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp)
+                                modifier = Modifier.padding(start = Gx.Space.s8, top = 6.dp, bottom = 2.dp)
                                     .testTag("carousel.section.$row"),
                             )
                             return@items
@@ -537,13 +538,13 @@ private fun BrushSwipeLibrary(
                     ) { photo.panel(photoTab) }
                 } else LazyColumn(
                     modifier = Modifier.weight(0.65f).fillMaxSize().testTag("$prefix.brushes"),
-                    contentPadding = PaddingValues(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(Gx.Space.s4),
+                    verticalArrangement = Arrangement.spacedBy(Gx.Space.s4),
                 ) {
                     items(content.entries, key = { it.key }) { entry ->
                         Column(
                             Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(Gx.Corner.Control)
                                 .background(
                                     if (entry.selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceVariant,
                                 )
@@ -555,13 +556,13 @@ private fun BrushSwipeLibrary(
                                 .then(content.rowModifier(entry))
                                 .semantics { selected = entry.selected }
                                 .testTag("$prefix.entry.${entry.key}")
-                                .padding(4.dp),
+                                .padding(Gx.Space.s4),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (!isBrushCard(entry)) {
                                     TipVisual(carouselTip(entry), content, colors.onSurface, RailGlyphSize)
                                 }
-                                Text(entry.label, modifier = Modifier.weight(1f).padding(start = 4.dp),
+                                Text(entry.label, modifier = Modifier.weight(1f).padding(start = Gx.Space.s4),
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 // A control row is not a favourite: it comes and goes with the editor's state.
@@ -601,7 +602,13 @@ private fun BrushSwipeLibrary(
                     if (content.entries.isEmpty()) {
                         item {
                             EmptyHint(
-                                if (ui.category == CarouselCategory.FAVORITES) "No favorites yet." else "No items available.",
+                                stringResource(
+                                    if (ui.category == CarouselCategory.FAVORITES) {
+                                        R.string.carousel_empty_favorites_short
+                                    } else {
+                                        R.string.carousel_empty_items
+                                    },
+                                ),
                             )
                         }
                     }
@@ -696,7 +703,7 @@ private fun StrokePreview(entry: CarouselEntry, content: CarouselContent) {
             .widthIn(max = HeroItemWidth * 2)
             .fillMaxWidth()
             .height(PreviewHeight)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f), RoundedCornerShape(12.dp)),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f), Gx.Corner.Panel),
         contentAlignment = Alignment.Center,
     ) {
         // Every brush previews at its own Size and Flow, including brushes not currently in hand.
@@ -727,7 +734,7 @@ private fun EmptyHint(text: String) {
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), CardShape)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
         )
     }
 }
@@ -1016,10 +1023,10 @@ private fun CompactHero(
                 .padding(top = 6.dp)
                 .testTag("carousel.hero.identity"),
         ) {
-            Column(Modifier.padding(start = 8.dp, end = 8.dp)) {
+            Column(Modifier.padding(start = Gx.Space.s8, end = Gx.Space.s8)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = StarTouchSize - 8.dp),
+                    modifier = Modifier.padding(end = StarTouchSize - Gx.Space.s8),
                 ) {
                     TipVisual(carouselTip(entry), content, tint, TipSize)
                     Text(
@@ -1068,7 +1075,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.CardIdentity(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = Gx.Space.s8),
         ) {
             TipVisual(carouselTip(entry), content, tint, if (tier == CarouselTier.HERO) HeroTipSize else TipSize)
             card.name?.let {

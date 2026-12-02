@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.ui.res.stringResource
 import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.model.isFrame
@@ -79,8 +80,8 @@ import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.is3DIn
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.RailIcons
-import com.hereliesaz.graffitixr.design.theme.Amber
-import com.hereliesaz.graffitixr.design.theme.Cyan
+import com.hereliesaz.graffitixr.design.theme.Ash
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.White
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.Dp
@@ -208,8 +209,8 @@ internal fun railAutoscrollStep(fingerY: Float, top: Float, bottom: Float, edge:
  * any other 2D layer none. A secondary (multi-selected) tile keeps its amber ring. Null: no outline.
  */
 internal fun layerOutline(is3D: Boolean, light: RailLight, accent: Color): Pair<Dp, Color>? = when {
-    light.active -> 2.dp to (if (is3D) Cyan else accent)
-    light.secondary -> 1.dp to Amber
+    light.active -> 2.dp to (if (is3D) Ink else accent)
+    light.secondary -> 1.dp to Ash
     is3D -> 1.dp to White
     else -> null
 }
@@ -553,10 +554,10 @@ private fun LayerThumb(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .offset(x = (-3).dp, y = 3.dp)
-                        .size(16.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .size(Gx.Space.s16)
+                        .clip(Gx.Corner.Control)
                         .background(Color.Black)
-                        .border(1.dp, MaskBadgeBorder, RoundedCornerShape(4.dp))
+                        .border(1.dp, MaskBadgeBorder, Gx.Corner.Control)
                         .testTag("rail.mask.${layer.id}"),
                 )
             }
@@ -575,7 +576,7 @@ private fun LayerThumb(
         }
         if (nested) {
             // A child of a group: a short bar at the inner edge says it sits inside one.
-            Box(Modifier.width(2.dp).height(20.dp).background(Amber.copy(alpha = 0.6f)))
+            Box(Modifier.width(2.dp).height(20.dp).background(Ash.copy(alpha = 0.6f)))
         }
     }
 }
@@ -594,23 +595,23 @@ internal fun photoToolGlyph(tool: com.hereliesaz.graffitixr.common.photo.PhotoTo
     }
 
 /** Behind an adjustment layer's glyph. */
-private val AdjustmentTileFill = Color(0xFF232326)
+private val AdjustmentTileFill = com.hereliesaz.graffitixr.design.theme.Graphite800
 
-private val ThumbShape = RoundedCornerShape(12.dp)
-private val ThumbInnerShape = RoundedCornerShape(8.dp)
+private val ThumbShape = Gx.Corner.Panel
+private val ThumbInnerShape = Gx.Corner.Control
 
 /** Behind a thumbnail with nothing drawn yet. */
-private val ThumbEmpty = Color(0xFF141416)
-private val MaskBadgeBorder = Color(0xFF8A8A90)
-private val EyeOffInk = Color(0xFFB4B4BA)
-private val EyeOffFill = Color(0xFF161618)
+private val ThumbEmpty = com.hereliesaz.graffitixr.design.theme.Graphite900
+private val MaskBadgeBorder = com.hereliesaz.graffitixr.design.theme.Ash
+private val EyeOffInk = com.hereliesaz.graffitixr.design.theme.AshLight
+private val EyeOffFill = com.hereliesaz.graffitixr.design.theme.Graphite900
 
 private const val HIDDEN_ALPHA = 0.3f
 private const val GHOST_ALPHA = 0.9f
 private const val PLACEHOLDER_ALPHA = 0.35f
 private val AutoscrollEdge = 40.dp
-private val AutoscrollMaxStep = 12.dp
+private val AutoscrollMaxStep = Gx.Space.s12
 
-private val TrashInset = 4.dp
-private val TrashFill = Color(0xFF161618)
+private val TrashInset = Gx.Space.s4
+private val TrashFill = com.hereliesaz.graffitixr.design.theme.Graphite900
 private const val TRASH_SLOP_PX = 24f

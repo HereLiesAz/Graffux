@@ -5,6 +5,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -187,14 +188,14 @@ internal fun RetouchChip(label: String, on: Boolean, tag: String, onClick: () ->
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(Gx.Corner.Panel)
             .background(if (on) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (on) Modifier else Modifier.border(1.dp, RailBorder, RoundedCornerShape(18.dp)))
+            .then(if (on) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp)
             .testTag(tag),
     ) {
-        Text(label, color = if (on) Color(0xFF0E0E0F) else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
+        Text(label, color = if (on) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
     }
 }
 
@@ -244,7 +245,7 @@ internal fun OverlayToggle(ctx: RetouchContext) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(Gx.Corner.Panel)
             .clickable(onClickLabel = "Show mask overlay") {
                 ctx.state.overlay = !ctx.state.overlay
                 ctx.actions.maskOverlay(ctx.state.overlay)

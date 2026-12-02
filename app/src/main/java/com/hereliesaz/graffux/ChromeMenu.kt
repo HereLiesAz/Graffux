@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +44,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import com.hereliesaz.graffitixr.design.theme.Amber
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -118,7 +118,7 @@ internal fun MenuBuilder.mainMenuLead(newLabel: String, viewLabel: String, onNew
 
 internal fun buildMenu(block: MenuBuilder.() -> Unit): List<MenuRow> = MenuBuilder().apply(block).rows
 
-internal val MenuShape = RoundedCornerShape(14.dp)
+internal val MenuShape = Gx.Corner.Panel
 
 /** A menu panel's widest size; its rows fill it, so it is also the width a menu asks for when placed. */
 internal val MenuPanelMaxWidth = 280.dp
@@ -159,14 +159,14 @@ internal fun MenuPanel(
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurface.copy(alpha = 0.6f),
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = Gx.Space.s16, vertical = 6.dp),
             )
         }
         rows.forEach { row ->
             when (row) {
                 is MenuRow.Action -> MenuText(
                     row.text,
-                    color = if (row.destructive) Amber else null,
+                    color = null,
                 ) { onDismiss(); row.onClick() }
                 is MenuRow.Check -> MenuCheck(row) { onDismiss(); row.onClick() }
                 is MenuRow.Header -> Text(
@@ -175,7 +175,7 @@ internal fun MenuPanel(
                     color = colors.onSurface.copy(alpha = 0.6f),
                     maxLines = 1,
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s4)
                         .semantics { heading() },
                 )
                 is MenuRow.Page -> MenuText(row.text, onClick = row.onClick)
@@ -183,7 +183,7 @@ internal fun MenuPanel(
                 is MenuRow.Input -> MenuInput(row) { onDismiss() }
                 MenuRow.Divider -> Box(
                     Modifier
-                        .padding(vertical = 4.dp)
+                        .padding(vertical = Gx.Space.s4)
                         .fillMaxWidth()
                         .height(1.dp)
                         .background(RailBorder),
@@ -203,7 +203,7 @@ private fun MenuText(text: String, trailing: String? = null, color: Color? = nul
             // 48dp: the touch-target minimum, and room for the text at larger font scales.
             .heightIn(min = MenuRowHeight)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
     ) {
         Text(
             text,
@@ -212,7 +212,7 @@ private fun MenuText(text: String, trailing: String? = null, color: Color? = nul
             modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
-            Text(trailing, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+            Text(trailing, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = Gx.Space.s8))
         }
     }
 }
@@ -232,7 +232,7 @@ private fun MenuToggle(row: MenuRow.Toggle) {
             .fillMaxWidth()
             .heightIn(min = MenuRowHeight)
             .toggleable(value = row.checked, role = Role.Checkbox, onValueChange = { row.onToggle(it) })
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)
             .clearAndSetSemantics { contentDescription = visible },
     ) {
         Text(
@@ -244,7 +244,7 @@ private fun MenuToggle(row: MenuRow.Toggle) {
         Text(
             if (row.checked) "●" else "○",
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = Gx.Space.s8),
         )
     }
 }
@@ -258,7 +258,7 @@ private fun MenuCheck(row: MenuRow.Check, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = MenuRowHeight)
             .toggleable(value = row.checked, role = Role.Checkbox, onValueChange = { onClick() })
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
     ) {
         Text(
             row.label,
@@ -268,10 +268,10 @@ private fun MenuCheck(row: MenuRow.Check, onClick: () -> Unit) {
         )
         // Drawn only; TalkBack reads the checkbox state from toggleable.
         Text(
-            stringResource(if (row.checked) R.string.menu_state_on else R.string.menu_state_off),
+            stringResource(if (row.checked) R.string.settings_on else R.string.settings_off),
             style = MaterialTheme.typography.labelMedium,
             color = if (row.checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics { },
+            modifier = Modifier.padding(start = Gx.Space.s8).clearAndSetSemantics { },
         )
     }
 }
@@ -283,7 +283,7 @@ private val MenuRowHeight = 48.dp
 private fun MenuInput(row: MenuRow.Input, onDone: () -> Unit) {
     var value by remember(row.initialValue) { mutableStateOf(row.initialValue) }
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.padding(horizontal = Gx.Space.s16, vertical = 6.dp)) {
         Text(row.hint, style = MaterialTheme.typography.labelSmall, color = colors.onSurface.copy(alpha = 0.6f))
         BasicTextField(
             value = value,
@@ -294,11 +294,11 @@ private fun MenuInput(row: MenuRow.Input, onDone: () -> Unit) {
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { row.onSubmit(value); onDone() }),
             modifier = Modifier
-                .padding(top = 4.dp)
+                .padding(top = Gx.Space.s4)
                 .width(240.dp)
-                .border(1.dp, RailBorder, RoundedCornerShape(6.dp))
+                .border(1.dp, RailBorder, Gx.Corner.Control)
                 .background(Color.Black.copy(alpha = 0.3f))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = Gx.Space.s8, vertical = 6.dp),
         )
     }
 }

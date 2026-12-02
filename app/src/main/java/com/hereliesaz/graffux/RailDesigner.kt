@@ -4,6 +4,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -92,7 +93,7 @@ internal fun railControlName(id: String): Int = when (id) {
     RailControls.VECTOR -> R.string.rail_designer_control_vector
     RailControls.SELECTION -> R.string.rail_designer_control_selection
     RailControls.TRANSFORM -> R.string.rail_designer_control_transform
-    RailControls.RETOUCH -> R.string.rail_designer_control_retouch
+    RailControls.RETOUCH -> R.string.rail_retouch
     RailControls.AXIS -> R.string.rail_designer_control_axis
     RailControls.GRID -> R.string.rail_designer_control_grid
     RailControls.VIEW -> R.string.rail_designer_control_view
@@ -165,7 +166,7 @@ internal fun RailDesigner(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(Gx.Space.s24),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -184,7 +185,7 @@ internal fun RailDesigner(
                 stringResource(R.string.rail_designer_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                modifier = Modifier.padding(top = Gx.Space.s4, bottom = Gx.Space.s16),
             )
             if (!ready && loadFailed) {
                 StatusLine(R.string.rail_designer_load_failed, RailDesignerTags.LOAD_FAILED, error = true)
@@ -206,7 +207,7 @@ internal fun RailDesigner(
                 Text(
                     stringResource(R.string.rail_designer_no_rails),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = Gx.Space.s8),
                 )
             }
             layout.rails.forEachIndexed { index, rail ->
@@ -217,24 +218,24 @@ internal fun RailDesigner(
                 text = stringResource(R.string.rail_designer_add_rail),
                 onClick = { onChange(layout.addRail()) },
                 enabled = ready && !full,
-                modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag(RailDesignerTags.ADD),
+                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = 48.dp).testTag(RailDesignerTags.ADD),
             )
             if (full) {
                 Text(
                     stringResource(R.string.rail_designer_add_rail_full, RailLayout.MAX_RAILS),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = Gx.Space.s4),
                 )
             }
 
-            SectionHeader(stringResource(R.string.rail_designer_controls_header), top = 24.dp)
+            SectionHeader(stringResource(R.string.rail_designer_controls_header), top = Gx.Space.s24)
             for (control in RailControls.ALL) {
                 ControlLocation(control, layout, onChange, enabled = ready)
                 HorizontalDivider()
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Gx.Space.s16))
             GraffuxButton(
                 text = stringResource(R.string.rail_designer_reset),
                 onClick = onReset,
@@ -245,7 +246,7 @@ internal fun RailDesigner(
                 stringResource(R.string.rail_designer_reset_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = Gx.Space.s4),
             )
         }
     }
@@ -258,10 +259,10 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-            .padding(12.dp),
+            .padding(top = Gx.Space.s12)
+            .clip(Gx.Corner.Panel)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, Gx.Corner.Panel)
+            .padding(Gx.Space.s12),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -283,7 +284,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             for (edge in RailEdge.entries) {
                 GraffuxChoiceChip(
                     selected = rail.edge == edge,
@@ -298,9 +299,9 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
             stringResource(R.string.rail_designer_position),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = Gx.Space.s8),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             for (align in RailAlign.entries) {
                 GraffuxChoiceChip(
                     selected = rail.align == align,
@@ -316,7 +317,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                 stringResource(R.string.rail_designer_rail_empty),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = Gx.Space.s8),
             )
         }
         rail.controls.forEachIndexed { index, control ->
@@ -353,7 +354,8 @@ private fun StatusLine(@StringRes text: Int, tag: String, error: Boolean) {
         stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
         color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag(tag),
+        modifier = Modifier.padding(bottom = Gx.Space.s12)
+            .semantics { liveRegion = LiveRegionMode.Polite }.testTag(tag),
     )
 }
 
@@ -381,7 +383,7 @@ private fun locationDescription(control: String, place: String) = "$control, $pl
 private fun ControlLocation(control: String, layout: RailLayout, onChange: (RailLayout) -> Unit, enabled: Boolean) {
     val name = stringResource(railControlName(control))
     val current = layout.railOf(control)
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Gx.Space.s8)) {
         Text(name, style = MaterialTheme.typography.titleMedium)
         railControlNote(control)?.let {
             Text(
@@ -390,7 +392,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             val menu = stringResource(R.string.rail_designer_location_menu)
             GraffuxChoiceChip(
                 selected = current == null,
@@ -404,7 +406,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
                     .testTag(RailDesignerTags.location(control, RailDesignerTags.TO_MENU)),
             )
             layout.rails.forEachIndexed { index, rail ->
-                val place = stringResource(R.string.rail_designer_location_rail, index + 1)
+                val place = stringResource(R.string.rail_designer_rail_name, index + 1)
                 GraffuxChoiceChip(
                     selected = current?.id == rail.id,
                     onClick = { onChange(layout.place(control, rail.id)) },
@@ -435,34 +437,38 @@ internal fun RailDesignerPreview(layout: RailLayout, rightHanded: Boolean, modif
     Box(
         modifier
             .size(width = 150.dp, height = 260.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+            .clip(Gx.Corner.Panel)
+            .border(2.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
             .semantics { contentDescription = summary }
             .testTag(RailDesignerTags.PREVIEW),
     ) {
         // Context, not controls: the top bar and the layers rail on the side away from the tool rail.
         Box(
-            Modifier.align(Alignment.TopStart).padding(8.dp).size(width = 80.dp, height = 12.dp)
+            Modifier.align(Alignment.TopStart).padding(Gx.Space.s8).size(width = 80.dp, height = Gx.Space.s12)
                 .clip(CircleShape).background(muted).clearAndSetSemantics {},
         )
         Box(
-            Modifier.align(if (rightHanded) Alignment.CenterEnd else Alignment.CenterStart).padding(8.dp)
-                .size(width = 12.dp, height = 110.dp).clip(CircleShape).background(muted).clearAndSetSemantics {},
+            Modifier.align(if (rightHanded) Alignment.CenterEnd else Alignment.CenterStart).padding(Gx.Space.s8)
+                .size(width = Gx.Space.s12, height = 110.dp).clip(CircleShape).background(muted)
+                .clearAndSetSemantics {},
         )
         for ((slot, byAlign) in bySlot) {
             val vertical = slot == RailSlot.START || slot == RailSlot.END
             val atStart = slot == RailSlot.START
             val top = slot == RailSlot.TOP
-            Box(Modifier.matchParentSize().padding(horizontal = 8.dp, vertical = 30.dp).clearAndSetSemantics {}) {
+            Box(
+                Modifier.matchParentSize().padding(horizontal = Gx.Space.s8, vertical = 30.dp)
+                    .clearAndSetSemantics {},
+            ) {
                 for ((align, rails) in byAlign) {
                     val at = if (vertical) verticalAlignment(align, atStart) else horizontalAlignment(align, top)
                     val group: @Composable () -> Unit = {
                         for (rail in rails) PreviewPill(rail, vertical, ink)
                     }
                     if (vertical) {
-                        Column(Modifier.align(at), verticalArrangement = Arrangement.spacedBy(4.dp)) { group() }
+                        Column(Modifier.align(at), verticalArrangement = Arrangement.spacedBy(Gx.Space.s4)) { group() }
                     } else {
-                        Row(Modifier.align(at), horizontalArrangement = Arrangement.spacedBy(4.dp)) { group() }
+                        Row(Modifier.align(at), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) { group() }
                     }
                 }
             }
@@ -481,7 +487,7 @@ private fun PreviewPill(rail: Rail, vertical: Boolean, ink: androidx.compose.ui.
             )
         }
     }
-    val base = Modifier.border(1.5.dp, ink, shape).padding(4.dp).widthIn(min = 14.dp)
+    val base = Modifier.border(1.5.dp, ink, shape).padding(Gx.Space.s4).widthIn(min = 14.dp)
         .testTag(RailDesignerTags.preview(rail.id))
     if (vertical) {
         Column(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chooser_title">Add-ons</string>
+    <string name="chooser_web">azphalt.store, in your browser</string>
+    <string name="chooser_app">The Add-ons app, on this device</string>
+    <string name="chooser_get_app">Get the Add-ons app</string>
+    <string name="picker_palette">Palette</string>
+    <string name="picker_add_current">Add current</string>
+    <string name="mixer_match">Type a colour</string>
+</resources>

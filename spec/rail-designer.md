@@ -32,6 +32,15 @@ gizmo on its side; top and bottom rails keep clear of the side rails, including 
 menus, sheets and panels avoid it without knowing it exists. `SideRailAnchors.anchorOf(id)` resolves a control's menu
 anchor, falling back to the menu button.
 
+## Surface
+
+Every rail, the top bar and the menu card share one surface (`railPillSurface`, `RailPrimitives.kt`): opaque `Black`, a
+hairline `Graphite700` border, and square corners (`Gx.Corner.Panel`). The name `RailPill` is kept for the composable, not
+the shape. Nothing about a rail is translucent: the canvas is the lighting, not a grey laid over it. Button faces are
+`Gx.Corner.Control` (2dp). The 48dp touch target (`RailTouchSize`, now `Gx.Hit.Min`), the 34dp face and the 52dp rail width
+are unchanged, and every test that measures a rail still measures against them. In the high-contrast theme the border is
+white and `LocalStrokes.hair` thick.
+
 ## Designer UI
 
 Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off

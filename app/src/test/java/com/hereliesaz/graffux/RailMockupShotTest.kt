@@ -57,7 +57,7 @@ class RailMockupShotTest {
 
     private fun solid(argb: Int): Bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(argb) }
 
-    private fun compose(menuOpen: Boolean) {
+    private fun compose(menuOpen: Boolean, highContrast: Boolean = false) {
         // Bottom-first, as the editor keeps them; the rail shows them top-first.
         val layers = listOf(
             Layer(id = "back", name = "Back", bitmap = solid(0xFF3A3A3F.toInt())),
@@ -67,7 +67,7 @@ class RailMockupShotTest {
         )
         val state = EditorUiState(undoCount = 1, layers = layers, activeLayerId = "fill", brushSize = 24f, activeColor = Color(0xFFFF3EA5))
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            com.hereliesaz.graffitixr.design.theme.GraffitiXRTheme(highContrast = highContrast) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     ToolRail(
                         vm = actions,
@@ -123,6 +123,16 @@ class RailMockupShotTest {
         assertEquals(listOf(390 - 12 - 52, 64, 52, 273 + 65), listOf(dp(layers.left), dp(layers.top), dp(layers.width), dp(layers.height)))
         // The 48dp target is 2dp outside the drawn 44dp button on every side.
         assertEquals(listOf(390 - 18 - 44, 16, 44), listOf(dp(logo.left) + 2, dp(logo.top) + 2, dp(logo.width) - 4))
+    }
+
+    @Test
+    fun `the rails in the high-contrast theme are white on black with thick lines`() {
+        compose(menuOpen = false, highContrast = true)
+        save("rail-high-contrast")
+        val rail = rule.onNodeWithTag("rail.tools").captureToImage().asAndroidBitmap()
+        // The border is white and at least the high-contrast hairline thick; the fill is pure black.
+        org.junit.Assert.assertEquals(0xFFFFFFFF.toInt(), rail.getPixel(1, rail.height / 2))
+        org.junit.Assert.assertEquals(0xFF000000.toInt(), rail.getPixel(rail.width / 2, Math.round(4f * rule.density.density)))
     }
 
     @Test

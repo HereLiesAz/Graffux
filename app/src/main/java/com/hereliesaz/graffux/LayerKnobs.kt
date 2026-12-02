@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.R as DesignR
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -71,19 +72,19 @@ internal class LayerKnobsContext(val knobs: LayerKnobs, val actions: LayerKnobAc
 internal fun LayerKnobsBody(context: LayerKnobsContext, drag: PhotoDrag, modifier: Modifier = Modifier) {
     val rows = listOf(
         LayerKnobRow(
-            "layer.opacity", stringResource(R.string.layer_knob_opacity), 0f, PERCENT, PERCENT,
+            "layer.opacity", stringResource(DesignR.string.adj_opacity), 0f, PERCENT, PERCENT,
             context.knobs.opacity, context.actions::opacity,
         ),
         LayerKnobRow(
-            "layer.brightness", stringResource(R.string.layer_knob_brightness), -PERCENT, PERCENT, 0f,
+            "layer.brightness", stringResource(DesignR.string.adj_brightness), -PERCENT, PERCENT, 0f,
             context.knobs.brightness, context.actions::brightness,
         ),
         LayerKnobRow(
-            "layer.contrast", stringResource(R.string.layer_knob_contrast), 0f, 2 * PERCENT, PERCENT,
+            "layer.contrast", stringResource(DesignR.string.adj_contrast), 0f, 2 * PERCENT, PERCENT,
             context.knobs.contrast, context.actions::contrast,
         ),
         LayerKnobRow(
-            "layer.saturation", stringResource(R.string.layer_knob_saturation), 0f, 2 * PERCENT, PERCENT,
+            "layer.saturation", stringResource(DesignR.string.adj_saturation), 0f, 2 * PERCENT, PERCENT,
             context.knobs.saturation, context.actions::saturation,
         ),
     )

@@ -88,7 +88,7 @@ class TopBarUiTest {
     }
 
     @Test
-    fun `the bar is the same pill as a rail`() {
+    fun `the bar is the same square opaque panel as a rail`() {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF2B2B2B))) {
@@ -110,16 +110,14 @@ class TopBarUiTest {
         assertEquals(rail.getPixel(rail.width / 2, rail.height / 2), bar.getPixel(bar.width / 2, bar.height / 2))
         // Border: the middle of the bar's top edge against the middle of the rail's left edge.
         assertEquals(rail.getPixel(0, rail.height / 2), bar.getPixel(bar.width / 2, 0))
-        // Shape: both are the rail's fully rounded pill (radius 26dp). On the corner's diagonal, a point 0.9 radius
-        // from the arc's centre is inside the pill and one 1.1 radius is outside it, so a smaller radius fails.
+        // Shape and fill: square and opaque. The corner pixel is the rail's own black (the rail's border sits on
+        // the outer pixel, so look one step in), not the grey behind it, and the fill never lets the grey through.
         val bg = 0xFF2B2B2B.toInt()
         val d = rule.density.density
-        val r = RailWidth.value / 2f * d
-        val inside = Math.round(r - 0.9f * r * 0.7071f)
-        val outside = Math.round(r - 1.1f * r * 0.7071f)
+        val step = Math.round(2f * d)
         for (shape in listOf(bar, rail)) {
-            assertEquals(bg, shape.getPixel(outside, outside))
-            assertTrue("inside the arc is drawn", shape.getPixel(inside, inside) != bg)
+            assertTrue("the corner is drawn, not cut away", shape.getPixel(step, step) != bg)
+            assertEquals("the fill is opaque", 0xFF000000.toInt(), shape.getPixel(shape.width / 2, shape.height / 2))
         }
     }
 

@@ -1,5 +1,8 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.design.theme.Gx
+import com.hereliesaz.graffitixr.design.theme.ThemeSettings
 import android.content.Context
 import com.hereliesaz.graffitixr.feature.editor.prediction.GoogleInkGesturePredictor
 import com.hereliesaz.graffitixr.feature.editor.prediction.PredictionTournament
@@ -46,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,7 +118,7 @@ fun SettingsScreen(
     }
 
     SettingsFrame(onClose = onClose, modifier = modifier, scrollState = scrollState) {
-        SectionHeader(stringResource(R.string.settings_section_document), top = 8.dp)
+        SectionHeader(stringResource(R.string.settings_section_document), top = Gx.Space.s8)
         ActionRow(
             title = stringResource(R.string.settings_canvas_size),
             subtitle = stringResource(R.string.settings_canvas_size_hint),
@@ -127,7 +131,7 @@ fun SettingsScreen(
             onClick = onBackground,
         )
         HorizontalDivider()
-        SectionHeader(stringResource(R.string.settings_section_interface), top = 8.dp)
+        SectionHeader(stringResource(R.string.settings_section_interface), top = Gx.Space.s8)
         SwitchRow(
             title = stringResource(R.string.settings_right_handed),
             subtitle = stringResource(R.string.settings_right_handed_hint),
@@ -136,7 +140,7 @@ fun SettingsScreen(
         )
         HorizontalDivider()
         ActionRow(
-            title = stringResource(R.string.rail_designer_settings_title),
+            title = stringResource(R.string.rail_designer_title),
             subtitle = stringResource(R.string.rail_designer_settings_hint),
             onClick = onRailDesigner,
         )
@@ -178,15 +182,53 @@ fun SettingsScreen(
             onCheckedChange = { vm.setSurfaceOutlineAssist(it) },
         )
         HorizontalDivider()
+        val themeContext = androidx.compose.ui.platform.LocalContext.current
+        SwitchRow(
+            title = stringResource(R.string.settings_high_contrast),
+            subtitle = stringResource(R.string.settings_high_contrast_hint),
+            checked = ThemeSettings.highContrast(themeContext),
+            onCheckedChange = { ThemeSettings.setHighContrast(themeContext, it) },
+        )
+        HorizontalDivider()
 
-        SectionHeader(stringResource(R.string.settings_section_privacy), top = 16.dp)
+        SectionHeader(stringResource(R.string.settings_section_privacy), top = Gx.Space.s16)
         PrivacyConsentRows()
         StrokeDataRow(vm)
         HorizontalDivider()
         PrivacyPolicyRow()
         HorizontalDivider()
 
-        SectionHeader(stringResource(R.string.settings_section_performance), top = 16.dp)
+        SectionHeader(stringResource(R.string.settings_section_gestures), top = Gx.Space.s16)
+        GestureSlot.entries.forEach { slot ->
+            ChoiceRow(
+                title = stringResource(slot.labelRes()),
+                subtitle = stringResource(R.string.settings_gesture_off_hint),
+                options = GestureAction.entries,
+                selected = gestureMapping[slot] ?: slot.defaultAction,
+                label = { stringResource(it.labelRes()) },
+                onSelect = { action -> vm.setGestureAction(slot, action) },
+            )
+            HorizontalDivider()
+        }
+
+        SectionHeader(stringResource(R.string.settings_section_about), top = Gx.Space.s16)
+        CheckForUpdatesRow()
+        HorizontalDivider()
+        ActionRow(
+            title = stringResource(R.string.settings_notices),
+            subtitle = stringResource(R.string.settings_notices_hint),
+            onClick = { showNotices = true },
+        )
+        HorizontalDivider()
+
+        // Diagnostics and experiments: folded away so a painter never has to read them.
+        ActionRow(
+            title = stringResource(R.string.settings_developer),
+            subtitle = stringResource(R.string.settings_developer_hint),
+            onClick = { showDeveloper = !showDeveloper },
+        )
+        if (showDeveloper) {
+        SectionHeader(stringResource(R.string.settings_section_performance), top = Gx.Space.s16)
         ChoiceRow(
             title = stringResource(R.string.settings_sample_rate),
             subtitle = stringResource(R.string.settings_sample_rate_hint),
@@ -207,39 +249,6 @@ fun SettingsScreen(
             onSelect = vm::setCanvasRenderScale,
         )
         HorizontalDivider()
-
-        SectionHeader(stringResource(R.string.settings_section_gestures), top = 16.dp)
-        GestureSlot.entries.forEach { slot ->
-            ChoiceRow(
-                title = stringResource(slot.labelRes()),
-                subtitle = stringResource(R.string.settings_gesture_off_hint),
-                options = GestureAction.entries,
-                selected = gestureMapping[slot] ?: slot.defaultAction,
-                label = { stringResource(it.labelRes()) },
-                onSelect = { action -> vm.setGestureAction(slot, action) },
-            )
-            HorizontalDivider()
-        }
-
-        SectionHeader(stringResource(R.string.settings_section_about), top = 16.dp)
-        CheckForUpdatesRow()
-        HorizontalDivider()
-        ActionRow(
-            title = stringResource(R.string.settings_notices),
-            subtitle = stringResource(R.string.settings_notices_hint),
-            onClick = { showNotices = true },
-        )
-        HorizontalDivider()
-
-        // Diagnostics and experiments: folded away so a painter never has to read them.
-        ActionRow(
-            title = stringResource(
-                if (showDeveloper) R.string.settings_developer_open else R.string.settings_developer_closed,
-            ),
-            subtitle = stringResource(R.string.settings_developer_hint),
-            onClick = { showDeveloper = !showDeveloper },
-        )
-        if (showDeveloper) {
             ActionRow(
                 title = stringResource(
                     if (gpuTestRunning) R.string.settings_gpu_testing else R.string.settings_gpu_test,
@@ -265,7 +274,7 @@ fun SettingsScreen(
             HorizontalDivider()
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Gx.Space.s24))
         Text(
             stringResource(R.string.settings_version, appVersion),
             style = MaterialTheme.typography.bodySmall,
@@ -286,7 +295,7 @@ private fun PredictionReportsRow(vm: SettingsViewModel) {
     val connected by vm.predictionReportsConnected.collectAsStateWithLifecycle()
     val status by vm.predictionReportsStatus.collectAsStateWithLifecycle()
     var token by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Gx.Space.s12)) {
         Text(stringResource(R.string.settings_reports_title), style = MaterialTheme.typography.bodyLarge)
         Text(
             stringResource(
@@ -306,7 +315,7 @@ private fun PredictionReportsRow(vm: SettingsViewModel) {
                 label = { Text(stringResource(R.string.settings_reports_token)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = Gx.Space.s8),
             )
             TextButton(
                 onClick = {
@@ -338,7 +347,10 @@ private fun StrokeDataRow(vm: SettingsViewModel) {
     LaunchedEffect(recording) { vm.pendingStrokeData.refresh(context) }
     ChoiceRow(
         title = stringResource(R.string.settings_stroke_data),
-        subtitle = stringResource(R.string.settings_stroke_data_hint, pending),
+        subtitle = stringResource(
+            R.string.settings_stroke_data_hint,
+            pluralStringResource(R.plurals.settings_stroke_data_waiting, pending, pending),
+        ),
         options = listOf(true, false),
         selected = recording,
         label = { stringResource(if (it) R.string.settings_on else R.string.settings_off) },
@@ -465,7 +477,7 @@ private fun OpenSourceNotices(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         confirmButton = {
             GraffuxButton(
-                text = stringResource(R.string.settings_close_button),
+                text = stringResource(DesignR.string.close_button),
                 onClick = onDismiss,
                 shape = GraffuxButtonShape.RECTANGLE,
             )
@@ -493,7 +505,7 @@ private fun GpuTestResultDialog(result: GpuStampEngineSelfTest.Result, onDismiss
         onDismissRequest = onDismiss,
         confirmButton = {
             GraffuxButton(
-                text = stringResource(R.string.settings_close_button),
+                text = stringResource(DesignR.string.close_button),
                 onClick = onDismiss,
                 shape = GraffuxButtonShape.RECTANGLE,
             )
@@ -505,13 +517,7 @@ private fun GpuTestResultDialog(result: GpuStampEngineSelfTest.Result, onDismiss
             Column {
                 Text(result.message, style = MaterialTheme.typography.bodyMedium)
                 result.bitmap?.let { bmp ->
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        stringResource(R.string.settings_gpu_expect),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Gx.Space.s12))
                     Image(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = stringResource(R.string.settings_gpu_output),
@@ -543,15 +549,17 @@ internal fun <T> ChoiceRow(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Gx.Space.s12)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (subtitle.isNotBlank()) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(Gx.Space.s8))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             options.forEach { option ->
                 GraffuxChoiceChip(
                     selected = option == selected,
@@ -576,18 +584,20 @@ internal fun SwitchRow(
             .fillMaxWidth()
             // Toggle from anywhere on the row (accessibility); the Switch just reflects state.
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 12.dp),
+            .padding(vertical = Gx.Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Gx.Space.s16))
         Switch(checked = checked, onCheckedChange = null)
     }
 }
@@ -599,14 +609,16 @@ internal fun ActionRow(title: String, subtitle: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = Gx.Space.s12),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

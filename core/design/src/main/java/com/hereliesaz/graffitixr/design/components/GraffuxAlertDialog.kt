@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -9,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /** Square, like [FloatingWindow]'s AzWindow chrome and every AzButton.RECTANGLE in the app. */
-private val DialogShape = RoundedCornerShape(0.dp)
+private val DialogShape = Gx.Corner.Control
 
 /**
  * The app's modal dialog: a real [AlertDialog] (it blocks the canvas, which a [FloatingWindow]

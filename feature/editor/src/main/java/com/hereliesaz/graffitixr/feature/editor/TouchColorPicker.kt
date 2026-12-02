@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -325,10 +326,9 @@ private fun PickerNumericChannel(label: String, value: Int, max: Int, onChange: 
 @Composable
 private fun SavedPickerSwatches(colors: List<Color>, selected: Color, onPick: (Color) -> Unit,
     onSave: (Color) -> Unit, onRemove: (Color) -> Unit, full: Boolean) {
-    Text("Saved palette", style = MaterialTheme.typography.labelMedium)
+    Text(stringResource(R.string.picker_palette), style = MaterialTheme.typography.labelMedium)
     if (full) TextButton(onClick = { onSave(selected.copy(alpha = 1f)) },
-        modifier = Modifier.testTag("touchColor.palette.add")) { Text("Add current colour") }
-    if (colors.isEmpty()) Text("No saved colours", style = MaterialTheme.typography.bodySmall)
+        modifier = Modifier.testTag("touchColor.palette.add")) { Text(stringResource(R.string.picker_add_current)) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = recentGridColumns(maxWidth)
         Column {
@@ -348,7 +348,7 @@ private fun SavedPickerSwatches(colors: List<Color>, selected: Color, onPick: (C
 private fun PickerSwatch(color: Color, label: String, onPick: (() -> Unit)? = null, onRemove: (() -> Unit)? = null) {
     val interaction = if (onPick != null) Modifier.combinedClickable(onClick = onPick, onLongClick = onRemove) else Modifier
     Box(Modifier.size(48.dp).then(interaction).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(36.dp).background(color, RoundedCornerShape(6.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp)))
+        Box(Modifier.size(36.dp).background(color, Gx.Corner.Control)
+            .border(1.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Control))
     }
 }

@@ -98,11 +98,11 @@ class OpenProjectWindowUiTest {
         compose(current = "a")
         deleteFor("Door").performClick()
         rule.onNode(hasText("\"Door\"", substring = true)).assertExists()
-        rule.onNode(hasText("is open now", substring = true)).assertDoesNotExist()
+        rule.onNode(hasText("Your newest other project opens", substring = true)).assertDoesNotExist()
         rule.onNodeWithText("Cancel").performClick()
         rule.waitForIdle()
         deleteFor("Wall").performClick()
-        rule.onNode(hasText("is open now", substring = true)).assertExists()
+        rule.onNode(hasText("Your newest other project opens", substring = true)).assertExists()
     }
 
     @Test

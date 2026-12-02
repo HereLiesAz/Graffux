@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorScreen.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.showsDocumentBoundary
 import com.hereliesaz.graffitixr.common.scene.SceneRenderPath
@@ -11,8 +12,7 @@ import com.hereliesaz.graffitixr.common.scene.planeChain
 import com.hereliesaz.graffitixr.design.theme.CheckerDark
 import com.hereliesaz.graffitixr.design.theme.CheckerLight
 import com.hereliesaz.graffitixr.design.theme.Workspace
-import com.hereliesaz.graffitixr.design.theme.HotPink
-import com.hereliesaz.graffitixr.design.theme.Cyan
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.feature.editor.strokedata.rememberStrokeDataRecorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -1159,7 +1159,7 @@ fun EditorScreen(
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.6f), Gx.Corner.Panel)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -1458,7 +1458,7 @@ private fun SelectionOverlay(
             activeLayer, size.width, size.height, viewportOffset, viewportZoom, viewportRotation,
         ) ?: return@Canvas
         val stroke = 2.dp.toPx()
-        val color = Cyan // the selection accent (the theme's secondary)
+        val color = Ink // the selection accent: ink, the theme's only non-paint colour
         for (i in corners.indices) {
             drawLine(color, corners[i], corners[(i + 1) % corners.size], strokeWidth = stroke)
         }
@@ -1572,7 +1572,7 @@ internal fun SelectionHandles(
         val corners = CanvasHitTest.layerScreenCorners(
             activeLayer, size.width, size.height, viewportOffset, viewportZoom, viewportRotation,
         ) ?: return@Canvas
-        val accent = Cyan
+        val accent = Ink
         val r = 7.dp.toPx()
         // Resize handle (bottom-right): a filled square.
         val br = corners[2]
@@ -1687,7 +1687,7 @@ private fun PenCanvas(
 @Composable
 private fun SnapGuides(guidesX: List<Float>, guidesY: List<Float>, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val color = HotPink // the theme's primary, distinct from the cyan selection accent
+        val color = Ink // the theme's primary
         val stroke = 1.dp.toPx()
         guidesX.forEach { x -> drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke) }
         guidesY.forEach { y -> drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke) }
@@ -2052,7 +2052,7 @@ private fun polygonPath(cx: Float, cy: Float, w: Float, h: Float, sides: Int): P
 private val NON_RASTER_TOOLS = setOf(Tool.NONE, Tool.PEN, Tool.SELECT, Tool.FRAME)
 
 /** Accent ring colour for the brush-size HUD. */
-private val BrushHudAccent = HotPink
+private val BrushHudAccent = Ink
 
 /** [image] drawn at its [frame] origin inside the frame's uniform, centred fit of this draw area. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLayerBitmap(
@@ -2125,7 +2125,7 @@ private fun SurfaceProfileCapture(
         // A dark under-stroke keeps the line readable over any artwork.
         val under = Color.Black.copy(alpha = 0.6f)
         for (i in 1 until screen.size) drawLine(under, screen[i - 1], screen[i], strokeWidth = 9f)
-        for (i in 1 until screen.size) drawLine(Color.Cyan, screen[i - 1], screen[i], strokeWidth = 5f)
+        for (i in 1 until screen.size) drawLine(Color.White, screen[i - 1], screen[i], strokeWidth = 5f)
     }
 }
 

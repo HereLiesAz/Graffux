@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.R as DesignR
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -57,7 +58,7 @@ internal fun PrivacyPolicyRow() {
             text = { Text(stringResource(R.string.privacy_policy_no_browser, url)) },
             confirmButton = {
                 GraffuxButton(
-                    text = stringResource(R.string.settings_close_button),
+                    text = stringResource(DesignR.string.close_button),
                     onClick = { noBrowser = false },
                     shape = GraffuxButtonShape.RECTANGLE,
                 )

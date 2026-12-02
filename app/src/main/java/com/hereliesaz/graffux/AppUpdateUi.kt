@@ -102,7 +102,7 @@ fun CheckForUpdatesRow() {
     val channel = remember { AppUpdateCheck.channel(context) }
     val subtitle = when (val s = status) {
         null -> if (channel == UpdateChannel.OTHER) {
-            stringResource(R.string.update_other_store)
+            stringResource(R.string.update_store_handles)
         } else {
             stringResource(R.string.update_from_channel, channel.label)
         }
