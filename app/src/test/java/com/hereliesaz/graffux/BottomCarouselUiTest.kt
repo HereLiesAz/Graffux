@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,28 +69,22 @@ class BottomCarouselUiTest {
     private val selectedName = BuiltInBrushes.presets[2].name
 
     @Test
-    fun `closed sheet never paints its content into the reserved bottom inset`() {
-        var sampleFromBottomPx = 0
+    fun `a shut sheet composes nothing and an open one is the drop-down card`() {
+        var open by mutableStateOf(false)
         rule.setContent {
-            val density = LocalDensity.current
-            // Sample inside the otherwise empty bottom spacer, accounting for gesture or
-            // three-button navigation. This is where the closed sheet previously leaked tabs.
-            sampleFromBottomPx = WindowInsets.navigationBars.getBottom(density) +
-                with(density) { 32.dp.roundToPx() }
-            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.BottomCenter) {
-                CarouselSheet(open = false, onOpenChange = {}, bottomInset = 64.dp) {
-                    Box(Modifier.fillMaxWidth().height(120.dp).background(Color.Red))
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SheetDropDown(open = open, onOpenChange = {}) {
+                    Box(Modifier.fillMaxWidth().height(120.dp).background(Color.Red).testTag("body"))
                 }
             }
         }
         rule.waitForIdle()
-        val image = rule.onRoot().captureToImage().asAndroidBitmap()
-        assertTrue(sampleFromBottomPx > 0 && sampleFromBottomPx < image.height)
-        assertEquals(
-            "collapsed content must be clipped rather than drawn over the navigation area",
-            android.graphics.Color.BLACK,
-            image.getPixel(image.width / 2, image.height - sampleFromBottomPx),
-        )
+        rule.onNodeWithTag("carousel.sheet").assertDoesNotExist()
+        rule.onNodeWithTag("body").assertDoesNotExist()
+        open = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("carousel.sheet").assertIsDisplayed()
+        rule.onNodeWithTag("body").assertIsDisplayed()
     }
 
     private fun inputs(favorites: List<String>) = CarouselInputs(
@@ -115,7 +111,7 @@ class BottomCarouselUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(open = true, onOpenChange = {}, swipeCard = true) {
+                    SheetDropDown(open = true, onOpenChange = {}) {
                         BottomCarousel(
                             ui = ui, onUiChange = { ui = it },
                             content = CarouselContent(if (ui.tab == "one") listOf(entry) else listOf(second),
@@ -128,7 +124,7 @@ class BottomCarouselUiTest {
                 }
             }
         }
-        rule.onNodeWithTag("carousel.swipeHandle").assertExists()
+        rule.onNodeWithTag("carousel.sheet").assertExists()
         rule.onNodeWithTag("brush.swipeLibrary.sets").assertExists()
         rule.onNodeWithTag("brush.swipeLibrary.brushes").assertExists()
         rule.onNodeWithTag("carousel.set.two").performClick()
@@ -147,7 +143,7 @@ class BottomCarouselUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(open = true, onOpenChange = {}, swipeCard = true) {
+                    SheetDropDown(open = true, onOpenChange = {}) {
                         BottomCarousel(
                             ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true),
                             onUiChange = {},
@@ -182,7 +178,7 @@ class BottomCarouselUiTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val ui = remember { CarouselUi(CarouselCategory.SELECTION, sheetOpen = true) }
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F)), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(open = ui.sheetOpen, onOpenChange = {}) {
+                    SheetDropDown(open = ui.sheetOpen, onOpenChange = {}) {
                         BottomCarousel(
                             ui = ui,
                             onUiChange = {},
@@ -235,7 +231,7 @@ class BottomCarouselUiTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val ui = remember { CarouselUi(CarouselCategory.BRUSHES, sheetOpen = true) }
                 Box(Modifier.fillMaxSize().background(Color(0xFF303030)), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(open = ui.sheetOpen, onOpenChange = {}) {
+                    SheetDropDown(open = ui.sheetOpen, onOpenChange = {}) {
                         BottomCarousel(
                             ui = ui,
                             onUiChange = {},

@@ -14,7 +14,7 @@
     <string name="settings_imperial">Imperial units</string>
     <string name="settings_imperial_hint">Show ruler measurements in inches rather than centimetres.</string>
     <string name="settings_side_panel">Properties in a side panel</string>
-    <string name="settings_side_panel_hint">On: the Frame tool\'s properties dock on the side of the canvas. Off: they stay in the bottom sheet.</string>
+    <string name="settings_side_panel_hint">On: the Frame tool\'s properties dock on the side of the canvas. Off: they stay in the sheet drop-down.</string>
     <string name="settings_brush_zoom">Brush size follows zoom</string>
     <string name="settings_brush_zoom_hint">Zooming in enlarges the brush on screen and zooming out shrinks it; the Size slider remains the base diameter.</string>
     <string name="settings_outline_assist">Clean up surface outlines</string>

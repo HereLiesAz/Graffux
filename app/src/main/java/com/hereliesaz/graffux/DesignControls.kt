@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 /*
  * The controls the design tools are built from, measured off the mockup's "Design tools" boards:
  * pill chips, the numeric fields, and the label + controls rows. Each comes in the two densities
- * the mockup draws: the phone's bottom sheet (14sp rows, 44dp tall, 96dp label column) and the
+ * the mockup draws: the phone's sheet (14sp rows, 44dp tall, 96dp label column) and the
  * tablet's 320dp side panel (13sp, 72dp label column, 32dp fields).
  */
 

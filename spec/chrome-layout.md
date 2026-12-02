@@ -99,10 +99,15 @@ registered chrome:
   its minimum width (240dp), then widened (`widenWithin`) into the room the chrome leaves beside that spot, up to its
   natural width, so a card between two rails narrows beside the control instead of moving below the rails. It stays
   16dp inside the safe area on every side.
-- A bottom sheet, a centred card and a docked panel take the widest stretch of the safe area that the chrome leaves
+- The editor's sheet (brushes, photo tabs, design tabs) is a drop-down from the left: `SheetDropDown` hangs from
+  `SheetMenuButton`, the mirror of the logo at the start of the top bar, through the same `AnchoredDropDown` and
+  `placeDropDown` the logo menu uses. It is placed from the registry alone, so it clears every rail, the top bar, a docked
+  panel, a toolbox and any rail a layout adds, and scrolls inside the room the chrome leaves. A canvas touch (outside
+  the card) or back closes it.
+- A centred card and a docked panel take the widest stretch of the safe area that the chrome leaves
   free across the vertical band they occupy (`ChromeRunLayer`, `clearRun`). The band is the content's natural height
-  (a sheet from the bottom edge, a card centred) or from below the top bar to the bottom edge (a side panel), so a rail
-  that does not reach the sheet does not narrow it, and a floating toolbox in the way moves it to the wider side. A
+  (a card centred) or from below the top bar to the bottom edge (a side panel), so a rail
+  that does not reach the card does not narrow it, and a floating toolbox in the way moves it to the wider side. A
   content that came out taller than its band scrolls inside it. A side panel docks at the end of the free stretch
   nearer a screen edge (the layout's end edge when equally near). Nothing is told which side a rail is on.
 - Nothing extends above the bottom of the top bar (`LocalTopChromeBottom` plus `BelowTopChromeGap`).

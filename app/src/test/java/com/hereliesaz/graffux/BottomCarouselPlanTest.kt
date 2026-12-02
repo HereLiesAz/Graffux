@@ -297,14 +297,6 @@ class BottomCarouselPlanTest {
     }
 
     @Test
-    fun `sheet settles by fling first, then by the nearer side`() {
-        assertTrue(carouselSheetSettlesOpen(fractionShut = 0.9f, velocityDpPerSec = -1_000f))
-        assertFalse(carouselSheetSettlesOpen(fractionShut = 0.1f, velocityDpPerSec = 1_000f))
-        assertTrue(carouselSheetSettlesOpen(fractionShut = 0.3f, velocityDpPerSec = 50f))
-        assertFalse(carouselSheetSettlesOpen(fractionShut = 0.7f, velocityDpPerSec = -50f))
-    }
-
-    @Test
     fun `with the brush in hand the tab list holds only brush types and packs`() {
         val input = base.copy(
             customBrushes = listOf("c1" to builtIn.first().copy(name = "Mine")),

@@ -63,12 +63,12 @@ outline, its size, and a frame's handles (`FrameOverlay`, `FrameToolCanvas`, `fe
 
 The same sections render in two places (`DesignSheet.kt`, `DesignControls.kt`, `app`):
 
-- **Bottom sheet** (phones, and tablets set to it): picking up the Frame tool opens the sheet on the
+- **Drop-down** (the left drop-down from the sheet button; phones, and tablets set to it): picking up the Frame tool opens the sheet on the
   design tab list (LAYOUT: Frame). The tab's body shows the selected layer: X, Y, W, H; rotation,
   radius, opacity; for a frame, Clip and Fill. Nothing selected: a hint and Add frame (390 x 844).
 - **Side panel** (tablet and desktop, smallest width 600dp and up, by default): 320dp on the layers'
   side, the selected layer's kind and name, the Design tab, every section stacked, and at its foot
-  "Show properties in: Side panel / Bottom sheet". While it is docked the layers rail moves beside
+  "Show properties in: Side panel / Drop-down". While it is docked the layers rail moves beside
   the tool rail and the logo menu keeps its corner over the panel's header.
 
 The choice is the `properties_placement` preference (`SettingsRepository.propertiesPlacement`),

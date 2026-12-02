@@ -91,7 +91,7 @@ class AdjustMenuWiringTest {
         val another = "=" + definition.replace("\n", " ") + " "
         listOf(
             "menuOpen", "showViewMenu", "showPosterMenu", "brushMenuOpen", "meshMenuOpen",
-            "uiState.surfaceViewsMenuOpen", "layerMenuFor != null",
+            "uiState.surfaceViewsMenuOpen", "layerMenuFor != null", "(carouselOnScreen && carouselUi.sheetOpen)",
         ).forEach { term ->
             val counted = Regex("""(\|\||=)\s*${Regex.escape(term)}(\s|\|)""").containsMatchIn(another)
             assertTrue("another menu counts: $term", counted)
@@ -120,7 +120,7 @@ class AdjustMenuWiringTest {
         assertFalse(main.contains("PhotoSheetBody"))
         assertFalse(Regex("""\bphoto\s*=""").containsMatchIn(source("BottomCarousel.kt")))
         assertFalse(Regex("""val photo\b""").containsMatchIn(source("BottomCarousel.kt")))
-        assertFalse(source("CarouselSheet.kt").contains("PhotoSheetBody"))
+        assertFalse(source("SheetDropDown.kt").contains("PhotoSheetBody"))
         assertFalse(source("BrushSheet.kt").contains("photo"))
     }
 

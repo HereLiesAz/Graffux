@@ -213,7 +213,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   row (Colour, Adjustments, 3D/Grid, Eraser, Brush, logo) and the existing handed side rails.
   Colour uses the same 22dp visual footprint as the other glyphs and keeps the 48dp touch target.
   Rail selection faces and layer tiles are 34dp; both pills are 52dp wide, with 48dp touch targets.
-  The bottom sheet and its settings draw above the rails; the rotation gizmo, windows and
+  The sheet's drop-down and its settings draw above the rails; the rotation gizmo, windows and
   blocking progress overlay retain their higher priority.
   Adjustments moves from the side rail to the top and opens a drop-down (`AdjustMenu`, `AdjustMenu.kt`),
   not a sheet: it hangs from the Adjust button, reported through `adjustButtonAnchor` into `SideRailAnchors`, and
@@ -260,7 +260,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   stroke preview sits above and the tabs below. The hero is compact: tip beside name (star in the
   corner) and details on top, then 28dp slider rows, then More at the foot. Card content that
   overflows scrolls vertically, starting at its foot; leftover vertical scroll drags the
-  `CarouselSheet` (nested scroll). The card tier comes from the
+  `SheetDropDown` (nested scroll). The card tier comes from the
   laid-out width (`carouselItemDrawInfo` into `carouselTier`), never from the item's index. All of
   these are pure and tested. Tip visuals: installed brushes show their bundled tip
   bitmap (`EditorViewModel.installedBrushTips`, or a rendered round tip if none is bundled); built-in and
@@ -335,21 +335,19 @@ codebase is deferred scope or a real gap in the install-report flow.
   appropriate set; option cells call existing carousel actions without a wheel dwell.
   `CarouselSetWheel.kt` is retained but unused by the current picker. The Favorites
   and previous-set quick buttons remain gone.
-  **Placement.** `MainActivity` composes the carousel in a full-window `Box` (bottom-centred, over
-  the canvas, outside the safe-drawing inset `Box` that holds the rails), so it centres on the
-  screen rather than on the area beside the rail. The editor is immersive, so
-  `CarouselBottomInset` is zero and the sheet's cards extend to the screen's foot.
-  `CarouselSheet` reserves `WindowInsets.navigationBars` only when those bars are visible,
-  rather than `navigationBarsIgnoringVisibility`, which left a permanent bottom gutter.
-  **Sheet.** `CarouselSheet` is a draggable sheet with no surface of its own. Behind it sits a
-  full-width scrim (`CarouselScrimBrush`): black, transparent at its top edge, 40% by 22% of its
-  height and 45% at the screen's bottom edge. It runs down behind `bottomInset`, fades out as the
-  sheet shuts, and is a sibling with no pointer input, so it never takes a canvas touch. Drag it
-  down to shut it. It is composed only while open: it opens from the rail (Brush, the Retouch group,
-  Tool Options), never from a pill or strip left along the bottom edge.
-  `carouselSheetSettlesOpen` decides where it settles. The sheet's open state lives in `CarouselUi`,
-  held by `remember` as the old collapse state was. It is its own sheet, not a library bottom sheet,
-  so only the sheet's own pixels take touches and the canvas keeps its strokes while it is open.
+  **Placement and container.** The sheet is a left drop-down, not a bottom sheet. `SheetDropDown` (`SheetDropDown.kt`,
+  formerly `CarouselSheet.kt`) hangs from `SheetMenuButton` (the start of the top bar, the mirror of the logo; the
+  bar reserves its slot with `EditorTopBar(sheetButtonSlot)`). The button reports its screen bounds into `sheetAnchor`
+  and the card is placed by `AnchoredDropDown` / `placeDropDown` from the `ChromeObstacles` registry alone, preferring below
+  the button, so it avoids every rail, the top bar, docked panels, toolboxes and any registered rail whatever the layout.
+  The body is laid out against the screen's height as before (its detents are fractions of it); the card shows as much
+  as the room allows and scrolls the rest. There is no drag handle, scrim or inset: it shuts by its stage controls, the
+  button, a canvas touch (`afterCanvasTouch`) or back. It is composed only while open: it opens from the rail (Brush,
+  the Retouch group, Tool Options) or the button, never from a pill or strip left along an edge. The sheet's
+  open state lives in `CarouselUi`, held by `remember`. Only the card's own pixels take touches, so the canvas keeps its
+  strokes while it is open. It and the Adjust drop-down (`AdjustHost`, hung from the top bar's Adjust button) are never
+  open together: the sheet counts in `otherMenuOpen`, which shuts Adjust, and `openAdjust` shuts the sheet. `SheetDropDownUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`
+  preference's old `bottom_sheet` value reads as the drop-down.
   The areas dropdown's "Carousel" toggle still removes it entirely.
   **More grows the hero (`CarouselHeroExpanded.kt`).** "More" grows the card; there is no Tool Options window. The
   hero card grows in place (M3 Expressive `defaultSpatialSpec`), from its own size to 1.5x as wide
@@ -376,12 +374,12 @@ codebase is deferred scope or a real gap in the install-report flow.
   which grows that card once it rests in the hero slot. Pressed again, it shrinks the card. The
   Options page's old "All options" card is removed,
   since every card's More now shows all of its settings.
-  **Collapse while drawing.** `CarouselSheet(hiddenForDrawing = { drawingUiHidden })` reads the
+  **Collapse while drawing.** `SheetDropDown(hiddenForDrawing = { drawingUiHidden })` reads the
   "UI hidden for drawing" flag (see the rails entry below) in the sheet, not in the page, so a stroke
   does not recompose the carousel. While it is true the sheet is shown shut
-  (`carouselSheetShownOpen(userOpen, hiddenForDrawing)`): it snaps shut with no animation. It stays
-  shut for `DRAWING_UI_RETURN_DELAY_MS` (750ms) after the stroke ends or is cancelled, then slides
-  back in `REOPEN_MS` (120ms). The stroke never writes
+  (`carouselSheetShownOpen(userOpen, hiddenForDrawing)`): it disappears with no animation. It stays
+  shut for `DRAWING_UI_RETURN_DELAY_MS` (750ms) after the stroke ends or is cancelled, then comes
+  back (`REOPEN_MS`, 120ms). The stroke never writes
   `CarouselUi.sheetOpen`, so a sheet the user had shut stays shut. Unlike the rails, it reopens.
   **Per-item settings (`CarouselItemSettingsPlan.kt`).** Each stamp brush, Ink utensil and effect
   tool owns a `CarouselItemSettings` (Size, Flow, Opacity, Softness and, for Smudge only, Strength).
@@ -686,7 +684,7 @@ Full design: `spec/3d-space.md`. Puppetry (joints, rigidity, soft bodies, keyfra
   `OrbitRig` exactly as the two-finger drag does (X leg pitch, Y leg yaw, Z leg a canvas twist about the pivot's screen
   position; no layer pose is written, no undo step; yaw accumulates with no end stop, pitch stops at the clamp); the
   pivot is held per drag and `onRotationGizmoEnd` saves the camera. Placement: the dock rides the
-  sheet's top edge, reported by `CarouselSheet(onTopChanged)`, else the bottom safe area (`gizmoBottomY`).
+  bottom safe area (`gizmoBottomY`); the gizmo registers as a chrome obstacle.
 - **Body-fixed rotation axes.** A layer's or group's X/Y/Z are lines of the object. `SceneMath.rotatePoseAbout`
   (used by the rotation slider, the Move tool's twist and the layer handle; the rotation triangle turns the view instead) composes `R' = R * Ra(delta)` and stores the
   result as the same `rotationX/Y/Z` (`Rz * Ry * Rx`, `SceneMath.eulerOf`), so every renderer, the glTF export and saved

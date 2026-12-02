@@ -102,7 +102,7 @@ private val TipSize = 36.dp
 private val HeroTipSize = 44.dp
 internal val StarTouchSize = 32.dp
 internal val StarSize = 18.dp
-private val MaxCarouselWidth = 560.dp
+internal val MaxCarouselWidth = 560.dp
 private val PreviewHeight = 40.dp
 
 private const val EXPANDED_WIDTH_FACTOR = 1.5f
@@ -133,9 +133,9 @@ internal val CardShape = RoundedCornerShape(20.dp)
 /**
  * Which page is showing and how much of the sheet is up — host-owned, so it survives recomposition.
  *
- * [sheetOpen] false: only the grab pill. Open with [showingCarousel] false: only the tab list.
+ * [sheetOpen] false: the sheet is shut. Open with [showingCarousel] false: only the tab list.
  * Open with it true: the carousel for [tab] (a [CarouselTabGroup.key]; null = the whole [category])
- * above the tab list. Swiping the sheet up from the tab list brings back that same carousel.
+ * above the tab list. "Show more" from the tab list brings back that same carousel.
  */
 internal data class CarouselUi(
     val category: CarouselCategory,

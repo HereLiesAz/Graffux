@@ -76,10 +76,9 @@ class CarouselTabListUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F)), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = ui.sheetOpen,
                         onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
-                        bottomInset = 16.dp,
                         stages = sheetStagesFor({ ui }, { ui = it }, designMode = false, wheelOnRight = true),
                     ) {
                         val sections = carouselTabSections(

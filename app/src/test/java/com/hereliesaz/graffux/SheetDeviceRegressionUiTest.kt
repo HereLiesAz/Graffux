@@ -103,13 +103,13 @@ class SheetDeviceRegressionUiTest {
         selectionShape = SelectionShape.ELLIPSE,
     )
 
-    /** The brush sheet as the editor hosts it: the carousel in [CarouselSheet]. */
+    /** The brush sheet as the editor hosts it: the carousel in [SheetDropDown]. */
     private fun composeSheet(showingCarousel: Boolean) {
         val tabs = carouselTabSections(CarouselContext.BRUSHES, CarouselCategory.BRUSHES, inputs)
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = true,
                         onOpenChange = {},
                         nameLabel = { carouselNamePill(true, showingCarousel, brushName) },
@@ -202,10 +202,9 @@ class SheetDeviceRegressionUiTest {
             rule.setContent {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
+                        SheetDropDown(
                             open = true,
                             onOpenChange = {},
-                            bottomInset = CarouselBottomInset,
                             nameLabel = { carouselNamePill(true, shownCarousel, brushName) },
                         ) {
                             BottomCarousel(

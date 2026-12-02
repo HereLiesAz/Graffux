@@ -51,8 +51,8 @@ import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
  * The design tools' properties (the mockup's "Design tools" row). The rail's Frame circle puts the
- * Frame tool in hand; the properties of the selected layer then show either in the bottom sheet,
- * one tab at a time above the design tab list (phones, and tablets set to "Bottom sheet"), or all at
+ * Frame tool in hand; the properties of the selected layer then show either in the sheet's drop-down,
+ * one tab at a time above the design tab list (phones, and tablets set to "Drop-down"), or all at
  * once in a 320dp side panel (tablets and desktop by default). Both draw the same sections.
  */
 
@@ -423,21 +423,25 @@ private fun FillControls(target: DesignTarget, actions: DesignActions, density: 
     }
 }
 
-/** Where the properties show on a tablet or desktop (a phone always uses the sheet). */
+/** Where the properties show on a tablet or desktop (a phone always uses the sheet's drop-down). */
 internal enum class PropertiesPlacement(val key: String, val label: String) {
     SIDE_PANEL("side_panel", "Side panel"),
-    BOTTOM_SHEET("bottom_sheet", "Bottom sheet"),
+    DROP_DOWN("drop_down", "Drop-down"),
     ;
 
     companion object {
-        fun ofKey(key: String?): PropertiesPlacement? = entries.firstOrNull { it.key == key }
+        /** The key a stored choice had before the sheet became a drop-down. */
+        private const val LEGACY_SHEET_KEY = "bottom_sheet"
+
+        fun ofKey(key: String?): PropertiesPlacement? =
+            if (key == LEGACY_SHEET_KEY) DROP_DOWN else entries.firstOrNull { it.key == key }
 
         /**
-         * The placement in effect: phones keep the bottom sheet whatever is stored; a tablet or
+         * The placement in effect: phones keep the sheet's drop-down whatever is stored; a tablet or
          * desktop (smallest width 600dp and up) takes the stored choice, the side panel by default.
          */
         fun resolve(stored: String?, smallestWidthDp: Int): PropertiesPlacement =
-            if (smallestWidthDp < TABLET_MIN_WIDTH_DP) BOTTOM_SHEET else ofKey(stored) ?: SIDE_PANEL
+            if (smallestWidthDp < TABLET_MIN_WIDTH_DP) DROP_DOWN else ofKey(stored) ?: SIDE_PANEL
 
         const val TABLET_MIN_WIDTH_DP = 600
     }
@@ -528,7 +532,7 @@ internal fun PropertiesPanel(
     }
 }
 
-/** "Show properties in: Side panel / Bottom sheet", the panel's foot (and a Settings row). */
+/** "Show properties in: Side panel / Drop-down", the panel's foot (and a Settings row). */
 @Composable
 internal fun PlacementSetting(placement: PropertiesPlacement, onPlacement: (PropertiesPlacement) -> Unit, modifier: Modifier = Modifier) {
     Row(

@@ -128,7 +128,7 @@ class ChromeUiTest {
                             modifier = Modifier.align(Alignment.TopEnd),
                         )
                     }
-                    CarouselSheet(
+                    SheetDropDown(
                         open = sheetOpen,
                         onOpenChange = { sheetOpen = it },
                         hiddenForDrawing = { chrome.hidden },
