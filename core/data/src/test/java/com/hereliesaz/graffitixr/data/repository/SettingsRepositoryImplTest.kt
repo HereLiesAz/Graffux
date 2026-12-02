@@ -326,7 +326,6 @@ class SettingsRepositoryImplTest {
         val field = Class.forName("com.hereliesaz.graffitixr.data.repository.SettingsRepositoryImplKt")
             .getDeclaredMethod("getDataStore", android.content.Context::class.java).apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        @Suppress("UNCHECKED_CAST")
         val dataStore = field.invoke(null, context)
             as androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
         dataStore.updateData { it.toMutablePreferences().apply { this[store] = "not a layout\u0000" } }
