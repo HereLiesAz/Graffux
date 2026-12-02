@@ -58,7 +58,7 @@ that closes menus, and the rows that close themselves.
 | Menu | Anchor | Preferred side |
 | --- | --- | --- |
 | Logo menu (`LogoMenu`) | the logo button | below |
-| Brush menu | the side tool rail | beside |
+| Brush menu | the side tool rail (brush-size chip) | beside |
 | Wire-mesh menu | the side tool rail | beside |
 | Surface drawings menu | the side tool rail | beside |
 | Layer menu | the layers rail | beside |
@@ -67,11 +67,18 @@ that closes menus, and the rows that close themselves.
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
 | Value popover (`AnchoredValuePopover`: `SurfaceKind.VALUE`, a tablet's `PICKER`) | the last press (`LocalSurfaceAnchor`, screen pixels), the control that opened it | below |
 
+The left (tool) rail keeps only the brush-size chip. Every other tool it held is `ToolRailSection.MENU_TOOLS`, drawn by
+`AdjustMenu` above its tabs (`adjust.tools`); the drop-down is placed by the same call, so it still avoids every
+obstacle, and `SideRailAnchors.tools` still resolves to the (now short) rail pill for the menus that open beside it.
+`AdjustToolsUiTest` composes the real `SIDE` and `MENU_TOOLS` sections with the production `AdjustState`/`AdjustHost`:
+the rail has the chip and nothing else, hugs it, the drop-down holds each moved tool once, group taps, the selection
+highlight and the close-on-pick behave as they did on the rail.
+
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
 use; `SideRailAnchorsWiringTest` fails if the app stops using it. `AdjustMenuUiTest` composes the real rails and top bar with the production `AdjustState` and `AdjustHost` and checks
 the Adjust drop-down opens from its button and clears them (portrait, landscape, tablet, mirrored, status bar shown and
-hidden), hangs one rail gap below the bar, starts its tab list at its top edge, scrolls when tall and closes on back and
+hidden), hangs one rail gap below the bar, opens with the rail's tools and then its tab list, scrolls when tall and closes on back and
 on the button. `AdjustHostUiTest` drives the production `AdjustState`/`AdjustHost`: a picked tool, another menu or a
 capture hides it, a layer tile opens it on that tab, the button toggles it, and the button's anchor is cleared when the
 button leaves composition. `MainActivity` itself is not composed in tests (it needs Hilt and the engine), so

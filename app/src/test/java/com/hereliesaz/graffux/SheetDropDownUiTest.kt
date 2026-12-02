@@ -230,7 +230,11 @@ class SheetDropDownUiTest {
         val d = rule.density.density
         val button = bounds("sheet.menu").single()
         assertTrue("$label sheet ${card.fmt(d)} not under button ${button.fmt(d)}", card.top >= button.bottom - 1f)
-        assertTrue("$label sheet ${card.fmt(d)} too far from button ${button.fmt(d)}", card.top - button.bottom <= RailEdgeGap.value * d * 3f + 8f * d)
+        // A full-width sheet cannot hang through the left rail, which now holds only the brush chip: it drops below it
+        // (room the rail used to fill), so the rail's own pill is allowed in the way.
+        val railBottom = bounds("rail.tools.pill").maxOfOrNull { it.bottom } ?: button.bottom
+        val allowed = maxOf(RailEdgeGap.value * d * 3f + 8f * d, railBottom - button.bottom + RailEdgeGap.value * d * 2f)
+        assertTrue("$label sheet ${card.fmt(d)} too far from button ${button.fmt(d)}", card.top - button.bottom <= allowed)
     }
 
     private fun sweep(rightHand: Boolean = true, rail: Boolean = true, extra: Boolean = false, bar: Int = 24) {

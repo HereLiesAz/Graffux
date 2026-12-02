@@ -136,6 +136,13 @@ class AdjustMenuUiTest {
                                 state = adjust, activeTool = Tool.NONE, otherMenuOpen = false, hideUiForCapture = false,
                                 anchor = anchors.adjust, adjustment = { null }, actions = photoActions,
                                 drag = drag, sheet = sheet, crop = null, retouch = null,
+                                // As MainActivity does: the left rail's tools, above the tabs.
+                                tools = {
+                                    ToolRail(
+                                        vm = actions, uiState = ui, lit = emptySet(), secondary = emptySet(),
+                                        callbacks = callbacks, section = ToolRailSection.MENU_TOOLS,
+                                    )
+                                },
                             )
                         }
                     }
@@ -185,9 +192,11 @@ class AdjustMenuUiTest {
         // Anchored to its button, not floating anywhere: never over it.
         val button = bounds("rail.$PHOTO_RAIL_ID").first()
         assertFalse("$label menu ${fmt(menu)} covers its own button ${fmt(button)}", button.overlaps(menu))
-        // The tab list starts at the card's top edge: the sheet's clearance for the stage buttons is not kept.
+        // The rail's tools open the card, and the tab list follows them with none of the sheet's clearance kept.
+        val tools = bounds("adjust.tools").single()
+        assertEquals("$label tools start at the card's top edge", menu.top, tools.top, 1f)
         val tabs = bounds("carousel.tabs").first()
-        assertEquals("$label tab list starts at the card's top edge", menu.top, tabs.top, 1f)
+        assertEquals("$label tab list follows the tools", tools.bottom, tabs.top, 1f)
         // Hung from its button, one rail gap (the host's gap) below the bar's pill that holds it, not touching it
         // and not further off.
         val pill = bounds("rail.topbar.pill").first()

@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "MaxLineLength", "LongParameterList", "CyclomaticComplexMethod", "MatchingDeclarationName", "FunctionNaming", "LongMethod", "TooManyFunctions")
+@file:Suppress("MagicNumber", "MaxLineLength", "LongParameterList", "CyclomaticComplexMethod", "MatchingDeclarationName", "FunctionNaming", "LongMethod", "TooManyFunctions", "ReturnCount")
 
 package com.hereliesaz.graffux
 
@@ -19,6 +19,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -144,12 +145,22 @@ internal class ToolRailCallbacks(
 )
 
 /** Which part of the chrome is being rendered. Combined is retained for standalone rail previews. */
-internal enum class ToolRailSection { PRIMARY_START, PRIMARY, SIDE, COMBINED }
+internal enum class ToolRailSection {
+    PRIMARY_START, PRIMARY,
+
+    /** The handed vertical rail: the brush-size chip only. Every other tool lives in [MENU_TOOLS]. */
+    SIDE,
+
+    /** The rest of the tools, drawn as a wrapping grid of rail buttons for the Adjust drop-down ([AdjustMenu]). */
+    MENU_TOOLS,
+    COMBINED,
+}
 
 /**
  * The editor's tool controls: PRIMARY_START is Colour and Adjustments at the top-left; PRIMARY
- * is 3D/Grid, Eraser and Brush beside the top-right logo. SIDE is the handed vertical rail
- * of size, remaining tools and the complementary axis/grid action.
+ * is 3D/Grid, Eraser and Brush beside the top-right logo. SIDE is the handed vertical rail: the
+ * brush-size chip alone. MENU_TOOLS is every other tool the rail used to hold (Fill, Text, the tool
+ * groups, Retouch, the complementary axis/grid action, Fit / View), for the Adjust drop-down.
  * COMBINED retains the original standalone preview layout and its pack-wheel callbacks.
  *
  * The size chip retains the size/hardness drag and brush menu. The primary Brush/Eraser callbacks
@@ -268,55 +279,8 @@ internal fun ToolRail(
         }
     }
 
-    if (section == ToolRailSection.PRIMARY_START) {
-        Row(
-            modifier = modifier.testTag("rail.primary.start"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            colour(grow = false)
-            ModeButton(
-                label = stringResource(DesignR.string.rail_adjust_photo),
-                tag = "rail.$PHOTO_RAIL_ID",
-                icon = RailIcons.Adjust,
-                on = PHOTO_RAIL_ID in lit,
-                onClick = callbacks.onAdjust,
-                modifier = callbacks.adjustAnchor,
-            )
-        }
-        return
-    }
-
-    if (section == ToolRailSection.PRIMARY) {
-        Row(
-            modifier = modifier.testTag("rail.primary"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (active3D) grid() else axis()
-            tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
-            tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
-        }
-        return
-    }
-
-    // One tools pill; Undo and Redo belong below the layers rail (LayersRail.kt).
-    Column(
-        verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.testTag("rail.tools"),
-    ) {
-    RailPill(Modifier.weight(1f, fill = false).testTag("rail.tools.pill")) {
-        // Tap for the item's card, drag up/down for size and across for hardness, long-press for
-        // the brush menu.
-        BrushSizeChip(uiState, vm, callbacks.onToolOptions, callbacks.onBrushMenu)
-        if (section == ToolRailSection.COMBINED) {
-            colour(grow = true)
-        RailDivider()
-        // The brush, back on the rail: the sheet is shut while drawing, and picking the brush up
-        // again must not need it. Its long-press menu stays on the size chip above.
-        tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
-        // Directly below the Brush: the pair the pack wheel opens from, centred between them.
-        tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
-        }
+    @Composable
+    fun menuTools() {
         tool(Tool.FILL, "Fill") { RailGlyph(RailIcons.Fill, active = it) }
         tool(Tool.TEXT, "Text") { active ->
             Text(
@@ -371,6 +335,69 @@ internal fun ToolRail(
                 RailGlyph(GraffuxIcons.ZoomFit)
             }
         }
+    }
+
+    if (section == ToolRailSection.PRIMARY_START) {
+        Row(
+            modifier = modifier.testTag("rail.primary.start"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            colour(grow = false)
+            ModeButton(
+                label = stringResource(DesignR.string.rail_adjust_photo),
+                tag = "rail.$PHOTO_RAIL_ID",
+                icon = RailIcons.Adjust,
+                on = PHOTO_RAIL_ID in lit,
+                onClick = callbacks.onAdjust,
+                modifier = callbacks.adjustAnchor,
+            )
+        }
+        return
+    }
+
+    if (section == ToolRailSection.PRIMARY) {
+        Row(
+            modifier = modifier.testTag("rail.primary"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (active3D) grid() else axis()
+            tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
+            tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
+        }
+        return
+    }
+
+    if (section == ToolRailSection.MENU_TOOLS) {
+        // The tools the side rail no longer holds, in the Adjust drop-down: the same buttons, tags, labels and
+        // highlights, wrapped to the card's width instead of stacked in a pill.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = modifier.fillMaxWidth().testTag("rail.menuTools"),
+            horizontalArrangement = Arrangement.Center,
+        ) { menuTools() }
+        return
+    }
+
+    // One tools pill; Undo and Redo belong below the layers rail (LayersRail.kt).
+    Column(
+        verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.testTag("rail.tools"),
+    ) {
+    RailPill(Modifier.weight(1f, fill = false).testTag("rail.tools.pill")) {
+        // Tap for the item's card, drag up/down for size and across for hardness, long-press for
+        // the brush menu.
+        BrushSizeChip(uiState, vm, callbacks.onToolOptions, callbacks.onBrushMenu)
+        if (section == ToolRailSection.COMBINED) {
+            colour(grow = true)
+        RailDivider()
+        // The brush, back on the rail: the sheet is shut while drawing, and picking the brush up
+        // again must not need it. Its long-press menu stays on the size chip above.
+        tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
+        // Directly below the Brush: the pair the pack wheel opens from, centred between them.
+        tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
+        }
+        if (section == ToolRailSection.COMBINED) menuTools()
     }
     }
 }

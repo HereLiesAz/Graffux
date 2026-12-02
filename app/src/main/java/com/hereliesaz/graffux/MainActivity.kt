@@ -1305,6 +1305,30 @@ private fun GraffuxApp(
             }
         }
 
+        // The rails' callbacks, shared by the side rail, the top bar and the tools the Adjust drop-down holds.
+        val railCallbacks = ToolRailCallbacks(
+                onToolOptions = openToolOptionsCard,
+                onToolGroup = { category ->
+                    showCarousel = true
+                    heroExpansion.collapse()
+                    carouselUi = carouselUi.copy(
+                        category = category, sheetOpen = true, tab = null, showingCarousel = true,
+                    )
+                    adjust.close()
+                },
+                onBrushMenu = {
+                    brushMenuOpen = true; meshMenuOpen = false; layerMenuFor = null; menuOpen = false
+                },
+                onMeshMenu = {
+                    meshMenuOpen = true; brushMenuOpen = false; layerMenuFor = null; menuOpen = false
+                },
+                onAdjust = openAdjust,
+                adjustAnchor = Modifier.adjustButtonAnchor(railAnchors),
+                onBrush = openBrushSheet,
+                onPackWheelToggle = toggleBrushSheet,
+                onPackWheelOpen = openBrushSheet,
+            )
+
         // The Adjust drop-down: the photo tabs and the open tab's controls, hanging from the top bar's Adjust
         // button and placed clear of the rails like the logo menu (AdjustMenu). Outside the chrome's ghosting, so a
         // slider's own row stays where it is while the rest of the chrome goes (PhotoDrag).
@@ -1329,6 +1353,17 @@ private fun GraffuxApp(
                     uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment != null }?.name,
                 ),
                 modifier = Modifier.zIndex(SHEET_Z),
+                // Every left-rail tool but the brush size lives here now (ToolRailSection.MENU_TOOLS).
+                tools = {
+                    ToolRail(
+                        vm = toolRailActions,
+                        uiState = uiState,
+                        lit = activeClassifiers,
+                        secondary = secondaryClassifiers,
+                        callbacks = railCallbacks,
+                        section = ToolRailSection.MENU_TOOLS,
+                    )
+                },
             )
         }
 
@@ -1360,28 +1395,6 @@ private fun GraffuxApp(
         // The onscreen chrome stays inside the safe drawing area; the canvas remains full bleed.
         ChromeSafeArea {
             if (!uiState.hideUiForCapture) ShownWhenNotDrawing(chrome, fillParent = true) {
-                val railCallbacks = ToolRailCallbacks(
-                        onToolOptions = openToolOptionsCard,
-                        onToolGroup = { category ->
-                            showCarousel = true
-                            heroExpansion.collapse()
-                            carouselUi = carouselUi.copy(
-                                category = category, sheetOpen = true, tab = null, showingCarousel = true,
-                            )
-                            adjust.close()
-                        },
-                        onBrushMenu = {
-                            brushMenuOpen = true; meshMenuOpen = false; layerMenuFor = null; menuOpen = false
-                        },
-                        onMeshMenu = {
-                            meshMenuOpen = true; brushMenuOpen = false; layerMenuFor = null; menuOpen = false
-                        },
-                        onAdjust = openAdjust,
-                        adjustAnchor = Modifier.adjustButtonAnchor(railAnchors),
-                        onBrush = openBrushSheet,
-                        onPackWheelToggle = toggleBrushSheet,
-                        onPackWheelOpen = openBrushSheet,
-                    )
                 ToolRail(
                     vm = toolRailActions,
                     uiState = uiState,
