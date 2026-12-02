@@ -474,6 +474,7 @@ private fun GraffuxApp(
     val railLayout by settingsVm.railLayout.collectAsState()
     val railReady by settingsVm.railReady.collectAsState()
     val railSaveFailed by settingsVm.railSaveFailed.collectAsState()
+    val railLoadFailed by settingsVm.railLoadFailed.collectAsState()
     val railDesignerEntry = stringResource(R.string.rail_designer_menu_entry)
     val propertiesPlacement =
         PropertiesPlacement.resolve(storedPlacement, LocalConfiguration.current.smallestScreenWidthDp)
@@ -2203,6 +2204,7 @@ private fun GraffuxApp(
                         modifier = Modifier.fillMaxSize(),
                         ready = railReady,
                         saveFailed = railSaveFailed,
+                        loadFailed = railLoadFailed,
                     )
                 }
             }
