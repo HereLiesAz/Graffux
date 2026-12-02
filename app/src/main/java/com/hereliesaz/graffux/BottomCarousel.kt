@@ -64,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.activity.compose.BackHandler
 import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -415,7 +414,7 @@ private fun BrushSwipeLibrary(
     LaunchedEffect(expansion) {
         snapshotFlow { strokeActive() }.collect { if (it) expansion.collapse() }
     }
-    BackHandler(enabled = expansion.expandedKey != null) { expansion.collapse() }
+    OwnedBackHandler(BackOwner.HERO_CARD, enabled = expansion.expandedKey != null) { expansion.collapse() }
     val expanded = content.entries.firstOrNull { it.key == expansion.expandedKey }
     val heroState = content.heroState
     BoxWithConstraints(modifier.widthIn(max = MaxCarouselWidth).fillMaxWidth()) {

@@ -315,7 +315,7 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
     val content = reliefChipContent(build, relief, strings) ?: return
     val shape = Gx.Corner.Panel
     val colors = MaterialTheme.colorScheme
-    BackHandler(enabled = content.building, onBack = actions.onCancel)
+    OwnedBackHandler(BackOwner.EDITOR, enabled = content.building, onBack = actions.onCancel)
     Column(
         modifier = modifier
             .widthIn(max = 420.dp)

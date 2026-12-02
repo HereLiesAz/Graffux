@@ -39,9 +39,20 @@ data class TextLayerParams(
      * a style — content stays per-layer.
      */
     val styleId: String? = null,
-    /** Box width in dp; null = auto (as wide as the widest line, no wrapping). Format 16. */
+    /**
+     * Box width in dp; null = auto (as wide as the widest line, no wrapping). Format 16.
+     *
+     * Reserved for the text-on-canvas work (spec/text-box.md): nothing writes it yet (no UI sets it), so every
+     * layer carries null and rasterizes as before. It is in the format now so projects saved by that work open
+     * here; the migration is the only other writer.
+     */
     val boxWidthDp: Float? = null,
-    /** Line alignment inside the box. Format 16. */
+    /**
+     * Line alignment inside the box. Format 16.
+     *
+     * Reserved for the text-on-canvas work alongside [boxWidthDp]: no UI writes it yet. It is not the layer
+     * alignment of the Align controls (`alignActiveLayer`), which moves the layer on the canvas.
+     */
     val align: TextBoxAlign = TextBoxAlign.LEFT,
 )
 

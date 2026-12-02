@@ -45,26 +45,35 @@ fun LaunchUpdatePrompt() {
         }
         done = true
     }
-    update?.let { available ->
-        UpdateDialog(
-            available,
-            onDismiss = { update = null },
-            // Later, Back or a tap outside: hold the prompt back for a week instead of asking again next launch.
-            onLater = { PrivacyConsent.snoozeUpdatePrompt(context.applicationContext); update = null },
-        )
-    }
+    update?.let { available -> LaunchUpdateDialog(available, onClosed = { update = null }) }
 }
 
 /**
- * The update modal: Update opens the channel, Later closes it. [onLater] is also what Back and a tap outside do,
- * so a user who does not want it now is not shown it again at every launch.
+ * The launch prompt's dialog with its two ways out wired as the privacy policy describes them: Back or a tap outside
+ * only close it (it asks again next launch, so an accidental tap cannot hide an update for a week), and only Later
+ * holds the launch check back for a week.
+ */
+@Suppress("FunctionNaming")
+@Composable
+internal fun LaunchUpdateDialog(available: UpdateStatus.Available, onClosed: () -> Unit) {
+    val context = LocalContext.current
+    UpdateDialog(
+        available,
+        onDismiss = onClosed,
+        onLater = { PrivacyConsent.snoozeUpdatePrompt(context.applicationContext); onClosed() },
+    )
+}
+
+/**
+ * The update modal: Update opens the channel, Later closes it and holds the launch prompt back ([onLater]). Back and a
+ * tap outside only close it ([onDismiss], with no snooze): an accidental tap must not hide an update for a week.
  */
 @Suppress("FunctionNaming")
 @Composable
 fun UpdateDialog(update: UpdateStatus.Available, onDismiss: () -> Unit, onLater: () -> Unit = onDismiss) {
     val context = LocalContext.current
     GraffuxAlertDialog(
-        onDismissRequest = onLater,
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.update_available)) },
         text = {
             Text(stringResource(R.string.update_available_message, update.version, update.channel.label))

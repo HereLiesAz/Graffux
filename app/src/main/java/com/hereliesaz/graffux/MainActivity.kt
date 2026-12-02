@@ -559,9 +559,9 @@ private fun GraffuxApp(
     // in the app is one or the other. Held here so the dialog composes with the others.
     var pendingForgetSelectionName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // System Back closes the topmost open piece of chrome instead of leaving the app. Settings,
-    // the project gate and the expanded hero card register their own handlers later in the
-    // composition, so they take precedence while they are up; AlertDialogs handle Back themselves.
+    // System Back closes the topmost open piece of chrome instead of leaving the app. Settings, the Rail designer,
+    // the project gate and the expanded hero card have handlers of their own, enabled only while BackOwners.top says
+    // they are on top (see backTop below); AlertDialogs handle Back themselves.
     val windowOrder = remember { WindowOpenOrder() }
     // Every open tool surface (popover, sheet, page, docked panel: see AdaptiveSurfaces) registers
     // its own dismiss here; Back closes the most recently opened one through that dismiss, so a
@@ -609,6 +609,13 @@ private fun GraffuxApp(
         closeAnimation = { vm.onToggleAnimationMode() },
         askWarp = { confirmLeaveWarp = true },
     )
+    val openToolboxes = toolboxIdsOpen(
+        shown = listOf(
+            "area.animation" to showAnimationRail, "area.model" to showModelRail, "area.reference" to showReferenceRail,
+            "area.figma" to showFigmaRail, "area.extensions" to showExtensionsRail,
+        ),
+        expansion = railExpansion,
+    )
     val backLayers = modeBackLayersAbove(modeBackState, modeBackActions) + listOf(
         BackLayer(showPosterMenu) { showPosterMenu = false },
         BackLayer(showViewMenu) { showViewMenu = false },
@@ -616,6 +623,9 @@ private fun GraffuxApp(
         BackLayer(brushMenuOpen) { brushMenuOpen = false },
         BackLayer(meshMenuOpen) { meshMenuOpen = false },
         BackLayer(uiState.surfaceViewsMenuOpen) { vm.onDismissSurfaceViews() },
+        // A workspace toolbox's open actions panel is a registered press-away surface that does not answer Back
+        // itself (AnchoredMenuPanel), so this layer, which owns its open flag, does: Back folds it.
+        BackLayer(openToolboxes.isNotEmpty()) { openToolboxes.forEach { vm.onRailHostExpansionChanged(it, false) } },
         BackLayer(layerMenuFor != null) { layerMenuFor = null },
         BackLayer(showAbout) { showAbout = false },
         BackLayer(showGestureHelp) { showGestureHelp = false },
@@ -623,7 +633,18 @@ private fun GraffuxApp(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
     ) + modeBackLayersBelow(modeBackState, modeBackActions)
-    androidx.activity.compose.BackHandler(enabled = backLayers.any { it.open }) { backLayers.topmost()?.close() }
+    // One owner answers Back at a time, in the order of BackOwner: the screens below register their own handlers,
+    // but only while they are on top, so a running operation or hidden UI is asked first however the screens were
+    // composed.
+    val backTop = BackOwners(
+        longOperationOrHiddenUi = modeBackState.aboveChrome,
+        frontDoor = projectGate?.let { frontDoorApplies(it) } == true,
+        cancellableProjectGate = projectGate?.cancellable == true,
+        railDesigner = showRailDesigner,
+        settings = showSettings,
+        expandedHeroCard = carouselOnScreen && heroExpansion.expandedKey != null,
+    ).top
+    EditorBackHandler(backLayers, backTop)
 
     val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
     // The QuickMenu opens where its gesture landed; from the rail there is no finger, so it opens
@@ -691,6 +712,16 @@ private fun GraffuxApp(
     val gateImagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris -> gateImages = uris }
+
+    // The front door's "pull in a photo": the picked images start the project as layers, on this screen's canvas size.
+    val frontDoorPhotoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris ->
+        val gate = projectGate
+        if (uris.isNotEmpty() && gate != null) {
+            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, uris)
+        }
+    }
 
     val referencePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -1013,6 +1044,7 @@ private fun GraffuxApp(
         LocalSurfaceBackStack provides surfaceBackStack,
         LocalSurfaceAnchor provides surfaceAnchor,
         LocalOverlayPortal provides overlayPortal,
+        LocalBackOwner provides backTop,
     ) {
     Box(
         modifier = Modifier
@@ -2391,7 +2423,19 @@ private fun GraffuxApp(
         // cancellable over one (File > New). Load goes through the same picker as File > Open; a cancelled picker
         // returns null and the dialog simply stays.
         projectGate?.let { gate ->
-            ProjectGateDialog(
+            if (frontDoorApplies(gate)) {
+                // No project yet: one line and two ways in, not the form. The form stays one tap away in the menu's
+                // New project (it is cancellable over an open project, so it shows there).
+                FrontDoor(
+                    busy = gate.busyLabel != null,
+                    onDraw = { vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight) },
+                    onPhoto = {
+                        frontDoorPhotoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
+                )
+            } else ProjectGateDialog(
                 state = gate,
                 onLoad = { projectOpener.launch(arrayOf("*/*")) },
                 onSave = { name, w, h ->
@@ -2404,6 +2448,7 @@ private fun GraffuxApp(
                 },
                 imperial = uiState.isImperialUnits,
                 onCancel = { vm.dismissProjectGate(); gateImages = emptyList() },
+                backEnabled = backTop == BackOwner.PROJECT_GATE,
             )
         }
     }

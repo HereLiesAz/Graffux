@@ -44,8 +44,24 @@ white and `LocalStrokes.hair` thick.
 ## Designer UI
 
 Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off
-buttons), a location chip row per control (Menu or Rail n), Add rail (disabled at the cap) and Reset. Every target is
+buttons), a location chip row per control (Menu or Rail n), Add rail (disabled at the cap), One-hand layout and Reset. Every target is
 at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at once and then stored, in order; if the store refuses it, the layout goes back to the stored one and a line says the change could not be saved. Until the store has answered, every control is disabled and a line says so (an edit on the default shown while loading would overwrite the saved layout). A failed first read is tried three times, half a second and then a second apart; if none answers, the line changes to say the layout could not be read and that closing and reopening the app tries again, and the controls stay off. When several edits are queued, a failed write only takes the screen back (and raises the line) if no newer edit exists, since a newer edit is built on it and may still be stored. The schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
+
+## One-hand layout
+
+A preset, not a mode: `RailPresets.oneHand(rightHanded)` is an ordinary `RailLayout`, applied by the designer's "One-hand
+layout" button through the same `onChange` and storage as any edit (so it is shown at once, stored in order, edited and
+Reset like a layout the user built). It replaces the layout with one vertical rail, `tools`, on the edge of the drawing
+hand (RIGHT when right-handed, LEFT when left-handed: the hand that holds the phone, opposite the usual tool rail) at its
+bottom end (`END`), where the thumb rests, holding six controls in order: brush size, Fill, Text, Vector, Selection,
+Transform. Everything else is in the menu, as for any layout. A bottom row was tried first and rejected: a lone top or
+bottom rail is only as wide as the side rails leave (259dp at 411dp wide) and takes the whole row whatever its place, so
+six controls scroll and it cannot sit at a thumb's end. Handedness is read when the button is pressed; switching hands
+later does not move the rail, so press it again.
+
+Not in the preset, because the model cannot say it: larger touch targets (a layout has no size; the rail keeps the
+standard 48dp targets), and undo, redo and the eraser as rail controls (they are not `RailControls`; undo and redo live
+on the history pill). `RailPresetUiTest` applies it through the real designer and checks the real rail.
 
 ## Limits
 

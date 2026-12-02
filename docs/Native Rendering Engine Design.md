@@ -444,7 +444,10 @@ the only place tier values live) and stores the tier keyed by GPU+driver and app
 (`GpuTierStore`). A changed driver string or app version recalibrates.
 
 When it runs is tied to the **mandatory project dialog** (`ProjectGateDialog`), shown whenever
-there is no project to work in (first launch with no projects, and File > New). It has a name
+there is no project to work in (first launch with no projects, and File > New). With no project open the app draws the
+gate's state as the first-run front door (`FrontDoor`: "Draw. Or pull in a photo.", Draw or Pull in a photo) instead of
+the form; the gate state, its calibration and its Save path are the same, and File > New over an open project still
+shows the form. It has a name
 field, Load… (system picker) and Save, and no cancel path: no close button, taps outside are
 swallowed, and it installs no back handler, so Back keeps the app's existing root behaviour.
 Calibration starts when the dialog opens (unless a tier is stored). Save shows "Saving…" while the

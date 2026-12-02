@@ -82,8 +82,13 @@ fun ProjectGateDialog(
     onPickImages: () -> Unit = {},
     imperial: Boolean = true,
     onCancel: () -> Unit = {},
+    /**
+     * Whether Back may cancel. The host turns it off while something outranks the dialog (a running operation), so
+     * the dialog's handler, registered after the host's own, does not shadow it.
+     */
+    backEnabled: Boolean = true,
 ) {
-    if (state.cancellable) BackHandler(onBack = onCancel)
+    if (state.cancellable) BackHandler(enabled = backEnabled, onBack = onCancel)
     RegisterModalSurface()
     // Saveable: a rotation (or process death) on first run must not lose the typed name, the
     // document type or a custom size.

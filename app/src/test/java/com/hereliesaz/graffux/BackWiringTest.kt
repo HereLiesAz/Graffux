@@ -8,7 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * [ModeBackLayersTest] and [UpdatePromptTest] pin the pieces; this fails if MainActivity, Settings or the launch
+ * [ModeBackLayersTest], [BackOrderUiTest] (behaviour, with the real screens) and [UpdatePromptTest] pin the pieces; this
+ * is only the check that the pieces are plugged in, since MainActivity itself is not composed in tests. It fails if MainActivity, Settings or the launch
  * update prompt stop composing them: Back from the editor's modes, the Settings round trip, the privacy policy row, and
  * the update prompt's switch and snooze. Each rule has a mutation test that breaks that one piece of the real source.
  */
@@ -35,6 +36,13 @@ class BackWiringTest {
         if (!main.contains("settingsNav = settingsNav.settle(settingsPageOpen)")) add("each of those pages returns to Settings")
         if (!main.contains("val settingsPageOpen = showDocDialog || showBgDialog || showRailDesigner")) add("a Settings page is any of the three")
         if (!main.contains("scrollState = settingsScroll")) add("Settings keeps its scroll position across the round trip")
+        if (!main.contains("EditorBackHandler(backLayers, backTop)")) add("the list answers Back through the one owner")
+        if (!main.contains("LocalBackOwner provides backTop")) add("the screens are told who owns Back")
+        if (!main.contains("longOperationOrHiddenUi = modeBackState.aboveChrome,")) add("a running operation or hidden UI owns Back")
+        if (!main.contains("frontDoor = projectGate?.let { frontDoorApplies(it) } == true,")) add("the first-run front door lets Back leave")
+        if (!main.contains("cancellableProjectGate = projectGate?.cancellable == true,")) add("the cancellable project dialog is an owner")
+        if (!main.contains("backEnabled = backTop == BackOwner.PROJECT_GATE")) add("the project dialog answers Back only as the owner")
+        if (!main.contains("BackLayer(openToolboxes.isNotEmpty())")) add("Back folds an open toolbox")
     }
 
     @Test fun `the real MainActivity wires Back and the Settings round trip`() {
