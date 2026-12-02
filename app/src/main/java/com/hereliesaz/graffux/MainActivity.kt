@@ -364,6 +364,9 @@ private fun GraffuxApp(
     var brushMenuOpen by rememberSaveable { mutableStateOf(false) }
     var meshMenuOpen by rememberSaveable { mutableStateOf(false) }
     // The sheet button's bounds on screen: the sheet's drop-down hangs from it.
+    // What the top bar settled on at its width ([topBarLayout]): the padding its end buttons follow and whether the
+    // grid / axis slot is in the Adjust drop-down instead.
+    var topBarLayout by remember { mutableStateOf(TopBarLayout()) }
     var sheetAnchor by remember { mutableStateOf<com.hereliesaz.graffitixr.design.components.DropRect?>(null) }
     // Where the set wheel is while it shows; the rotation triangle keeps its touch bands off it.
     val setWheelBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -1345,7 +1348,10 @@ private fun GraffuxApp(
         // The Adjust drop-down: the photo tabs and the open tab's controls, hanging from the top bar's Adjust
         // button and placed clear of the rails like the logo menu (AdjustMenu). Outside the chrome's ghosting, so a
         // slider's own row stays where it is while the rest of the chrome goes (PhotoDrag).
-        androidx.compose.runtime.CompositionLocalProvider(LocalSetWheelBounds provides setWheelBounds) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalSetWheelBounds provides setWheelBounds,
+            LocalTopBarToggleInMenu provides topBarLayout.toggleInMenu,
+        ) {
             AdjustHost(
                 state = adjust,
                 activeTool = uiState.activeTool,
@@ -1411,17 +1417,19 @@ private fun GraffuxApp(
             if (!uiState.hideUiForCapture) ShownWhenNotDrawing(chrome, fillParent = true) {
                 // The user's rails (the rail designer): by default the one rail with the brush size, away from the
                 // drawing hand. Every control no rail holds is in the Adjust drop-down.
-                ConfiguredRails(
-                    layout = shownRailLayout,
-                    rightHanded = uiState.isRightHanded,
-                    vm = toolRailActions,
-                    uiState = uiState,
-                    lit = activeClassifiers,
-                    secondary = secondaryClassifiers,
-                    callbacks = railCallbacks,
-                    anchors = railAnchors,
-                    around = railAround,
-                )
+                CompositionLocalProvider(LocalTopBarToggleInMenu provides topBarLayout.toggleInMenu) {
+                    ConfiguredRails(
+                        layout = shownRailLayout,
+                        rightHanded = uiState.isRightHanded,
+                        vm = toolRailActions,
+                        uiState = uiState,
+                        lit = activeClassifiers,
+                        secondary = secondaryClassifiers,
+                        callbacks = railCallbacks,
+                        anchors = railAnchors,
+                        around = railAround,
+                    )
+                }
                 EditorTopBar(
                     vm = toolRailActions,
                     uiState = uiState,
@@ -1432,6 +1440,7 @@ private fun GraffuxApp(
                     panelWidth = if (panelDocked) PropertiesPanelWidth else 0.dp,
                     panelOnEnd = uiState.isRightHanded,
                     sheetButtonSlot = sheetButtonShown,
+                    onLayout = { topBarLayout = it },
                 )
                 // The sheet's button, over the bar's start slot (the mirror of the logo): the sheet hangs from it.
                 if (sheetButtonShown) {
@@ -1446,7 +1455,7 @@ private fun GraffuxApp(
                         },
                         onAnchor = { sheetAnchor = it },
                         modifier = Modifier.align(Alignment.TopStart)
-                            .padding(top = TopBarButtonTop, start = RailSideInset + RailPillPadding),
+                            .padding(top = TopBarButtonTop, start = RailSideInset + topBarLayout.pillPadding),
                     )
                 }
                 if (brushMenuOpen) {
@@ -1712,6 +1721,7 @@ private fun GraffuxApp(
                         }
                     },
                     fixedTopSlot = true,
+                    pillPadding = topBarLayout.pillPadding,
                 )
             }
 

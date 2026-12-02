@@ -346,7 +346,9 @@ codebase is deferred scope or a real gap in the install-report flow.
   and previous-set quick buttons remain gone.
   **Placement and container.** The sheet is a left drop-down, not a bottom sheet. `SheetDropDown` (`SheetDropDown.kt`,
   formerly `CarouselSheet.kt`) hangs from `SheetMenuButton` (the start of the top bar, the mirror of the logo; the
-  bar reserves its slot with `EditorTopBar(sheetButtonSlot)`). The button reports its screen bounds into `sheetAnchor`
+  bar reserves its slot with `EditorTopBar(sheetButtonSlot)`; at narrow widths `topBarLayout` trims the pill padding and
+  moves the grid / axis slot into the Adjust drop-down so nothing overflows down to 312dp, see `spec/chrome-layout.md`).
+  The button reports its screen bounds into `sheetAnchor`
   and the card is placed by `AnchoredDropDown` / `placeDropDown` from the `ChromeObstacles` registry alone, preferring below
   the button, so it avoids every rail, the top bar, docked panels, toolboxes and any registered rail whatever the layout.
   The body is laid out against the screen's height as before (its detents are fractions of it); the card shows as much

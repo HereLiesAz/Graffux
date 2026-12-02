@@ -132,6 +132,24 @@ registered chrome:
 
 `ChromeSurfacesUiTest`, `ValuePopoverPlacementUiTest` and `ClearRunTest` cover these in `:core:design`.
 
+## Top bar at narrow widths
+
+The bar holds up to seven 48dp targets in one row: the sheet button, Colour, Adjust, the grid / axis slot, Eraser, Brush
+and the logo, in a pill with 12dp beside it and 5dp inside each end. That is 346dp of bar, so a 411dp window fits and a
+360dp or 320dp one did not (the Brush ran into the logo by 10dp and 46dp). No target is made smaller. `topBarLayout`
+(`TopBar.kt`) makes the room by giving up, in this order: the pill's end padding (down to 4dp), the grid / axis slot,
+then the rest of the padding. Below 368dp (7 targets and 4dp each end) the slot leaves the bar and the Adjust drop-down
+draws both the axis and the grid (`RailControlContext.topBarToggleInMenu`, `LocalTopBarToggleInMenu`), so the control
+stays reachable and its menu still hangs from the Adjust button. The row then fits from a 312dp window (6 targets, no
+padding), which is the least width the chrome supports.
+
+`EditorTopBar` reports its `TopBarLayout` through `onLayout`. The sheet button and the logo are drawn over the bar's
+ends by `MainActivity`, so they sit at `RailSideInset + pillPadding` (`LogoMenu(pillPadding)`) and keep their anchors and
+obstacle registration; the pill is still the one `chromeObstacle`. `TopBarOverflowUiTest` composes the real bar with the
+real sheet button and logo at 320, 360 and 411dp (portrait), a narrow landscape, mirrored, at 1.3x font scale, with and
+without the sheet button, and fails if any target leaves the pill, two targets overlap, a target is under 48dp or the
+grid / axis control is in neither the bar nor the menu.
+
 ## Content below the top bar
 
 Full-bleed content in modules that cannot see the app's chrome (the editor's HUD, 3D toolbar and nib dial) hangs

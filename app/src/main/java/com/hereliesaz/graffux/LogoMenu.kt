@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.RailIcons
 import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
@@ -51,6 +52,8 @@ internal fun LogoMenu(
     rows: List<MenuRow>,
     modifier: Modifier = Modifier,
     fixedTopSlot: Boolean = false,
+    /** The top bar's end padding the fixed slot sits inside ([TopBarLayout.pillPadding]). */
+    pillPadding: Dp = RailPillPadding,
 ) {
     val description = stringResource(R.string.logo_menu_description)
     val openLabel = stringResource(R.string.logo_menu_open)
@@ -67,7 +70,7 @@ internal fun LogoMenu(
             modifier = Modifier.align(Alignment.TopEnd).padding(
                 top = if (fixedTopSlot) TopBarButtonTop + LogoTouchPad else RailTopInset,
                 end = if (fixedTopSlot) {
-                    RailSideInset + RailPillPadding
+                    RailSideInset + pillPadding
                 } else {
                     (if (open) RailSideInset else LogoShutEndInset) - LogoTouchPad
                 },

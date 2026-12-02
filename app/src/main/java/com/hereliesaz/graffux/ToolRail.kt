@@ -295,7 +295,8 @@ internal fun ToolRail(
         }
     }
 
-    val controlContext = railControlContext(uiState)
+    val toggleInMenu = LocalTopBarToggleInMenu.current
+    val controlContext = railControlContext(uiState, toggleInMenu)
 
     /** One control, by its [RailControls] id. Whether it applies right now is [visibleRailControls]'s call. */
     @Composable
@@ -349,7 +350,7 @@ internal fun ToolRail(
     /** [ids] that apply now, in order. [combined] is the standalone preview, which also draws the Adjust button. */
     @Composable
     fun controlList(ids: List<String>, combined: Boolean = false, anchored: Boolean = false) {
-        for (id in visibleRailControls(ids, uiState, combined)) {
+        for (id in visibleRailControls(ids, uiState, combined, toggleInMenu)) {
             if (anchored) Box(callbacks.controlAnchor(id)) { control(id) } else control(id)
             if (combined && id == RailControls.RETOUCH) {
                 ModeButton(
@@ -387,7 +388,7 @@ internal fun ToolRail(
             modifier = modifier.testTag("rail.primary"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (active3D) grid() else axis()
+            if (!toggleInMenu) if (active3D) grid() else axis()
             tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
             tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
         }
@@ -398,7 +399,7 @@ internal fun ToolRail(
         // The controls no rail holds, in the Adjust drop-down: the same buttons, tags, labels and
         // highlights, wrapped to the card's width instead of stacked in a pill.
         val ids = controls ?: RailControls.ALL.filter { it != RailControls.BRUSH_SIZE }
-        if (visibleRailControls(ids, uiState).isEmpty()) return
+        if (visibleRailControls(ids, uiState, topBarToggleInMenu = toggleInMenu).isEmpty()) return
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
             modifier = modifier.fillMaxWidth().testTag("rail.menuTools"),
@@ -410,7 +411,7 @@ internal fun ToolRail(
     if (section == ToolRailSection.SIDE) {
         // A designer rail: its controls in order, in a pill along its edge. The default rail is the brush size alone.
         val ids = controls ?: listOf(RailControls.BRUSH_SIZE)
-        if (visibleRailControls(ids, uiState).isEmpty()) return
+        if (visibleRailControls(ids, uiState, topBarToggleInMenu = toggleInMenu).isEmpty()) return
         if (horizontal) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(RailEdgeGap),
