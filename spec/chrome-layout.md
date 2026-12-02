@@ -97,6 +97,21 @@ button while the control lives in the drop-down. `RailHostUiTest` composes the p
 registry, `AdjustState` and top bar (2D, 3D, Fit, View pad, Retouch, close-on-pick, both hands); `RailDesignerUiTest`
 composes the real designer beside it on one shared layout; `RailDesignerWiringTest` checks MainActivity's wiring.
 
+Rows that do not fit. A top or bottom rail needs room between the side rails, a docked panel and the layers rail. When
+that room is under `RailRowMinRoom` (104dp), `visibleRailLayout` (`fittingRows`) leaves top and bottom rails out, and the
+rails and the Adjust drop-down are both given that one result, so a control whose row is left out is in the drop-down
+(and its menus anchor to the Adjust button) rather than drawn squeezed or lost. The stored layout is unchanged and the
+rows return when the room does. See [rail-designer.md](rail-designer.md) for the widths.
+
+Default menu anchor. On the default layout only the brush size is on a rail, so the brush menu hangs from its chip and
+every other control's menu (wire mesh, surface drawings, and any other) hangs from the Adjust button;
+`SideRailAnchors.anchorOf(id)` returns the control's own bounds while it is on a visible rail and the Adjust button
+otherwise, including when the designer moves it to or from a rail.
+
+Rail designer page. `RailDesigner` is a full-screen page (not placed), so it registers no obstacle. It disables every
+control with a line until the settings store has answered, says so when the store could not be read after its retries,
+and says so when a change could not be saved and was taken back.
+
 The quick menu (`QuickMenu`) is not placed by these rules on purpose: it opens centred on the point where four fingers
 landed, a position the user chose with their hand, and dismisses on the next touch; moving it would defeat the gesture.
 

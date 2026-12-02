@@ -10,6 +10,7 @@ import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.data.prediction.PredictionReportRepository
 import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -116,37 +117,70 @@ class SettingsViewModel @Inject constructor(
     /** True after an edit could not be stored (and was taken back); cleared by the next edit. */
     val railSaveFailed: StateFlow<Boolean> = _railSaveFailed
 
+    private val _railLoadFailed = MutableStateFlow(false)
+
+    /**
+     * True once the store could not be read after every attempt ([RAIL_READ_ATTEMPTS]): the designer stays off (so a
+     * default is never stored over the real layout) and says so, instead of claiming to still be loading.
+     */
+    val railLoadFailed: StateFlow<Boolean> = _railLoadFailed
+
+    /** Guards the four fields below and every write to [_railLayout] that depends on them. */
+    private val railLock = Any()
+
     /** The layout the store last reported: what a failed write goes back to. */
-    @Volatile
     private var railStored: RailLayout? = null
 
-    /** The last layout this view-model wrote: once there is one, it is the only emission the screen follows. */
-    @Volatile
+    /** The last layout this view-model wrote: once there is one, it is the only thing the screen follows. */
     private var railLastWritten: RailLayout? = null
 
+    /** The number of the latest edit; a failed write only reverts the screen if it is still this one. */
+    private var railEditCount = 0
+
+    /** One queued write and the edit it belongs to. */
+    private class RailWrite(val edit: Int, val run: suspend () -> Boolean)
+
     /** Writes in the order they were made, one at a time (launches on the IO pool alone are unordered). */
-    private val railWrites = kotlinx.coroutines.channels.Channel<suspend () -> Boolean>(
+    private val railWrites = kotlinx.coroutines.channels.Channel<RailWrite>(
         kotlinx.coroutines.channels.Channel.UNLIMITED,
     )
 
     init {
         viewModelScope.launch {
-            settings.railLayout.collect {
-                railStored = it
-                _railReady.value = true
-                // Never let an emission older than the user's latest edit take the screen back: once there is an
-                // edit, only the emission that equals it (its own write landing) is followed.
-                val written = railLastWritten
-                if (written == null || it == written) _railLayout.value = it
+            var attempt = 0
+            while (true) {
+                var answered = false
+                // The read ends without a word on an I/O error; an answer that came before the end is enough.
+                settings.railLayout.collect {
+                    answered = true
+                    synchronized(railLock) {
+                        railStored = it
+                        // Never let an emission older than the user's latest edit take the screen back: once there
+                        // is an edit, the screen shows the edits, not the store.
+                        if (railLastWritten == null) _railLayout.value = it
+                    }
+                    _railLoadFailed.value = false
+                    _railReady.value = true
+                }
+                attempt++
+                if (answered || attempt >= RAIL_READ_ATTEMPTS) break
+                delay(RAIL_READ_RETRY_MS * attempt)
             }
+            if (!_railReady.value) _railLoadFailed.value = true
         }
         viewModelScope.launch(dispatchers.io) {
             for (write in railWrites) {
-                val stored = runCatching { write() }.getOrDefault(false)
+                val stored = runCatching { write.run() }.getOrDefault(false)
                 if (!stored) {
-                    railLastWritten = null
-                    railStored?.let { _railLayout.value = it }
-                    _railSaveFailed.value = true
+                    // Per write: a newer edit is built on this one's layout and may still land, so only the latest
+                    // edit's failure puts the stored layout back and says so.
+                    synchronized(railLock) {
+                        if (write.edit == railEditCount) {
+                            railLastWritten = null
+                            railStored?.let { _railLayout.value = it }
+                            _railSaveFailed.value = true
+                        }
+                    }
                 }
             }
         }
@@ -154,10 +188,12 @@ class SettingsViewModel @Inject constructor(
 
     private fun writeRail(next: RailLayout, write: suspend () -> Boolean) {
         if (!_railReady.value) return
-        _railSaveFailed.value = false
-        _railLayout.value = next
-        railLastWritten = next
-        railWrites.trySend(write)
+        synchronized(railLock) {
+            _railSaveFailed.value = false
+            _railLayout.value = next
+            railLastWritten = next
+            railWrites.trySend(RailWrite(++railEditCount, write))
+        }
     }
 
     /**
@@ -211,5 +247,13 @@ class SettingsViewModel @Inject constructor(
 
     fun setGestureAction(slot: GestureSlot, action: GestureAction) = viewModelScope.launch(dispatchers.io) {
         settings.setGestureAction(slot, action)
+    }
+
+    private companion object {
+        /** Tries at reading the rail layout before the designer says it could not be read. */
+        const val RAIL_READ_ATTEMPTS = 3
+
+        /** Wait before retry n is n times this. */
+        const val RAIL_READ_RETRY_MS = 500L
     }
 }
