@@ -38,6 +38,7 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
 internal fun SettingsFrame(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val title = stringResource(R.string.settings_title)
@@ -49,7 +50,7 @@ internal fun SettingsFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

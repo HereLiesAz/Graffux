@@ -16,6 +16,7 @@ fun PrivacyConsentRows() {
     val context = LocalContext.current
     var analytics by remember { mutableStateOf(PrivacyConsent.analyticsEnabled(context)) }
     var crashes by remember { mutableStateOf(PrivacyConsent.crashReportsEnabled(context)) }
+    var updateCheck by remember { mutableStateOf(PrivacyConsent.updateCheckEnabled(context)) }
     SwitchRow(
         title = stringResource(R.string.settings_analytics),
         subtitle = stringResource(R.string.settings_analytics_hint),
@@ -33,6 +34,16 @@ fun PrivacyConsentRows() {
         onCheckedChange = {
             crashes = it
             PrivacyConsent.setCrashReportsEnabled(context, it)
+        },
+    )
+    HorizontalDivider()
+    SwitchRow(
+        title = stringResource(R.string.settings_update_check),
+        subtitle = stringResource(R.string.settings_update_check_hint),
+        checked = updateCheck,
+        onCheckedChange = {
+            updateCheck = it
+            PrivacyConsent.setUpdateCheckEnabled(context, it)
         },
     )
     HorizontalDivider()

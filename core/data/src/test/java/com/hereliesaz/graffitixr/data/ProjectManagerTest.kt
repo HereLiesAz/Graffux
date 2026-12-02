@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -925,5 +926,26 @@ class ProjectManagerTest {
         assertTrue(encoded.contains("\"formatVersion\":${com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION}"))
         val back = manager.decodeProject(encoded)
         assertEquals(params, back.layers.single().textParams)
+    }
+
+    // B1: the page colour is part of the document. It was never written, so every relaunch exported on the
+    // Settings default. An additive field with a null default: no format bump (see GraffitiProject.canvasBackground).
+    @Test
+    fun `the canvas background colour is saved with the project and comes back`() = runTest {
+        val red = 0xFFFF0000.toInt()
+        manager.saveProject(mockContext, GraffitiProject(id = "bg", name = "Red page", canvasBackground = red))
+
+        assertEquals(red, manager.loadProjectMetadata(mockContext, "bg")?.canvasBackground)
+        assertTrue(File(tempFilesDir, "projects/bg/project.json").readText().contains("canvasBackground"))
+    }
+
+    @Test
+    fun `a project saved before the colour existed opens with none and keeps its format`() = runTest {
+        val dir = File(tempFilesDir, "projects/old_bg").also { it.mkdirs() }
+        File(dir, "project.json").writeText("""{"id":"old_bg","name":"Before","formatVersion":$CURRENT_FORMAT_VERSION}""")
+
+        val loaded = manager.loadProjectMetadata(mockContext, "old_bg")
+        assertNull(loaded?.canvasBackground)
+        assertEquals(CURRENT_FORMAT_VERSION, loaded?.formatVersion)
     }
 }

@@ -920,6 +920,12 @@ class EditorViewModel @Inject constructor(
     /** The Colour sheet's recent colours, newest first (at most [RECENT_COLORS_MAX]), kept across restarts. */
     val recentColors: StateFlow<List<Color>> = recentColorStore.colors
 
+    /** The Settings default colour, for a project that has none of its own (see [projectHasBackground]). */
+    private var defaultCanvasBackground: Color = com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND
+
+    /** True once the open project carries its own page colour (loaded with it, or picked since). */
+    private var projectHasBackground = false
+
     init {
         // Restore purchases on startup: finishes pending ones, re-checks every licence held, and
         // removes any the repository says were refunded. Best effort; a network failure, an
@@ -2686,9 +2692,12 @@ class EditorViewModel @Inject constructor(
             settingsRepository.recentColors.take(1).collect { stored -> recentColorStore.onLoaded(stored) }
         }
         viewModelScope.launch(dispatchers.io) { recentColorStore.runWriter() }
+        // The Settings colour is only the default for a project that has not chosen its own: it is
+        // re-emitted whenever any setting changes, so it must never overwrite a project's saved colour.
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
-                dispatch(EditorIntent.SetCanvasBackground(Color(argb.toLong() and 0xFFFFFFFFL)))
+                defaultCanvasBackground = Color(argb.toLong() and 0xFFFFFFFFL)
+                if (!projectHasBackground) dispatch(EditorIntent.SetCanvasBackground(defaultCanvasBackground))
             }
         }
         // Performance settings, mirrored into UiState so the hot paths (onStrokePoint, layer
@@ -2818,6 +2827,13 @@ class EditorViewModel @Inject constructor(
                         )
                         dispatch(EditorIntent.SetDocumentSize(project.documentWidth, project.documentHeight))
                         dispatch(EditorIntent.SetCanvasSubstrate(project.canvasSubstrateId))
+                        projectHasBackground = project.canvasBackground != null
+                        dispatch(
+                            EditorIntent.SetCanvasBackground(
+                                project.canvasBackground?.let { Color(it.toLong() and 0xFFFFFFFFL) }
+                                    ?: defaultCanvasBackground,
+                            ),
+                        )
                         dispatch(EditorIntent.SetSavedSelections(project.savedSelections))
                         dispatch(EditorIntent.SetDocumentCrop(project.documentCrop))
                         loadAdjustmentMasks(layers)
@@ -5448,6 +5464,7 @@ class EditorViewModel @Inject constructor(
                 documentWidth = _uiState.value.documentWidth,
                 documentHeight = _uiState.value.documentHeight,
                 canvasSubstrateId = _uiState.value.canvasSubstrateId,
+                canvasBackground = savedCanvasBackground(),
                 savedSelections = _uiState.value.savedSelections,
                 documentCrop = _uiState.value.documentCrop,
                 sceneCamera = _uiState.value.sceneCamera,
@@ -5468,6 +5485,7 @@ class EditorViewModel @Inject constructor(
                     documentWidth = _uiState.value.documentWidth,
                     documentHeight = _uiState.value.documentHeight,
                     canvasSubstrateId = _uiState.value.canvasSubstrateId,
+                    canvasBackground = savedCanvasBackground() ?: current.canvasBackground,
                     savedSelections = _uiState.value.savedSelections,
                     documentCrop = _uiState.value.documentCrop,
                     // Format 7: the ink lives in 3D strokes layers; the project-level lists stay empty.
@@ -5830,6 +5848,15 @@ class EditorViewModel @Inject constructor(
     }
 
     fun setActiveTool(tool: Tool) {
+        // An open Distort/Warp session keeps its full-screen handle overlay up, which sits above the brush
+        // surfaces: a tool picked now would be a dead surface that says nothing. Picking one applies the session
+        // (the reading that loses nothing, as switching transform mode does) and says so; Undo reverts it.
+        val session = _uiState.value
+        if (tool != Tool.NONE && session.transformMode != TransformMode.FREEFORM && session.warpHandles.isNotEmpty()) {
+            val label = session.transformMode.label
+            onApplyWarp()
+            showHud(context.getString(DesignR.string.hud_warp_applied_for_tool, label))
+        }
         if (tool == Tool.TEXT) {
             onAddTextLayer()
             return
@@ -5944,8 +5971,13 @@ class EditorViewModel @Inject constructor(
         saveProject()
     }
 
+    /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */
+    private fun savedCanvasBackground(): Int? =
+        if (projectHasBackground) _uiState.value.canvasBackground.toArgb() else null
+
     /** Sets the canvas/artboard background colour (behind all layers). Persisted with the project. */
     fun setCanvasBackground(color: androidx.compose.ui.graphics.Color) {
+        projectHasBackground = true
         dispatch(EditorIntent.SetCanvasBackground(color))
         saveProject()
     }
@@ -6930,50 +6962,70 @@ class EditorViewModel @Inject constructor(
         dispatch(EditorIntent.SetLoading(true, "Duplicating layer…"))
 
         viewModelScope.launch(dispatchers.io) {
-            val currentBitmap = layer.bitmap
-            val copiedHeight = layer.heightMap?.copyOf()
-                ?: layerStore.heightBaseCopyOrNull(id)
-            val copiedWetness = layerStore.wetnessStateCopyOrNull(id)
-            val copiedImpasto = layerStore.impastoMaterialStateCopyOrNull(id)
-            val newBitmap = currentBitmap?.copy(currentBitmap.config ?: Bitmap.Config.ARGB_8888, true)
-            val newUri = newBitmap?.let { bmp ->
-                val filename = "layer_dup_${UUID.randomUUID()}.png"
-                val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bmp))
-                "file://$path".toUri()
-            } ?: layer.uri
+            // A failed copy or write (OOM, disk full) must neither crash the app nor leave the spinner up for
+            // good: the overlay has no Cancel here, so its scrim would swallow every touch. Nothing was added
+            // yet (the layer lands in the one main-thread step at the end), so the document is as it was.
+            var copy: Bitmap? = null
+            try {
+                val currentBitmap = layer.bitmap
+                val copiedHeight = layer.heightMap?.copyOf()
+                    ?: layerStore.heightBaseCopyOrNull(id)
+                val copiedWetness = layerStore.wetnessStateCopyOrNull(id)
+                val copiedImpasto = layerStore.impastoMaterialStateCopyOrNull(id)
+                val newBitmap = currentBitmap?.copy(currentBitmap.config ?: Bitmap.Config.ARGB_8888, true)
+                    .also { copy = it }
+                val newUri = newBitmap?.let { bmp ->
+                    val filename = "layer_dup_${UUID.randomUUID()}.png"
+                    val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bmp))
+                    "file://$path".toUri()
+                } ?: layer.uri
 
-            val duplicated = layer.copy(
-                id = UUID.randomUUID().toString(),
-                name = "${layer.name} Copy",
-                bitmap = newBitmap,
-                uri = newUri,
-                heightMap = copiedHeight?.copyOf(),
-            )
-            val viewCopies = duplicateViewImages(layer, duplicated, projectId)
+                val duplicated = layer.copy(
+                    id = UUID.randomUUID().toString(),
+                    name = "${layer.name} Copy",
+                    bitmap = newBitmap,
+                    uri = newUri,
+                    heightMap = copiedHeight?.copyOf(),
+                )
+                val viewCopies = duplicateViewImages(layer, duplicated, projectId)
 
-            newBitmap?.let { bmp ->
-                putLayerBase(duplicated.id, bmp)
-                layerStore.initStrokes(duplicated.id)
-                copiedHeight?.let { layerStore.putHeightBase(duplicated.id, it.copyOf()) }
-                copiedWetness?.let {
-                    layerStore.putWetnessBase(duplicated.id, it)
-                    layerStore.putLiveWetness(duplicated.id, it)
+                newBitmap?.let { bmp ->
+                    putLayerBase(duplicated.id, bmp)
+                    layerStore.initStrokes(duplicated.id)
+                    copiedHeight?.let { layerStore.putHeightBase(duplicated.id, it.copyOf()) }
+                    copiedWetness?.let {
+                        layerStore.putWetnessBase(duplicated.id, it)
+                        layerStore.putLiveWetness(duplicated.id, it)
+                    }
+                    copiedImpasto?.let {
+                        layerStore.putImpastoMaterialBase(duplicated.id, it)
+                        layerStore.putLiveImpastoMaterial(duplicated.id, it)
+                    }
                 }
-                copiedImpasto?.let {
-                    layerStore.putImpastoMaterialBase(duplicated.id, it)
-                    layerStore.putLiveImpastoMaterial(duplicated.id, it)
-                }
-            }
 
-            withContext(dispatchers.main) {
-                dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
-                emitMembership(Op.LayerAdd(duplicated))
-                addViewImages(viewCopies)
-                // Queue the duplicate's material sidecar through the same retryable persistence
-                // unit as ordinary painting; a duplicate must survive reopen with identical relief.
-                if (newBitmap != null) scheduleDiskSave(duplicated.id, newBitmap, newUri)
-                saveProject()
-                dispatch(EditorIntent.SetLoading(false))
+                copy = null // from here the layer owns it
+                withContext(dispatchers.main) {
+                    dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
+                    emitMembership(Op.LayerAdd(duplicated))
+                    addViewImages(viewCopies)
+                    // Queue the duplicate's material sidecar through the same retryable persistence
+                    // unit as ordinary painting; a duplicate must survive reopen with identical relief.
+                    if (newBitmap != null) scheduleDiskSave(duplicated.id, newBitmap, newUri)
+                    saveProject()
+                    dispatch(EditorIntent.SetLoading(false))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    dispatch(EditorIntent.SetLoading(false))
+                }
+                throw e
+            } catch (e: Throwable) {
+                android.util.Log.e("EditorViewModel", "Duplicate layer failed", e)
+                copy?.recycle() // copied but never adopted by a layer
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    dispatch(EditorIntent.SetLoading(false))
+                    notify(context.getString(DesignR.string.notice_duplicate_failed), NoticeKind.WARNING)
+                }
             }
         }
     }
@@ -10764,9 +10816,49 @@ class EditorViewModel @Inject constructor(
         )
     }
 
-    /** The paint surface is not composed, so touches never arrive: logged when that starts (diagnostics). */
-    fun onPaintGateClosed(noLayer: Boolean, locked: Boolean, spatial: Boolean, model: Boolean) {
-        strokeLog("touch gate closed: noLayer=$noLayer locked=$locked 3dStrokesLayer=$spatial modelLayer=$model")
+    private var lastPaintGateNoticeNanos = 0L
+    private var lastPaintGateNoticeKey: String? = null
+
+    /**
+     * The paint surface is not composed, so touches never arrive. Logged (diagnostics), and for the two causes
+     * the user can fix, said out loud: a brush that does nothing and says nothing reads as a broken app. The
+     * notice names the cause and offers the fix (Unlock / Show layer). A 3D layer or no layer is only logged:
+     * those tools have their own surfaces and the layer is not at fault. The same cause on the same layer is not
+     * repeated inside [PAINT_GATE_NOTICE_GAP_MS], so a finger that keeps dragging does not stack messages.
+     */
+    fun onPaintGateClosed(reason: PaintGateReason) {
+        strokeLog("touch gate closed: $reason")
+        if (reason != PaintGateReason.LOCKED && reason != PaintGateReason.HIDDEN) return
+        val layerId = _uiState.value.activeLayerId
+        val key = "$reason:$layerId"
+        val now = System.nanoTime()
+        if (key == lastPaintGateNoticeKey &&
+            now - lastPaintGateNoticeNanos < PAINT_GATE_NOTICE_GAP_NANOS
+        ) {
+            return
+        }
+        lastPaintGateNoticeKey = key
+        lastPaintGateNoticeNanos = now
+        val locked = reason == PaintGateReason.LOCKED
+        _notices.tryEmit(
+            EditorNotice(
+                NoticeKind.NOTICE,
+                context.getString(
+                    if (locked) DesignR.string.notice_paint_locked else DesignR.string.notice_paint_hidden,
+                ),
+                actionLabel = context.getString(
+                    if (locked) DesignR.string.action_unlock_layer else DesignR.string.action_show_layer,
+                ),
+                onAction = {
+                    val layer = _uiState.value.layers.firstOrNull { it.id == layerId }
+                    when {
+                        layer == null -> Unit
+                        locked && layer.isImageLocked && _uiState.value.activeLayerId == layerId -> toggleImageLock()
+                        !locked && !layer.isVisible -> onToggleVisibility(layer.id)
+                    }
+                },
+            ),
+        )
     }
 
     fun onStrokeCancel() {
@@ -11471,9 +11563,13 @@ class EditorViewModel @Inject constructor(
             return
         }
         pushHistory()
-        dispatch(EditorIntent.SetLoading(true, "Merging layers…"))
+        // Cancellable: Back during the merge offers to stop it. A stop before the composite lands leaves both layers
+        // as they were (the catch below takes the spinner down); once it has, the one main-thread step that adopts
+        // it runs to the end (NonCancellable), so a late Cancel never strands the spinner or half a merge.
+        dispatch(EditorIntent.SetLoading(true, "Merging layers…", cancellable = true))
 
         viewModelScope.launch(dispatchers.default) {
+            trackCancellable(coroutineContext[Job])
             // The merged layer takes the size every fresh layer gets (screen x render scale), not raw
             // screen pixels, so a merged layer is not sharper/heavier than its neighbours.
             val (w, h) = newLayerSize()
@@ -11511,7 +11607,7 @@ class EditorViewModel @Inject constructor(
                 bitmap = merged,
             )
 
-            withContext(dispatchers.main) {
+            withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                 val current = _uiState.value.layers
                 // Re-resolve positions: the list can have changed while the composite was running.
                 val stillThere = current.any { it.id == upper.id } && current.any { it.id == lower.id }

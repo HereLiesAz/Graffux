@@ -539,6 +539,9 @@ fun EditorScreen(
                             val down = awaitFirstDown(requireUnconsumed = true)
                             val st = vm.uiState.value
                             val active = st.layers.find { it.id == st.activeLayerId }
+                            // A raster tool on a layer that cannot take paint has no paint surface under the
+                            // finger, so this box gets the touch: say why instead of doing nothing.
+                            if (st.activeTool !in NON_RASTER_TOOLS) paintGateReason(active)?.let(vm::onPaintGateClosed)
                             val startOnActiveLayer = active != null && !active.isImageLocked &&
                                 CanvasHitTest.topHit(
                                     st.layers, down.position, w, h,
@@ -655,15 +658,12 @@ fun EditorScreen(
         if (vm.directDisplayAllowed(uiState)) {
             LiveStrokeOverlayHost(vm, overlayGeometry, Modifier.fillMaxSize())
         }
-        val canPaintActiveLayer = activeLayer != null && !activeLayerLocked &&
-            activeLayer.spatial == null && activeLayer.model == null
-        // A touch never reaches the stroke path when nothing can be painted: say why once per change.
-        LaunchedEffect(canPaintActiveLayer, activeLayer?.id, uiState.activeTool) {
-            if (!canPaintActiveLayer && uiState.activeTool != Tool.NONE) {
-                vm.onPaintGateClosed(
-                    activeLayer == null, activeLayerLocked, activeLayer?.spatial != null, activeLayer?.model != null,
-                )
-            }
+        val paintGate = paintGateReason(activeLayer)
+        val canPaintActiveLayer = paintGate == null
+        // A touch never reaches the stroke path when nothing can be painted: say why when the tool, the layer or
+        // its state changes, and again (below) when a finger lands on the dead surface.
+        LaunchedEffect(paintGate, activeLayer?.id, uiState.activeTool) {
+            if (paintGate != null && uiState.activeTool !in NON_RASTER_TOOLS) vm.onPaintGateClosed(paintGate)
         }
         if (canPaintActiveLayer && inkUtensil != null && vm.usesJetpackInk(uiState)) {
             com.hereliesaz.graffitixr.feature.editor.ink.InkBrushCanvas(
@@ -799,7 +799,7 @@ fun EditorScreen(
                 activeTool = uiState.activeTool,
                 brushSize = uiState.effectiveScreenBrushSize(),
                 activeColor = uiState.activeColor,
-                layerBitmapKey = activeLayer.bitmap,
+                layerBitmapKey = activeLayer?.bitmap,
                 gate = strokeGate,
                 onBrushTap = { at, t -> vm.onBrushTap(at, t) },
                 activeBrushPreview = vm.activeBrushForPreview(),

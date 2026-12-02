@@ -27,6 +27,30 @@ object PrivacyConsent {
         apply(context)
     }
 
+    // The launch update check is a network call (GitHub or Google Play): on by default as it always was, but with
+    // an off switch (Settings > Privacy) and a snooze (the update dialog's Later). Kept in the consent file, so a
+    // restore onto another device does not carry the choice over (see data_extraction_rules.xml).
+    private const val KEY_UPDATE_CHECK = "update_check_enabled"
+    private const val KEY_UPDATE_SNOOZE_UNTIL = "update_snooze_until"
+
+    /** How long Later holds the launch check and prompt back. */
+    const val UPDATE_SNOOZE_MS = 7L * 24 * 60 * 60 * 1000
+
+    fun updateCheckEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_UPDATE_CHECK, true)
+
+    fun setUpdateCheckEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_UPDATE_CHECK, enabled).apply()
+    }
+
+    /** Later on the update dialog: no launch check (so no network call, no dialog) until [UPDATE_SNOOZE_MS] passes. */
+    fun snoozeUpdatePrompt(context: Context, now: Long = System.currentTimeMillis()) {
+        prefs(context).edit().putLong(KEY_UPDATE_SNOOZE_UNTIL, now + UPDATE_SNOOZE_MS).apply()
+    }
+
+    /** Whether the launch should ask GitHub or Play for a newer build: switched on, and not snoozed. */
+    fun shouldCheckForUpdateOnLaunch(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        updateCheckEnabled(context) && now >= prefs(context).getLong(KEY_UPDATE_SNOOZE_UNTIL, 0L)
+
     fun crashReportsEnabled(context: Context): Boolean = ReportConsent.crashReportsEnabled(context)
 
     /** Wall-clock time of the opt-in; reports older than this are never uploaded. */

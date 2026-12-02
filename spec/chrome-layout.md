@@ -196,6 +196,26 @@ full-screen page as `Persistent`; `GraffuxAlertDialog`, `ProjectGateDialog` and 
 `RegisterModalSurface`). The popover and sheet scrim is a visual dim only: it takes no touch, so the outside press
 reaches whatever is under it.
 
+## Back from the editor's modes
+
+A mode that is not a surface (no popover, sheet or panel to register) still answers system Back, so Back never closes the
+app from under it. They are `BackLayer`s in `MainActivity`'s one `BackHandler` list (`BackLayer.kt`: `ModeBackState`,
+`modeBackLayersAbove`, `modeBackLayersBelow`), tested by `ModeBackLayersTest` and pinned to the source by `BackWiringTest`.
+
+- Above all other chrome, topmost first: a running long operation (its scrim covers everything). Back on a cancellable one
+  (an export, a merge) asks "Stop this?" and stops it on Stop; on one that cannot stop (flatten, duplicate) it says so.
+  Then hidden UI (four-finger tap, full-screen art): Back brings the interface back.
+- Under the menus, sheets and windows (they close first, one level at a time): Animation Assist closes; a Warp or Distort
+  session asks Apply, Discard or keep editing (tap outside), since the deformation is already in the layer's pixels.
+- Crop editing is the photo menu's Crop tab being open, so the sheet's own Back layer already ends it.
+- Picking another tool during a Warp or Distort session applies the session, undoably, and says so (the handle overlay
+  would otherwise cover the new tool's surface).
+- Settings' Canvas size, Background and Rail designer pages open over the editor with Settings stepped aside
+  (`SettingsNav`); closing one returns to Settings, scroll position kept, and a page opened from elsewhere (the View menu's
+  Rail designer) returns to the editor.
+- A brush or other raster tool on a locked or hidden layer says why (a transient notice with Unlock or Show layer) instead
+  of doing nothing: `EditorViewModel.onPaintGateClosed`, `paintGateReason`.
+
 There is no per-surface "ignore outside presses" option: a surface that must survive them is `Persistent`. The
 menu (`SheetDropDown`) is `LightDismiss` with its button as the trigger, and `Persistent` only while the brush sheet is
 in hand (`menuSurfaceKind`).

@@ -109,6 +109,9 @@ import com.hereliesaz.graffitixr.common.model.TransformMode
 import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.components.ConfirmDialog
+import com.hereliesaz.graffitixr.design.components.GraffuxAlertDialog
+import com.hereliesaz.graffitixr.design.components.GraffuxButton
+import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceAnchor
 import com.hereliesaz.graffitixr.design.components.LocalSurfaceBackStack
@@ -322,9 +325,9 @@ private fun GraffuxApp(
             alerts.show(
                 kind = if (notice.kind == NoticeKind.WARNING) MessageKind.WARNING else MessageKind.NOTICE,
                 message = notice.text,
-                // An export in Downloads: offer to open it right there.
-                actionLabel = if (file != null) strings.messages.open else null,
-                onAction = file?.let { uri ->
+                // A fix the notice offers (Unlock, Show layer) wins; else an export in Downloads: offer to open it.
+                actionLabel = notice.actionLabel ?: if (file != null) strings.messages.open else null,
+                onAction = notice.onAction ?: file?.let { uri ->
                     {
                         val view = Intent(Intent.ACTION_VIEW).apply {
                             setDataAndType(uri, notice.mimeType)
@@ -355,7 +358,11 @@ private fun GraffuxApp(
         HardwareFloorNotice.takeOnce(noticeContext)?.let { alerts.show(kind = MessageKind.NOTICE, message = it) }
     }
 
-    var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Settings and the page opened from it (Canvas size, Background, Rail designer): closing the page returns to
+    // Settings, not to the editor (see SettingsNav). The scroll position is kept here for the same reason.
+    var settingsNav by rememberSaveable(stateSaver = SettingsNav.Saver) { mutableStateOf(SettingsNav()) }
+    val showSettings = settingsNav.settingsOpen
+    val settingsScroll = androidx.compose.foundation.rememberScrollState()
     // The rail designer (spec/rail-designer.md): reached from Settings and from the logo menu's View page.
     var showRailDesigner by rememberSaveable { mutableStateOf(false) }
     // The logo menu: open state, which page it shows, and a reopen request (see the menu).
@@ -563,7 +570,31 @@ private fun GraffuxApp(
             "layerOptions" to BackLayer(showLayerOptionsDialog) { showLayerOptionsDialog = false },
         ),
     )
-    val backLayers = listOf(
+    // The modes that are not a menu or a window, which used to hand Back to the Activity and close the app: a running
+    // export or merge (asks to stop), hidden UI (brings it back), Animation Assist, and a Warp/Distort session
+    // (asks to apply or discard). See modeBackLayersAbove / modeBackLayersBelow.
+    var confirmStopOperation by rememberSaveable { mutableStateOf(false) }
+    var confirmLeaveWarp by rememberSaveable { mutableStateOf(false) }
+    val cannotStopText = stringResource(R.string.long_op_cannot_stop)
+    val modeBackState = ModeBackState(
+        loading = uiState.isLoading,
+        uiHidden = uiState.hideUiForCapture,
+        animationOpen = uiState.isAnimationMode,
+        warpSession = uiState.transformMode != TransformMode.FREEFORM && uiState.warpHandles.isNotEmpty(),
+    )
+    val modeBackActions = ModeBackActions(
+        onLoading = {
+            if (uiState.loadingCancellable) {
+                confirmStopOperation = true
+            } else {
+                alerts.show(kind = MessageKind.NOTICE, message = cannotStopText)
+            }
+        },
+        restoreUi = { vm.toggleHideUi() },
+        closeAnimation = { vm.onToggleAnimationMode() },
+        askWarp = { confirmLeaveWarp = true },
+    )
+    val backLayers = modeBackLayersAbove(modeBackState, modeBackActions) + listOf(
         BackLayer(showPosterMenu) { showPosterMenu = false },
         BackLayer(showViewMenu) { showViewMenu = false },
         BackLayer(menuOpen) { menuOpen = false },
@@ -576,7 +607,7 @@ private fun GraffuxApp(
     ) + BackLayer(surfaceBackStack.isOpen) { surfaceBackStack.closeTop() } + windowLayers + listOf(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
-    )
+    ) + modeBackLayersBelow(modeBackState, modeBackActions)
     androidx.activity.compose.BackHandler(enabled = backLayers.any { it.open }) { backLayers.topmost()?.close() }
 
     val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
@@ -1704,7 +1735,7 @@ private fun GraffuxApp(
                             listItem(strings.mainMenu.flattenAll) { vm.onFlattenAllLayers() }
                             divider()
                             listItem(strings.mainMenu.gestures) { showGestureHelp = true }
-                            listItem(strings.mainMenu.settings) { showSettings = true }
+                            listItem(strings.mainMenu.settings) { settingsNav = settingsNav.openSettings() }
                             listItem(strings.mainMenu.about) { showAbout = true }
                         }
                     },
@@ -1773,7 +1804,7 @@ private fun GraffuxApp(
                     // No Apply button: a preset applies and closes in one tap; a custom size
                     // applies once, when the dialog closes.
                     onConfirm = { w, h -> vm.setDocumentSize(w, h) },
-                    onDismiss = { showDocDialog = false },
+                    onDismiss = { showDocDialog = false; settingsNav = settingsNav.closeSub() },
                     currentSubstrateId = uiState.canvasSubstrateId,
                     onSubstrate = { vm.setCanvasSubstrate(it) },
                 )
@@ -1931,7 +1962,7 @@ private fun GraffuxApp(
                 BackgroundColorDialog(
                     current = uiState.canvasBackground,
                     onSelect = { vm.setCanvasBackground(it) },
-                    onDismiss = { showBgDialog = false },
+                    onDismiss = { showBgDialog = false; settingsNav = settingsNav.closeSub() },
                 )
             }
 
@@ -2180,10 +2211,11 @@ private fun GraffuxApp(
                     SettingsScreen(
                         vm = settingsVm,
                         appVersion = BuildConfig.VERSION_NAME,
-                        onClose = { showSettings = false },
-                        onDocumentSize = { showSettings = false; showDocDialog = true },
-                        onBackground = { showSettings = false; showBgDialog = true },
-                        onRailDesigner = { showSettings = false; showRailDesigner = true },
+                        onClose = { settingsNav = settingsNav.closeSettings() },
+                        onDocumentSize = { settingsNav = settingsNav.openSubFromSettings(); showDocDialog = true },
+                        onBackground = { settingsNav = settingsNav.openSubFromSettings(); showBgDialog = true },
+                        onRailDesigner = { settingsNav = settingsNav.openSubFromSettings(); showRailDesigner = true },
+                        scrollState = settingsScroll,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -2196,7 +2228,7 @@ private fun GraffuxApp(
                         rightHanded = uiState.isRightHanded,
                         onChange = settingsVm::setRailLayout,
                         onReset = settingsVm::resetRailLayout,
-                        onClose = { showRailDesigner = false },
+                        onClose = { showRailDesigner = false; settingsNav = settingsNav.closeSub() },
                         modifier = Modifier.fillMaxSize(),
                         ready = railReady,
                         saveFailed = railSaveFailed,
@@ -2268,6 +2300,42 @@ private fun GraffuxApp(
                 )
             }
         }
+        // Back during a long operation asks before stopping it (an export is minutes of work).
+        if (confirmStopOperation && uiState.isLoading && uiState.loadingCancellable) {
+            ConfirmDialog(
+                title = stringResource(R.string.long_op_stop_title),
+                message = stringResource(R.string.long_op_stop_message, uiState.loadingLabel.orEmpty()),
+                confirmLabel = stringResource(R.string.long_op_stop_confirm),
+                onConfirm = { confirmStopOperation = false; vm.cancelLongOperations() },
+                onDismiss = { confirmStopOperation = false },
+            )
+        } else if (confirmStopOperation) {
+            confirmStopOperation = false
+        }
+        // Back inside a Warp/Distort session: the deformation is already in the pixels, so leaving is a decision.
+        if (confirmLeaveWarp && modeBackState.warpSession) {
+            GraffuxAlertDialog(
+                onDismissRequest = { confirmLeaveWarp = false },
+                title = { Text(stringResource(R.string.warp_leave_title)) },
+                text = { Text(stringResource(R.string.warp_leave_message)) },
+                confirmButton = {
+                    GraffuxButton(
+                        text = stringResource(R.string.warp_leave_apply),
+                        onClick = { confirmLeaveWarp = false; vm.onApplyWarp() },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                },
+                dismissButton = {
+                    GraffuxButton(
+                        text = stringResource(R.string.warp_leave_discard),
+                        onClick = { confirmLeaveWarp = false; vm.onCancelWarp() },
+                        shape = GraffuxButtonShape.RECTANGLE,
+                    )
+                },
+            )
+        } else if (confirmLeaveWarp) {
+            confirmLeaveWarp = false
+        }
         // Above every rail and window: a long operation's labelled, cancellable progress.
         if (uiState.isLoading) {
             com.hereliesaz.graffitixr.feature.editor.LongOperationOverlay(
@@ -2282,7 +2350,7 @@ private fun GraffuxApp(
                 mapping = uiState.gestureMapping,
                 strings = strings.gestureHelp,
                 close = strings.common.close,
-                onOpenSettings = { showGestureHelp = false; showSettings = true },
+                onOpenSettings = { showGestureHelp = false; settingsNav = settingsNav.openSettings() },
                 onDismiss = { showGestureHelp = false },
             )
         }
