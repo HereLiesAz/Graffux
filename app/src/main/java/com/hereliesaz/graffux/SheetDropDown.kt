@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -66,8 +65,7 @@ internal fun carouselSheetShownOpen(userOpen: Boolean, hiddenForDrawing: Boolean
  *
  * [hiddenForDrawing] is read, not observed by the caller's composition: while it is true the drop-down is gone at
  * once (a stroke must not wait on it) and it returns when the hold after the stroke has run out. It never calls
- * [onOpenChange], so the user's choice survives. [chromeHidden] (a photo slider is being dragged) draws the stage
- * controls and the pill away without moving the body, so only the row under the finger is left over the photo.
+ * [onOpenChange], so the user's choice survives.
  * Dismissal is the canvas touch that closes menus ([CanvasTouch]), Back, the stage controls and the sheet button.
  */
 @Suppress("FunctionNaming", "LongParameterList")
@@ -79,7 +77,6 @@ internal fun SheetDropDown(
     anchor: DropRect? = null,
     hiddenForDrawing: () -> Boolean = { false },
     stages: SheetStages? = null,
-    chromeHidden: () -> Boolean = { false },
     nameLabel: () -> String? = { null },
     content: @Composable () -> Unit,
 ) {
@@ -100,7 +97,7 @@ internal fun SheetDropDown(
             DropRect(container.left, container.top, container.left + 1f, container.top + 1f)
         },
     ) {
-        SheetPanel(stages, { onOpenChange(false) }, chromeHidden, nameLabel, content)
+        SheetPanel(stages, { onOpenChange(false) }, nameLabel, content)
     }
 }
 
@@ -112,12 +109,10 @@ private val SheetShape = RoundedCornerShape(14.dp)
 private fun SheetPanel(
     stages: SheetStages?,
     onClose: () -> Unit,
-    chromeHidden: () -> Boolean,
     nameLabel: () -> String?,
     content: @Composable () -> Unit,
 ) {
     val paneName = stringResource(R.string.menu_pane_title)
-    val hideChrome by rememberUpdatedState(chromeHidden)
     // The body is laid out against the screen's height as it always was (its detents are fractions of it); the
     // card shows as much of it as the room allows and scrolls the rest.
     val bodyMaxHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -140,7 +135,7 @@ private fun SheetPanel(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     nameLabel()?.let { name ->
-                        Box(Modifier.graphicsLayer { alpha = if (hideChrome()) 0f else 1f }) { NamePill(name) }
+                        NamePill(name)
                     }
                     Box(Modifier.heightIn(max = bodyMaxHeight)) { content() }
                 }
@@ -149,8 +144,7 @@ private fun SheetPanel(
                     SheetStageControls(
                         stages,
                         onClose = onClose,
-                        hidden = hideChrome,
-                        modifier = Modifier.matchParentSize().graphicsLayer { alpha = if (hideChrome()) 0f else 1f },
+                        modifier = Modifier.matchParentSize(),
                     )
                 }
             }

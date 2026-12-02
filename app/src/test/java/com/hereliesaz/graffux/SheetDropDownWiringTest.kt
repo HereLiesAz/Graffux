@@ -26,6 +26,7 @@ class SheetDropDownWiringTest {
 
     private fun real() = Sources(source("MainActivity.kt"), source("SheetDropDown.kt"), source("SheetMenuButton.kt"), source("TopBar.kt"))
 
+    @Suppress("CyclomaticComplexMethod")
     private fun problems(s: Sources): List<String> = buildList {
         if (Regex("""SheetDropDown\(\s*open = carouselUi\.sheetOpen,\s*anchor = sheetAnchor,""").findAll(s.main).count() != 1) {
             add("MainActivity hosts the sheet in SheetDropDown with the button's anchor")
@@ -48,6 +49,14 @@ class SheetDropDownWiringTest {
             add("the button measures its anchor in screen pixels")
         }
         if (!Regex("""if \(sheetButtonSlot\) Spacer""").containsMatchIn(s.topBar)) add("the bar reserves the button's slot")
+        if (!Regex("""\|\|\s*\(carouselOnScreen && carouselUi\.sheetOpen\)""").containsMatchIn(s.main.substringAfter("val otherMenuOpen =").substringBefore("val keysFocus"))) {
+            add("the open sheet counts as another menu, so Adjust makes way for it")
+        }
+        if (!Regex("""if \(!sheetShown\) adjust\.close\(\)""").containsMatchIn(s.main)) add("the sheet button shuts Adjust when it opens")
+        if (!s.main.substringAfter("val openAdjust: () -> Unit = {").substringBefore("val otherMenuOpen").contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)")) {
+            add("opening Adjust shuts the sheet")
+        }
+        if (Regex("""chromeHidden""").containsMatchIn(s.dropDown + s.main)) add("the sheet no longer takes a photo-drag flag")
         if (!Regex("""modifier = Modifier\.chromeObstacle\(\)""").containsMatchIn(s.main)) add("the gizmo registers as an obstacle")
         if (Regex("""\bCarouselSheet\(|sheetTopPx|ModalBottomSheet|bottomInset""").containsMatchIn(s.main + s.dropDown)) {
             add("the old bottom container is gone")
@@ -106,6 +115,18 @@ class SheetDropDownWiringTest {
     @Test
     fun `mutation - the bar stops reserving the slot`() =
         assertBroken("reserves the button's slot", real().mutate(topBar = { it.replace("if (sheetButtonSlot) Spacer", "if (false) Spacer") }))
+
+    @Test
+    fun `mutation - the open sheet stops counting as another menu`() =
+        assertBroken("another menu", real().mutate(main = { it.replace(" || (carouselOnScreen && carouselUi.sheetOpen)", "") }))
+
+    @Test
+    fun `mutation - the sheet button stops shutting Adjust`() =
+        assertBroken("shuts Adjust", real().mutate(main = { it.replace("if (!sheetShown) adjust.close()", "") }))
+
+    @Test
+    fun `mutation - opening Adjust stops shutting the sheet`() =
+        assertBroken("shuts the sheet", real().mutate(main = { it.replace("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)\n        }\n    }", "}\n    }") }))
 
     @Test
     fun `mutation - the gizmo stops registering`() =

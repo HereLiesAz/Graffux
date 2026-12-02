@@ -10,8 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -37,6 +35,7 @@ import com.hereliesaz.graffitixr.common.photo.AdjustmentMask
 import com.hereliesaz.graffitixr.common.photo.HealSpot
 import com.hereliesaz.graffitixr.common.photo.PhotoAdjustment
 import com.hereliesaz.graffitixr.common.photo.PhotoTool
+import com.hereliesaz.graffitixr.design.components.DropRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -112,7 +111,15 @@ class PhotoRetouchUiTest {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     if (bg != null) Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     overlay()
-                    
+                    // The overlays are what is tested here: the drop-down is confined to the lower part of the screen
+                    // (as the old sheet was), so the overlay's touch targets above it stay free.
+                    Box(Modifier.fillMaxSize().padding(top = 400.dp)) {
+                    AdjustMenu(
+                        anchor = DropRect(40f, 800f, 140f, 900f),
+                        tab = tab, adjustment = null, actions = photoActions, drag = drag, state = PhotoSheetState(),
+                        crop = null, retouch = RetouchContext(state, actions, maskTarget), onSelectTab = {},
+                    )
+                    }
                     val ui = EditorUiState(undoCount = 1, layers = layers, activeLayerId = active, brushSize = 24f, activeColor = Color(0xFFFF3EA5))
                     ToolRail(
                         vm = railActions, uiState = ui, lit = if (tab != null) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
@@ -126,14 +133,6 @@ class PhotoRetouchUiTest {
                         maskThumbs = thumbs,
                     )
                     LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
-                        SheetDropDown(open = true, onOpenChange = {}) {
-                            PhotoSheetBody(
-                                tab = tab, showingControls = tab != null, adjustment = null, actions = photoActions, drag = drag,
-                                onSelectTab = {}, retouch = RetouchContext(state, actions, maskTarget),
-                            )
-                        }
-                    }
                 }
             }
         }

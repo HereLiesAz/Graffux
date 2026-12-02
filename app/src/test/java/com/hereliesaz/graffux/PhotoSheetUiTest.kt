@@ -10,8 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -47,6 +45,11 @@ import com.hereliesaz.graffitixr.common.photo.PhotoSlider
 import com.hereliesaz.graffitixr.common.photo.PhotoSliders
 import com.hereliesaz.graffitixr.common.photo.PhotoTool
 import androidx.compose.ui.test.performScrollTo
+import com.hereliesaz.graffitixr.design.components.DropRect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.hereliesaz.graffitixr.design.components.ChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -111,13 +114,6 @@ class PhotoSheetUiTest {
     private val drag = PhotoDrag()
     private val sheet = PhotoSheetState()
     private var tab by mutableStateOf<PhotoTab?>(null)
-    private var showing by mutableStateOf(false)
-    private var withStages = false
-    private fun photoStages() =
-        if (withStages) sheetStagesFor({ stageUi }, { stageUi = it }, designMode = false, wheelOnRight = true) else null
-    private var stageUi by mutableStateOf(
-        CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = true, photo = true, tab = "light"),
-    )
 
     /** The mockup's layers: the photo, the pink tag, and (once a slider moved) the Light layer. */
     private fun layers(): List<Layer> = listOfNotNull(
@@ -131,11 +127,23 @@ class PhotoSheetUiTest {
             ?.let { BitmapFactory.decodeFile(it.absolutePath) }
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
+                // The rails report themselves as the app's do, so the drop-down is placed clear of them.
+                CompositionLocalProvider(LocalChromeObstacles provides remember { ChromeObstacles() }) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    
+                    AdjustMenu(
+                        anchor = DropRect(40f, 40f, 140f, 140f),
+                        tab = tab,
+                        adjustment = adjustment,
+                        actions = actions,
+                        drag = drag,
+                        state = sheet,
+                        crop = null,
+                        retouch = null,
+                        onSelectTab = { tab = it },
+                    )
                     if (!drag.active) {
                         val state = EditorUiState(
                             undoCount = 1, layers = layers(), activeLayerId = if (adjustment != null) "light" else "photo",
@@ -160,24 +168,7 @@ class PhotoSheetUiTest {
                         )
                         LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
                     }
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
-                        SheetDropDown(
-                            open = true,
-                            onOpenChange = {},
-                            chromeHidden = { drag.active },
-                            stages = photoStages(),
-                        ) {
-                            PhotoSheetBody(
-                                tab = tab,
-                                showingControls = showing,
-                                adjustment = adjustment,
-                                actions = actions,
-                                drag = drag,
-                                state = sheet,
-                                onSelectTab = { tab = it; showing = true },
-                            )
-                        }
-                    }
+                }
                 }
             }
         }
@@ -212,7 +203,6 @@ class PhotoSheetUiTest {
     @Test
     fun `the Light controls sit below the set table and history below layers`() {
         tab = PhotoTab.LIGHT
-        showing = true
         adjustment = PhotoAdjustment(PhotoTool.LIGHT)
             .with(PhotoSliders.EXPOSURE, 0.35f).with(PhotoSliders.CONTRAST, 12f).with(PhotoSliders.HIGHLIGHTS, -38f)
             .with(PhotoSliders.SHADOWS, 41f).with(PhotoSliders.WHITES, 8f).with(PhotoSliders.BLACKS, -14f)
@@ -220,7 +210,7 @@ class PhotoSheetUiTest {
         save("app-PhotoLight")
         rule.onNodeWithTag("photo.value.exposure").assertTextEquals("+0.35")
         rule.onNodeWithTag("photo.value.highlights").assertTextEquals("−38")
-        // Rows: 44 tall, the first one 96 below the sheet's top (the pill strip 48 + header 44 + 4).
+        // Rows: 44 tall, the first one 48 below the panel's top (header 44 + 4).
         val panel = rule.onNodeWithTag("photo.panel.photo.light").fetchSemanticsNode().boundsInRoot
         val exposure = rule.onNodeWithTag("photo.slider.exposure").fetchSemanticsNode().boundsInRoot
         assertEquals(44, dp(exposure.height))
@@ -237,11 +227,10 @@ class PhotoSheetUiTest {
     @Test
     fun `a drag is one gesture, hides the rest and shows its live value`() {
         tab = PhotoTab.LIGHT
-        showing = true
         compose("PhotoDrag")
         val row = rule.onNodeWithTag("photo.slider.exposure")
         row.performTouchInput {
-            down(center)
+            down(androidx.compose.ui.geometry.Offset(width * 0.6f, centerY))
             moveBy(androidx.compose.ui.geometry.Offset(40f, 0f))
             moveBy(androidx.compose.ui.geometry.Offset(40f, 0f))
         }
@@ -261,13 +250,14 @@ class PhotoSheetUiTest {
     @Test
     fun `double-tap resets a slider and holding compare compares`() {
         tab = PhotoTab.LIGHT
-        showing = true
         adjustment = PhotoAdjustment(PhotoTool.LIGHT).with(PhotoSliders.CONTRAST, 30f)
         compose("PhotoLight")
         rule.onNodeWithTag("photo.slider.contrast").performTouchInput {
-            click(center)
+            // On the track: in the narrower drop-down the row's centre can fall on the label.
+            val onTrack = androidx.compose.ui.geometry.Offset(width * 0.6f, centerY)
+            click(onTrack)
             advanceEventTime(100)
-            click(center)
+            click(onTrack)
         }
         rule.waitForIdle()
         assertTrue(calls.contains("reset:contrast"))
@@ -287,7 +277,6 @@ class PhotoSheetUiTest {
     @Test
     fun `HSL shows the picked range's three sliders under eight swatches`() {
         tab = PhotoTab.HSL
-        showing = true
         sheet.hslRange = com.hereliesaz.graffitixr.common.photo.HueRange.ORANGE
         val orange = com.hereliesaz.graffitixr.common.photo.HueRange.ORANGE
         adjustment = adjusted(
@@ -309,7 +298,6 @@ class PhotoSheetUiTest {
     @Test
     fun `Curves edits the channel's curve and Levels sits underneath`() {
         tab = PhotoTab.CURVES
-        showing = true
         sheet.histogram = FloatArray(64) { i -> (kotlin.math.sin(i / 63f * 3.14159f * 2.2f) * 0.4f + 0.5f).coerceIn(0f, 1f) * (1f - kotlin.math.abs(i - 32) / 40f) }
         adjustment = PhotoAdjustment(
             PhotoTool.CURVES,
@@ -326,8 +314,9 @@ class PhotoSheetUiTest {
         save("app-PhotoCurves")
         rule.onNodeWithTag("photo.levels.value").assertTextEquals("12 \u00b7 1.10 \u00b7 241")
         val graph = rule.onNodeWithTag("photo.curve").fetchSemanticsNode().boundsInRoot
-        // The mockup's 350dp graph, narrowed only by the room the drop-down card has on a 390dp phone.
-        assertTrue("graph ${dp(graph.width)}dp", dp(graph.width) in 320..350)
+        // The graph takes the column's width less its 20dp padding each side, whatever width the drop-down got.
+        val column = rule.onNodeWithTag("photo.panel.photo.curves").fetchSemanticsNode().boundsInRoot
+        assertEquals(dp(column.width) - 40, dp(graph.width))
         assertEquals(140, dp(graph.height))
         // A tap on the line (at x = 0.5 the curve is about where y is) adds a point.
         val before = adjustment!!.curves.getValue(com.hereliesaz.graffitixr.common.photo.CurveChannel.RGB).size
@@ -356,7 +345,6 @@ class PhotoSheetUiTest {
     @Test
     fun `Detail and Effects are slider lists, the unipolar ones from zero`() {
         tab = PhotoTab.DETAIL
-        showing = true
         adjustment = adjusted(
             PhotoTool.DETAIL, PhotoSliders.CLARITY to 18f, PhotoSliders.TEXTURE to 10f, PhotoSliders.DEHAZE to 22f,
             PhotoSliders.NOISE_REDUCTION to 30f, PhotoSliders.SHARPEN to 25f,
@@ -374,7 +362,6 @@ class PhotoSheetUiTest {
     @Test
     fun `Effects lists the outline and sketch sliders after grain`() {
         tab = PhotoTab.EFFECTS
-        showing = true
         adjustment = adjusted(
             PhotoTool.EFFECTS, PhotoSliders.OUTLINE to 80f, PhotoSliders.OUTLINE_PAPER to 60f, PhotoSliders.SKETCH to 40f,
         )
@@ -409,46 +396,22 @@ class PhotoSheetUiTest {
     }
 
     @Test
-    fun `the stage controls never sit over the photo panel's title or its Reset button`() {
-        withStages = true
-        tab = PhotoTab.LIGHT
-        showing = true
-        compose("stages")
-        val down = rule.onNodeWithTag("carousel.stage.down", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val title = rule.onNodeWithTag("photo.title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val reset = rule.onNodeWithTag("photo.reset", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("title $title under Show less $down", !title.overlaps(down))
-        assertTrue("Reset $reset under Show less $down", !reset.overlaps(down))
-        // No grid above the photo carousel, so Show more is drawn away and takes no taps (it is untappable and
-        // unannounced), even though its empty corner lies over the end of the header.
-        val up = rule.onAllNodesWithTag("carousel.stage.up", useUnmergedTree = true).fetchSemanticsNodes()
-        assertTrue(up.all { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick) == null })
-    }
-
-    @Test
     @org.robolectric.annotation.Config(sdk = [34], qualifiers = "w320dp-h800dp-xhdpi", application = android.app.Application::class)
-    fun `the longest header title is ellipsized, not clipped, beside Show less at 320dp and 200 percent font`() {
+    fun `the longest header title is ellipsized, not clipped, at 320dp and 200 percent font`() {
         val d = androidx.compose.ui.unit.Density(2f, fontScale = 2f)
         rule.setContent {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides d) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        SheetDropDown(
-                            open = true,
-                            onOpenChange = {},
-                            stages = sheetStagesFor(
-                                { CarouselUi(CarouselCategory.EFFECTS, true, showingCarousel = true, photo = true, tab = "local") },
-                                {}, designMode = false, wheelOnRight = true,
-                            ),
-                        ) { PhotoHeader(title = "Local \u00b7 mask on Light", tool = null, actions = actions) }
+                        PhotoHeader(title = "Local \u00b7 mask on Light", tool = null, actions = actions)
                     }
                 }
             }
         }
         rule.waitForIdle()
-        val down = rule.onNodeWithTag("carousel.stage.down", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val title = rule.onNodeWithTag("photo.title", useUnmergedTree = true).fetchSemanticsNode()
-        assertTrue("title under Show less", !title.boundsInRoot.overlaps(down))
+        val reset = rule.onNodeWithTag("photo.reset", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("title under Reset", !title.boundsInRoot.overlaps(reset))
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         title.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         val layout = layouts.single()

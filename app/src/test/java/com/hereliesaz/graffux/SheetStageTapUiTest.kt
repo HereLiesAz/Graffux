@@ -57,7 +57,6 @@ class SheetStageTapUiTest {
     private var designMode by mutableStateOf(false)
     private var withStages by mutableStateOf(true)
     private var fontScale by mutableStateOf(1f)
-    private var chromeHiddenFlag by mutableStateOf(false)
 
     private fun compose() {
         rule.setContent {
@@ -68,7 +67,6 @@ class SheetStageTapUiTest {
                         SheetDropDown(
                             open = ui.sheetOpen,
                             onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
-                            chromeHidden = { chromeHiddenFlag },
                             stages = if (withStages) {
                                 sheetStagesFor({ ui }, { ui = it }, designMode, wheelOnRight = true)
                             } else {
@@ -135,16 +133,12 @@ class SheetStageTapUiTest {
     }
 
     @Test
-    fun `the design and photo sheets have no grid stages, so no show-more at the carousel`() {
+    fun `the design sheet has no grid stages, so no show-more at the carousel`() {
         ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = true)
         designMode = true
         compose()
         assertNull("design sheet: no grid above the carousel", click("carousel.stage.up"))
-        designMode = false
-        ui = ui.copy(photo = true)
-        rule.waitForIdle()
-        assertNull("photo sheet: no grid above the carousel", click("carousel.stage.up"))
-        // ...but their tab list still steps up to the carousel.
+        // ...but its tab list still steps up to the carousel.
         ui = ui.copy(showingCarousel = false, tab = "levels")
         rule.waitForIdle()
         tap("carousel.stage.up")
@@ -330,30 +324,6 @@ class SheetStageTapUiTest {
         }
     }
 
-    // ---- the photo sheet's first opening -----------------------------------------------------------
-
-    @Test
-    fun `the photo sheet has nothing to show more of until a tab is chosen`() {
-        ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = false, photo = true, tab = null)
-        compose()
-        assertNull("no show-more with no tab", click("carousel.stage.up"))
-        assertEquals(listOf("Close sheet"), rule.onNodeWithTag("carousel.stage.down").fetchSemanticsNode().config
-            .getOrNull(SemanticsProperties.ContentDescription))
-        ui = ui.copy(tab = "levels")
-        rule.waitForIdle()
-        tap("carousel.stage.up")
-        assertTrue("with a tab it steps up", ui.showingCarousel)
-    }
-
-    @Test
-    @Config(sdk = [34], qualifiers = "w320dp-h800dp-xxhdpi", application = Application::class)
-    fun `at 320dp the photo sheet with no tab offers Close and a show-more that takes no tap`() {
-        ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = false, photo = true, tab = null)
-        compose()
-        assertTrue(has("carousel.stage.down"))
-        assertNull("nothing to show more of yet", click("carousel.stage.up"))
-    }
-
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
     fun `on a 360dp phone both controls fit in the row above the table and clear of the names`() {
@@ -361,19 +331,5 @@ class SheetStageTapUiTest {
         assertTrue("Close sheet exists", has("carousel.stage.down"))
         assertTrue("Show more fits in the reserved row", has("carousel.stage.up"))
         assertNoControlOverTable()
-    }
-
-    @Test
-    fun `while the chrome is hidden the controls take no taps and are not announced`() {
-        ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true, showingCarousel = true)
-        compose()
-        assertTrue("tappable when shown", click("carousel.stage.down") != null)
-        chromeHiddenFlag = true
-        rule.waitForIdle()
-        assertNull("no tap on an invisible Close sheet", click("carousel.stage.down"))
-        assertNull(click("carousel.stage.up"))
-        chromeHiddenFlag = false
-        rule.waitForIdle()
-        assertTrue("back when the chrome returns", click("carousel.stage.down") != null)
     }
 }

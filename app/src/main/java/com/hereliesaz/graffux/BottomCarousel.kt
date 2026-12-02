@@ -142,8 +142,6 @@ internal data class CarouselUi(
     val sheetOpen: Boolean,
     val tab: String? = null,
     val showingCarousel: Boolean = true,
-    /** The photo tabs instead of brushes (the rail's Adjust); [tab] is then a [PhotoTab.key]. */
-    val photo: Boolean = false,
     /** The set showing before [tab] (see [previousSetAfter]). */
     val previousTab: String? = null,
     /** How far up the carousel stage is pulled: the strip, or the set as a grid at half or full. */
@@ -155,7 +153,7 @@ internal data class CarouselUi(
             androidx.compose.runtime.saveable.listSaver(
                 save = {
                     listOf(
-                        it.category.name, it.sheetOpen, it.tab, it.showingCarousel, it.photo, it.previousTab,
+                        it.category.name, it.sheetOpen, it.tab, it.showingCarousel, it.previousTab,
                         it.detent.name,
                     )
                 },
@@ -166,9 +164,8 @@ internal data class CarouselUi(
                         sheetOpen = it[1] as Boolean,
                         tab = it[2] as String?,
                         showingCarousel = it[3] as Boolean,
-                        photo = it[4] as Boolean,
-                        previousTab = it.getOrNull(5) as String?,
-                        detent = CarouselDetent.entries.firstOrNull { d -> d.name == it.getOrNull(6) }
+                        previousTab = it.getOrNull(4) as String?,
+                        detent = CarouselDetent.entries.firstOrNull { d -> d.name == it.getOrNull(5) }
                             ?: CarouselDetent.SHORT,
                     )
                 },

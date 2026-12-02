@@ -215,7 +215,9 @@ codebase is deferred scope or a real gap in the install-report flow.
   Rail selection faces and layer tiles are 34dp; both pills are 52dp wide, with 48dp touch targets.
   The sheet's drop-down and its settings draw above the rails; the rotation gizmo, windows and
   blocking progress overlay retain their higher priority.
-  Adjustments moves from the side rail to the top; the logo menu opens from the fixed right slot.
+  Adjustments moves from the side rail to the top and opens a drop-down (`AdjustMenu`, `AdjustMenu.kt`),
+  not a sheet: it hangs from the Adjust button, reported through `adjustButtonAnchor` into `SideRailAnchors`, and
+  `AnchoredDropDown` places it clear of the rails and the top bar. The logo menu opens from the fixed right slot.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
   expose the applicable grid. The side rail retains the complementary grid or axis/surface-view
   action. The existing reducer and active classifiers remain authoritative. Both side rails
@@ -341,9 +343,10 @@ codebase is deferred scope or a real gap in the install-report flow.
   The body is laid out against the screen's height as before (its detents are fractions of it); the card shows as much
   as the room allows and scrolls the rest. There is no drag handle, scrim or inset: it shuts by its stage controls, the
   button, a canvas touch (`afterCanvasTouch`) or back. It is composed only while open: it opens from the rail (Brush,
-  the Retouch group, Adjust, Tool Options) or the button, never from a pill or strip left along an edge. The sheet's
+  the Retouch group, Tool Options) or the button, never from a pill or strip left along an edge. The sheet's
   open state lives in `CarouselUi`, held by `remember`. Only the card's own pixels take touches, so the canvas keeps its
-  strokes while it is open. `SheetDropDownUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`
+  strokes while it is open. It and the Adjust drop-down (`AdjustHost`, hung from the top bar's Adjust button) are never
+  open together: the sheet counts in `otherMenuOpen`, which shuts Adjust, and `openAdjust` shuts the sheet. `SheetDropDownUiTest` and `SheetDropDownWiringTest` cover it. The `properties_placement`
   preference's old `bottom_sheet` value reads as the drop-down.
   The areas dropdown's "Carousel" toggle still removes it entirely.
   **More grows the hero (`CarouselHeroExpanded.kt`).** "More" grows the card; there is no Tool Options window. The

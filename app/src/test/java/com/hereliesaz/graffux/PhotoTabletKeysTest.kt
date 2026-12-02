@@ -10,8 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -42,6 +40,11 @@ import com.hereliesaz.graffitixr.common.photo.PhotoAdjustment
 import com.hereliesaz.graffitixr.common.photo.PhotoSlider
 import com.hereliesaz.graffitixr.common.photo.PhotoSliders
 import com.hereliesaz.graffitixr.common.photo.PhotoTool
+import com.hereliesaz.graffitixr.design.components.DropRect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.hereliesaz.graffitixr.design.components.ChromeObstacles
+import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -111,7 +114,6 @@ class PhotoTabletKeysTest {
     private val drag = PhotoDrag()
     private val sheet = PhotoSheetState()
     private var tab by mutableStateOf<PhotoTab?>(null)
-    private var showing by mutableStateOf(false)
 
     /** The mockup's layers: the photo, the pink tag, and (once a slider moved) the Light layer. */
     private fun layers(): List<Layer> = listOfNotNull(
@@ -125,11 +127,23 @@ class PhotoTabletKeysTest {
             ?.let { BitmapFactory.decodeFile(it.absolutePath) }
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
+                // The rails report themselves as the app's do, so the drop-down is placed clear of them.
+                CompositionLocalProvider(LocalChromeObstacles provides remember { ChromeObstacles() }) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    
+                    AdjustMenu(
+                        anchor = DropRect(40f, 40f, 140f, 140f),
+                        tab = tab,
+                        adjustment = adjustment,
+                        actions = actions,
+                        drag = drag,
+                        state = sheet,
+                        crop = null,
+                        retouch = null,
+                        onSelectTab = { tab = it },
+                    )
                     if (!drag.active) {
                         val state = EditorUiState(
                             undoCount = 1, layers = layers(), activeLayerId = if (adjustment != null) "light" else "photo",
@@ -153,23 +167,7 @@ class PhotoTabletKeysTest {
                         )
                         LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
                     }
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
-                        SheetDropDown(
-                            open = true,
-                            onOpenChange = {},
-                            chromeHidden = { drag.active },
-                        ) {
-                            PhotoSheetBody(
-                                tab = tab,
-                                showingControls = showing,
-                                adjustment = adjustment,
-                                actions = actions,
-                                drag = drag,
-                                state = sheet,
-                                onSelectTab = { tab = it; showing = true },
-                            )
-                        }
-                    }
+                }
                 }
             }
         }
@@ -185,9 +183,8 @@ class PhotoTabletKeysTest {
     private fun dp(px: Float) = Math.round(px / rule.density.density)
 
     @Test
-    fun `the tablet's Color tab is a 390 column in the middle`() {
+    fun `the tablet's Color tab keeps its 390 column`() {
         tab = PhotoTab.COLOR
-        showing = true
         adjustment = PhotoAdjustment(PhotoTool.COLOR)
             .with(PhotoSliders.TEMPERATURE, 5900f).with(PhotoSliders.TINT, 4f)
             .with(PhotoSliders.VIBRANCE, 18f).with(PhotoSliders.SATURATION, -6f)
@@ -196,14 +193,11 @@ class PhotoTabletKeysTest {
         rule.onNodeWithTag("photo.value.temperature").assertTextEquals("5900 K")
         val panel = rule.onNodeWithTag("photo.panel.photo.color").fetchSemanticsNode().boundsInRoot
         assertEquals(390, dp(panel.width))
-        val sheet = rule.onNodeWithTag("carousel.sheet").fetchSemanticsNode().boundsInRoot
-        assertEquals("centred in the drop-down", dp(sheet.left + sheet.width / 2), dp(panel.left + panel.width / 2))
     }
 
     @Test
     fun `arrow keys nudge the focused slider, Shift ten times as far, each one undo step`() {
         tab = PhotoTab.LIGHT
-        showing = true
         adjustment = PhotoAdjustment(PhotoTool.LIGHT)
         compose("PhotoTablet")
         val row = rule.onNodeWithTag("photo.slider.contrast")
