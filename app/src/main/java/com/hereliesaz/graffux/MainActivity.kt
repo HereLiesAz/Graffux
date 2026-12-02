@@ -2005,10 +2005,10 @@ private fun GraffuxApp(
                             onFontChange = { vm.onTextFontChanged(editTextId, it) },
                             onSizeChange = { vm.onTextSizeChanged(editTextId, it) },
                             onSizeStart = { vm.onLayerEditStart() },
-                            onSizeCommit = { vm.onLayerEditEnd() },
+                            onSizeCommit = { vm.onLayerEditEnd(editTextId) },
                             onKerningChange = { vm.onTextKerningChanged(editTextId, it) },
                             onKerningStart = { vm.onLayerEditStart() },
-                            onKerningCommit = { vm.onLayerEditEnd() },
+                            onKerningCommit = { vm.onLayerEditEnd(editTextId) },
                             onColorChange = { vm.onTextColorChanged(editTextId, it) },
                             onStyleChange = { b, i, o, s ->
                                 vm.onTextStyleChanged(editTextId, b, i, o, s)

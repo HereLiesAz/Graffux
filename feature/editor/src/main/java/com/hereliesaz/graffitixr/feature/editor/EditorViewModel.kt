@@ -6501,13 +6501,13 @@ class EditorViewModel @Inject constructor(
     }
 
     /** See [onLayerEditStart]. */
-    fun onLayerEditEnd() {
+    fun onLayerEditEnd(layerId: String? = _uiState.value.activeLayerId) {
         // A text size or kerning drag re-rasters on every move; saving now would write the params of the
         // last raster that landed beside the frame and pixels of the one still coming. Those layers save
         // when their raster lands instead, once for the whole drag. Anything else saves at once.
         // Only the layer being committed matters: another layer's raster does not make this save inconsistent.
-        val committed = _uiState.value.activeLayerId
-        if (committed != null && committed in textRastersInFlight) textSaveOwed += committed else saveProject()
+        // [layerId] is the layer the control edited (the text dialog passes its own, which need not be active).
+        if (layerId != null && layerId in textRastersInFlight) textSaveOwed += layerId else saveProject()
         emitActiveLayerProps()
     }
 
@@ -19114,26 +19114,38 @@ class EditorViewModel @Inject constructor(
 
                 withContext(dispatchers.main) {
                     dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
-                    textRastersInFlight -= layerId
+                    // Marks belong to the newest raster: a superseded one that still lands leaves them for its
+                    // successor, whose value is the one that must be saved.
+                    val newest = textRasterGeneration[layerId] == generation
+                    if (newest) textRastersInFlight -= layerId
+                    landed = true
                     // A first own raster of an instance moved it to a file of its own: the manifest
                     // must record that URI, or a reopen points it back at the main's file.
-                    landed = true
-                    if (textSaveOwed.remove(layerId) || (uri != null && uri != layer.uri)) saveProject()
+                    val owedSave = newest && textSaveOwed.remove(layerId)
+                    val movedFile = uri != null && uri != layer.uri
+                    if (owedSave || movedFile) saveProject()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
+                // An out-of-memory or font failure is reported, not allowed to take the app down.
                 failed = true
-                throw t
+                android.util.Log.e("EditorViewModel", "Text layer re-raster failed", t)
             } finally {
                 // Ended without landing. A successor (newer generation) now owns the layer's marks, and an
-                // evicted layer's were cleared with it. Otherwise this was the newest raster and it died
-                // (cancelled by nothing, or failed): drop the in-flight mark so commits save again, and if
-                // it failed pay the owed save for the state as it is (the old params beside the old pixels).
-                if (!landed && textRasterGeneration[layerId] == generation) {
-                    textRastersInFlight -= layerId
-                    val owed = textSaveOwed.remove(layerId)
-                    if (failed && owed) saveProject()
+                // evicted layer's were cleared with it. Otherwise this was the newest raster and it died:
+                // drop the in-flight mark so commits save again and, if it failed, pay the owed save for the
+                // state as it is (the old params beside the old pixels) and say so. On the main thread, where
+                // onLayerEditEnd decides whether to owe, so no mark can be stranded between the two.
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    if (!landed && textRasterGeneration[layerId] == generation) {
+                        textRastersInFlight -= layerId
+                        val owed = textSaveOwed.remove(layerId)
+                        if (failed) {
+                            if (owed) saveProject()
+                            notify("Couldn't redraw the text. The last edit was not applied.", NoticeKind.WARNING)
+                        }
+                    }
                 }
             }
         }
