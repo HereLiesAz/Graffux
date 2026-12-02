@@ -18969,7 +18969,11 @@ class EditorViewModel @Inject constructor(
         updateUi { it.copy(autoEditTextLayerId = null) }
     }
 
-    private fun rerasterizeTextLayer(layerId: String, params: TextLayerParams) {
+    /**
+     * [saveWhenDone]: save once the new raster has landed in the state. A save launched beside the job
+     * reads the layers before it, writing the new pixel file under the old params and frame.
+     */
+    private fun rerasterizeTextLayer(layerId: String, params: TextLayerParams, saveWhenDone: Boolean = false) {
         invalidateResident(layerId)
         textRasterizeJobs[layerId]?.cancel()
         textRasterizeJobs[layerId] = viewModelScope.launch(dispatchers.io) {
@@ -19002,7 +19006,7 @@ class EditorViewModel @Inject constructor(
                 dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
                 // A first own raster of an instance moved it to a file of its own: the manifest
                 // must record that URI, or a reopen points it back at the main's file.
-                if (uri != null && uri != layer.uri) saveProject()
+                if (saveWhenDone || (uri != null && uri != layer.uri)) saveProject()
             }
         }
     }
@@ -19012,9 +19016,8 @@ class EditorViewModel @Inject constructor(
         val params = layer.textParams ?: return
         pushHistory()
         val updated = params.copy(text = text)
-        rerasterizeTextLayer(layerId, updated)
+        rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
         opEmitter.emit(Op.TextContentChange(layerId, text))
-        viewModelScope.launch(dispatchers.main) { saveProject() }
     }
 
     override fun onTextFontChanged(layerId: String, fontName: String) {
@@ -19022,8 +19025,7 @@ class EditorViewModel @Inject constructor(
         val params = layer.textParams ?: return
         pushHistory()
         val updated = params.copy(fontName = fontName)
-        rerasterizeTextLayer(layerId, updated)
-        viewModelScope.launch(dispatchers.main) { saveProject() }
+        rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
 
     override fun onTextSizeChanged(layerId: String, sizeDp: Float) {
@@ -19038,8 +19040,7 @@ class EditorViewModel @Inject constructor(
         val params = layer.textParams ?: return
         pushHistory()
         val updated = params.copy(colorArgb = colorArgb)
-        rerasterizeTextLayer(layerId, updated)
-        viewModelScope.launch(dispatchers.main) { saveProject() }
+        rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
 
     override fun onTextKerningChanged(layerId: String, letterSpacingEm: Float) {
@@ -19054,8 +19055,7 @@ class EditorViewModel @Inject constructor(
         val params = layer.textParams ?: return
         pushHistory()
         val updated = params.copy(isBold = isBold, isItalic = isItalic, hasOutline = hasOutline, hasDropShadow = hasDropShadow)
-        rerasterizeTextLayer(layerId, updated)
-        viewModelScope.launch(dispatchers.main) { saveProject() }
+        rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
 
     // -------------------------------------------------------------------------
