@@ -76,28 +76,42 @@ class ModeBackLayersTest {
         assertNull(afterBack.photoTabShown)
     }
 
+    /** One MainActivity frame: the flags the click set, then the effect that resolves them. */
+    private fun frame(nav: SettingsNav, pageOpen: Boolean) = nav.settle(pageOpen)
+
     @Test fun `a page opened from Settings returns to Settings when it closes`() {
-        val nav = SettingsNav().openSettings().openSubFromSettings()
-        assertFalse(nav.settingsOpen)
-        assertTrue(nav.returnToSettings)
-        val back = nav.closeSub()
-        assertTrue(back.settingsOpen)
-        assertFalse(back.returnToSettings)
+        // onRailDesigner = { showSettings = false; showRailDesigner = true }
+        var nav = SettingsNav().set(true).set(false)
+        nav = frame(nav, pageOpen = true)
+        assertFalse(nav.visible(pageOpen = true))
+        // the page closes
+        assertTrue(nav.visible(pageOpen = false))
+        nav = frame(nav, pageOpen = false)
+        assertEquals(SettingsNav(settingsOpen = true), nav)
     }
 
     @Test fun `a page opened from elsewhere does not open Settings when it closes`() {
-        // The View menu's Rail designer: Settings was never open.
-        val nav = SettingsNav().openSubFromSettings()
-        assertFalse(nav.closeSub().settingsOpen)
+        // The View menu's Rail designer: Settings was never open, so showSettings is never set.
+        var nav = frame(SettingsNav(), pageOpen = true)
+        nav = frame(nav, pageOpen = false)
+        assertFalse(nav.visible(pageOpen = false))
     }
 
-    @Test fun `closing a page never closes Settings that is open`() {
-        val nav = SettingsNav().openSettings()
-        assertTrue(nav.closeSub().settingsOpen)
-    }
-
-    @Test fun `Settings close and sub-page round trip leave no stale return`() {
-        val nav = SettingsNav().openSettings().openSubFromSettings().closeSub().closeSettings()
+    @Test fun `closing Settings with no page up is a plain close`() {
+        // onClose = { showSettings = false }
+        val nav = frame(SettingsNav().set(true).set(false), pageOpen = false)
         assertEquals(SettingsNav(), nav)
+        assertFalse(nav.visible(pageOpen = false))
+    }
+
+    @Test fun `Settings stays open while no page is involved`() {
+        val nav = frame(SettingsNav().set(true), pageOpen = false)
+        assertTrue(nav.visible(pageOpen = false))
+    }
+
+    @Test fun `the round trip leaves no stale return`() {
+        var nav = frame(SettingsNav().set(true).set(false), pageOpen = true)
+        nav = frame(frame(nav, pageOpen = false), pageOpen = false).set(false)
+        assertEquals(SettingsNav(), frame(nav, pageOpen = false))
     }
 }

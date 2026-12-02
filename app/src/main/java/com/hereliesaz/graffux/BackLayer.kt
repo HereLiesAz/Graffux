@@ -78,24 +78,47 @@ internal fun modeBackLayersBelow(state: ModeBackState, actions: ModeBackActions)
 )
 
 /**
- * Which way the Settings screen was entered, so a page opened from it hands the user back to it. Settings hides
- * itself while its Canvas size, Background or Rail designer page is up (they open over the editor), and
- * [closeSub] puts it back; a page opened from somewhere else (the View menu's Rail designer) leaves it shut.
+ * Which way the Settings screen was entered, so a page opened from it hands the user back to it. MainActivity keeps
+ * its original shape: Settings is a flag, and a page opened from it first sets the flag false and then raises its own
+ * (`showSettings = false; showRailDesigner = true`). Setting the flag false therefore only *parks* Settings
+ * ([returnToSettings]); [settle] runs once the frame's flags are in: a page is up, so the return is armed; no page
+ * is up, so it was a plain close; the page has gone, so Settings comes back. A page opened from somewhere else (the
+ * View menu's Rail designer) never parks Settings, so it is never reopened.
  */
-internal data class SettingsNav(val settingsOpen: Boolean = false, val returnToSettings: Boolean = false) {
-    fun openSettings() = SettingsNav(settingsOpen = true)
-    fun closeSettings() = SettingsNav()
+internal data class SettingsNav(
+    val settingsOpen: Boolean = false,
+    val returnToSettings: Boolean = false,
+    val armed: Boolean = false,
+) {
+    /** What `showSettings = visible` does. */
+    fun set(visible: Boolean) =
+        if (visible) {
+            SettingsNav(settingsOpen = true)
+        } else {
+            SettingsNav(returnToSettings = settingsOpen || returnToSettings)
+        }
 
-    /** A page opened from Settings: Settings steps aside and remembers to come back. */
-    fun openSubFromSettings() = SettingsNav(settingsOpen = false, returnToSettings = settingsOpen)
+    /** What `showSettings` reads: open, or parked and its page has closed. */
+    fun visible(pageOpen: Boolean) = settingsOpen || (returnToSettings && armed && !pageOpen)
 
-    /** The page closed: back into Settings if that is where it came from. */
-    fun closeSub() = SettingsNav(settingsOpen = settingsOpen || returnToSettings, returnToSettings = false)
+    /** Resolve a parked Settings against whether one of its pages is up this frame. */
+    fun settle(pageOpen: Boolean): SettingsNav = when {
+        !returnToSettings -> this
+        pageOpen -> if (armed) this else copy(armed = true)
+        armed -> SettingsNav(settingsOpen = true)
+        else -> SettingsNav()
+    }
 
     companion object {
         val Saver = androidx.compose.runtime.saveable.listSaver<SettingsNav, Boolean>(
-            save = { listOf(it.settingsOpen, it.returnToSettings) },
-            restore = { SettingsNav(it[0], it[1]) },
+            save = { listOf(it.settingsOpen, it.returnToSettings, it.armed) },
+            restore = { SettingsNav(it[0], it[1], it[2]) },
         )
     }
+}
+
+/** `var showSettings by SettingsVisibility(...)`: the flag MainActivity has always had, backed by [SettingsNav]. */
+internal class SettingsVisibility(private val read: () -> Boolean, private val write: (Boolean) -> Unit) {
+    operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): Boolean = read()
+    operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) = write(value)
 }

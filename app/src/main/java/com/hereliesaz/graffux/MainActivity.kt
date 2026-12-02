@@ -361,7 +361,6 @@ private fun GraffuxApp(
     // Settings and the page opened from it (Canvas size, Background, Rail designer): closing the page returns to
     // Settings, not to the editor (see SettingsNav). The scroll position is kept here for the same reason.
     var settingsNav by rememberSaveable(stateSaver = SettingsNav.Saver) { mutableStateOf(SettingsNav()) }
-    val showSettings = settingsNav.settingsOpen
     val settingsScroll = androidx.compose.foundation.rememberScrollState()
     // The rail designer (spec/rail-designer.md): reached from Settings and from the logo menu's View page.
     var showRailDesigner by rememberSaveable { mutableStateOf(false) }
@@ -389,6 +388,14 @@ private fun GraffuxApp(
     var showBrushTipsManager by rememberSaveable { mutableStateOf(false) }
     var manualEditTextId by rememberSaveable { mutableStateOf<String?>(null) }
     var showBgDialog by rememberSaveable { mutableStateOf(false) }
+    val settingsPageOpen = showDocDialog || showBgDialog || showRailDesigner
+    var showSettings by SettingsVisibility(
+        read = { settingsNav.visible(settingsPageOpen) },
+        write = { settingsNav = settingsNav.set(it) },
+    )
+    androidx.compose.runtime.LaunchedEffect(settingsNav, settingsPageOpen) {
+        settingsNav = settingsNav.settle(settingsPageOpen)
+    }
     // Procreate-style windows: things that used to be a wall of always-visible rail buttons now
     // live behind a single rail item that opens one of these instead.
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -1735,7 +1742,7 @@ private fun GraffuxApp(
                             listItem(strings.mainMenu.flattenAll) { vm.onFlattenAllLayers() }
                             divider()
                             listItem(strings.mainMenu.gestures) { showGestureHelp = true }
-                            listItem(strings.mainMenu.settings) { settingsNav = settingsNav.openSettings() }
+                            listItem(strings.mainMenu.settings) { showSettings = true }
                             listItem(strings.mainMenu.about) { showAbout = true }
                         }
                     },
@@ -1804,7 +1811,7 @@ private fun GraffuxApp(
                     // No Apply button: a preset applies and closes in one tap; a custom size
                     // applies once, when the dialog closes.
                     onConfirm = { w, h -> vm.setDocumentSize(w, h) },
-                    onDismiss = { showDocDialog = false; settingsNav = settingsNav.closeSub() },
+                    onDismiss = { showDocDialog = false },
                     currentSubstrateId = uiState.canvasSubstrateId,
                     onSubstrate = { vm.setCanvasSubstrate(it) },
                 )
@@ -1962,7 +1969,7 @@ private fun GraffuxApp(
                 BackgroundColorDialog(
                     current = uiState.canvasBackground,
                     onSelect = { vm.setCanvasBackground(it) },
-                    onDismiss = { showBgDialog = false; settingsNav = settingsNav.closeSub() },
+                    onDismiss = { showBgDialog = false },
                 )
             }
 
@@ -2211,10 +2218,10 @@ private fun GraffuxApp(
                     SettingsScreen(
                         vm = settingsVm,
                         appVersion = BuildConfig.VERSION_NAME,
-                        onClose = { settingsNav = settingsNav.closeSettings() },
-                        onDocumentSize = { settingsNav = settingsNav.openSubFromSettings(); showDocDialog = true },
-                        onBackground = { settingsNav = settingsNav.openSubFromSettings(); showBgDialog = true },
-                        onRailDesigner = { settingsNav = settingsNav.openSubFromSettings(); showRailDesigner = true },
+                        onClose = { showSettings = false },
+                        onDocumentSize = { showSettings = false; showDocDialog = true },
+                        onBackground = { showSettings = false; showBgDialog = true },
+                        onRailDesigner = { showSettings = false; showRailDesigner = true },
                         scrollState = settingsScroll,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -2228,7 +2235,7 @@ private fun GraffuxApp(
                         rightHanded = uiState.isRightHanded,
                         onChange = settingsVm::setRailLayout,
                         onReset = settingsVm::resetRailLayout,
-                        onClose = { showRailDesigner = false; settingsNav = settingsNav.closeSub() },
+                        onClose = { showRailDesigner = false },
                         modifier = Modifier.fillMaxSize(),
                         ready = railReady,
                         saveFailed = railSaveFailed,
@@ -2350,7 +2357,7 @@ private fun GraffuxApp(
                 mapping = uiState.gestureMapping,
                 strings = strings.gestureHelp,
                 close = strings.common.close,
-                onOpenSettings = { showGestureHelp = false; settingsNav = settingsNav.openSettings() },
+                onOpenSettings = { showGestureHelp = false; showSettings = true },
                 onDismiss = { showGestureHelp = false },
             )
         }

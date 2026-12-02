@@ -31,8 +31,9 @@ class BackWiringTest {
         if (!main.contains("onConfirm = { confirmStopOperation = false; vm.cancelLongOperations() }")) add("Back asks, then stops the operation")
         if (!main.contains("confirmLeaveWarp = false; vm.onApplyWarp()")) add("the warp prompt can apply")
         if (!main.contains("confirmLeaveWarp = false; vm.onCancelWarp()")) add("the warp prompt can discard")
-        if (Regex("""settingsNav\.openSubFromSettings\(\)""").findAll(main).count() != 3) add("Canvas size, Background and Rail designer open from Settings")
-        if (Regex("""settingsNav\.closeSub\(\)""").findAll(main).count() != 3) add("each of those pages returns to Settings")
+        if (Regex("""showSettings = false; show(DocDialog|BgDialog|RailDesigner) = true""").findAll(main).count() != 3) add("Canvas size, Background and Rail designer open from Settings")
+        if (!main.contains("settingsNav = settingsNav.settle(settingsPageOpen)")) add("each of those pages returns to Settings")
+        if (!main.contains("val settingsPageOpen = showDocDialog || showBgDialog || showRailDesigner")) add("a Settings page is any of the three")
         if (!main.contains("scrollState = settingsScroll")) add("Settings keeps its scroll position across the round trip")
     }
 
@@ -48,8 +49,8 @@ class BackWiringTest {
 
     @Test fun `without the return a Settings sub-page lands on the editor`() {
         val main = source("MainActivity.kt")
-        assertTrue(mainProblems(main.replace("showBgDialog = false; settingsNav = settingsNav.closeSub()", "showBgDialog = false")).isNotEmpty())
-        assertTrue(mainProblems(main.replace("settingsNav = settingsNav.openSubFromSettings(); showDocDialog = true", "settingsNav = settingsNav.closeSettings(); showDocDialog = true")).isNotEmpty())
+        assertTrue(mainProblems(main.replace("settingsNav = settingsNav.settle(settingsPageOpen)", "")).isNotEmpty())
+        assertTrue(mainProblems(main.replace("showSettings = false; showDocDialog = true", "showDocDialog = true")).isNotEmpty())
     }
 
     @Test fun `without the warp prompt Back is dropped`() {
