@@ -447,9 +447,12 @@ When it runs is tied to the **mandatory project dialog** (`ProjectGateDialog`), 
 there is no project to work in (first launch with no projects, and File > New). With no project open the app draws the
 gate's state as the first-run front door (`FrontDoor`: "Draw. Or pull in a photo.", Draw or Pull in a photo) instead of
 the form; the gate state, its calibration and its Save path are the same, and File > New over an open project still
-shows the form. It has a name
-field, Load… (system picker) and Save, and no cancel path: no close button, taps outside are
-swallowed, and it installs no back handler, so Back keeps the app's existing root behaviour.
+shows the form. The form has a name
+field, Load… (system picker) and Save. With no project open (the first-run door, or the form
+when the door does not apply) there is no cancel path: no close button, taps outside are
+swallowed, and no back handler is enabled, so Back leaves the app. Over an open project
+(File > New) the form is cancellable: it offers Cancel, and Back cancels it and returns to that
+project (the handler answers only while it is Back's owner; see spec/chrome-layout.md).
 Calibration starts when the dialog opens (unless a tier is stored). Save shows "Saving…" while the
 project is created and waits for calibration at most 2 s from the tap. Load shows "Loading…" while
 the project is read, then waits at most 2 s more. Past the cap the canvas opens on the conservative

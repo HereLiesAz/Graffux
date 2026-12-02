@@ -623,23 +623,24 @@ private fun GraffuxApp(
         BackLayer(brushMenuOpen) { brushMenuOpen = false },
         BackLayer(meshMenuOpen) { meshMenuOpen = false },
         BackLayer(uiState.surfaceViewsMenuOpen) { vm.onDismissSurfaceViews() },
-        // A workspace toolbox's open actions panel is a registered press-away surface that does not answer Back
-        // itself (AnchoredMenuPanel), so this layer, which owns its open flag, does: Back folds it.
-        BackLayer(openToolboxes.isNotEmpty()) { openToolboxes.forEach { vm.onRailHostExpansionChanged(it, false) } },
         BackLayer(layerMenuFor != null) { layerMenuFor = null },
         BackLayer(showAbout) { showAbout = false },
         BackLayer(showGestureHelp) { showGestureHelp = false },
-    ) + surfaceBackLayer(surfaceBackStack) + windowLayers + listOf(
+    ) + surfaceBackLayer(surfaceBackStack) + listOf(
+        // A workspace toolbox's open actions panel is a registered press-away surface that does not answer Back
+        // itself (AnchoredMenuPanel), so this layer, which owns its open flag, does: Back folds it. It is below the
+        // surface layer so a popover opened from the panel closes first, and it folds one toolbox per Back.
+        toolboxBackLayer(openToolboxes) { vm.onRailHostExpansionChanged(it, false) },
+    ) + windowLayers + listOf(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
         BackLayer(carouselUi.sheetOpen) { carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false) },
     ) + modeBackLayersBelow(modeBackState, modeBackActions)
     // One owner answers Back at a time, in the order of BackOwner: the screens below register their own handlers,
     // but only while they are on top, so a running operation or hidden UI is asked first however the screens were
     // composed.
-    val backTop = BackOwners(
-        longOperationOrHiddenUi = modeBackState.aboveChrome,
-        frontDoor = projectGate?.let { frontDoorApplies(it) } == true,
-        cancellableProjectGate = projectGate?.cancellable == true,
+    val backTop = backOwnersFor(
+        modes = modeBackState,
+        gate = projectGate,
         railDesigner = showRailDesigner,
         settings = showSettings,
         expandedHeroCard = carouselOnScreen && heroExpansion.expandedKey != null,
@@ -714,12 +715,20 @@ private fun GraffuxApp(
     ) { uris -> gateImages = uris }
 
     // The front door's "pull in a photo": the picked images start the project as layers, on this screen's canvas size.
+    // The result is kept (saved across process death) and applied once the door is up: the picker can answer before
+    // the gate state exists, after the process was recreated, and dropping the pick then would lose it silently.
+    var frontDoorPhotos by rememberSaveable(
+        stateSaver = androidx.compose.runtime.saveable.listSaver<List<Uri>, Uri>({ it }, { it }),
+    ) { mutableStateOf<List<Uri>>(emptyList()) }
     val frontDoorPhotoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
-    ) { uris ->
+    ) { uris -> frontDoorPhotos = uris }
+    LaunchedEffect(projectGate, frontDoorPhotos) {
         val gate = projectGate
-        if (uris.isNotEmpty() && gate != null) {
-            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, uris)
+        if (gate != null && frontDoorPhotosReady(frontDoorPhotos, gate)) {
+            val picked = frontDoorPhotos
+            frontDoorPhotos = emptyList()
+            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, picked)
         }
     }
 
@@ -2428,6 +2437,9 @@ private fun GraffuxApp(
                 // New project (it is cancellable over an open project, so it shows there).
                 FrontDoor(
                     busy = gate.busyLabel != null,
+                    alerts = alerts,
+                    okLabel = strings.messages.ok,
+                    countLabel = { strings.messages.times.format(it) },
                     onDraw = { vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight) },
                     onPhoto = {
                         frontDoorPhotoPicker.launch(

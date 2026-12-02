@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -172,6 +173,13 @@ internal enum class BackOwner {
     EDITOR,
 }
 
+/**
+ * The Back layer of the open workspace toolboxes ([toolboxIdsOpen]): one Back folds one toolbox (the last open), not all
+ * of them, so Back unwinds one thing at a time.
+ */
+internal fun toolboxBackLayer(open: List<String>, fold: (String) -> Unit): BackLayer =
+    BackLayer(open.isNotEmpty()) { open.lastOrNull()?.let(fold) }
+
 /** What is up now, as far as Back's owner is concerned (see [BackOwner]). */
 internal data class BackOwners(
     val longOperationOrHiddenUi: Boolean = false,
@@ -193,6 +201,25 @@ internal data class BackOwners(
             else -> BackOwner.EDITOR
         }
 }
+
+/**
+ * The owners that are up, from the state MainActivity (and the tests of its order) hold: the one place that decides
+ * what counts as a running operation or hidden UI, the front door, or a cancellable project dialog.
+ */
+internal fun backOwnersFor(
+    modes: ModeBackState,
+    gate: ProjectGateState?,
+    railDesigner: Boolean,
+    settings: Boolean,
+    expandedHeroCard: Boolean,
+): BackOwners = BackOwners(
+    longOperationOrHiddenUi = modes.aboveChrome,
+    frontDoor = gate != null && frontDoorApplies(gate),
+    cancellableProjectGate = gate?.cancellable == true,
+    railDesigner = railDesigner,
+    settings = settings,
+    expandedHeroCard = expandedHeroCard,
+)
 
 /**
  * The current [BackOwner.top], provided by MainActivity; null (a preview or a test of one screen) leaves every

@@ -65,11 +65,11 @@ class RailPresetUiTest {
     private val six = listOf("rail.adj.brush", "rail.tool.fill", "rail.tool.text", "rail.grp.vector", "rail.grp.select", "rail.grp.transform")
 
     @Test fun `the preset is one thumb-side rail of six known controls, kept in the normal layout form`() {
-        for (right in listOf(true, false)) {
-            val layout = RailPresets.oneHand(right)
+        run {
+            val layout = RailPresets.oneHand()
             assertEquals(1, layout.rails.size)
             val rail = layout.rails.single()
-            assertEquals(if (right) RailEdge.RIGHT else RailEdge.LEFT, rail.edge)
+            assertEquals("hand-relative, not a fixed screen side", RailEdge.HAND, rail.edge)
             assertEquals(RailAlign.END, rail.align)
             assertEquals(6, rail.controls.size)
             assertTrue(rail.controls.all { RailControls.isKnown(it) })
@@ -81,16 +81,16 @@ class RailPresetUiTest {
         }
     }
 
-    @Test fun `the designer button applies it through the designer's storage and the real rail stands low on the right edge`() {
+    @Test fun `the designer button applies it through the designer's storage and the real rail stands low on the holding hand's (left) edge`() {
         h.rightHanded = true
         show()
         rule.onNodeWithTag(RailDesignerTags.ONE_HAND).performScrollTo().performClick()
         rule.waitForIdle()
-        assertEquals(RailPresets.oneHand(true), stored)
+        assertEquals(RailPresets.oneHand(), stored)
         val pill = bounds("rail.tools.pill")
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("low, in thumb reach: $pill in $screen", pill.bottom > screen.height * 0.85f && pill.center.y > screen.height * 0.5f)
-        assertTrue("on the right edge (beside the layers rail, which stands on that edge): $pill in $screen", pill.center.x > screen.width * 0.65f)
+        assertTrue("on the left edge, the holding hand's side: $pill in $screen", pill.center.x < screen.width * 0.35f)
         // All six are on screen, none scrolled out of the rail.
         for (tag in six) {
             assertTrue("$tag is on the rail", pill.contains(bounds(tag).center))
@@ -98,21 +98,36 @@ class RailPresetUiTest {
         }
     }
 
-    @Test fun `left-handed it stands low on the left edge`() {
+    @Test fun `left-handed it follows the hand to the right edge`() {
         h.rightHanded = false
         show()
         rule.onNodeWithTag(RailDesignerTags.ONE_HAND).performScrollTo().performClick()
         rule.waitForIdle()
-        assertEquals(RailPresets.oneHand(false), stored)
+        assertEquals(RailPresets.oneHand(), stored)
         val pill = bounds("rail.tools.pill")
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("low, in thumb reach: $pill in $screen", pill.bottom > screen.height * 0.85f && pill.center.y > screen.height * 0.5f)
-        assertTrue("on the left edge: $pill in $screen", pill.center.x < screen.width * 0.35f)
+        assertTrue("on the right edge, the holding hand's side: $pill in $screen", pill.center.x > screen.width * 0.65f)
     }
 
     @Test fun `until the stored layout has been read the button is off, like every other control`() {
         ready = false
         show()
         rule.onNodeWithTag(RailDesignerTags.ONE_HAND).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test fun `the preset can be taken back, keeping a custom layout`() {
+        val custom = RailLayout.DEFAULT.addRail()
+        h.layout = custom
+        show()
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
+        rule.onNodeWithTag(RailDesignerTags.ONE_HAND).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(RailPresets.oneHand(), stored)
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("the layout the preset replaced is back", custom, stored)
+        assertEquals(custom, h.layout)
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
     }
 }

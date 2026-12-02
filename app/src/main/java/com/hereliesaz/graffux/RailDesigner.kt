@@ -37,6 +37,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -71,6 +75,7 @@ internal object RailDesignerTags {
     const val ADD = "rail.designer.add"
     const val RESET = "rail.designer.reset"
     const val ONE_HAND = "rail.designer.onehand"
+    const val RESTORE = "rail.designer.restore"
     const val PREVIEW = "rail.designer.preview"
     fun preview(railId: String) = "rail.designer.preview.$railId"
     fun remove(railId: String) = "rail.designer.rail.$railId.remove"
@@ -157,6 +162,8 @@ internal fun RailDesigner(
     loadFailed: Boolean = false,
 ) {
     OwnedBackHandler(BackOwner.RAIL_DESIGNER, onBack = onClose)
+    // The layout the One-hand preset replaced, until it is restored or the designer closes.
+    var previousLayout by remember { mutableStateOf<RailLayout?>(null) }
     val title = stringResource(R.string.rail_designer_title)
     Surface(
         modifier = modifier.semantics { paneTitle = title }.testTag(RailDesignerTags.PAGE),
@@ -229,6 +236,34 @@ internal fun RailDesigner(
                     modifier = Modifier.padding(top = Gx.Space.s4),
                 )
             }
+
+            GraffuxButton(
+                text = stringResource(R.string.rail_designer_one_hand),
+                onClick = {
+                    // Kept so the preset can be taken back: it replaces the whole layout, custom or not.
+                    if (layout != RailPresets.oneHand()) previousLayout = layout
+                    onChange(RailPresets.oneHand())
+                },
+                enabled = ready,
+                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = 48.dp).testTag(RailDesignerTags.ONE_HAND),
+            )
+            previousLayout?.let { previous ->
+                GraffuxButton(
+                    text = stringResource(R.string.rail_designer_restore_previous),
+                    onClick = {
+                        onChange(previous)
+                        previousLayout = null
+                    },
+                    enabled = ready,
+                    modifier = Modifier.padding(top = Gx.Space.s8).heightIn(min = 48.dp).testTag(RailDesignerTags.RESTORE),
+                )
+            }
+            Text(
+                stringResource(R.string.rail_designer_one_hand_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Gx.Space.s4),
+            )
 
             SectionHeader(stringResource(R.string.rail_designer_controls_header), top = Gx.Space.s24)
             for (control in RailControls.ALL) {
