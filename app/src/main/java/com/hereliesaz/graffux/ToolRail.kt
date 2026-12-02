@@ -151,7 +151,7 @@ internal enum class ToolRailSection { PRIMARY_START, PRIMARY, SIDE, COMBINED }
  * COMBINED retains the original standalone preview layout and its pack-wheel callbacks.
  *
  * The size chip retains the size/hardness drag and brush menu. The primary Brush/Eraser callbacks
- * open or toggle the brush swipe card. [lit] and [secondary] are the host classifiers, so active
+ * open or toggle the brush sheet. [lit] and [secondary] are the host classifiers, so active
  * tool highlighting is not recomputed by the layout.
  */
 @Suppress("FunctionNaming", "LongMethod")

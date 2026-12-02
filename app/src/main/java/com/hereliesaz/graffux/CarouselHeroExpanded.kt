@@ -130,7 +130,7 @@ internal fun HeroExpansionEffects(expansion: HeroExpansion, position: State<Floa
         snapshotFlow { entries.getOrNull(position.value.roundToInt())?.key to expansion.pendingKey }
             .collect { (hero, pending) -> if (pending != null && hero == pending) expansion.openPending(pending) }
     }
-    // A stroke starting closes it; the sheet itself shuts at the same moment (CarouselSheet).
+    // A stroke starting closes it; the sheet itself shuts at the same moment (SheetDropDown).
     LaunchedEffect(expansion) {
         snapshotFlow { strokeActive() }.collect { if (it) expansion.collapse() }
     }

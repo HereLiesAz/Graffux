@@ -78,7 +78,7 @@ class CarouselSetPickerUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = ui.sheetOpen,
                         onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
                         nameLabel = { carouselNamePill(true, ui.showingCarousel, inputs.activeBrushName) },

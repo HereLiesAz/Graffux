@@ -39,7 +39,7 @@ import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 /*
  * The constraints, styles and components panels (Phase 1 of the design tools), on the models that
  * already existed: Constraints / LayoutOps, StyleOps' colour and text tokens, and ComponentOps'
- * mains and instances. Each is a tab in the bottom sheet and a section in the side panel.
+ * mains and instances. Each is a tab in the sheet and a section in the side panel.
  */
 
 /** What the constraints, styles and components panels read from the selected layer. */

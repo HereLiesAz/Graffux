@@ -65,7 +65,7 @@ class SheetStageTapUiTest {
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
+                        SheetDropDown(
                             open = ui.sheetOpen,
                             onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
                             chromeHidden = { chromeHiddenFlag },
@@ -206,7 +206,7 @@ class SheetStageTapUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = true,
                         onOpenChange = {},
                         stages = sheetStagesFor({ ui }, { ui = it }, designMode = false, wheelOnRight = true),
@@ -260,10 +260,9 @@ class SheetStageTapUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = true,
                         onOpenChange = { ui = ui.copy(sheetOpen = it, showingCarousel = false) },
-                        bottomInset = 16.dp,
                         stages = sheetStagesFor({ ui }, { ui = it }, designMode = false, wheelOnRight = wheelOnRight),
                     ) {
                         CompositionLocalProvider(LocalSetWheelOnRight provides wheelOnRight) {

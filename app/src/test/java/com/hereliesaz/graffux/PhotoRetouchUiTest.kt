@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -110,14 +112,7 @@ class PhotoRetouchUiTest {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     if (bg != null) Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     overlay()
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(open = true, onOpenChange = {}, bottomInset = CarouselBottomInset) {
-                            PhotoSheetBody(
-                                tab = tab, showingControls = tab != null, adjustment = null, actions = photoActions, drag = drag,
-                                onSelectTab = {}, retouch = RetouchContext(state, actions, maskTarget),
-                            )
-                        }
-                    }
+                    
                     val ui = EditorUiState(undoCount = 1, layers = layers, activeLayerId = active, brushSize = 24f, activeColor = Color(0xFFFF3EA5))
                     ToolRail(
                         vm = railActions, uiState = ui, lit = if (tab != null) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
@@ -131,6 +126,14 @@ class PhotoRetouchUiTest {
                         maskThumbs = thumbs,
                     )
                     LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
+                        SheetDropDown(open = true, onOpenChange = {}) {
+                            PhotoSheetBody(
+                                tab = tab, showingControls = tab != null, adjustment = null, actions = photoActions, drag = drag,
+                                onSelectTab = {}, retouch = RetouchContext(state, actions, maskTarget),
+                            )
+                        }
+                    }
                 }
             }
         }

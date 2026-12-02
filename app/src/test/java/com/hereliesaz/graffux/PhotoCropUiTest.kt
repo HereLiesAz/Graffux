@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
@@ -93,8 +95,8 @@ class PhotoCropUiTest {
                         if (bg != null) Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
                     CropOverlay(crop, docW, docH, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = actions)
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(open = true, onOpenChange = {}, bottomInset = CarouselBottomInset, chromeHidden = { drag.active }) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM - 20.dp)) {
+                        SheetDropDown(open = true, onOpenChange = {}, chromeHidden = { drag.active }) {
                             PhotoSheetBody(
                                 tab = PhotoTab.CROP, showingControls = true, adjustment = null, actions = photoActions,
                                 drag = drag, onSelectTab = {}, crop = CropContext(crop, docW, docH, actions),

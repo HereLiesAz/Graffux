@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -133,25 +135,7 @@ class PhotoSheetUiTest {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
-                            open = true,
-                            onOpenChange = {},
-                            bottomInset = CarouselBottomInset,
-                            chromeHidden = { drag.active },
-                            stages = photoStages(),
-                        ) {
-                            PhotoSheetBody(
-                                tab = tab,
-                                showingControls = showing,
-                                adjustment = adjustment,
-                                actions = actions,
-                                drag = drag,
-                                state = sheet,
-                                onSelectTab = { tab = it; showing = true },
-                            )
-                        }
-                    }
+                    
                     if (!drag.active) {
                         val state = EditorUiState(
                             undoCount = 1, layers = layers(), activeLayerId = if (adjustment != null) "light" else "photo",
@@ -175,6 +159,24 @@ class PhotoSheetUiTest {
                             modifier = Modifier.align(Alignment.TopEnd).padding(end = RailSideInset, top = LayersRailTopInset),
                         )
                         LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
+                        SheetDropDown(
+                            open = true,
+                            onOpenChange = {},
+                            chromeHidden = { drag.active },
+                            stages = photoStages(),
+                        ) {
+                            PhotoSheetBody(
+                                tab = tab,
+                                showingControls = showing,
+                                adjustment = adjustment,
+                                actions = actions,
+                                drag = drag,
+                                state = sheet,
+                                onSelectTab = { tab = it; showing = true },
+                            )
+                        }
                     }
                 }
             }
@@ -324,7 +326,8 @@ class PhotoSheetUiTest {
         save("app-PhotoCurves")
         rule.onNodeWithTag("photo.levels.value").assertTextEquals("12 \u00b7 1.10 \u00b7 241")
         val graph = rule.onNodeWithTag("photo.curve").fetchSemanticsNode().boundsInRoot
-        assertEquals(350, dp(graph.width))
+        // The mockup's 350dp graph, narrowed only by the room the drop-down card has on a 390dp phone.
+        assertTrue("graph ${dp(graph.width)}dp", dp(graph.width) in 320..350)
         assertEquals(140, dp(graph.height))
         // A tap on the line (at x = 0.5 the curve is about where y is) adds a point.
         val before = adjustment!!.curves.getValue(com.hereliesaz.graffitixr.common.photo.CurveChannel.RGB).size
@@ -430,7 +433,7 @@ class PhotoSheetUiTest {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides d) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
+                        SheetDropDown(
                             open = true,
                             onOpenChange = {},
                             stages = sheetStagesFor(

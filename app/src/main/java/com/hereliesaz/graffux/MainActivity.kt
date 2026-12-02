@@ -157,6 +157,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
+import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /**
  * Graffux entry point — hosts the shared [EditorScreen] (the single source of truth for the
@@ -359,8 +360,8 @@ private fun GraffuxApp(
     // The brush's long-press menu, a layer's menu (by layer id), and the About reader.
     var brushMenuOpen by rememberSaveable { mutableStateOf(false) }
     var meshMenuOpen by rememberSaveable { mutableStateOf(false) }
-    // The bottom sheet's top edge in root px, for the rotation triangle that rides it.
-    val sheetTopPx = remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
+    // The sheet button's bounds on screen: the sheet's drop-down hangs from it.
+    var sheetAnchor by remember { mutableStateOf<com.hereliesaz.graffitixr.design.components.DropRect?>(null) }
     // Where the set wheel is while it shows; the rotation triangle keeps its touch bands off it.
     val setWheelBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var layerMenuFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -403,11 +404,10 @@ private fun GraffuxApp(
     var showExtensionsRail by rememberSaveable { mutableStateOf(false) }
     // Unlike the toolboxes above, on by default: the layers panel is core, not opt-in.
     var showLayersRail by rememberSaveable { mutableStateOf(true) }
-    // The bottom carousel (BottomCarousel.kt): additive to the Tool Options window, not a
-    // replacement. Shown by default; the "Carousel" toggle in the areas dropdown removes it
-    // outright, and its own chevron collapses it to a single button when the canvas needs the room.
+    // The sheet (BottomCarousel.kt, hosted by SheetDropDown): additive to the Tool Options window, not a
+    // replacement. Shown by default; the "Sheet" toggle in the View menu removes it outright.
     var showCarousel by rememberSaveable { mutableStateOf(true) }
-    // Starts shut: only the grab pill, until a swipe up brings the tab list.
+    // Starts shut: the sheet button brings the tab list.
     var carouselUi by rememberSaveable(stateSaver = CarouselUi.Saver) {
         mutableStateOf(CarouselUi(CarouselCategory.BRUSHES, sheetOpen = false, showingCarousel = false))
     }
@@ -503,9 +503,11 @@ private fun GraffuxApp(
         panelOpen = uiState.activePanel != EditorPanel.NONE, toolGroup = carouselUi.category.isToolGroup,
         designMode = designMode,
     )
+    // The sheet's button shows while the sheet is wanted and not docked into a side panel.
+    val sheetButtonShown = showCarousel && !panelDocked
     // The hero card "More" grew, shared by the carousel's page and the expanded card's page in front.
     val heroExpansion = remember { HeroExpansion() }
-    // Brush packs live in the bottom card; tapping the in-hand paint tool toggles that card.
+    // Brush packs live in the sheet; tapping the in-hand paint tool toggles it.
     val toggleBrushSheet: () -> Unit = {
         if (carouselUi.brushSheetUp(showCarousel, uiState.activeTool)) {
             heroExpansion.collapse()
@@ -1010,19 +1012,16 @@ private fun GraffuxApp(
             )
         }
 
-        // The bottom carousel, centred on the whole screen and over the canvas. Only while it is
-        // open: it is reached from the rail (Brush, Retouch, Adjust, Tool Options), never left
-        // lying along the bottom edge as a pill to swipe up.
+        // The sheet: a drop-down from the sheet button at the start of the top bar, over the canvas, clear of every
+        // rail and panel (SheetDropDown). Only while it is open: it is reached from the rail (Brush, Retouch, Adjust,
+        // Tool Options) or the button, never left lying along an edge.
         if (carouselOnScreen && carouselUi.sheetOpen) {
             Box(Modifier.fillMaxSize().zIndex(SHEET_Z)) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                CarouselSheet(
+                SheetDropDown(
                     open = carouselUi.sheetOpen,
-                    // Shut, it leaves the screen; a tab, or a swipe up from the tab list,
-                    // brings the carousel back where it was.
+                    anchor = sheetAnchor,
+                    // Shut, it leaves the screen; a tab, or "Show more" from the tab list, brings the carousel
+                    // back where it was.
                     onOpenChange = { open ->
                         carouselUi = carouselUi.copy(sheetOpen = open, showingCarousel = false)
                     },
@@ -1044,11 +1043,6 @@ private fun GraffuxApp(
                             brushName = uiState.activeBrushName,
                         )
                     },
-                    // Full-bleed in immersive mode; CarouselSheet handles only currently visible
-                    // navigation bars when the user transiently reveals them.
-                    bottomInset = CarouselBottomInset,
-                    swipeCard = true,
-                    onTopChanged = { sheetTopPx.floatValue = it },
                 ) {
                     val carouselInputs = CarouselInputs(
                         groupEntries = if (carouselUi.category == CarouselCategory.FAVORITES) {
@@ -1330,16 +1324,13 @@ private fun GraffuxApp(
                     }
                 }
             }
-            }
         }
 
-        // The rotation triangle (spec/3d-space.md, "Rotation triangle"), composed AFTER the sheet so it is above it in
-        // drawing and hit-testing. Only with an active 3D surface group. It sits in the bottom corner on the
-        // brush hand's side (bottom-right right-handed, bottom-left left-handed), clear of the system gesture areas,
-        // and does not move with the sheet. On a narrow phone its 189dp box can sit under the sheet's centred name
-        // pill (a label with no input of its own); only its three touch bands take input, the rest of the box lets
-        // touches through to the sheet and canvas beneath.
-        // Hidden while the Colour sheet is open: the triangle sits in a bottom corner, right where the sheet's
+        // The rotation triangle (spec/3d-space.md, "Rotation triangle"). Only with an active 3D surface group. It sits
+        // in the bottom corner on the brush hand's side (bottom-right right-handed, bottom-left left-handed), clear of
+        // the system gesture areas, and does not move with the sheet. It is a registered obstacle, so the sheet's
+        // drop-down is placed clear of it like any other tool.
+        // Hidden while the Colour sheet is open: the triangle sits in a bottom corner, right where that sheet's
         // content is, and the sheet is a short task (it comes back the moment it closes).
         if (vm.rotationGizmoVisible(uiState) && !uiState.showColorPicker) {
             androidx.compose.runtime.DisposableEffect(Unit) { onDispose { gizmoOccupiedPx.intValue = 0 } }
@@ -1350,6 +1341,7 @@ private fun GraffuxApp(
                 onOccupied = { gizmoOccupiedPx.intValue = it },
             ) { gizmoScale ->
                 RotationGizmo(
+                    modifier = Modifier.chromeObstacle(),
                     scale = gizmoScale,
                     onTurn = vm::onRotationGizmoTurn,
                     onEnd = vm::onRotationGizmoEnd,
@@ -1402,7 +1394,23 @@ private fun GraffuxApp(
                     modifier = Modifier.align(Alignment.TopStart),
                     panelWidth = if (panelDocked) PropertiesPanelWidth else 0.dp,
                     panelOnEnd = uiState.isRightHanded,
+                    sheetButtonSlot = sheetButtonShown,
                 )
+                // The sheet's button, over the bar's start slot (the mirror of the logo): the sheet hangs from it.
+                if (sheetButtonShown) {
+                    val sheetShown = carouselOnScreen && carouselUi.sheetOpen
+                    SheetMenuButton(
+                        open = sheetShown,
+                        onToggle = {
+                            heroExpansion.collapse()
+                            if (!sheetShown && uiState.activePanel != EditorPanel.NONE) vm.onDismissPanel()
+                            carouselUi = carouselUi.copy(sheetOpen = !sheetShown, showingCarousel = false)
+                        },
+                        onAnchor = { sheetAnchor = it },
+                        modifier = Modifier.align(Alignment.TopStart)
+                            .padding(top = TopBarButtonTop, start = RailSideInset + RailPillPadding),
+                    )
+                }
                 if (brushMenuOpen) {
                     AnchoredMenuPanel(
                         anchor = railAnchors.tools,
@@ -1721,7 +1729,7 @@ private fun GraffuxApp(
             )
         }
 
-        // Windows and dialogs, over the rails and bottom sheet.
+        // Windows and dialogs, over the rails and the sheet.
         Box(Modifier.fillMaxSize().zIndex(WINDOWS_Z)) {
             if (showDocDialog) {
                 DocumentSizeDialog(

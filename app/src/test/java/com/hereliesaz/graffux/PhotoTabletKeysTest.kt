@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -127,24 +129,7 @@ class PhotoTabletKeysTest {
                     if (bg != null) {
                         Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
-                            open = true,
-                            onOpenChange = {},
-                            bottomInset = CarouselBottomInset,
-                            chromeHidden = { drag.active },
-                        ) {
-                            PhotoSheetBody(
-                                tab = tab,
-                                showingControls = showing,
-                                adjustment = adjustment,
-                                actions = actions,
-                                drag = drag,
-                                state = sheet,
-                                onSelectTab = { tab = it; showing = true },
-                            )
-                        }
-                    }
+                    
                     if (!drag.active) {
                         val state = EditorUiState(
                             undoCount = 1, layers = layers(), activeLayerId = if (adjustment != null) "light" else "photo",
@@ -167,6 +152,23 @@ class PhotoTabletKeysTest {
                             modifier = Modifier.align(Alignment.TopEnd).padding(end = RailSideInset, top = LayersRailTopInset),
                         )
                         LogoMenu(open = false, onOpenChange = {}, rows = buildMenu { listItem("Settings") {} }, modifier = Modifier.align(Alignment.TopEnd))
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SHEET_TEST_ROOM)) {
+                        SheetDropDown(
+                            open = true,
+                            onOpenChange = {},
+                            chromeHidden = { drag.active },
+                        ) {
+                            PhotoSheetBody(
+                                tab = tab,
+                                showingControls = showing,
+                                adjustment = adjustment,
+                                actions = actions,
+                                drag = drag,
+                                state = sheet,
+                                onSelectTab = { tab = it; showing = true },
+                            )
+                        }
                     }
                 }
             }
@@ -194,7 +196,8 @@ class PhotoTabletKeysTest {
         rule.onNodeWithTag("photo.value.temperature").assertTextEquals("5900 K")
         val panel = rule.onNodeWithTag("photo.panel.photo.color").fetchSemanticsNode().boundsInRoot
         assertEquals(390, dp(panel.width))
-        assertEquals(1180 / 2, dp(panel.left + panel.width / 2))
+        val sheet = rule.onNodeWithTag("carousel.sheet").fetchSemanticsNode().boundsInRoot
+        assertEquals("centred in the drop-down", dp(sheet.left + sheet.width / 2), dp(panel.left + panel.width / 2))
     }
 
     @Test

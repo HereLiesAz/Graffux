@@ -150,7 +150,7 @@ fun SettingsScreen(
                     PropertiesPlacement.SIDE_PANEL,
                 onCheckedChange = { on ->
                     vm.setPropertiesPlacement(
-                        (if (on) PropertiesPlacement.SIDE_PANEL else PropertiesPlacement.BOTTOM_SHEET).key,
+                        (if (on) PropertiesPlacement.SIDE_PANEL else PropertiesPlacement.DROP_DOWN).key,
                     )
                 },
             )

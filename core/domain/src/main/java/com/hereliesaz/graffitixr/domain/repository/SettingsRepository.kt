@@ -30,8 +30,9 @@ interface SettingsRepository {
     suspend fun setImperialUnits(imperial: Boolean)
 
     /**
-     * Where a tablet or desktop shows the design properties: `"side_panel"` or `"bottom_sheet"`,
-     * null until the user picks (the side panel). Phones always use the sheet and ignore it.
+     * Where a tablet or desktop shows the design properties: `"side_panel"` or `"drop_down"`
+     * (`"bottom_sheet"` in older installs), null until the user picks (the side panel).
+     * Phones always use the sheet and ignore it.
      */
     val propertiesPlacement: Flow<String?>
 

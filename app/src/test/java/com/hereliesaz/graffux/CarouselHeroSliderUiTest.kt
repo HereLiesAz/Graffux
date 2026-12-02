@@ -79,7 +79,7 @@ class CarouselHeroSliderUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    // In the app, CarouselSheet's vertical draggable owns side-card drags and so
+                    // In the app, the sheet's vertical draggable owns side-card drags and so
                     // cancels their tap; mirror that ancestor so a side-card swipe isn't a click.
                     Box(Modifier.draggable(rememberDraggableState {}, Orientation.Vertical)) {
                         BottomCarousel(

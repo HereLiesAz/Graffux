@@ -3,4 +3,8 @@
     <string name="sheet_show_more">Show more</string>
     <string name="sheet_show_less">Show less</string>
     <string name="sheet_close">Close sheet</string>
+    <string name="sheet_menu_description">Sheet</string>
+    <string name="sheet_menu_open">Open sheet</string>
+    <string name="sheet_menu_state_open">Open</string>
+    <string name="sheet_menu_state_closed">Closed</string>
 </resources>

@@ -289,7 +289,7 @@ internal fun RotationGizmo(
 
 /**
  * Puts the triangle in the bottom corner on the brush hand's side, clear of the system gesture areas, the
- * navigation bar and any cutout, whatever the bottom sheet is doing: it does not follow the sheet. It is
+ * navigation bar and any cutout, whatever the sheet is doing: it does not follow the sheet. It is
  * tucked into the corner, off the rails (the layers rail stops above it). The container takes no pointer
  * input; the triangle's three touch bands do.
  */

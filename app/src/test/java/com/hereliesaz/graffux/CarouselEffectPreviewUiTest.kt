@@ -104,7 +104,7 @@ class CarouselEffectPreviewUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF303030)), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(open = true, onOpenChange = {}) {
+                    SheetDropDown(open = true, onOpenChange = {}) {
                         BottomCarousel(
                             ui = CarouselUi(CarouselCategory.EFFECTS, sheetOpen = true),
                             onUiChange = {},

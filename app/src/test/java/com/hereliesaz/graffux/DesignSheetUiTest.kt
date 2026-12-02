@@ -158,17 +158,17 @@ class DesignSheetUiTest {
         val panel = rule.onNodeWithTag("design.sidePanel").fetchSemanticsNode().boundsInRoot
         assertEquals(320, Math.round(panel.width / rule.density.density))
         rule.onNodeWithTag("design.section.fill.action").performClick()
-        rule.onNodeWithTag("design.placement.bottom_sheet").performClick()
-        assertEquals(PropertiesPlacement.BOTTOM_SHEET, placement)
+        rule.onNodeWithTag("design.placement.drop_down").performClick()
+        assertEquals(PropertiesPlacement.DROP_DOWN, placement)
         assertEquals(listOf("fill in hand"), recorder.calls)
     }
 
     @Test
     fun `phones keep the sheet and tablets default to the panel`() {
-        assertEquals(PropertiesPlacement.BOTTOM_SHEET, PropertiesPlacement.resolve(null, 390))
-        assertEquals(PropertiesPlacement.BOTTOM_SHEET, PropertiesPlacement.resolve("side_panel", 411))
+        assertEquals(PropertiesPlacement.DROP_DOWN, PropertiesPlacement.resolve(null, 390))
+        assertEquals(PropertiesPlacement.DROP_DOWN, PropertiesPlacement.resolve("side_panel", 411))
         assertEquals(PropertiesPlacement.SIDE_PANEL, PropertiesPlacement.resolve(null, 800))
-        assertEquals(PropertiesPlacement.BOTTOM_SHEET, PropertiesPlacement.resolve("bottom_sheet", 800))
+        assertEquals(PropertiesPlacement.DROP_DOWN, PropertiesPlacement.resolve("bottom_sheet", 800))
         assertEquals(PropertiesPlacement.SIDE_PANEL, PropertiesPlacement.resolve("nonsense", 600))
     }
 
@@ -179,7 +179,7 @@ class DesignSheetUiTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F)), contentAlignment = Alignment.BottomCenter) {
-                    CarouselSheet(
+                    SheetDropDown(
                         open = true,
                         onOpenChange = {},
                         stages = sheetStagesFor({ ui }, { ui = it }, designMode = true, wheelOnRight = true),
@@ -207,7 +207,7 @@ class DesignSheetUiTest {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides d) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F)), contentAlignment = Alignment.BottomCenter) {
-                        CarouselSheet(
+                        SheetDropDown(
                             open = true,
                             onOpenChange = {},
                             stages = sheetStagesFor(
