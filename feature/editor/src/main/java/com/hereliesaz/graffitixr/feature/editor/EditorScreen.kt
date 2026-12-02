@@ -660,11 +660,9 @@ fun EditorScreen(
         }
         val paintGate = paintGateReason(activeLayer)
         val canPaintActiveLayer = paintGate == null
-        // A touch never reaches the stroke path when nothing can be painted: say why when the tool, the layer or
-        // its state changes, and again (below) when a finger lands on the dead surface.
-        LaunchedEffect(paintGate, activeLayer?.id, uiState.activeTool) {
-            if (paintGate != null && uiState.activeTool !in NON_RASTER_TOOLS) vm.onPaintGateClosed(paintGate)
-        }
+        // A touch never reaches the stroke path when nothing can be painted: the touch box below says why when a
+        // finger lands on the dead surface. Only then: said at composition, it fired on opening a project whose
+        // active layer is hidden or locked, or on selecting such a layer, with no touch to explain.
         if (canPaintActiveLayer && inkUtensil != null && vm.usesJetpackInk(uiState)) {
             com.hereliesaz.graffitixr.feature.editor.ink.InkBrushCanvas(
                 screenToWorld = com.hereliesaz.graffitixr.feature.editor.ink.InkAffine.screenToWorld(

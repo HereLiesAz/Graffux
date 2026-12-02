@@ -5087,4 +5087,328 @@ class EditorViewModelTest {
             listOf(last.frameWidth, last.frameHeight, last.originX, last.originY),
         )
     }
+
+    // ── Text saves land after the re-raster (audit 2 items 1, 2, 6) ──────────────────────────────
+
+    /** Width follows both the text and the size, so a size or kerning edit changes the bitmap. */
+    private fun rasterizeByTextAndSize() {
+        every { TextRasterizer.rasterize(any(), any(), any()) } answers {
+            val p = firstArg<TextLayerParams>()
+            sizedBitmap(50 * p.text.length.coerceAtLeast(1) + p.fontSizeDp.toInt(), 40)
+        }
+    }
+
+    /** Every manifest as written (the transform reads live state, so it is applied at call time). */
+    private fun captureSaves(): MutableList<GraffitiProject> {
+        val saved = mutableListOf<GraffitiProject>()
+        io.mockk.coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            val transform = firstArg<Any>() as (GraffitiProject) -> GraffitiProject
+            saved += transform(GraffitiProject(id = "test-project"))
+        }
+        return saved
+    }
+
+    /** The font takes a moment to load, as on a device: a save made with the edit runs before the raster lands. */
+    private fun slowFonts() {
+        io.mockk.coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } coAnswers {
+            kotlinx.coroutines.delay(100)
+            mockk(relaxed = true)
+        }
+    }
+
+    private fun newTextLayerId(): String {
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        return viewModel.uiState.value.layers.single().id
+    }
+
+    /** The last manifest written must be what is on screen: the live params, and the frame of the live bitmap. */
+    private fun assertLastSaveMatchesLive(saved: List<GraffitiProject>, id: String) {
+        val live = textLayer(id)
+        val last = saved.last().layers.single { it.id == id }
+        assertEquals("saved params are the live params", live.textParams, last.textParams)
+        val want = TextMetrics.frameFor(live.bitmap!!.width, live.bitmap!!.height, 1080, 1920)
+        assertEquals(
+            "saved frame is the frame of the live bitmap",
+            listOf(want.width, want.height, want.originX, want.originY),
+            listOf(last.frameWidth, last.frameHeight, last.originX, last.originY),
+        )
+    }
+
+    @Test
+    fun `a size edit committed from the slider saves the new size with the new frame`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onLayerEditStart()
+        viewModel.onTextSizeChanged(id, 120f)
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(120f, textLayer(id).textParams!!.fontSizeDp, 0.01f)
+        assertTrue("the commit must save", saved.isNotEmpty())
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `a kerning edit committed from the slider saves the new spacing with the new frame`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onLayerEditStart()
+        viewModel.onTextKerningChanged(id, 0.5f)
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0.5f, textLayer(id).textParams!!.letterSpacingEm, 0.001f)
+        assertTrue(saved.isNotEmpty())
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `a slider drag saves once, on commit, after the last raster`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onLayerEditStart()
+        for (size in 20..60 step 5) {
+            viewModel.onTextSizeChanged(id, size.toFloat())
+            testDispatcher.scheduler.advanceTimeBy(10)
+        }
+        assertTrue("no save while the finger is still down", saved.isEmpty())
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("one save for the whole drag", 1, saved.size)
+        assertEquals(60f, textLayer(id).textParams!!.fontSizeDp, 0.01f)
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `a commit with no raster in flight still saves at once`() = runTest {
+        val id = newTextLayerId()
+        val saved = captureSaves()
+
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, saved.size)
+        assertNotNull(textLayer(id).textParams)
+    }
+
+    @Test
+    fun `undo of a text edit saves the restored params with the re-rastered frame`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val before = textLayer(id).textParams!!
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(before, textLayer(id).textParams)
+        assertTrue("undo must save", saved.isNotEmpty())
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `redo of a text edit saves the redone params with the re-rastered frame`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onRedoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("abcdefghij", textLayer(id).textParams!!.text)
+        assertTrue(saved.isNotEmpty())
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `undo of a change that touches no text saves at once`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        viewModel.pushHistoryForTest()
+        viewModel.setLayers(viewModel.uiState.value.layers.map { it.copy(isVisible = false) })
+        testDispatcher.scheduler.advanceUntilIdle()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onUndoClicked()
+        // No font load to wait for: the save does not trail a raster that was never started.
+        testDispatcher.scheduler.runCurrent()
+
+        assertTrue(textLayer(id).isVisible)
+        assertTrue("undo must save without waiting for a raster", saved.isNotEmpty())
+        assertTrue(saved.last().layers.single { it.id == id }.isVisible)
+    }
+
+    @Test
+    fun `a font change superseded by a size change still gets saved`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onTextFontChanged(id, "Pacifico")
+        testDispatcher.scheduler.advanceTimeBy(10) // the font job has not reached the main-thread step
+        viewModel.onTextSizeChanged(id, 90f)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(90f, textLayer(id).textParams!!.fontSizeDp, 0.01f)
+        assertTrue("the superseded font edit's save must not be lost", saved.isNotEmpty())
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    // ── A cancelled merge leaves no undo entry (audit 2 item 4) ──────────────────────────────────
+
+    @Test
+    fun `a merge stopped before it lands leaves nothing to undo`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("lower"), lyr("upper")))
+        testDispatcher.scheduler.advanceUntilIdle()
+        every { exportManager.compositeLayers(any(), any(), any(), any(), any(), any(), any()) } answers {
+            viewModel.cancelLongOperations()
+            throw kotlinx.coroutines.CancellationException("stopped")
+        }
+        val undoBefore = viewModel.uiState.value.undoCount
+
+        viewModel.onMergeDown("upper")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse("the spinner is down", viewModel.uiState.value.isLoading)
+        assertEquals(listOf("lower", "upper"), viewModel.uiState.value.layers.map { it.id })
+        assertEquals("a stopped merge must not leave an undo entry", undoBefore, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `a merge that fails leaves nothing to undo`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("lower"), lyr("upper")))
+        testDispatcher.scheduler.advanceUntilIdle()
+        every {
+            exportManager.compositeLayers(any(), any(), any(), any(), any(), any(), any())
+        } throws OutOfMemoryError("test")
+        val undoBefore = viewModel.uiState.value.undoCount
+
+        viewModel.onMergeDown("upper")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(undoBefore, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `a merge that lands is one undo step`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("lower"), lyr("upper")))
+        testDispatcher.scheduler.advanceUntilIdle()
+        val undoBefore = viewModel.uiState.value.undoCount
+
+        viewModel.onMergeDown("upper")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.layers.size)
+        assertEquals(undoBefore + 1, viewModel.uiState.value.undoCount)
+    }
+
+    // ── A loading state always clears (audit 2 item 14) ──────────────────────────────────────────
+
+    @Test
+    fun `a background load that dies before it finishes does not leave the spinner up`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        // A cancellation is the one failure a test can raise without the harness reporting a crash; the
+        // guard is the same for any Throwable.
+        io.mockk.coEvery {
+            com.hereliesaz.graffitixr.common.util.ImageUtils.loadBitmapAsync(any(), any(), any())
+        } throws kotlinx.coroutines.CancellationException("stopped")
+
+        viewModel.setBackgroundImage(Uri.parse("content://test/bg.png"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(
+            "Back must not read a dead operation as one that cannot be stopped",
+            viewModel.uiState.value.isLoading,
+        )
+    }
+
+    // ── The page colour does not outlive its project (audit 2 item 10) ───────────────────────────
+
+    @Test
+    fun `closing a project drops its page colour so the next one does not inherit it`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setCanvasBackground(Color(0xFFFF0000))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(Color(0xFFFF0000), viewModel.uiState.value.canvasBackground)
+
+        currentProjectFlow.value = null
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // The fixture's Settings default is opaque black (see setup).
+        assertEquals(Color(0xFF000000), viewModel.uiState.value.canvasBackground)
+    }
+
+    @Test
+    fun `painting with no open project does not write the closed project's colour into a new manifest`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setCanvasBackground(Color(0xFFFF0000))
+        testDispatcher.scheduler.advanceUntilIdle()
+        currentProjectFlow.value = null
+        testDispatcher.scheduler.advanceUntilIdle()
+        val created = mutableListOf<GraffitiProject>()
+        io.mockk.coEvery { projectRepository.createProject(any<GraffitiProject>()) } coAnswers {
+            created += firstArg<GraffitiProject>()
+            Unit
+        }
+
+        viewModel.setLayers(listOf(lyr("a").copy(uri = Uri.parse("file:///tmp/a.png"))))
+        viewModel.onLayerEditEnd() // any edit that saves
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue("a save with no open project creates a project", created.isNotEmpty())
+        created.forEach { assertNull("the manifest must not carry the closed project's colour", it.canvasBackground) }
+    }
+
+    // ── Apply with nothing to apply to (audit 2 item 15) ─────────────────────────────────────────
+
+    @Test
+    fun `picking a tool during a warp with no active layer leaves the warp and does not claim it applied`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("a").copy(bitmap = sizedBitmap(100, 100))))
+        viewModel.onLayerActivated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onSetTransformMode(com.hereliesaz.graffitixr.common.model.TransformMode.DISTORT)
+        assertTrue(viewModel.uiState.value.warpHandles.isNotEmpty())
+        // The layer goes away under the open session (deleted from another surface).
+        viewModel.setLayers(emptyList())
+
+        viewModel.setActiveTool(Tool.BRUSH)
+
+        assertEquals(
+            com.hereliesaz.graffitixr.common.model.TransformMode.FREEFORM,
+            viewModel.uiState.value.transformMode,
+        )
+        assertTrue(viewModel.uiState.value.warpHandles.isEmpty())
+        val hud = viewModel.uiState.value.hudMessage
+        assertTrue(
+            "must not say a warp was applied, was: $hud",
+            hud == null || !hud.contains("applied", ignoreCase = true),
+        )
+    }
 }

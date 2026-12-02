@@ -76,7 +76,11 @@ interface SettingsRepository {
 
     suspend fun setBrushTipHidden(compositeId: String, hidden: Boolean)
 
-    /** Canvas background color as ARGB Int. Default is opaque black (0xFF000000). */
+    /**
+     * The default page colour (ARGB) for a project that has none of its own. Defaults to
+     * [com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND]. Read only for now: no Settings control
+     * writes this preference yet, so it always answers the default.
+     */
     val backgroundColor: Flow<Int>
 
     /**

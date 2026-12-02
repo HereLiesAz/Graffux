@@ -325,6 +325,14 @@ class EditorReducerTest {
     }
 
     @Test
+    fun `ClearProject drops the closed project's page colour`() {
+        val picked = reduce(state(lyr("a")), EditorIntent.SetCanvasBackground(androidx.compose.ui.graphics.Color.Red))
+        assertEquals(androidx.compose.ui.graphics.Color.Red, picked.canvasBackground)
+        val cleared = reduce(picked, EditorIntent.ClearProject)
+        assertEquals(com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND, cleared.canvasBackground)
+    }
+
+    @Test
     fun `LoadedProject activates a layer so reopening a project leaves something selected`() {
         // Regression: LoadedProject used to leave activeLayerId null and lean on the SetLayers that
         // follows it, but the view model only dispatches that when a layer still needs its bitmap
