@@ -6,6 +6,7 @@ import com.hereliesaz.graffitixr.common.DispatcherProvider
 import com.hereliesaz.graffitixr.common.model.DEFAULT_GESTURE_MAPPING
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
+import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.data.prediction.PredictionReportRepository
 import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -94,6 +95,30 @@ class SettingsViewModel @Inject constructor(
 
     fun setImperialUnits(imperial: Boolean) = viewModelScope.launch(dispatchers.io) {
         settings.setImperialUnits(imperial)
+    }
+
+    /**
+     * The rail designer's layout (spec/rail-designer.md): the stored one, starting from the default for the instant
+     * the store takes to answer. An edit shows at once (before the write lands), so two quick taps build on each
+     * other instead of the second starting from the layout the first replaced.
+     */
+    private val _railLayout = MutableStateFlow(RailLayout.DEFAULT)
+    val railLayout: StateFlow<RailLayout> = _railLayout
+
+    init {
+        viewModelScope.launch { settings.railLayout.collect { _railLayout.value = it } }
+    }
+
+    fun setRailLayout(layout: RailLayout) {
+        val next = layout.normalized()
+        _railLayout.value = next
+        viewModelScope.launch(dispatchers.io) { settings.setRailLayout(next) }
+    }
+
+    /** Back to the layout the editor ships with. */
+    fun resetRailLayout() {
+        _railLayout.value = RailLayout.DEFAULT
+        viewModelScope.launch(dispatchers.io) { settings.resetRailLayout() }
     }
 
     val surfaceOutlineAssist: StateFlow<Boolean> =

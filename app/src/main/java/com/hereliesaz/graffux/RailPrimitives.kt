@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +21,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -142,6 +145,31 @@ internal fun RailPill(
             .verticalScroll(scrollState)
             // Keep the historical vertical touch-target inset.
             .padding(vertical = RailPillPadding),
+        content = content,
+    )
+}
+
+/**
+ * A horizontal rail (the rail designer's top and bottom edges): as wide as its buttons, never wider than the space
+ * it is given (it scrolls then), [RailWidth] tall, rounded at both ends; the same surface as [RailPill], and a
+ * registered chrome obstacle likewise.
+ */
+@Suppress("FunctionNaming")
+@Composable
+internal fun RailPillRow(
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RailItemGap),
+        modifier = modifier
+            .height(RailWidth)
+            .chromeObstacle()
+            .railPillSurface()
+            .horizontalScroll(scrollState)
+            .padding(horizontal = RailPillPadding),
         content = content,
     )
 }

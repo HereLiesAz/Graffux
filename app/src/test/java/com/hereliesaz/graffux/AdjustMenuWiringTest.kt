@@ -64,13 +64,27 @@ class AdjustMenuWiringTest {
     }
 
     @Test
-    fun `the left rail's tools are handed to the drop-down and the rail keeps the brush size`() {
-        assertEquals(1, Regex("""section = ToolRailSection\.SIDE""").findAll(main).count())
-        assertEquals(1, Regex("""section = ToolRailSection\.MENU_TOOLS""").findAll(main).count())
+    fun `the controls no rail holds are handed to the drop-down, and the rails are drawn from the layout`() {
         assertFalse("no hand-built rail section left", main.contains("ToolRailSection.COMBINED"))
+        assertFalse("MainActivity no longer draws a rail by hand", main.contains("ToolRailSection."))
+        // The rails: one host, given the stored layout, the live hand and the shared anchors.
+        assertEquals(1, Regex("""\bConfiguredRails\(""").findAll(main).count())
+        val rails = main.substringAfter("ConfiguredRails(").substringBefore("EditorTopBar(")
+        assertTrue(rails.contains("layout = railLayout,"))
+        assertTrue(rails.contains("rightHanded = uiState.isRightHanded,"))
+        assertTrue(rails.contains("anchors = railAnchors,"))
+        assertTrue(rails.contains("railSurroundings("))
+        assertTrue(rails.contains("panelDocked = panelDocked,"))
+        assertTrue(rails.contains("layersRailShown = showLayersRail,"))
+        assertTrue("the host draws the section", source("RailHost.kt").contains("section = ToolRailSection.SIDE,"))
+        // The drop-down: the tools it is handed are the layout's unassigned controls.
         val host = main.substringAfter("AdjustHost(").substringBefore("RotationGizmoDock(")
         assertTrue("the host is given the tools", host.contains("tools = {"))
-        assertTrue("the tools are the shared rail's", host.contains("section = ToolRailSection.MENU_TOOLS"))
+        assertTrue("the tools are the layout's", host.contains("AdjustRailTools("))
+        assertTrue(host.contains("layout = railLayout,"))
+        val tools = source("RailHost.kt").substringAfter("internal fun AdjustRailTools(")
+        assertTrue("the drop-down's tools are the unassigned ones", tools.contains("controls = layout.unassigned,"))
+        assertTrue(tools.contains("section = ToolRailSection.MENU_TOOLS,"))
         assertTrue("the drop-down draws them", source("AdjustMenu.kt").contains("tools()"))
         assertTrue("the host passes them on", source("AdjustState.kt").contains("tools = tools,"))
     }

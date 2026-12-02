@@ -6,6 +6,10 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
+import com.hereliesaz.graffitixr.common.model.Rail
+import com.hereliesaz.graffitixr.common.model.RailControls
+import com.hereliesaz.graffitixr.common.model.RailEdge
+import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.common.util.PaletteEdit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -290,5 +294,46 @@ class SettingsRepositoryImplTest {
         assertEquals("FFFF0000,FF0000FF", relaunched.recentColors.first())
         relaunched.setRecentColors("")
         assertEquals("", repo.recentColors.first())
+    }
+
+    @Test
+    fun `rail layout is the default until edited, round trips, and reset brings the default back`() = runTest {
+        repo.resetRailLayout()
+        assertEquals(RailLayout.DEFAULT, repo.railLayout.first())
+
+        val edited = RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1").withEdge("tools", RailEdge.RIGHT)
+        assertTrue(repo.setRailLayout(edited))
+        assertEquals(edited, repo.railLayout.first())
+        // A new instance (an app restart) reads the same layout from the same store.
+        assertEquals(edited, SettingsRepositoryImpl(RuntimeEnvironment.getApplication()).railLayout.first())
+
+        repo.setRailLayout(RailLayout(emptyList()))
+        assertEquals(
+            "no rails is stored, not mistaken for nothing stored",
+            emptyList<Rail>(),
+            repo.railLayout.first().rails,
+        )
+
+        repo.resetRailLayout()
+        assertEquals(RailLayout.DEFAULT, repo.railLayout.first())
+    }
+
+    @Test
+    fun `an unreadable stored rail layout reads as the default and the next save repairs it`() = runTest {
+        val store = androidx.datastore.preferences.core.stringPreferencesKey("rail_layout_v1")
+        val context = RuntimeEnvironment.getApplication()
+        // Write the corrupt text straight into the same DataStore the repository reads.
+        val field = Class.forName("com.hereliesaz.graffitixr.data.repository.SettingsRepositoryImplKt")
+            .getDeclaredMethod("getDataStore", android.content.Context::class.java).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST")
+        val dataStore = field.invoke(null, context)
+            as androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
+        dataStore.updateData { it.toMutablePreferences().apply { this[store] = "not a layout\u0000" } }
+        assertEquals(RailLayout.DEFAULT, repo.railLayout.first())
+        val edited = RailLayout.DEFAULT.addRail()
+        assertTrue(repo.setRailLayout(edited))
+        assertEquals(edited, repo.railLayout.first())
+        repo.resetRailLayout()
     }
 }

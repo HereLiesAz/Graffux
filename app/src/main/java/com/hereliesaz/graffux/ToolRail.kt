@@ -41,9 +41,9 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hereliesaz.graffitixr.common.model.CanvasViewport
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.surfaceDrawArmed
+import com.hereliesaz.graffitixr.common.model.RailControls
 import com.hereliesaz.graffitixr.common.model.RotationAxis
 import com.hereliesaz.graffitixr.common.model.ShapeToolMode
 import com.hereliesaz.graffitixr.common.model.Tool
@@ -142,6 +142,11 @@ internal class ToolRailCallbacks(
     val onPackAnchor: (Tool, Rect) -> Unit = { _, _ -> },
     /** A long-press on the wire-mesh button ("#"): its menu (mesh on/off). */
     val onMeshMenu: () -> Unit = {},
+    /**
+     * Reports a control's screen bounds ([railControlAnchor]), for a control on a designer rail: where the menu that
+     * opens from it hangs from ([SideRailAnchors.anchorOf]). Not applied to the controls in the Adjust drop-down.
+     */
+    val controlAnchor: (String) -> Modifier = { Modifier },
 )
 
 /** Which part of the chrome is being rendered. Combined is retained for standalone rail previews. */
@@ -177,6 +182,17 @@ internal fun ToolRail(
     callbacks: ToolRailCallbacks,
     modifier: Modifier = Modifier,
     section: ToolRailSection = ToolRailSection.COMBINED,
+    /**
+     * The controls this section draws, in order ([RailControls]): a designer rail's own for [ToolRailSection.SIDE]
+     * (default: the brush size alone, the rail as it shipped) and the ones no rail holds for
+     * [ToolRailSection.MENU_TOOLS] (default: every tool but the brush size). Ones that do not apply right now (the
+     * axis slot off a 3D layer, Fit with nothing to fit) are skipped; a section left with none draws nothing.
+     */
+    controls: List<String>? = null,
+    /** A [ToolRailSection.SIDE] rail laid along the top or bottom edge: a row, not a column. */
+    horizontal: Boolean = false,
+    /** A [ToolRailSection.SIDE] rail's id: its test tags are `rail.<id>` and `rail.<id>.pill`. */
+    railId: String = DEFAULT_RAIL_ID,
 ) {
     fun light(id: String) = RailLight(active = id in lit, secondary = id in secondary)
 
@@ -279,60 +295,71 @@ internal fun ToolRail(
         }
     }
 
+    val controlContext = railControlContext(uiState)
+
+    /** One control, by its [RailControls] id. Whether it applies right now is [visibleRailControls]'s call. */
     @Composable
-    fun menuTools() {
-        tool(Tool.FILL, "Fill") { RailGlyph(RailIcons.Fill, active = it) }
-        tool(Tool.TEXT, "Text") { active ->
-            Text(
-                "T",
-                color = if (active) MaterialTheme.colorScheme.primary else RailInk,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = RobotoCondensedFamily,
+    fun control(id: String) {
+        when (id) {
+            RailControls.BRUSH_SIZE -> BrushSizeChip(uiState, vm, callbacks.onToolOptions, callbacks.onBrushMenu)
+            RailControls.FILL -> tool(Tool.FILL, "Fill") { RailGlyph(RailIcons.Fill, active = it) }
+            RailControls.TEXT -> tool(Tool.TEXT, "Text") { active ->
+                Text(
+                    "T",
+                    color = if (active) MaterialTheme.colorScheme.primary else RailInk,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = RobotoCondensedFamily,
+                )
+            }
+            RailControls.VECTOR ->
+                group("grp.vector", stringResource(DesignR.string.rail_vector), RailIcons.ShapesAndVector, CarouselCategory.VECTOR)
+            RailControls.SELECTION -> group(
+                "grp.select", "Selection", RailIcons.Select, CarouselCategory.SELECTION,
+                badge = uiState.savedSelections.size.takeIf { it > 0 }?.toString(),
             )
+            RailControls.TRANSFORM ->
+                group("grp.transform", stringResource(DesignR.string.rail_crop_transform), RailIcons.Transform, CarouselCategory.TRANSFORM)
+            // Retouch: Heal, Clone, Blur, Sharpen, Smudge, Liquify, Dodge, Burn and Colorize, as one
+            // group that puts the sheet on the Effects page (lit while one of them is in hand).
+            RailControls.RETOUCH -> RailButton(
+                label = stringResource(R.string.rail_retouch),
+                light = light(RETOUCH_RAIL_ID),
+                testTag = "rail.$RETOUCH_RAIL_ID",
+                onClick = { callbacks.onToolGroup(CarouselCategory.EFFECTS) },
+            ) { RailGlyph(TOOL_CATALOG.getValue(Tool.HEAL).icon, active = RETOUCH_RAIL_ID in lit) }
+            // When the primary slot is Grid, the original axis/surface-view action stays here.
+            // While the primary slot is 3D, the existing project/canvas grid remains accessible here.
+            RailControls.AXIS -> axis()
+            RailControls.GRID -> grid()
+            RailControls.VIEW -> if (controlContext.hasThreeDGroup) {
+                // A 3D-group project: the double-tap reset and the two-finger orbit have button twins, always
+                // there (spec/3d-space.md, "Non-gesture alternatives"), so neither needs a gesture.
+                // They are the rarest items on the rail, so they come last (most-used-first order).
+                ViewControlButtons(vm, uiState.projectId)
+            } else {
+                // Only there while there is something to reset ([visibleRailControls]).
+                RailButton(label = "Fit the canvas to the screen", testTag = "rail.view.fit", onClick = { vm.resetViewport() }) {
+                    RailGlyph(GraffuxIcons.ZoomFit)
+                }
+            }
         }
-        group("grp.vector", stringResource(DesignR.string.rail_vector), RailIcons.ShapesAndVector, CarouselCategory.VECTOR)
-        group(
-            "grp.select", "Selection", RailIcons.Select, CarouselCategory.SELECTION,
-            badge = uiState.savedSelections.size.takeIf { it > 0 }?.toString(),
-        )
-        group("grp.transform", stringResource(DesignR.string.rail_crop_transform), RailIcons.Transform, CarouselCategory.TRANSFORM)
-        // Retouch: Heal, Clone, Blur, Sharpen, Smudge, Liquify, Dodge, Burn and Colorize, as one
-        // group that puts the sheet on the Effects page (lit while one of them is in hand).
-        RailButton(
-            label = stringResource(R.string.rail_retouch),
-            light = light(RETOUCH_RAIL_ID),
-            testTag = "rail.$RETOUCH_RAIL_ID",
-            onClick = { callbacks.onToolGroup(CarouselCategory.EFFECTS) },
-        ) { RailGlyph(TOOL_CATALOG.getValue(Tool.HEAL).icon, active = RETOUCH_RAIL_ID in lit) }
-        if (section == ToolRailSection.COMBINED) {
-            ModeButton(
-                label = stringResource(DesignR.string.rail_adjust_photo),
-                tag = "rail.$PHOTO_RAIL_ID",
-                icon = RailIcons.Adjust,
-                on = PHOTO_RAIL_ID in lit,
-                onClick = callbacks.onAdjust,
-                modifier = callbacks.adjustAnchor,
-            )
-        }
-        // When the primary slot is Grid, the original axis/surface-view action stays here.
-        // While the primary slot is 3D, the existing project/canvas grid remains accessible here.
-        if (section == ToolRailSection.COMBINED || active3D) axis()
-        if (section == ToolRailSection.COMBINED || !active3D) grid()
-        val viewMoved = uiState.viewportZoom != 1f ||
-            uiState.viewportOffset != CanvasViewport.DEFAULT_OFFSET ||
-            uiState.viewportRotation != 0f ||
-            // A twist on X or Y orbits the 3D camera (spec/3d-space.md); Fit puts it back too.
-            !uiState.sceneCamera.isDefault
-        if (com.hereliesaz.graffitixr.common.scene.hasThreeDGroup(uiState.layers)) {
-            // A 3D-group project: the double-tap reset and the two-finger orbit have button twins, always
-            // there (spec/3d-space.md, "Non-gesture alternatives"), so neither needs a gesture.
-            // They are the rarest items on the rail, so they come last (most-used-first order).
-            ViewControlButtons(vm, uiState.projectId)
-        } else if (viewMoved) {
-            // Only there while there is something to reset.
-            RailButton(label = "Fit the canvas to the screen", testTag = "rail.view.fit", onClick = { vm.resetViewport() }) {
-                RailGlyph(GraffuxIcons.ZoomFit)
+    }
+
+    /** [ids] that apply now, in order. [combined] is the standalone preview, which also draws the Adjust button. */
+    @Composable
+    fun controlList(ids: List<String>, combined: Boolean = false, anchored: Boolean = false) {
+        for (id in visibleRailControls(ids, uiState, combined)) {
+            if (anchored) Box(callbacks.controlAnchor(id)) { control(id) } else control(id)
+            if (combined && id == RailControls.RETOUCH) {
+                ModeButton(
+                    label = stringResource(DesignR.string.rail_adjust_photo),
+                    tag = "rail.$PHOTO_RAIL_ID",
+                    icon = RailIcons.Adjust,
+                    on = PHOTO_RAIL_ID in lit,
+                    onClick = callbacks.onAdjust,
+                    modifier = callbacks.adjustAnchor,
+                )
             }
         }
     }
@@ -368,17 +395,47 @@ internal fun ToolRail(
     }
 
     if (section == ToolRailSection.MENU_TOOLS) {
-        // The tools the side rail no longer holds, in the Adjust drop-down: the same buttons, tags, labels and
+        // The controls no rail holds, in the Adjust drop-down: the same buttons, tags, labels and
         // highlights, wrapped to the card's width instead of stacked in a pill.
+        val ids = controls ?: RailControls.ALL.filter { it != RailControls.BRUSH_SIZE }
+        if (visibleRailControls(ids, uiState).isEmpty()) return
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
             modifier = modifier.fillMaxWidth().testTag("rail.menuTools"),
             horizontalArrangement = Arrangement.Center,
-        ) { menuTools() }
+        ) { controlList(ids) }
         return
     }
 
-    // One tools pill; Undo and Redo belong below the layers rail (LayersRail.kt).
+    if (section == ToolRailSection.SIDE) {
+        // A designer rail: its controls in order, in a pill along its edge. The default rail is the brush size alone.
+        val ids = controls ?: listOf(RailControls.BRUSH_SIZE)
+        if (visibleRailControls(ids, uiState).isEmpty()) return
+        if (horizontal) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(RailEdgeGap),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = modifier.testTag("rail.$railId"),
+            ) {
+                RailPillRow(Modifier.weight(1f, fill = false).testTag("rail.$railId.pill")) {
+                    controlList(ids, anchored = true)
+                }
+            }
+        } else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = modifier.testTag("rail.$railId"),
+            ) {
+                RailPill(Modifier.weight(1f, fill = false).testTag("rail.$railId.pill")) {
+                    controlList(ids, anchored = true)
+                }
+            }
+        }
+        return
+    }
+
+    // The standalone combined preview: one tools pill (Undo and Redo belong below the layers rail, LayersRail.kt).
     Column(
         verticalArrangement = Arrangement.spacedBy(RailEdgeGap),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -388,16 +445,14 @@ internal fun ToolRail(
         // Tap for the item's card, drag up/down for size and across for hardness, long-press for
         // the brush menu.
         BrushSizeChip(uiState, vm, callbacks.onToolOptions, callbacks.onBrushMenu)
-        if (section == ToolRailSection.COMBINED) {
-            colour(grow = true)
+        colour(grow = true)
         RailDivider()
         // The brush, back on the rail: the sheet is shut while drawing, and picking the brush up
         // again must not need it. Its long-press menu stays on the size chip above.
         tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
         // Directly below the Brush: the pair the pack wheel opens from, centred between them.
         tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
-        }
-        if (section == ToolRailSection.COMBINED) menuTools()
+        controlList(RailControls.ALL.filter { it != RailControls.BRUSH_SIZE }, combined = true)
     }
     }
 }
@@ -411,6 +466,9 @@ internal enum class DragAxis { VERTICAL, HORIZONTAL }
 /** The axis a drag that has moved [total] so far is locked to: whichever it moved further along. */
 internal fun dominantAxis(total: Offset): DragAxis =
     if (abs(total.x) > abs(total.y)) DragAxis.HORIZONTAL else DragAxis.VERTICAL
+
+/** The rail every install starts with (and the only one until the user designs more): `rail.tools`. */
+internal const val DEFAULT_RAIL_ID = "tools"
 
 /** The Retouch group's rail id: lit while an [EFFECT_TOOLS] tool is in hand or its page is open. */
 internal const val RETOUCH_RAIL_ID = "grp.effects"

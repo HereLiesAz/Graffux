@@ -24,16 +24,25 @@ class SideRailAnchorsWiringTest {
     private val main get() = source("MainActivity.kt")
 
     @Test
-    fun `MainActivity reports each side rail through the shared modifiers`() {
-        assertEquals(1, Regex("""\.toolRailAnchor\(railAnchors\)""").findAll(main).count())
+    fun `the rails report through the shared modifiers, and MainActivity draws them from one host`() {
+        // The tool rail's anchor is applied by the host to whichever rail holds the brush size;
+        // each control reports itself.
+        val host = source("RailHost.kt")
+        assertEquals(1, Regex("""\.toolRailAnchor\(anchors\)""").findAll(host).count())
+        assertEquals(1, Regex("""Modifier\.railControlAnchor\(anchors, id\)""").findAll(host).count())
+        assertEquals(0, Regex("""\.toolRailAnchor\(""").findAll(main).count())
+        assertEquals(1, Regex("""anchors = railAnchors,""").findAll(main).count())
         assertEquals(1, Regex("""\.layersRailAnchor\(railAnchors\)""").findAll(main).count())
     }
 
     @Test
-    fun `the menus beside a rail take their anchor from the shared holder`() {
-        val tools = Regex("""anchor = railAnchors\.tools,""").findAll(main).count()
+    fun `the menus take their anchor from the control they open from, wherever it was placed`() {
+        assertEquals(1, Regex("""anchor = railAnchors\.anchorOf\(RailControls\.BRUSH_SIZE\),""").findAll(main).count())
+        assertEquals(1, Regex("""anchor = railAnchors\.anchorOf\(RailControls\.GRID\),""").findAll(main).count())
+        assertEquals(1, Regex("""anchor = railAnchors\.anchorOf\(RailControls\.AXIS\),""").findAll(main).count())
+        val hardWired = Regex("""anchor = railAnchors\.tools""").findAll(main).count()
+        assertEquals("no menu hangs from a hard-wired rail", 0, hardWired)
         val layers = Regex("""anchor = railAnchors\.layers,""").findAll(main).count()
-        assertTrue("menus beside the tool rail: $tools", tools >= 3)
         assertTrue("menus beside the layers rail: $layers", layers >= 1)
     }
 
@@ -51,8 +60,8 @@ class SideRailAnchorsWiringTest {
 
     @Test
     fun `the test and the app share one definition`() {
-        val declaration = Regex("""fun Modifier\.(toolRailAnchor|layersRailAnchor)\(""")
+        val declaration = Regex("""fun Modifier\.(toolRailAnchor|layersRailAnchor|railControlAnchor)\(""")
         val defs = declaration.findAll(source("SideRailAnchors.kt")).count()
-        assertEquals(2, defs)
+        assertEquals(3, defs)
     }
 }

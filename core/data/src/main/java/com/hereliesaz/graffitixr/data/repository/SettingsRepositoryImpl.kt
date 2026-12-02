@@ -19,6 +19,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
+import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -118,6 +119,8 @@ class SettingsRepositoryImpl @Inject constructor(
     private val savedRecipesKey = stringPreferencesKey("saved_recipes")
     private val savedRecipesBackupKey = stringPreferencesKey("saved_recipes_backup")
     private val swatchesMigratedKey = booleanPreferencesKey("swatches_migrated_to_recipes")
+    // The layout's own text carries its version too (RailLayout.HEADER); a new format gets a new key, never this one.
+    private val railLayoutKey = stringPreferencesKey("rail_layout_v1")
 
     override val isRightHanded: Flow<Boolean> = context.dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -344,6 +347,16 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setSwatchesMigrated() {
         update { it[swatchesMigratedKey] = true }
+    }
+
+    override val railLayout: Flow<RailLayout> = context.dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { RailLayout.decode(it[railLayoutKey]) }
+
+    override suspend fun setRailLayout(layout: RailLayout): Boolean = update { it[railLayoutKey] = layout.encode() }
+
+    override suspend fun resetRailLayout() {
+        update { it.remove(railLayoutKey) }
     }
 
     override val carouselItemSettings: Flow<Map<String, CarouselItemSettings>> = context.dataStore.data

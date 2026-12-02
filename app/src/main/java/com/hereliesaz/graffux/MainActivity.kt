@@ -155,6 +155,7 @@ import com.hereliesaz.graffitixr.common.util.StabilizerAlgorithm
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.hereliesaz.graffitixr.common.model.RailControls
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
 import com.hereliesaz.graffitixr.design.components.LocalChromeObstacles
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
@@ -352,6 +353,8 @@ private fun GraffuxApp(
     }
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The rail designer (spec/rail-designer.md): reached from Settings and from the logo menu's View page.
+    var showRailDesigner by rememberSaveable { mutableStateOf(false) }
     // The logo menu: open state, which page it shows, and a reopen request (see the menu).
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var showViewMenu by rememberSaveable { mutableStateOf(false) }
@@ -468,6 +471,8 @@ private fun GraffuxApp(
     val designPage = designMode && !carouselUi.category.isToolGroup
     var designTab by rememberSaveable { mutableStateOf(DesignTab.FRAME) }
     val storedPlacement by settingsVm.propertiesPlacement.collectAsState()
+    val railLayout by settingsVm.railLayout.collectAsState()
+    val railDesignerEntry = stringResource(R.string.rail_designer_menu_entry)
     val propertiesPlacement =
         PropertiesPlacement.resolve(storedPlacement, LocalConfiguration.current.smallestScreenWidthDp)
     val panelDocked = designPage && propertiesPlacement == PropertiesPlacement.SIDE_PANEL
@@ -918,9 +923,7 @@ private fun GraffuxApp(
     // Both vertical rails begin below the horizontal primary toolbar. Handedness still swaps
     // the side rails, but the logo and the primary paint tools retain their fixed top corners.
     val railBottom = RailWidth + RailEdgeGap * 2
-    val toolTop = LayersRailTopInset
     val layersTop = LayersRailTopInset
-    val toolRailPadding = Modifier.padding(horizontal = RailSideInset).padding(top = toolTop, bottom = railBottom)
     // Where the side rails are on screen: the menus that open from one are placed from these (and clear of
     // every other rail), never from a hard-coded side or width.
     val railAnchors = remember { SideRailAnchors() }
@@ -1353,15 +1356,16 @@ private fun GraffuxApp(
                     uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment != null }?.name,
                 ),
                 modifier = Modifier.zIndex(SHEET_Z),
-                // Every left-rail tool but the brush size lives here now (ToolRailSection.MENU_TOOLS).
+                // Every control no rail holds lives here (ToolRailSection.MENU_TOOLS): by default every tool but the
+                // brush size; with no rail at all, the brush size too.
                 tools = {
-                    ToolRail(
+                    AdjustRailTools(
+                        layout = railLayout,
                         vm = toolRailActions,
                         uiState = uiState,
                         lit = activeClassifiers,
                         secondary = secondaryClassifiers,
                         callbacks = railCallbacks,
-                        section = ToolRailSection.MENU_TOOLS,
                     )
                 },
             )
@@ -1395,15 +1399,23 @@ private fun GraffuxApp(
         // The onscreen chrome stays inside the safe drawing area; the canvas remains full bleed.
         ChromeSafeArea {
             if (!uiState.hideUiForCapture) ShownWhenNotDrawing(chrome, fillParent = true) {
-                ToolRail(
+                // The user's rails (the rail designer): by default the one rail with the brush size, away from the
+                // drawing hand. Every control no rail holds is in the Adjust drop-down.
+                ConfiguredRails(
+                    layout = railLayout,
+                    rightHanded = uiState.isRightHanded,
                     vm = toolRailActions,
                     uiState = uiState,
                     lit = activeClassifiers,
                     secondary = secondaryClassifiers,
                     callbacks = railCallbacks,
-                    modifier = Modifier.align(toolCorner).then(toolRailPadding)
-                        .toolRailAnchor(railAnchors),
-                    section = ToolRailSection.SIDE,
+                    anchors = railAnchors,
+                    around = railSurroundings(
+                        rightHanded = uiState.isRightHanded,
+                        layersRailShown = showLayersRail,
+                        panelDocked = panelDocked,
+                        gizmoClearance = gizmoClearance,
+                    ),
                 )
                 EditorTopBar(
                     vm = toolRailActions,
@@ -1434,7 +1446,7 @@ private fun GraffuxApp(
                 }
                 if (brushMenuOpen) {
                     AnchoredMenuPanel(
-                        anchor = railAnchors.tools,
+                        anchor = railAnchors.anchorOf(RailControls.BRUSH_SIZE),
                         rows = buildMenu {
                             brushMenu(
                                 vm, uiState, customBrushes,
@@ -1450,7 +1462,7 @@ private fun GraffuxApp(
                 if (meshMenuOpen) {
                     val drawDepth = com.hereliesaz.graffitixr.design.theme.rememberDrawDepthStrings()
                     AnchoredMenuPanel(
-                        anchor = railAnchors.tools,
+                        anchor = railAnchors.anchorOf(RailControls.GRID),
                         rows = buildMenu { meshMenu(vm, uiState, drawDepth) { meshMenuOpen = false } },
                         onDismiss = { meshMenuOpen = false },
                         title = stringResource(R.string.menu_wire_mesh),
@@ -1459,7 +1471,7 @@ private fun GraffuxApp(
 
                 if (uiState.surfaceViewsMenuOpen && vm.surfaceViewChoices(uiState).isNotEmpty()) {
                     AnchoredMenuPanel(
-                        anchor = railAnchors.tools,
+                        anchor = railAnchors.anchorOf(RailControls.AXIS),
                         rows = buildMenu { surfaceViewsMenu(vm, uiState, strings.layerMenu) },
                         onDismiss = { vm.onDismissSurfaceViews() },
                         title = stringResource(R.string.menu_surface_drawings),
@@ -1627,6 +1639,10 @@ private fun GraffuxApp(
                             toggle(strings.mainMenu.view3d, showModelRail) { showModelRail = it }
                             toggle(strings.mainMenu.viewReference, showReferenceRail) { showReferenceRail = it }
                             toggle(strings.mainMenu.viewFigma, showFigmaRail) { showFigmaRail = it }
+                            // The rails' own layout: how many, where, and what each holds.
+                            listItem(railDesignerEntry) {
+                                menuOpen = false; showViewMenu = false; showRailDesigner = true
+                            }
                             // Turning this on also opens the Extensions window straight to Installed:
                             // "yes, show me what I have". Turning it off only hides the toolbox.
                             toggle(strings.mainMenu.viewAddOns, showExtensionsRail) { checked ->
@@ -2165,6 +2181,20 @@ private fun GraffuxApp(
                         onClose = { showSettings = false },
                         onDocumentSize = { showSettings = false; showDocDialog = true },
                         onBackground = { showSettings = false; showBgDialog = true },
+                        onRailDesigner = { showSettings = false; showRailDesigner = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            if (showRailDesigner) {
+                SettingsTheme {
+                    RailDesigner(
+                        layout = railLayout,
+                        rightHanded = uiState.isRightHanded,
+                        onChange = settingsVm::setRailLayout,
+                        onReset = settingsVm::resetRailLayout,
+                        onClose = { showRailDesigner = false },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

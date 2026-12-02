@@ -140,6 +140,20 @@ interface SettingsRepository {
     suspend fun setGestureAction(slot: GestureSlot, action: GestureAction)
 
     /**
+     * The user's rail layout (the rail designer, spec/rail-designer.md): how many rails, where they sit and which
+     * controls each holds. Never null: nothing stored, or an unreadable store, is [RailLayout.DEFAULT], the layout
+     * the editor shipped with. Default (fakes): the default layout.
+     */
+    val railLayout: Flow<com.hereliesaz.graffitixr.common.model.RailLayout>
+        get() = kotlinx.coroutines.flow.flowOf(com.hereliesaz.graffitixr.common.model.RailLayout.DEFAULT)
+
+    /** Stores [layout]; true only if it was really persisted. No-op (false) by default (fakes). */
+    suspend fun setRailLayout(layout: com.hereliesaz.graffitixr.common.model.RailLayout): Boolean = false
+
+    /** Forgets the stored layout, so the editor's default applies again. No-op by default (fakes). */
+    suspend fun resetRailLayout() {}
+
+    /**
      * The bottom carousel's starred entries, as the entries' stable keys (`builtin.<name>`,
      * `custom.<id>`, `ink.<id>`, a tool id, `stabilizer.<level>`, ...), in the order they were
      * starred. A list rather than a set, because the order *is* the arrangement: a favourites
