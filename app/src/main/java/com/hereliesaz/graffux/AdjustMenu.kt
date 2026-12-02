@@ -2,7 +2,9 @@ package com.hereliesaz.graffux
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +29,8 @@ import com.hereliesaz.graffitixr.design.R as DesignR
  * logo menu. It is placed as if [AdjustMenuMinWidth] wide, then widened into the room the chrome leaves beside that
  * spot, up to the slider column's width; a menu that came out taller than its room scrolls inside it. While a slider
  * is dragged ([PhotoDrag]) everything but that row's pill is drawn away, this card included, and the menu does not
- * scroll, so the row stays where the finger is.
+ * scroll, so the row stays where the finger is. [tools] is the left rail's tools (everything but the brush size),
+ * drawn above the tabs.
  */
 @Suppress("FunctionNaming", "LongParameterList")
 @Composable
@@ -41,6 +44,7 @@ internal fun AdjustMenu(
     crop: CropContext?,
     retouch: RetouchContext?,
     onSelectTab: (PhotoTab) -> Unit,
+    tools: (@Composable () -> Unit)? = null,
 ) {
     val name = stringResource(DesignR.string.rail_adjust_photo)
     AnchoredDropDown(
@@ -67,6 +71,11 @@ internal fun AdjustMenu(
                 .semantics { paneTitle = name; isTraversalGroup = true }
                 .testTag("adjust.menu"),
         ) {
+            // The tools the side rail gave up (ToolRailSection.MENU_TOOLS), above the tabs. Drawn away, still laid
+            // out, while a slider is dragged, like the tab list, so the dragged row does not move.
+            if (tools != null) {
+                Box(Modifier.alpha(if (drag.active) 0f else 1f).testTag("adjust.tools")) { tools() }
+            }
             PhotoSheetBody(
                 tab = tab,
                 adjustment = adjustment,

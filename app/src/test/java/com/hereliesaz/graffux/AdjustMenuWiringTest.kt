@@ -64,6 +64,18 @@ class AdjustMenuWiringTest {
     }
 
     @Test
+    fun `the left rail's tools are handed to the drop-down and the rail keeps the brush size`() {
+        assertEquals(1, Regex("""section = ToolRailSection\.SIDE""").findAll(main).count())
+        assertEquals(1, Regex("""section = ToolRailSection\.MENU_TOOLS""").findAll(main).count())
+        assertFalse("no hand-built rail section left", main.contains("ToolRailSection.COMBINED"))
+        val host = main.substringAfter("AdjustHost(").substringBefore("RotationGizmoDock(")
+        assertTrue("the host is given the tools", host.contains("tools = {"))
+        assertTrue("the tools are the shared rail's", host.contains("section = ToolRailSection.MENU_TOOLS"))
+        assertTrue("the drop-down draws them", source("AdjustMenu.kt").contains("tools()"))
+        assertTrue("the host passes them on", source("AdjustState.kt").contains("tools = tools,"))
+    }
+
+    @Test
     fun `the tab list starts at the card's top edge`() {
         assertTrue(source("PhotoSheet.kt").contains("topClearance = 0.dp,"))
     }

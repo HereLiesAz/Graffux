@@ -218,9 +218,17 @@ codebase is deferred scope or a real gap in the install-report flow.
   Adjustments moves from the side rail to the top and opens a drop-down (`AdjustMenu`, `AdjustMenu.kt`),
   not a sheet: it hangs from the Adjust button, reported through `adjustButtonAnchor` into `SideRailAnchors`, and
   `AnchoredDropDown` places it clear of the rails and the top bar. The logo menu opens from the fixed right slot.
+  **The handed tool rail keeps only the brush-size chip** (`ToolRailSection.SIDE`); every other tool it held
+  (Fill, Text, the Vector/Selection/Transform/Retouch groups, the complementary grid or axis action, Fit and the 3D
+  View pad) is `ToolRailSection.MENU_TOOLS`, a wrapping grid of the same `RailButton`s (same `rail.*` test tags, labels,
+  highlight and long-presses) that `AdjustMenu` draws above its tab list (`adjust.tools`). The rail pill shrinks to the
+  chip, still registers as an obstacle and still reports `SideRailAnchors.tools`, so the menus that open beside it
+  (brush, wire-mesh, surface drawings) resolve as before. Picking a tool shuts the drop-down through `AdjustHost`
+  (`activeTool != NONE`) as before; a tool group opens the sheet and closes it. `COMBINED` (standalone previews) still
+  draws everything on one pill.
   The active layer's 3D state selects the primary slot: flat layers expose 3D setup; 3D layers
-  expose the applicable grid. The side rail retains the complementary grid or axis/surface-view
-  action. The existing reducer and active classifiers remain authoritative. Both side rails
+  expose the applicable grid. The complementary grid or axis/surface-view action is among the tools
+  in the Adjust drop-down (below). The existing reducer and active classifiers remain authoritative. Both side rails
   start below the top row. Brush-pack navigation moves into the bottom swipe card, with
   independently scrolling set and brush columns at compact and expanded heights. The in-hand
   Brush/Eraser toggles that card instead of the radial wheel. Tool Options retains the existing
@@ -397,7 +405,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   item in hand this session with nothing saved *adopts* the live (formerly global) values. Every
   other item starts from its preset. So the brush in hand does not change on upgrade, and the
   presets are not flattened into one value.
-  **Rail.** The old Undo · Fit · Redo row is gone. Fit is a button on the tool rail
+  **Rail.** The old Undo · Fit · Redo row is gone. Fit is a button among the tools in the Adjust drop-down
   (`rail.view.fit`, `ToolRail.kt`) that is present only while the view has moved or the 3D camera is off its default. Undo and Redo live only at the ends of the tab
   row; with the sheet shut there is no undo/redo button (gestures only).
 - **The rails get out of the way while a stroke is painted (`DrawingUiHidden.kt`, `:app`).** The

@@ -79,6 +79,7 @@ internal fun AdjustHost(
     crop: CropContext?,
     retouch: RetouchContext?,
     modifier: Modifier = Modifier,
+    tools: (@Composable () -> Unit)? = null,
 ) {
     // Any tool picked shuts it: it is a mode of its own.
     LaunchedEffect(activeTool) { if (activeTool != Tool.NONE) state.close() }
@@ -96,6 +97,7 @@ internal fun AdjustHost(
                 crop = crop,
                 retouch = retouch,
                 onSelectTab = { state.tab = it },
+                tools = tools,
             )
         }
     }
