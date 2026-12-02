@@ -215,4 +215,10 @@
     <string name="export_preview_cancel">Cancel</string>
     <string name="export_preview_confirm_description">Export the area inside the frame</string>
     <string name="export_preview_cancel_description">Cancel the export</string>
+    <string name="notice_paint_locked">This layer is locked, so nothing can be painted on it.</string>
+    <string name="notice_paint_hidden">This layer is hidden, so nothing can be painted on it.</string>
+    <string name="action_unlock_layer">Unlock</string>
+    <string name="action_show_layer">Show layer</string>
+    <string name="notice_duplicate_failed">Couldn\'t duplicate the layer. It was left as it was.</string>
+    <string name="hud_warp_applied_for_tool">%1$s applied. Undo reverts it.</string>
 </resources>

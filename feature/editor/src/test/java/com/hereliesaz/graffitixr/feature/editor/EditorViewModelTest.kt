@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.scene.planePose
+import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
 import com.hereliesaz.graffitixr.common.model.EditorPanel
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
@@ -42,6 +43,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -4837,5 +4839,252 @@ class EditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals("new text", textLayer("legacy").textParams!!.text)
         assertFramedConsistently(textLayer("legacy"))
+    }
+
+    // ==================== Silent dead ends (audit A C-04/C-06/C-10, B1, B4) ====================
+
+    private fun collectNotices(scope: TestScope): MutableList<EditorNotice> {
+        val notices = mutableListOf<EditorNotice>()
+        val eager = UnconfinedTestDispatcher(testDispatcher.scheduler)
+        scope.backgroundScope.launch(eager) { viewModel.notices.collect { notices += it } }
+        testDispatcher.scheduler.runCurrent()
+        return notices
+    }
+
+    @Test
+    fun `a brush on a locked layer says so and offers Unlock, which unlocks it`() = runTest {
+        every { context.getString(DesignR.string.notice_paint_locked) } returns "This layer is locked"
+        every { context.getString(DesignR.string.action_unlock_layer) } returns "Unlock"
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("a").copy(isImageLocked = true)))
+        viewModel.onLayerActivated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+        val notices = collectNotices(this)
+
+        viewModel.onPaintGateClosed(PaintGateReason.LOCKED)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val notice = notices.single()
+        assertEquals("This layer is locked", notice.text)
+        assertEquals("Unlock", notice.actionLabel)
+        notice.onAction!!.invoke()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.layers.single().isImageLocked)
+    }
+
+    @Test
+    fun `a brush on a hidden layer says so and offers Show layer, which shows it`() = runTest {
+        every { context.getString(DesignR.string.notice_paint_hidden) } returns "This layer is hidden"
+        every { context.getString(DesignR.string.action_show_layer) } returns "Show layer"
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("a").copy(isVisible = false)))
+        viewModel.onLayerActivated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+        val notices = collectNotices(this)
+
+        viewModel.onPaintGateClosed(PaintGateReason.HIDDEN)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("This layer is hidden", notices.single().text)
+        notices.single().onAction!!.invoke()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.single().isVisible)
+    }
+
+    @Test
+    fun `a finger that keeps dragging on a locked layer gets one message, not a stack of them`() = runTest {
+        every { context.getString(any<Int>()) } returns "x"
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("a").copy(isImageLocked = true)))
+        viewModel.onLayerActivated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+        val notices = collectNotices(this)
+        repeat(5) { viewModel.onPaintGateClosed(PaintGateReason.LOCKED) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, notices.size)
+    }
+
+    @Test
+    fun `the gate names locked before hidden and lets a plain layer through`() {
+        assertEquals(PaintGateReason.LOCKED, paintGateReason(lyr("a").copy(isImageLocked = true, isVisible = false)))
+        assertEquals(PaintGateReason.HIDDEN, paintGateReason(lyr("a").copy(isVisible = false)))
+        assertEquals(PaintGateReason.NO_LAYER, paintGateReason(null))
+        assertNull(paintGateReason(lyr("a")))
+    }
+
+    @Test
+    fun `a duplicate that fails reports it, clears the spinner and leaves the layers as they were`() = runTest {
+        every { context.getString(DesignR.string.notice_duplicate_failed) } returns "Couldn't duplicate the layer"
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("a").copy(bitmap = paintBitmap())))
+        viewModel.onLayerActivated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coEvery { projectRepository.saveArtifact(any(), any(), any()) } throws java.io.IOException("disk full")
+        val notices = collectNotices(this)
+
+        viewModel.onLayerDuplicated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse("the spinner must come down", viewModel.uiState.value.isLoading)
+        assertEquals(listOf("a"), viewModel.uiState.value.layers.map { it.id })
+        assertEquals(NoticeKind.WARNING, notices.single().kind)
+        assertEquals("Couldn't duplicate the layer", notices.single().text)
+    }
+
+    @Test
+    fun `a project's own canvas background is restored when it opens, over the Settings default`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        currentProjectFlow.value = GraffitiProject(id = "red-page", canvasBackground = 0xFFFF0000.toInt())
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(Color(0xFFFF0000), viewModel.uiState.value.canvasBackground)
+    }
+
+    @Test
+    fun `a project with no colour of its own follows the Settings default`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        currentProjectFlow.value = GraffitiProject(id = "plain")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(Color(0xFF000000), viewModel.uiState.value.canvasBackground)
+    }
+
+    @Test
+    fun `the canvas background is written into the project when it is picked`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val written = mutableListOf<GraffitiProject>()
+        coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            written += (firstArg<Any>() as (GraffitiProject) -> GraffitiProject)(GraffitiProject(id = "test-project"))
+        }
+        viewModel.setCanvasBackground(Color(0xFF00FF00))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { it.canvasBackground == 0xFF00FF00.toInt() })
+    }
+
+    @Test
+    fun `saving a project that never chose a colour writes none, so it keeps following the default`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val written = mutableListOf<GraffitiProject>()
+        coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            written += (firstArg<Any>() as (GraffitiProject) -> GraffitiProject)(GraffitiProject(id = "test-project"))
+        }
+        viewModel.saveProject()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(written.isNotEmpty())
+        assertTrue(written.all { it.canvasBackground == null })
+    }
+
+    @Test
+    fun `picking a tool during a Distort session applies it, says so, and the tool is live`() = runTest {
+        every { context.getString(DesignR.string.hud_warp_applied_for_tool, any()) } returns
+            "Distort applied. Undo reverts it."
+        testDispatcher.scheduler.advanceUntilIdle()
+        val bmp = paintBitmap()
+        mockkObject(com.hereliesaz.graffitixr.common.util.SafeBitmap)
+        mockkObject(ImageWarp)
+        try {
+            every { com.hereliesaz.graffitixr.common.util.SafeBitmap.copy(any(), any(), any()) } returns bmp
+            every { ImageWarp.warp(any(), any()) } returns bmp
+            viewModel.setLayers(listOf(lyr("a").copy(bitmap = bmp)))
+            viewModel.onLayerActivated("a")
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onSetTransformMode(com.hereliesaz.graffitixr.common.model.TransformMode.DISTORT)
+            assertTrue(viewModel.uiState.value.warpHandles.isNotEmpty())
+
+            viewModel.setActiveTool(Tool.BRUSH)
+
+            assertEquals(
+                com.hereliesaz.graffitixr.common.model.TransformMode.FREEFORM,
+                viewModel.uiState.value.transformMode,
+            )
+            assertTrue(viewModel.uiState.value.warpHandles.isEmpty())
+            assertEquals("Distort applied. Undo reverts it.", viewModel.uiState.value.hudMessage)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(Tool.BRUSH, viewModel.uiState.value.activeTool)
+        } finally {
+            unmockkObject(com.hereliesaz.graffitixr.common.util.SafeBitmap)
+            unmockkObject(ImageWarp)
+        }
+    }
+
+    // Back during a merge asks to stop it (MainActivity's confirm dialog), which needs a Cancel the merge honours.
+    @Test
+    fun `a merge is a cancellable operation, so Back can offer to stop it`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setLayers(listOf(lyr("lower"), lyr("upper")))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onMergeDown("upper")
+
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertTrue("the merge's spinner must offer Cancel", viewModel.uiState.value.loadingCancellable)
+    }
+
+    @Test
+    fun `undo and redo of a layer whose frame grew after the snapshot keep its bitmap and frame together`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val small = Layer(
+            id = "g", name = "g", bitmap = sizedBitmap(100, 100),
+            frameWidth = 100, frameHeight = 100, originX = 0, originY = 0,
+        )
+        viewModel.setLayers(listOf(small))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.pushHistoryForTest() // the snapshot holds the small frame
+        // After the snapshot the layer grew: a bigger bitmap in a bigger frame, origin moved up and left.
+        val grown = sizedBitmap(200, 160)
+        viewModel.setLayers(
+            listOf(small.copy(bitmap = grown, frameWidth = 200, frameHeight = 160, originX = -50, originY = -30)),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fun assertGrown(step: String) {
+            val layer = textLayer("g")
+            assertEquals("$step: bitmap", grown, layer.bitmap)
+            assertEquals(
+                "$step: frame and origin travel with the bitmap",
+                listOf(200, 160, -50, -30),
+                listOf(layer.frameWidth, layer.frameHeight, layer.originX, layer.originY),
+            )
+        }
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertGrown("undo")
+        viewModel.onRedoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertGrown("redo")
+    }
+
+    @Test
+    fun `a text edit's manifest carries the new params and frame with the new bitmap file`() = runTest {
+        rasterizeBySize()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val id = viewModel.uiState.value.layers.single().id
+        // Each manifest as it was written (the transform reads live state, so apply it at call time).
+        val saved = mutableListOf<GraffitiProject>()
+        io.mockk.coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            val transform = firstArg<Any>() as (GraffitiProject) -> GraffitiProject
+            saved += transform(GraffitiProject(id = "test-project"))
+        }
+        // The font load takes a moment, as on a device: the edit's own save runs before the raster lands.
+        io.mockk.coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } coAnswers {
+            kotlinx.coroutines.delay(100)
+            mockk(relaxed = true)
+        }
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(500, textLayer(id).bitmap!!.width)
+        // Reopening from the last manifest written must draw what the user last typed, where it sits.
+        val last = saved.last().layers.single { it.id == id }
+        val want = TextMetrics.frameFor(500, 40, 1080, 1920)
+        assertEquals("abcdefghij", last.textParams!!.text)
+        assertEquals(
+            listOf(want.width, want.height, want.originX, want.originY),
+            listOf(last.frameWidth, last.frameHeight, last.originX, last.originY),
+        )
     }
 }

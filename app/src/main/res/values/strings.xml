@@ -94,6 +94,22 @@
     <string name="settings_heatmap_hint">Rooted devices only. Also records the touch controller\'s raw capacitive image around each stroke -- the real contact shape -- through a small read-only helper run with su. Turning it on asks for root now. Applies next time the canvas opens.</string>
     <string name="settings_heatmap_no_answer">No answer from su within 30 s</string>
     <string name="settings_heatmap_turned_off">Turned off. %1$s</string>
+    <string name="settings_update_check">Check for updates at launch</string>
+    <string name="settings_update_check_hint">On by default. At launch, Graffux asks Google Play or GitHub whether a newer build exists, which shows them your IP address. Turn it off and nothing is asked; the Check for updates row under About still works when you tap it.</string>
+    <string name="update_later">Later</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_hint">What Graffux collects, what it never does, and how to delete it. Opens in your browser.</string>
+    <!-- The policy is served by the Cloudflare worker that deploys docs/ (see README, Privacy policy and Terms). -->
+    <string name="privacy_policy_url" translatable="false">https://graffux.hereliesaz.workers.dev/PRIVACY_POLICY.md</string>
+    <string name="privacy_policy_no_browser">No app on this device can open web pages. The policy is at %1$s</string>
+    <string name="long_op_stop_title">Stop this?</string>
+    <string name="long_op_stop_message">%1$s is still running. Stopping it throws away what it has done so far, and your project stays as it was.</string>
+    <string name="long_op_stop_confirm">Stop</string>
+    <string name="long_op_cannot_stop">Still working. This one cannot be stopped, and it will not take long.</string>
+    <string name="warp_leave_title">Apply the changes?</string>
+    <string name="warp_leave_message">Your Distort or Warp edit is already on the layer. Apply keeps it as one step you can undo; Discard puts the layer back as it was. Tap outside to keep editing.</string>
+    <string name="warp_leave_apply">Apply</string>
+    <string name="warp_leave_discard">Discard</string>
     <string name="update_available">Update available</string>
     <string name="update_available_message">Graffux %1$s is on %2$s.</string>
     <string name="update_open_channel">Open %1$s</string>

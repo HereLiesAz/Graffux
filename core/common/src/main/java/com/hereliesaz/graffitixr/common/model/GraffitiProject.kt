@@ -83,7 +83,7 @@ data class GraffitiProject(
      *   front is the first, and nothing is solid), which is what it always was; the step only records the version.
      *   An older build would read a side-first group's root as a front and draw it in the wrong plane, hence the bump.
      * - 16: the text box model (spec/text-box.md): `TextLayerParams.boxWidthDp` (null = auto, no wrap) and `.align`.
-     *   A version 15 text layer gets auto width and left alignment, and keeps its saved bitmap and frame. A text
+     *   A version 15 text layer gets auto width and centre alignment, and keeps its saved bitmap and frame. A text
      *   layer's bitmap is now tight to its box and placed in a canvas-sized frame, which an older build would draw
      *   wrongly were it to edit the layer, hence the bump.
      */
@@ -148,6 +148,12 @@ data class GraffitiProject(
     // before the document model existed.
     val documentWidth: Int = 1080,
     val documentHeight: Int = 1080,
+
+    // The artboard's page colour (ARGB), behind every layer and filling the export. Part of the document, as
+    // in Procreate and Photoshop: null (every project saved before this field) opens with the Settings default
+    // and leaves it unsaved until the user picks one. Additive with a default, so no format bump: an older
+    // build reads the file with ignoreUnknownKeys and only loses the colour if it re-saves.
+    val canvasBackground: Int? = null,
 
     // The canvas surface (SubstratePreset.id: "smooth", "cold_press", "canvas_weave",
     // "brick_concrete") every stamp stroke in this project deposits against. Stored as the stable id
