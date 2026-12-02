@@ -1,0 +1,220 @@
+package com.hereliesaz.graffitixr.common.model
+
+/**
+ * Which edge of the screen a designer rail sits on (spec/rail-designer.md). [HAND] is the edge the tool rail has
+ * always taken: the side away from the drawing hand (the start edge when right-handed, the end edge when
+ * left-handed), so the default layout needs no handedness of its own and still follows the Settings switch.
+ * [LEFT] and [RIGHT] are the screen's own left and right, whatever the hand.
+ */
+enum class RailEdge(val key: String) {
+    HAND("hand"),
+    LEFT("left"),
+    RIGHT("right"),
+    TOP("top"),
+    BOTTOM("bottom"),
+    ;
+
+    /** True for the two edges a vertical rail stands on. */
+    val vertical: Boolean get() = this != TOP && this != BOTTOM
+
+    /**
+     * Whether a vertical rail on this edge is on the layout's start edge (true) or end edge (false); null for the
+     * top and bottom edges. [rightHanded] resolves [HAND]; [ltr] resolves [LEFT] and [RIGHT] against the layout
+     * direction, so "left" is the screen's left in a right-to-left layout too.
+     */
+    fun onStartSide(rightHanded: Boolean, ltr: Boolean = true): Boolean? = when (this) {
+        HAND -> rightHanded
+        LEFT -> ltr
+        RIGHT -> !ltr
+        TOP, BOTTOM -> null
+    }
+
+    companion object {
+        fun ofKey(key: String): RailEdge? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** Where along its edge a rail sits: the start (top of a vertical edge, start of a horizontal one), middle or end. */
+enum class RailAlign(val key: String) {
+    START("start"),
+    CENTER("center"),
+    END("end"),
+    ;
+
+    companion object {
+        fun ofKey(key: String): RailAlign? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/**
+ * The controls a rail can hold, by stable id: the brush-size chip and every tool the Adjust drop-down holds. The
+ * ids are what is stored, so they never change meaning; a retired id is dropped when read, never an error.
+ */
+object RailControls {
+    const val BRUSH_SIZE = "brush.size"
+    const val FILL = "tool.fill"
+    const val TEXT = "tool.text"
+    const val VECTOR = "grp.vector"
+    const val SELECTION = "grp.select"
+    const val TRANSFORM = "grp.transform"
+
+    /** The Retouch group: opens the sheet on the Effects page. */
+    const val RETOUCH = "grp.effects"
+
+    /** The axis / 3D slot; shown only while the top bar is not showing it (a 3D layer is active). */
+    const val AXIS = "view.axis"
+
+    /** The "#" grid / wire-mesh toggle; shown only while the top bar is not showing it (no 3D layer active). */
+    const val GRID = "view.grid"
+
+    /** Fit the canvas (a moved 2D view) or the View pad (a project with a 3D group). */
+    const val VIEW = "view.fit"
+
+    /** Every control, in the order the Adjust drop-down lists the ones no rail holds. */
+    val ALL: List<String> = listOf(BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW)
+
+    fun isKnown(id: String): Boolean = id in ALL
+}
+
+/** One rail: its [id] (unique in the layout), its edge and place along it, and its controls in order. */
+data class Rail(
+    val id: String,
+    val edge: RailEdge,
+    val align: RailAlign,
+    val controls: List<String>,
+)
+
+/**
+ * The user's rail layout: how many rails there are (0..[MAX_RAILS]), where each sits and which controls it holds,
+ * in order. A control no rail holds lives in the Adjust drop-down, so nothing the layout does can take a control
+ * away: [unassigned] is derived, never stored. Pure and serialisable ([encode] / [decode], versioned); every edit
+ * returns a new, [normalized] layout.
+ *
+ * [DEFAULT] is exactly the layout the editor had before the designer existed: one rail, on the hand-away side at
+ * the top, holding the brush size; every other tool in the Adjust drop-down.
+ */
+@Suppress("TooManyFunctions")
+data class RailLayout(val rails: List<Rail>) {
+
+    /** The layout with unknown controls dropped, a control kept on its first rail only, rails capped and ids unique. */
+    fun normalized(): RailLayout {
+        val seenControls = HashSet<String>()
+        val seenIds = HashSet<String>()
+        val kept = rails.filter { seenIds.add(it.id) }.take(MAX_RAILS).map { rail ->
+            rail.copy(controls = rail.controls.filter { RailControls.isKnown(it) && seenControls.add(it) })
+        }
+        return RailLayout(kept)
+    }
+
+    fun railOf(control: String): Rail? = rails.firstOrNull { control in it.controls }
+
+    /** Every control no rail holds, in [RailControls.ALL] order: the Adjust drop-down's tools. */
+    val unassigned: List<String> get() {
+        val placed = rails.flatMapTo(HashSet()) { it.controls }
+        return RailControls.ALL.filter { it !in placed }
+    }
+
+    /** True when this is the layout the editor ships with. */
+    val isDefault: Boolean get() = this == DEFAULT
+
+    /** Adds an empty rail on the first edge that has none (bottom, top, right, left), or does nothing at the cap. */
+    fun addRail(): RailLayout {
+        if (rails.size >= MAX_RAILS) return this
+        val used = rails.map { it.edge }.toSet()
+        val edge = listOf(RailEdge.BOTTOM, RailEdge.TOP, RailEdge.RIGHT, RailEdge.LEFT).firstOrNull { it !in used }
+            ?: RailEdge.BOTTOM
+        val align = if (edge.vertical) RailAlign.START else RailAlign.CENTER
+        val id = (1..MAX_RAILS + 1).map { "r$it" }.first { candidate -> rails.none { it.id == candidate } }
+        return RailLayout(rails + Rail(id, edge, align, emptyList())).normalized()
+    }
+
+    /** Removes the rail; its controls fall back to the Adjust drop-down. */
+    fun removeRail(id: String): RailLayout = RailLayout(rails.filterNot { it.id == id })
+
+    fun withEdge(id: String, edge: RailEdge): RailLayout = map(id) { it.copy(edge = edge) }
+
+    fun withAlign(id: String, align: RailAlign): RailLayout = map(id) { it.copy(align = align) }
+
+    /**
+     * Puts [control] on rail [railId] at [index] (the end by default), taking it off whichever rail held it. An
+     * unknown control or rail does nothing.
+     */
+    fun place(control: String, railId: String, index: Int? = null): RailLayout {
+        if (!RailControls.isKnown(control) || rails.none { it.id == railId }) return this
+        val without = rails.map { it.copy(controls = it.controls - control) }
+        return RailLayout(
+            without.map { rail ->
+                if (rail.id != railId) {
+                    rail
+                } else {
+                    val at = (index ?: rail.controls.size).coerceIn(0, rail.controls.size)
+                    rail.copy(controls = rail.controls.take(at) + control + rail.controls.drop(at))
+                }
+            },
+        ).normalized()
+    }
+
+    /** Takes [control] off its rail: it is in the Adjust drop-down again. */
+    fun unplace(control: String): RailLayout = RailLayout(rails.map { it.copy(controls = it.controls - control) })
+
+    /** Moves [control] [delta] places along its rail (negative: toward the start), stopping at either end. */
+    @Suppress("ReturnCount")
+    fun nudge(control: String, delta: Int): RailLayout {
+        val rail = railOf(control) ?: return this
+        val from = rail.controls.indexOf(control)
+        val to = (from + delta).coerceIn(0, rail.controls.size - 1)
+        if (to == from) return this
+        val list = rail.controls.toMutableList().apply { removeAt(from); add(to, control) }
+        return map(rail.id) { it.copy(controls = list) }
+    }
+
+    private fun map(id: String, change: (Rail) -> Rail): RailLayout =
+        RailLayout(rails.map { if (it.id == id) change(it) else it })
+
+    /**
+     * The text the settings store keeps: a version line, then one tab-separated line per rail (id, edge, align,
+     * comma-separated controls). No rails at all is a valid layout (everything in the drop-down), a header alone.
+     */
+    fun encode(): String = (listOf(HEADER) + normalized().rails.map { rail ->
+        listOf(rail.id, rail.edge.key, rail.align.key, rail.controls.joinToString(",")).joinToString(FIELD)
+    }).joinToString(RECORD)
+
+    companion object {
+        const val MAX_RAILS = 4
+
+        /** The first line of [encode]'s text: the format's version. A later version is read as the default. */
+        const val HEADER = "graffux.rails.v1"
+
+        private const val RECORD = "\n"
+        private const val FIELD = "\t"
+        private const val FIELD_COUNT = 4
+        private const val CONTROLS_FIELD = 3
+        private val ID = Regex("[a-z][a-z0-9]{0,15}")
+
+        /** What the editor shipped with: the brush size on the hand-away rail, every other tool in Adjust. */
+        val DEFAULT = RailLayout(
+            listOf(Rail("tools", RailEdge.HAND, RailAlign.START, listOf(RailControls.BRUSH_SIZE))),
+        )
+
+        /**
+         * Reads [encode]'s text. Null or blank (nothing stored), an unreadable line, an unknown edge or place, an
+         * unknown version or a bad or repeated rail id gives [DEFAULT], never an exception; a control id this build
+         * does not know is dropped (its tool is in the drop-down), the rest kept.
+         */
+        @Suppress("ReturnCount")
+        fun decode(raw: String?): RailLayout {
+            if (raw.isNullOrBlank()) return DEFAULT
+            val lines = raw.split(RECORD)
+            if (lines.first() != HEADER) return DEFAULT
+            val rails = lines.drop(1).filter { it.isNotEmpty() }.map { line ->
+                val parts = line.split(FIELD)
+                if (parts.size != FIELD_COUNT || !ID.matches(parts[0])) return DEFAULT
+                val edge = RailEdge.ofKey(parts[1]) ?: return DEFAULT
+                val align = RailAlign.ofKey(parts[2]) ?: return DEFAULT
+                Rail(parts[0], edge, align, parts[CONTROLS_FIELD].split(",").filter { it.isNotEmpty() })
+            }
+            if (rails.size > MAX_RAILS || rails.map { it.id }.toSet().size != rails.size) return DEFAULT
+            return RailLayout(rails).normalized()
+        }
+    }
+}

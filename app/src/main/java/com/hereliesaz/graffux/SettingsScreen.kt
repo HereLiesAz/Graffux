@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
  * build version. Values are read from and written straight through
  * [SettingsViewModel]; there's no local editing state to commit.
  */
+@Suppress("LongParameterList")
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,
@@ -85,6 +86,7 @@ fun SettingsScreen(
     onClose: () -> Unit,
     onDocumentSize: () -> Unit,
     onBackground: () -> Unit,
+    onRailDesigner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onClose)
@@ -131,6 +133,12 @@ fun SettingsScreen(
             subtitle = stringResource(R.string.settings_right_handed_hint),
             checked = rightHanded,
             onCheckedChange = vm::setRightHanded,
+        )
+        HorizontalDivider()
+        ActionRow(
+            title = stringResource(R.string.rail_designer_settings_title),
+            subtitle = stringResource(R.string.rail_designer_settings_hint),
+            onClick = onRailDesigner,
         )
         HorizontalDivider()
         SwitchRow(

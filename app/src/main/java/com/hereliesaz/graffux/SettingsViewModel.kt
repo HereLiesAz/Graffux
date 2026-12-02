@@ -6,6 +6,7 @@ import com.hereliesaz.graffitixr.common.DispatcherProvider
 import com.hereliesaz.graffitixr.common.model.DEFAULT_GESTURE_MAPPING
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
+import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.data.prediction.PredictionReportRepository
 import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -94,6 +95,74 @@ class SettingsViewModel @Inject constructor(
 
     fun setImperialUnits(imperial: Boolean) = viewModelScope.launch(dispatchers.io) {
         settings.setImperialUnits(imperial)
+    }
+
+    /**
+     * The rail designer's layout (spec/rail-designer.md): the stored one, starting from the default for the instant
+     * the store takes to answer. An edit shows at once (before the write lands), so two quick taps build on each
+     * other instead of the second starting from the layout the first replaced.
+     */
+    private val _railLayout = MutableStateFlow(RailLayout.DEFAULT)
+    val railLayout: StateFlow<RailLayout> = _railLayout
+
+    /** True once the store has answered. Until then [railLayout] is only the default shown while loading. */
+    @Volatile
+    private var railLoaded = false
+
+    /** Edits made and not yet persisted; while any, the store's emissions are older than what the user sees. */
+    private val railPending = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** The last layout this view-model wrote: once there is one, it is the only emission the screen follows. */
+    @Volatile
+    private var railLastWritten: RailLayout? = null
+
+    /** Writes in the order they were made, one at a time (launches on the IO pool alone are unordered). */
+    private val railWrites = kotlinx.coroutines.channels.Channel<suspend () -> Unit>(
+        kotlinx.coroutines.channels.Channel.UNLIMITED,
+    )
+
+    init {
+        viewModelScope.launch {
+            settings.railLayout.collect {
+                railLoaded = true
+                // Never let an emission older than the user's latest edit take the screen back.
+                val written = railLastWritten
+                if (railPending.get() == 0 && (written == null || it == written)) {
+                    _railLayout.value = it
+                }
+            }
+        }
+        viewModelScope.launch(dispatchers.io) {
+            for (write in railWrites) {
+                try {
+                    write()
+                } finally {
+                    railPending.decrementAndGet()
+                }
+            }
+        }
+    }
+
+    /**
+     * Shows [layout] at once and stores it, after every earlier edit. Ignored until the store has answered: an edit
+     * made on the default shown while loading must not overwrite the layout the user saved.
+     */
+    fun setRailLayout(layout: RailLayout) {
+        if (!railLoaded) return
+        val next = layout.normalized()
+        _railLayout.value = next
+        railLastWritten = next
+        railPending.incrementAndGet()
+        railWrites.trySend { settings.setRailLayout(next) }
+    }
+
+    /** Back to the layout the editor ships with. */
+    fun resetRailLayout() {
+        if (!railLoaded) return
+        _railLayout.value = RailLayout.DEFAULT
+        railLastWritten = RailLayout.DEFAULT
+        railPending.incrementAndGet()
+        railWrites.trySend { settings.resetRailLayout() }
     }
 
     val surfaceOutlineAssist: StateFlow<Boolean> =

@@ -445,7 +445,7 @@ right-handed box starts about 163dp from the left, clear of the tool rail (68dp)
 - Accessibility: each edge is a node ("Rotate X, bottom leg", "Rotate Y, side leg", "Rotate Z, diagonal leg", from string
   resources, since the letters are gone) with custom actions "Rotate X +15°" and "Rotate X -15°"
   (`onRotationGizmoStep`, one turn of the view each).
-**Fit** on the rail is there whenever the 2D view or the 3D camera has moved, and puts both back to
+**Fit** (a rail control, wherever the user placed it; spec/rail-designer.md) is there whenever the 2D view or the 3D camera has moved, and puts both back to
 the identity. **Reset plane** in a placed layer's menu puts it back on the identity plane (depth 0,
 no X/Y tilt) as one undo step.
 

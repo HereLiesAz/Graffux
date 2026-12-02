@@ -58,21 +58,27 @@ that closes menus, and the rows that close themselves.
 | Menu | Anchor | Preferred side |
 | --- | --- | --- |
 | Logo menu (`LogoMenu`) | the logo button | below |
-| Brush menu | the side tool rail (brush-size chip) | beside |
-| Wire-mesh menu | the side tool rail | beside |
-| Surface drawings menu | the side tool rail | beside |
+| Brush menu | the brush-size chip, wherever its rail is (`anchorOf(BRUSH_SIZE)`) | beside |
+| Wire-mesh menu | the grid control (`anchorOf(GRID)`) | beside |
+| Surface drawings menu | the axis control (`anchorOf(AXIS)`) | beside |
 | Layer menu | the layers rail | beside |
 | Adjust drop-down (`AdjustMenu`) | the top bar's Adjust button (`adjustButtonAnchor`) | below |
 | View pad (`ViewControlButtons`, in a popup) | the View button | beside |
 | Floating toolbox menu (`FloatingToolbox`) | the toolbox's own pill, wherever it is dragged | beside |
 | Value popover (`AnchoredValuePopover`: `SurfaceKind.VALUE`, a tablet's `PICKER`) | the last press (`LocalSurfaceAnchor`, screen pixels), the control that opened it | below |
 
-The left (tool) rail keeps only the brush-size chip. Every other tool it held is `ToolRailSection.MENU_TOOLS`, drawn by
+By default the left (tool) rail keeps only the brush-size chip (the user can rearrange rails; see
+[rail-designer.md](rail-designer.md)). Every control no rail holds is `ToolRailSection.MENU_TOOLS`, drawn by
 `AdjustMenu` above its tabs (`adjust.tools`); the drop-down is placed by the same call, so it still avoids every
-obstacle, and `SideRailAnchors.tools` still resolves to the (now short) rail pill for the menus that open beside it.
+obstacle. `SideRailAnchors.tools` is the bounds of the rail holding the brush size; no menu reads it any more (menus use
+`anchorOf(id)`), it is kept for the tests that check where that rail stands.
 `AdjustToolsUiTest` composes the real `SIDE` and `MENU_TOOLS` sections with the production `AdjustState`/`AdjustHost`:
 the rail has the chip and nothing else, hugs it, the drop-down holds each moved tool once, group taps, the selection
 highlight and the close-on-pick behave as they did on the rail.
+
+Anchor change on the default layout: the wire-mesh (grid) and surface-drawings (axis) menus now hang from the control
+they belong to, and while that control is in the Adjust drop-down (the default) that is the top bar's Adjust button, where
+they used to hang from the left rail; the brush menu hangs from the brush-size chip itself.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
@@ -84,8 +90,12 @@ capture hides it, a layer tile opens it on that tab, the button toggles it, and 
 button leaves composition. `MainActivity` itself is not composed in tests (it needs Hilt and the engine), so
 `AdjustMenuWiringTest` checks its source: that it hands the host the live tool, menu and capture state and the button's
 anchor, and that back, the canvas touch, the tool group, the button and the layer tile each call the state.
-The planned left drop-down and the rail designer are meant to use the same two calls (`chromeObstacle()` to report,
-`placeDropDown` or `AnchoredDropDown` to place); neither exists yet.
+The rail designer's rails use the same two calls: every rail is a `RailPill`/`RailPillRow`, so it reports itself with
+`chromeObstacle()`, and every menu is placed by `placeDropDown`/`AnchoredDropDown` clear of it. A control's menu opens
+from the control itself (`SideRailAnchors.anchorOf(id)`, reported by `railControlAnchor`) and falls back to the Adjust
+button while the control lives in the drop-down. `RailHostUiTest` composes the production rail host with the real
+registry, `AdjustState` and top bar (2D, 3D, Fit, View pad, Retouch, close-on-pick, both hands); `RailDesignerUiTest`
+composes the real designer beside it on one shared layout; `RailDesignerWiringTest` checks MainActivity's wiring.
 
 The quick menu (`QuickMenu`) is not placed by these rules on purpose: it opens centred on the point where four fingers
 landed, a position the user chose with their hand, and dismisses on the next touch; moving it would defeat the gesture.
