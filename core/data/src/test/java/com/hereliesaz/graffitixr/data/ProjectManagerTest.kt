@@ -397,12 +397,12 @@ class ProjectManagerTest {
     }
 
     @Test
-    fun `versions 9 10 and 11 surfaces load unchanged and become version 15`() {
+    fun `versions 9 10 and 11 surfaces load unchanged and become version 16`() {
         for (v in listOf(9, 10, 11)) {
             val text = """{"formatVersion":$v,"id":"s","layers":[{"id":"g","name":"G","uri":"","layerType":"GROUP",""" +
                 """"surface":{"points":[0,0,0,100,0,0],"sweepZ":1.0}}]}"""
             val project = manager.decodeProject(text)
-            assertEquals(15, project.formatVersion)
+            assertEquals(16, project.formatVersion)
             val surface = project.layers.single().surface!!
             assertNull(surface.relief)
             assertTrue(surface.isValid)
@@ -493,10 +493,10 @@ class ProjectManagerTest {
         )
         val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
         val text = json.encodeToString(GraffitiProject.serializer(), project)
-        assertTrue(text.contains("\"formatVersion\":15"))
+        assertTrue(text.contains("\"formatVersion\":16"))
         val back = manager.decodeProject(text)
         assertEquals(adjustment, back.layers.single().adjustment)
-        assertEquals(15, back.formatVersion)
+        assertEquals(16, back.formatVersion)
     }
 
     @Test
@@ -527,7 +527,7 @@ class ProjectManagerTest {
         val project = GraffitiProject(id = "guide-scene", spatialGuide = storedGuide)
         val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
         val restored = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
-        assertEquals(15, restored.formatVersion)
+        assertEquals(16, restored.formatVersion)
         assertEquals(storedGuide, restored.spatialGuide)
 
         // Independent historical format-5 fixture: no guide key was ever written in that format.
@@ -535,7 +535,7 @@ class ProjectManagerTest {
             {"id":"old-line","points":[{"x":1.0,"y":0.0,"z":0.0}],
              "colorArgb":-1,"width":0.2}]}"""
         val reopened = manager.decodeProject(legacy)
-        assertEquals(15, reopened.formatVersion)
+        assertEquals(16, reopened.formatVersion)
         // Format 7 moves the sketch into a 3D strokes layer, with the original view-plane guide.
         val content = reopened.layers.single().spatial!!
         assertEquals(com.hereliesaz.graffitixr.common.mesh.SpatialGuide(), content.guide)
@@ -550,7 +550,7 @@ class ProjectManagerTest {
             "spatialStrokes":[{"id":"ink","points":[{"x":0.5,"y":-1.0,"z":2.0,"pressure":0.4}],"colorArgb":-65536,"width":0.1}],
             "spatialGuide":{"kind":"SPHERE","radius":1.5}}"""
         val project = manager.decodeProject(v6)
-        assertEquals(15, project.formatVersion)
+        assertEquals(16, project.formatVersion)
         assertEquals(listOf("photo", project.layers[1].id), project.layers.map { it.id })
         val photo = project.layers[0]
         assertEquals(0f, photo.positionZ)
@@ -571,7 +571,7 @@ class ProjectManagerTest {
             "modelPath":"/data/user/0/app/files/projects/m/model.obj","modelName":"head.obj",
             "modelTexturePath":"/data/user/0/app/files/projects/m/model_texture.png"}"""
         val project = manager.decodeProject(v7)
-        assertEquals(15, project.formatVersion)
+        assertEquals(16, project.formatVersion)
         assertEquals(2, project.layers.size)
         val model = project.layers.last()
         assertEquals("head", model.name)
@@ -655,11 +655,11 @@ class ProjectManagerTest {
     }
 
     @Test
-    fun `a version 13 project becomes version 15 and nothing else changes`() {
+    fun `a version 13 project becomes version 16 and nothing else changes`() {
         val v13 = GraffitiProject(id = "p", name = "Wall", formatVersion = 13)
         val migrated = manager.migrateFormat(v13, 13)
-        assertEquals(15, migrated.formatVersion)
-        assertEquals(v13.copy(formatVersion = 15), migrated)
+        assertEquals(16, migrated.formatVersion)
+        assertEquals(v13.copy(formatVersion = 16), migrated)
     }
 
     @Test
@@ -668,7 +668,7 @@ class ProjectManagerTest {
         val text = """{"formatVersion":14,"id":"s","layers":[{"id":"g","name":"G","uri":"","layerType":"GROUP",""" +
             """"surface":{"points":[0,0,0,100,0,0],"sweepZ":1.0,"reach":300.0}}]}"""
         val project = manager.decodeProject(text)
-        assertEquals(15, project.formatVersion)
+        assertEquals(16, project.formatVersion)
         val surface = project.layers.single().surface!!
         assertNull(surface.base)
         assertNull(surface.front)
@@ -843,16 +843,47 @@ class ProjectManagerTest {
         val base = OverlayLayer(id = "a", name = "A", uri = mockk(relaxed = true))
         val project = GraffitiProject(id = "p", layers = listOf(base, image))
         val back = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
-        assertEquals(15, back.formatVersion)
+        assertEquals(16, back.formatVersion)
         assertEquals("a", back.layers[1].surfaceViewOf)
         assertEquals(com.hereliesaz.graffitixr.common.scene.SurfaceView.SIDE, back.layers[1].surfaceView)
         assertNull(back.layers[0].surfaceViewOf)
         for (v in listOf(9, 10)) {
             val layers = """[{"id":"a","name":"A","uri":""}]"""
             val old = manager.decodeProject("""{"formatVersion":$v,"id":"old","name":"Old","layers":$layers}""")
-            assertEquals(15, old.formatVersion)
+            assertEquals(16, old.formatVersion)
             assertNull(old.layers.single().surfaceViewOf)
             assertNull(old.layers.single().surfaceView)
         }
+    }
+
+    @Test
+    fun `a version 15 text layer becomes version 16 with auto width and left alignment`() {
+        val text = """{"formatVersion":15,"id":"t","layers":[{"id":"a","name":"A","uri":"file:///x.png",""" +
+            """"frameWidth":1080,"frameHeight":1920,"textParams":{"text":"Hi","fontSizeDp":40.0}}]}"""
+        val project = manager.decodeProject(text)
+        assertEquals(16, project.formatVersion)
+        val layer = project.layers.single()
+        val params = layer.textParams!!
+        assertNull(params.boxWidthDp)
+        assertEquals(com.hereliesaz.graffitixr.common.model.TextBoxAlign.LEFT, params.align)
+        assertEquals("Hi", params.text)
+        assertEquals(40f, params.fontSizeDp, 0f)
+        // The saved bitmap and frame are untouched, so the layer renders as before.
+        assertEquals(1080, layer.frameWidth)
+        assertEquals(1920, layer.frameHeight)
+    }
+
+    @Test
+    fun `a version 16 text box round trips`() {
+        val params = com.hereliesaz.graffitixr.common.model.TextLayerParams(
+            text = "Wrap me", boxWidthDp = 120f, align = com.hereliesaz.graffitixr.common.model.TextBoxAlign.RIGHT,
+        )
+        val layer = OverlayLayer(uri = mockk<Uri>(relaxed = true), textParams = params)
+        val project = GraffitiProject(id = "p", layers = listOf(layer))
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true; ignoreUnknownKeys = true }
+        val encoded = json.encodeToString(GraffitiProject.serializer(), project)
+        assertTrue(encoded.contains("\"formatVersion\":16"))
+        val back = manager.decodeProject(encoded)
+        assertEquals(params, back.layers.single().textParams)
     }
 }

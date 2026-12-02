@@ -544,6 +544,14 @@ internal object CanvasHitTest {
         }
         return layer.bitmap?.takeIf { it.width > 0 && it.height > 0 }?.let { bmp ->
             val f = layer.frame(bmp.width, bmp.height)
+            if (layer.textParams != null) {
+                // A text layer's bitmap is its box (tight to the laid-out text, spec/text-box.md), so
+                // the box is the whole bitmap where it sits in the frame, never the inked pixels.
+                val fit = minOf(canvasWidth / f.width, canvasHeight / f.height)
+                val left = (f.originX - f.width / 2f) * fit
+                val top = (f.originY - f.height / 2f) * fit
+                return@let LocalBox(left, top, left + bmp.width * fit, top + bmp.height * fit)
+            }
             // A layer that has grown is measured by what is painted on it, not by how far its
             // bitmap reaches; one that never grew keeps its whole bitmap as its box.
             val grown = bmp.width != f.width || bmp.height != f.height || f.originX != 0 || f.originY != 0

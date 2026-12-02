@@ -18814,7 +18814,8 @@ class EditorViewModel @Inject constructor(
             val density = metrics.density
 
             val typeface = GoogleFontCache.getTypeface(context, defaultParams.fontName, defaultParams.isBold, defaultParams.isItalic)
-            val bitmap = TextRasterizer.rasterize(defaultParams, widthPx, heightPx, density, typeface)
+            val bitmap = TextRasterizer.rasterize(defaultParams, density, typeface)
+            val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
 
             val filename = "text_layer_${UUID.randomUUID()}.png"
             val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bitmap))
@@ -18826,7 +18827,11 @@ class EditorViewModel @Inject constructor(
                 uri = localUri,
                 bitmap = bitmap,
                 isVisible = true,
-                textParams = defaultParams
+                textParams = defaultParams,
+                frameWidth = frame.width,
+                frameHeight = frame.height,
+                originX = frame.originX,
+                originY = frame.originY,
             )
             putLayerBase(newLayer.id, bitmap)
             layerStore.initStrokes(newLayer.id)
@@ -18856,7 +18861,8 @@ class EditorViewModel @Inject constructor(
             val density = metrics.density
 
             val typeface = GoogleFontCache.getTypeface(context, params.fontName, params.isBold, params.isItalic)
-            val bitmap = TextRasterizer.rasterize(params, widthPx, heightPx, density, typeface)
+            val bitmap = TextRasterizer.rasterize(params, density, typeface)
+            val frame = TextMetrics.frameFor(bitmap.width, bitmap.height, widthPx, heightPx)
 
             val layer = _uiState.value.layers.find { it.id == layerId } ?: return@launch
             val uri = ownPixelFile(layerId, bitmap, layer.uri)
@@ -18875,7 +18881,7 @@ class EditorViewModel @Inject constructor(
             putLayerBase(layerId, bitmap)
 
             withContext(dispatchers.main) {
-                dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params))
+                dispatch(EditorIntent.RenderTextLayer(layerId, bitmap, params, frame))
                 // A first own raster of an instance moved it to a file of its own: the manifest
                 // must record that URI, or a reopen points it back at the main's file.
                 if (uri != null && uri != layer.uri) saveProject()

@@ -121,7 +121,7 @@ class EditorViewModelPhotoTest {
         every { com.hereliesaz.graffitixr.common.util.ImageUtils.bitmapToByteArray(any()) } returns ByteArray(0)
 
         // Mock TextRasterizer and GoogleFontCache to avoid Android dependencies
-        every { TextRasterizer.rasterize(any(), any(), any(), any(), any()) } returns mockBitmap
+        every { TextRasterizer.rasterize(any(), any(), any()) } returns mockBitmap
         coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } returns mockk(relaxed = true)
 
         every { Uri.parse(any()) } answers {
@@ -376,6 +376,6 @@ class EditorViewModelPhotoTest {
         )
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(styled, layers().single { it.id == "t" }.textParams)
-        io.mockk.verify { TextRasterizer.rasterize(styled, any(), any(), any(), any()) }
+        io.mockk.verify { TextRasterizer.rasterize(styled, any(), any()) }
     }
 }

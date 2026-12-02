@@ -705,6 +705,7 @@ Full design: `spec/3d-space.md`. Puppetry (joints, rigidity, soft bodies, keyfra
   field, hence format 14. A layer WITH art gets the same kind of sheet sized to its art (`ArtSheet`, `ArtScan`; the layer
   moves by the sheet's corner; the orbit point is derived, `n` behind a flat sheet's centre, no new field). See `spec/3d-space.md`,
   "The default surface" and "The art-sized sheet".
+- **Text box (format 16).** A text layer is a box: `TextLayerParams.boxWidthDp` (null = auto, no wrap) and `.align`; `TextMetrics` measures and lays out, `TextRasterizer` draws a tight bitmap placed in a canvas-sized frame (`TextMetrics.frameFor`), and `CanvasHitTest.localBox` uses that bitmap as the box. Full design: `spec/text-box.md`.
 - **Base perspective and solid (format 15).** `SurfaceProfile.base` says which perspective the root outline is (null: the
   front, as before), `front` holds the Z-view outline when the root is another perspective, and `solid` makes a closed
   root a hull of one prism (a cylinder, not an unbounded tube). `SurfaceHull.of` labels the root `baseView`, so any
