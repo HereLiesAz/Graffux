@@ -68,6 +68,7 @@ internal object RailDesignerTags {
     const val PAGE = "rail.designer"
     const val CLOSE = "rail.designer.close"
     const val ADD = "rail.designer.add"
+    const val ONE_HAND = "rail.designer.onehand"
     const val RESET = "rail.designer.reset"
     const val PREVIEW = "rail.designer.preview"
     fun preview(railId: String) = "rail.designer.preview.$railId"
@@ -227,6 +228,19 @@ internal fun RailDesigner(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+            GraffuxButton(
+                text = stringResource(R.string.rail_designer_one_hand),
+                onClick = { onChange(RailPresets.oneHand(rightHanded)) },
+                enabled = ready,
+                modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag(RailDesignerTags.ONE_HAND),
+            )
+            Text(
+                stringResource(R.string.rail_designer_one_hand_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
 
             SectionHeader(stringResource(R.string.rail_designer_controls_header), top = 24.dp)
             for (control in RailControls.ALL) {
