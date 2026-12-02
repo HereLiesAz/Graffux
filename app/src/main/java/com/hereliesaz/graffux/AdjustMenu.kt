@@ -69,7 +69,6 @@ internal fun AdjustMenu(
         ) {
             PhotoSheetBody(
                 tab = tab,
-                showingControls = tab != null,
                 adjustment = adjustment,
                 actions = actions,
                 drag = drag,

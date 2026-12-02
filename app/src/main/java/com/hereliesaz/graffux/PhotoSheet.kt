@@ -216,7 +216,6 @@ internal class PhotoDrag {
 @Composable
 internal fun PhotoSheetBody(
     tab: PhotoTab?,
-    showingControls: Boolean,
     adjustment: PhotoAdjustment?,
     actions: PhotoActions,
     drag: PhotoDrag,
@@ -237,7 +236,7 @@ internal fun PhotoSheetBody(
                 topClearance = 0.dp,
             )
         }
-        if (showingControls && tab != null) {
+        if (tab != null) {
             PhotoPanel(tab, adjustment, actions, drag, state = state, crop = crop, retouch = retouch)
         }
     }

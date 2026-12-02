@@ -31,32 +31,77 @@ class AdjustMenuWiringTest {
         assertEquals(2, Regex("""modifier = callbacks\.adjustAnchor""").findAll(source("ToolRail.kt")).count())
     }
 
-    @Test
-    fun `the drop-down is composed once, anchored to that button and placed by the shared host`() {
-        assertEquals(1, Regex("""\bAdjustMenu\(""").findAll(main).count())
-        assertEquals(1, Regex("""anchor = railAnchors\.adjust,""").findAll(main).count())
-        val menu = source("AdjustMenu.kt")
-        assertEquals(1, Regex("""\bAnchoredDropDown\(""").findAll(menu).count())
-        assertTrue(menu.contains("PhotoSheetBody("))
+    /** The text of the brace-balanced block that opens at the first `{` after [marker]. */
+    private fun block(src: String, marker: String): String {
+        val start = src.indexOf(marker)
+        assertTrue("`$marker` not found", start >= 0)
+        val open = src.indexOf('{', start + marker.length - 1)
+        var depth = 0
+        for (k in open until src.length) {
+            if (src[k] == '{') depth++
+            if (src[k] == '}' && --depth == 0) return src.substring(open, k + 1)
+        }
+        error("unbalanced after `$marker`")
     }
 
     @Test
-    fun `back and a canvas touch close it and the button toggles it`() {
-        assertEquals(1, Regex("""BackLayer\(adjustOpen\)\s*\{\s*adjustOpen = false\s*\}""").findAll(main).count())
+    fun `the drop-down is composed once, from the production host, with the live inputs`() {
+        assertEquals(1, Regex("""\bAdjustHost\(""").findAll(main).count())
+        val host = main.substringAfter("AdjustHost(").substringBefore("modifier = Modifier.zIndex(SHEET_Z)")
+        assertTrue(host.contains("state = adjust,"))
+        assertTrue("a picked tool shuts it", host.contains("activeTool = uiState.activeTool,"))
+        assertTrue("another menu shuts it", host.contains("otherMenuOpen = otherMenuOpen,"))
+        assertTrue("a capture hides it", host.contains("hideUiForCapture = uiState.hideUiForCapture,"))
+        assertEquals(1, Regex("""anchor = railAnchors\.adjust,""").findAll(host).count())
+        val menu = source("AdjustMenu.kt")
+        assertEquals(1, Regex("""\bAnchoredDropDown\(""").findAll(menu).count())
+        assertTrue("the host's gap", menu.contains("gap = RailEdgeGap,"))
+        assertTrue(menu.contains("PhotoSheetBody("))
+        assertTrue(source("AdjustState.kt").contains("AdjustMenu("))
+        assertFalse("MainActivity no longer composes the menu itself", main.contains("AdjustMenu("))
+    }
+
+    @Test
+    fun `the tab list starts at the card's top edge`() {
+        assertTrue(source("PhotoSheet.kt").contains("topClearance = 0.dp,"))
+    }
+
+    @Test
+    fun `back, a canvas touch and a tool group close it through the state`() {
+        assertEquals(1, Regex("""BackLayer\(adjust\.open\)\s*\{\s*adjust\.close\(\)\s*\}""").findAll(main).count())
         val onTouch = main.substringAfter("rememberChromeVisibility(").substringBefore("carouselUi.afterCanvasTouch")
-        assertTrue("the canvas touch closes it", onTouch.contains("adjustOpen = false"))
-        val open = main.substringAfter("val openAdjust").substringBefore("val otherMenuOpen")
-        assertTrue("a second press shuts it", open.contains("if (adjustOpen)") && open.contains("adjustOpen = false"))
-        assertTrue("it opens", open.contains("adjustOpen = true"))
-        val otherMenu = "LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) adjustOpen = false }"
-        assertTrue("another menu closes it", main.contains(otherMenu))
+        assertTrue("the canvas touch closes it", onTouch.contains("adjust.close()"))
+        assertTrue("picking a tool group closes it", block(main, "onToolGroup = {").contains("adjust.close()"))
+    }
+
+    @Test
+    fun `the button toggles it and makes way for every other menu`() {
+        val open = block(main, "val openAdjust: () -> Unit = {")
+        assertTrue(open.contains("adjust.toggle {"))
+        val makeWay = block(open, "adjust.toggle {")
+        listOf(
+            "menuOpen = false", "showViewMenu = false", "showPosterMenu = false", "brushMenuOpen = false",
+            "meshMenuOpen = false", "vm.onDismissSurfaceViews()", "layerMenuFor = null",
+            "carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)",
+        ).forEach { assertTrue("opening it must run `$it`", makeWay.contains(it)) }
+        assertTrue(makeWay.contains("vm.setActiveTool(Tool.NONE)"))
+        val another = Regex("""val otherMenuOpen = [^\n]*menuOpen[^\n]*\n[^\n]*layerMenuFor != null""")
+        assertTrue("another menu counts", another.containsMatchIn(main))
+        assertTrue("onAdjust = openAdjust drives it", main.contains("onAdjust = openAdjust"))
+    }
+
+    @Test
+    fun `an adjustment layer's tile opens it on that layer's tab`() {
+        val tile = block(main, "uiState.layers.find { it.id == id }?.adjustment?.let {")
+        assertTrue(tile.contains("adjust.openOn(PhotoTab.of(adjustment.tool))"))
+        assertTrue(tile.contains("carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)"))
     }
 
     @Test
     fun `the rail button is lit while it is open and the keyboard shortcut drives the same state`() {
-        assertTrue(main.contains("if (adjustOpen) add(PHOTO_RAIL_ID)"))
-        assertTrue(main.contains("photoShortcut(e, photoOpen = adjustOpen, openAdjust = openAdjust"))
-        assertTrue(main.contains("onAdjust = openAdjust"))
+        assertTrue(main.contains("if (adjust.open) add(PHOTO_RAIL_ID)"))
+        assertTrue(main.contains("photoShortcut(e, photoOpen = adjust.open, openAdjust = openAdjust"))
+        assertFalse("no second copy of the state", Regex("""\badjustOpen\b|\bphotoTab\b""").containsMatchIn(main))
     }
 
     @Test
@@ -73,7 +118,8 @@ class AdjustMenuWiringTest {
         val menu = source("AdjustMenu.kt")
         assertTrue(menu.contains("verticalScroll(rememberScrollState(), enabled = !drag.active)"))
         assertTrue(menu.contains("""testTag("adjust.menu")"""))
-        assertTrue(main.contains("photoActions"))
-        assertTrue(main.contains("drag = photoDrag"))
+        val host = main.substringAfter("AdjustHost(").substringBefore("modifier = Modifier.zIndex(SHEET_Z)")
+        assertTrue(host.contains("actions = photoActions,"))
+        assertTrue(host.contains("drag = photoDrag,"))
     }
 }

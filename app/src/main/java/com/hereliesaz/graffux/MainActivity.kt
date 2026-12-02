@@ -413,14 +413,13 @@ private fun GraffuxApp(
     }
     // The Adjust drop-down (the top bar's Adjust button): whether it is open, and the tab it shows; the tab is kept
     // when it shuts, so the next opening returns to it.
-    var adjustOpen by rememberSaveable { mutableStateOf(false) }
-    var photoTab by rememberSaveable { mutableStateOf<PhotoTab?>(null) }
+    val adjust = rememberAdjustState()
     val photoDrag = remember { PhotoDrag() }
     val photoSheet = rememberSaveable(saver = PhotoSheetState.Saver) { PhotoSheetState() }
     val photoHistogram by vm.photoHistogram.collectAsState()
     photoSheet.histogram = photoHistogram
     // HSL's eyedropper and Curves' histogram belong to their tabs.
-    val photoTabShown = photoTab.takeIf { adjustOpen }
+    val photoTabShown = adjust.tab.takeIf { adjust.open }
     val cropActions = remember(vm) { vm.cropActions() }
     val retouchActions = remember(vm) { vm.retouchActions() }
     val retouchState = rememberSaveable(saver = RetouchState.Saver) { RetouchState() }
@@ -448,10 +447,6 @@ private fun GraffuxApp(
         }
     }
     val photoActions = remember(vm) { vm.photoActions() }
-    // Any tool picked shuts the Adjust drop-down: it is a mode of its own.
-    LaunchedEffect(uiState.activeTool) {
-        if (uiState.activeTool != Tool.NONE) adjustOpen = false
-    }
     // Arming the brush or eraser puts the sheet on brushes; nothing else is listed with one in hand.
     LaunchedEffect(uiState.activeTool) {
         if (uiState.activeTool in BRUSH_CONTEXT_TOOLS &&
@@ -558,7 +553,7 @@ private fun GraffuxApp(
         BackLayer(meshMenuOpen) { meshMenuOpen = false },
         BackLayer(uiState.surfaceViewsMenuOpen) { vm.onDismissSurfaceViews() },
         BackLayer(layerMenuFor != null) { layerMenuFor = null },
-        BackLayer(adjustOpen) { adjustOpen = false },
+        BackLayer(adjust.open) { adjust.close() },
         BackLayer(showAbout) { showAbout = false },
         BackLayer(showGestureHelp) { showGestureHelp = false },
     ) + BackLayer(surfaceBackStack.isOpen) { surfaceBackStack.closeTop() } + windowLayers + listOf(
@@ -862,7 +857,7 @@ private fun GraffuxApp(
         if (carouselOnScreen && carouselUi.sheetOpen) {
             carouselGroupRailId(carouselUi.category)?.let(::add)
         }
-        if (adjustOpen) add(PHOTO_RAIL_ID)
+        if (adjust.open) add(PHOTO_RAIL_ID)
         if (showReferenceWindow) add("area.reference")
         if (showFigmaWindow) add("area.figma")
         if (uiState.activePanel == EditorPanel.EXTENSIONS || showStore) add("area.extensions")
@@ -879,10 +874,7 @@ private fun GraffuxApp(
     // The top bar's Adjust button, and "A" on a keyboard.
     val openAdjust: () -> Unit = {
         heroExpansion.collapse()
-        if (adjustOpen) {
-            // Lit already: a second tap shuts it.
-            adjustOpen = false
-        } else {
+        adjust.toggle {
             if (uiState.activeTool != Tool.NONE) vm.setActiveTool(Tool.NONE)
             // One drop-down at a time: the menus and the sheet make way. Straight to the last tab used; the
             // first time, the tab list.
@@ -894,13 +886,11 @@ private fun GraffuxApp(
             vm.onDismissSurfaceViews()
             layerMenuFor = null
             carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)
-            adjustOpen = true
         }
     }
-    // The other way round: opening any other menu shuts the Adjust drop-down.
+    // Opening any other menu shuts the Adjust drop-down (AdjustHost).
     val otherMenuOpen = menuOpen || showViewMenu || showPosterMenu || brushMenuOpen || meshMenuOpen ||
         uiState.surfaceViewsMenuOpen || layerMenuFor != null
-    LaunchedEffect(otherMenuOpen) { if (otherMenuOpen) adjustOpen = false }
     val keysFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { keysFocus.requestFocus() } }
     val chrome = rememberChromeVisibility(canvasTouch, strokeGate, forceHidden = { photoDrag.active }) {
@@ -911,7 +901,7 @@ private fun GraffuxApp(
         meshMenuOpen = false
         vm.onDismissSurfaceViews()
         layerMenuFor = null
-        adjustOpen = false
+        adjust.close()
         carouselUi = carouselUi.afterCanvasTouch(uiState.activeTool)
         heroExpansion.collapse()
         TOOLBOX_IDS.filter { railExpansion[it] == true }.forEach { vm.onRailHostExpansionChanged(it, false) }
@@ -966,7 +956,7 @@ private fun GraffuxApp(
         Surface(
             // Focusable so a hardware keyboard's keys reach it when nothing inside has focus.
             modifier = Modifier.fillMaxSize().focusRequester(keysFocus).focusable().onKeyEvent { e ->
-                photoShortcut(e, photoOpen = adjustOpen, openAdjust = openAdjust, compare = photoActions::compare)
+                photoShortcut(e, photoOpen = adjust.open, openAdjust = openAdjust, compare = photoActions::compare)
             },
             color = MaterialTheme.colorScheme.background,
         ) {
@@ -1324,30 +1314,28 @@ private fun GraffuxApp(
         // The Adjust drop-down: the photo tabs and the open tab's controls, hanging from the top bar's Adjust
         // button and placed clear of the rails like the logo menu (AdjustMenu). Outside the chrome's ghosting, so a
         // slider's own row stays where it is while the rest of the chrome goes (PhotoDrag).
-        if (adjustOpen && !uiState.hideUiForCapture) {
-            Box(Modifier.fillMaxSize().zIndex(SHEET_Z)) {
-                val photoLayer = photoTab?.tool?.let { tool ->
-                    uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment?.tool == tool }
-                }
-                androidx.compose.runtime.CompositionLocalProvider(LocalSetWheelBounds provides setWheelBounds) {
-                    AdjustMenu(
-                        anchor = railAnchors.adjust,
-                        tab = photoTab,
-                        adjustment = photoLayer?.adjustment,
-                        actions = photoActions,
-                        drag = photoDrag,
-                        state = photoSheet,
-                        crop = CropContext(
-                            uiState.documentCrop, uiState.documentWidth, uiState.documentHeight, cropActions,
-                        ),
-                        retouch = RetouchContext(
-                            retouchState, retouchActions,
-                            uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment != null }?.name,
-                        ),
-                        onSelectTab = { photoTab = it },
-                    )
-                }
-            }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSetWheelBounds provides setWheelBounds) {
+            AdjustHost(
+                state = adjust,
+                activeTool = uiState.activeTool,
+                otherMenuOpen = otherMenuOpen,
+                hideUiForCapture = uiState.hideUiForCapture,
+                anchor = railAnchors.adjust,
+                adjustment = { tool ->
+                    uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment?.tool == tool }?.adjustment
+                },
+                actions = photoActions,
+                drag = photoDrag,
+                sheet = photoSheet,
+                crop = CropContext(
+                    uiState.documentCrop, uiState.documentWidth, uiState.documentHeight, cropActions,
+                ),
+                retouch = RetouchContext(
+                    retouchState, retouchActions,
+                    uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment != null }?.name,
+                ),
+                modifier = Modifier.zIndex(SHEET_Z),
+            )
         }
 
         // The rotation triangle (spec/3d-space.md, "Rotation triangle"), composed AFTER the sheet so it is above it in
@@ -1387,7 +1375,7 @@ private fun GraffuxApp(
                             carouselUi = carouselUi.copy(
                                 category = category, sheetOpen = true, tab = null, showingCarousel = true,
                             )
-                            adjustOpen = false
+                            adjust.close()
                         },
                         onBrushMenu = {
                             brushMenuOpen = true; meshMenuOpen = false; layerMenuFor = null; menuOpen = false
@@ -1470,9 +1458,8 @@ private fun GraffuxApp(
                                 vm.onLayerActivated(id)
                                 // An adjustment tile opens the Adjust drop-down on its own tab, to edit it.
                                 uiState.layers.find { it.id == id }?.adjustment?.let { adjustment ->
-                                    photoTab = PhotoTab.of(adjustment.tool)
                                     carouselUi = carouselUi.copy(sheetOpen = false, showingCarousel = false)
-                                    adjustOpen = true
+                                    adjust.openOn(PhotoTab.of(adjustment.tool))
                                 }
                             },
                             onOpenMenu = { id ->

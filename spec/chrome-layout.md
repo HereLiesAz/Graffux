@@ -69,9 +69,14 @@ that closes menus, and the rows that close themselves.
 
 The side rails' anchors reach the menus through `SideRailAnchors` (`toolRailAnchor`, `layersRailAnchor`, and
 `adjustButtonAnchor` for the top bar's Adjust button), the one wiring `MainActivity` and `MenuAvoidsRailsUiTest` both
-use; `SideRailAnchorsWiringTest` fails if the app stops using it. `AdjustMenuUiTest` composes the real rails and top
-bar and checks the Adjust drop-down opens from its button and clears them (portrait, landscape, tablet, mirrored, status
-bar shown and hidden), scrolls when tall and closes; `AdjustMenuWiringTest` fails if `MainActivity` stops wiring it.
+use; `SideRailAnchorsWiringTest` fails if the app stops using it. `AdjustMenuUiTest` composes the real rails and top bar with the production `AdjustState` and `AdjustHost` and checks
+the Adjust drop-down opens from its button and clears them (portrait, landscape, tablet, mirrored, status bar shown and
+hidden), hangs one rail gap below the bar, starts its tab list at its top edge, scrolls when tall and closes on back and
+on the button. `AdjustHostUiTest` drives the production `AdjustState`/`AdjustHost`: a picked tool, another menu or a
+capture hides it, a layer tile opens it on that tab, the button toggles it, and the button's anchor is cleared when the
+button leaves composition. `MainActivity` itself is not composed in tests (it needs Hilt and the engine), so
+`AdjustMenuWiringTest` checks its source: that it hands the host the live tool, menu and capture state and the button's
+anchor, and that back, the canvas touch, the tool group, the button and the layer tile each call the state.
 The planned left drop-down and the rail designer are meant to use the same two calls (`chromeObstacle()` to report,
 `placeDropDown` or `AnchoredDropDown` to place); neither exists yet.
 

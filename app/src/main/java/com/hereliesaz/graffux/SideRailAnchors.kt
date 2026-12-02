@@ -1,10 +1,12 @@
 package com.hereliesaz.graffux
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.screenBounds
@@ -36,6 +38,12 @@ internal fun Modifier.toolRailAnchor(anchors: SideRailAnchors): Modifier =
 internal fun Modifier.layersRailAnchor(anchors: SideRailAnchors): Modifier =
     onGloballyPositioned { anchors.layers = it.screenBounds() }
 
-/** Reports this button as the Adjust button: the anchor of the Adjust drop-down ([AdjustMenu]). */
-internal fun Modifier.adjustButtonAnchor(anchors: SideRailAnchors): Modifier =
+/**
+ * Reports this button as the Adjust button: the anchor of the Adjust drop-down ([AdjustMenu]). The anchor is cleared
+ * when the button leaves composition, as the chrome registry's entries are, so a menu never hangs from a button
+ * that is gone.
+ */
+internal fun Modifier.adjustButtonAnchor(anchors: SideRailAnchors): Modifier = composed {
+    DisposableEffect(anchors) { onDispose { anchors.adjust = null } }
     onGloballyPositioned { anchors.adjust = it.screenBounds() }
+}

@@ -84,8 +84,7 @@ class AdjustMenuUiTest {
     private val layers = listOf(Layer(id = "a", name = "Bottom"), Layer(id = "b", name = "Top"))
 
     private var registry: ChromeObstacles? = null
-    private var open by mutableStateOf(false)
-    private var tab by mutableStateOf<PhotoTab?>(null)
+    private val adjust = AdjustState()
     private var rightHanded by mutableStateOf(true)
     private val drag = PhotoDrag()
     private val sheet = PhotoSheetState()
@@ -102,10 +101,10 @@ class AdjustMenuUiTest {
                 SideEffect { registry = chrome }
                 val callbacks = ToolRailCallbacks(
                     {}, {}, {},
-                    onAdjust = { open = !open },
+                    onAdjust = { adjust.toggle {} },
                     adjustAnchor = Modifier.adjustButtonAnchor(anchors),
                 )
-                BackHandler(enabled = open) { open = false }
+                BackHandler(enabled = adjust.open) { adjust.close() }
                 CompositionLocalProvider(
                     LocalChromeObstacles provides chrome,
                     LocalTopChromeBottom provides rememberTopChromeBottom(),
@@ -113,7 +112,7 @@ class AdjustMenuUiTest {
                     Box(Modifier.fillMaxSize()) {
                         ChromeSafeArea {
                             ToolRail(
-                                vm = actions, uiState = ui, lit = if (open) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
+                                vm = actions, uiState = ui, lit = if (adjust.open) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
                                 callbacks = callbacks,
                                 modifier = Modifier.align(toolCorner).padding(horizontal = RailSideInset)
                                     .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
@@ -121,7 +120,7 @@ class AdjustMenuUiTest {
                                 section = ToolRailSection.SIDE,
                             )
                             EditorTopBar(
-                                vm = actions, uiState = ui, lit = if (open) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
+                                vm = actions, uiState = ui, lit = if (adjust.open) setOf(PHOTO_RAIL_ID) else emptySet(), secondary = emptySet(),
                                 callbacks = callbacks,
                                 modifier = Modifier.align(Alignment.TopStart),
                             )
@@ -133,12 +132,11 @@ class AdjustMenuUiTest {
                                     .padding(top = LayersRailTopInset, bottom = RailWidth + RailEdgeGap * 2)
                                     .layersRailAnchor(anchors),
                             )
-                            if (open) {
-                                AdjustMenu(
-                                    anchor = anchors.adjust, tab = tab, adjustment = null, actions = photoActions,
-                                    drag = drag, state = sheet, crop = null, retouch = null, onSelectTab = { tab = it },
-                                )
-                            }
+                            AdjustHost(
+                                state = adjust, activeTool = Tool.NONE, otherMenuOpen = false, hideUiForCapture = false,
+                                anchor = anchors.adjust, adjustment = { null }, actions = photoActions,
+                                drag = drag, sheet = sheet, crop = null, retouch = null,
+                            )
                         }
                     }
                 }
@@ -184,9 +182,18 @@ class AdjustMenuUiTest {
             )
         }
         assertTrue("$label menu ${fmt(menu)} inside the screen", menu.left >= screen.left && menu.right <= screen.right && menu.top >= screen.top && menu.bottom <= screen.bottom + 1f)
-        // Anchored to its button, not floating anywhere: the menu is below the button's top edge, never over it.
+        // Anchored to its button, not floating anywhere: never over it.
         val button = bounds("rail.$PHOTO_RAIL_ID").first()
         assertFalse("$label menu ${fmt(menu)} covers its own button ${fmt(button)}", button.overlaps(menu))
+        // The tab list starts at the card's top edge: the sheet's clearance for the stage buttons is not kept.
+        val tabs = bounds("carousel.tabs").first()
+        assertEquals("$label tab list starts at the card's top edge", menu.top, tabs.top, 1f)
+        // Hung from its button, one rail gap (the host's gap) below the bar's pill that holds it, not touching it
+        // and not further off.
+        val pill = bounds("rail.topbar.pill").first()
+        if (menu.top >= pill.bottom) {
+            assertEquals("$label gap below the top bar", RailEdgeGap.value * rule.density.density, menu.top - pill.bottom, 1.5f)
+        }
         return menu
     }
 
@@ -195,13 +202,13 @@ class AdjustMenuUiTest {
         for (hand in listOf(true, false)) for (bar in listOf(24, 0)) {
             rightHanded = hand
             statusBar(bar)
-            open = false
+            rule.runOnUiThread { adjust.close() }
             rule.waitForIdle()
             rule.onNodeWithTag("adjust.menu").assertDoesNotExistCompat()
             openFromButton()
             assertPlaced("right=$hand status=$bar tabs")
             // The tab list opens its controls, and the larger body is placed clear too.
-            tab = PhotoTab.LIGHT
+            rule.runOnUiThread { adjust.tab = PhotoTab.LIGHT }
             rule.waitForIdle()
             assertPlaced("right=$hand status=$bar light")
         }
@@ -226,7 +233,7 @@ class AdjustMenuUiTest {
     fun `a menu taller than its room scrolls to every control`() {
         setUp()
         statusBar(24)
-        tab = PhotoTab.LIGHT
+        adjust.tab = PhotoTab.LIGHT
         openFromButton()
         val menu = assertPlaced("landscape light")
         val range = rule.onNodeWithTag("adjust.menu").fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
@@ -264,7 +271,7 @@ class AdjustMenuUiTest {
         assertTrue(!menu.contains(outside))
         rule.onRoot().performTouchInput { down(outside); up() }
         rule.waitForIdle()
-        assertEquals(true, open)
+        assertTrue(adjust.open)
         rule.onNodeWithTag("adjust.menu").assertIsDisplayed()
     }
 }

@@ -90,7 +90,7 @@ internal fun HslBody(adjustment: PhotoAdjustment?, actions: PhotoActions, drag: 
         header = {
             // One line at the slider column's width; the swatches wrap in a narrower drop-down.
             WrapRow(
-                    modifier = Modifier
+                modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 44.dp)
                     .padding(horizontal = 19.dp)
