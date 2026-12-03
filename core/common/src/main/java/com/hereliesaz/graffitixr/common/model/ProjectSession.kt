@@ -39,6 +39,9 @@ object ProjectSessionCodec {
     private const val TOOL_FIELD = 1
     private const val NUMBER_FIELDS_FROM = 2
     private const val NUMBER_COUNT = 5
+    private const val NUMBER_ZOOM = 1
+    private const val NUMBER_OFFSET_X = 2
+    private const val NUMBER_OFFSET_Y = 3
 
     fun encode(s: ProjectSession): String =
         listOf(TAG, s.toolName, s.brushSize, s.zoom, s.offsetX, s.offsetY, s.rotation).joinToString("$SEPARATOR")
@@ -53,8 +56,14 @@ object ProjectSessionCodec {
         return if (parts == null || numbers == null) {
             null
         } else {
-            val (size, zoom, x, y, rotation) = numbers
-            ProjectSession(parts[TOOL_FIELD], size, zoom, x, y, rotation)
+            ProjectSession(
+                toolName = parts[TOOL_FIELD],
+                brushSize = numbers.first(),
+                zoom = numbers.elementAt(NUMBER_ZOOM),
+                offsetX = numbers.elementAt(NUMBER_OFFSET_X),
+                offsetY = numbers.elementAt(NUMBER_OFFSET_Y),
+                rotation = numbers.last(),
+            )
         }
     }
 }
