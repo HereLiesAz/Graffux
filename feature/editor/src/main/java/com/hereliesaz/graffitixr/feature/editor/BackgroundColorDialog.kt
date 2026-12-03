@@ -54,8 +54,8 @@ fun BackgroundColorDialog(
     ToolSurface(kind = SurfaceKind.PICKER, title = "Background", onDismiss = onDismiss) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             BACKGROUND_COLORS.forEach { swatch ->
                 val selected = swatch == current
@@ -84,7 +84,7 @@ fun BackgroundColorDialog(
                             } else Modifier.background(swatch, Gx.Corner.Control)
                         )
                         .border(
-                            width = if (selected) 3.dp else 1.dp,
+                            width = if (selected) 3.dp else Gx.Strokes.hair,
                             color = if (selected) {
                                 MaterialTheme.colorScheme.secondary
                             } else {

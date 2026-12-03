@@ -9,10 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.photo.PhotoSlider
 import com.hereliesaz.graffitixr.common.photo.SliderFormat
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 
 /**
@@ -89,7 +89,7 @@ internal fun LayerKnobsBody(context: LayerKnobsContext, drag: PhotoDrag, modifie
         ),
     )
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = !drag.active).padding(vertical = 6.dp),
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = !drag.active).padding(vertical = Gx.Space.s8),
     ) {
         rows.forEach { row ->
             PhotoSliderRow(

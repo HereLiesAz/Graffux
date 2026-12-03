@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /** How close a finger must land to a handle to grab it, in dp. Generous: handles are small. */
 private val GRAB_RADIUS = 28.dp
@@ -73,7 +74,7 @@ fun WarpHandles(
                 }
             }
     ) {
-        val lineWidth = 1.dp.toPx()
+        val lineWidth = Gx.Strokes.hair.toPx()
         fun at(row: Int, col: Int) = handles[row * gridSize + col]
 
         // Mesh lines, black under white so they read on any artwork.

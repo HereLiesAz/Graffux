@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.photo.CurveChannel
 import com.hereliesaz.graffitixr.common.photo.CurveLut
 import com.hereliesaz.graffitixr.common.photo.CurvePoint
@@ -116,7 +115,7 @@ private fun HueSwatch(range: HueRange, picked: Boolean, onPick: () -> Unit) {
     ) {
         if (picked) {
             // CSS outline 2px at offset 3: a ring 36 across around the 26 swatch.
-            Box(Modifier.size(36.dp).border(2.dp, PhotoSheetStyle.Ink, CircleShape))
+            Box(Modifier.size(36.dp).border(Gx.Space.s2, PhotoSheetStyle.Ink, CircleShape))
         }
         Box(Modifier.size(26.dp).background(Color(range.swatchArgb), CircleShape))
     }
@@ -163,7 +162,7 @@ private fun ChannelChip(channel: CurveChannel, picked: Boolean, onPick: () -> Un
             .heightIn(min = 36.dp)
             .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
+            .then(if (picked) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))
             .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = 14.dp)
             .testTag("photo.channel.${channel.name.lowercase()}"),
@@ -171,7 +170,7 @@ private fun ChannelChip(channel: CurveChannel, picked: Boolean, onPick: () -> Un
         Text(
             channel.label,
             color = if (picked) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink,
-            fontSize = 14.sp,
+            fontSize = Gx.Type.Body,
             fontWeight = FontWeight.SemiBold,
             fontFamily = RobotoCondensedFamily,
         )
@@ -211,19 +210,19 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("photo.levels")) {
         val narrow = maxWidth < PhotoSheetStyle.NarrowRow
         val title: @Composable () -> Unit = {
-        Text(stringResource(R.string.photo_levels), color = PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp))
+        Text(stringResource(R.string.photo_levels), color = PhotoSheetStyle.Ink, fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp))
         }
         val slider: @Composable (Modifier) -> Unit = { m ->
-        BoxWithConstraints(m.height(48.dp)) {
+        BoxWithConstraints(m.height(Gx.Hit.Min)) {
             // 48dp touch targets; the drawn triangle is still 14dp wide, centred in each.
-            val handle = 48.dp
+            val handle = Gx.Hit.Min
             val span = maxWidth - handle
             var spanPx by remember { mutableFloatStateOf(1f) }
             Box(
                 Modifier
                     .padding(top = 21.dp)
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(Gx.Space.s2)
                     .background(Brush.horizontalGradient(listOf(Color.Black, PhotoSheetStyle.Ink))),
             )
             val midT = black / 255f + (white - black) / 255f * levelsMidFraction(gamma)
@@ -244,7 +243,7 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
                     modifier = Modifier
                         .offset(x = span * t.coerceIn(0f, 1f))
                         .width(handle)
-                        .height(48.dp)
+                        .height(Gx.Hit.Min)
                         // Operable without the drag: a slider TalkBack can step or set.
                         .semantics {
                             contentDescription = handleDescription
@@ -302,7 +301,7 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
                             close()
                         }
                         drawPath(tri, fill)
-                        if (which != "white") drawPath(tri, PhotoSheetStyle.Ink, style = Stroke(1.dp.toPx()))
+                        if (which != "white") drawPath(tri, PhotoSheetStyle.Ink, style = Stroke(Gx.Strokes.hair.toPx()))
                     }
                 }
             }
@@ -312,7 +311,7 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
         Text(
             "${black.toInt()} · ${PhotoSliders.LEVELS_MID.display(gamma)} · ${white.toInt()}",
             color = PhotoSheetStyle.Muted,
-            fontSize = 12.sp,
+            fontSize = Gx.Type.Label,
             fontFamily = RobotoMonoFamily,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.End,

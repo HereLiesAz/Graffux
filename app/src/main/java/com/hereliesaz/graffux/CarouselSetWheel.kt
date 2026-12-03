@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,10 +107,10 @@ internal val WheelBandThickness = 36.dp
  * screen's bottom edge, away from the cards), so the target is the 48dp minimum though the band is drawn
  * [WheelBandThickness] thick. The extra is clipped by the box where the band curves out of it.
  */
-internal val WheelTouchThickness = 48.dp
+internal val WheelTouchThickness = Gx.Hit.Min
 
 /** The outer rim's top (at the pointer) sits this far below the box's top. */
-internal val WheelTopPad = 2.dp
+internal val WheelTopPad = Gx.Space.s2
 
 /** The radius the names ride on: the band's middle. */
 internal val WheelTextRadius = WheelArcRadius - WheelBandThickness / 2
@@ -121,7 +122,7 @@ internal val WheelTextRadius = WheelArcRadius - WheelBandThickness / 2
 internal const val WHEEL_WEDGE_DEGREES = 15f
 
 /** Air between neighbouring names along the band. */
-internal val WheelNameGap = 8.dp
+internal val WheelNameGap = Gx.Space.s8
 
 /** A name's widest drawn width: one wedge of arc less the gap; only a longer name gets an ellipsis. */
 internal val WheelNameMaxWidth = WheelTextRadius * (WHEEL_WEDGE_DEGREES * PI.toFloat() / 180f) - WheelNameGap
@@ -140,7 +141,7 @@ internal const val WHEEL_OVERSCROLL = 0.35f
  * The band's lowest point (its inner rim at the box's outer edges) stays at least this far above the
  * box's bottom, clear of the screen's rounded corner and the nav bar's edge.
  */
-internal val WheelEdgeInset = 12.dp
+internal val WheelEdgeInset = Gx.Space.s12
 
 /** The wheel's hub, far below a box [width] wide: centred, [outerRadius] below the rim's top. */
 internal object WheelHub {
@@ -418,12 +419,15 @@ private fun SetWheelBand(
             val band = bandSector(hub, innerPx, outerPx, pointer - halfArc, halfArc * 2)
             drawPath(band, colors.surface.copy(alpha = 0.72f))
             val wedge = bandSector(hub, innerPx, outerPx, pointer - WHEEL_WEDGE_DEGREES / 2, WHEEL_WEDGE_DEGREES)
+            // Committed is fill plus a heavy outline, provisional a hairline outline alone, so the two
+            // differ in shape and not only in how much colour sits behind the name.
             if (committed) {
                 drawPath(wedge, colors.primary.copy(alpha = 0.28f))
+                drawPath(wedge, colors.primary, style = Stroke(Gx.Strokes.heavy.toPx()))
             } else {
-                drawPath(wedge, colors.primary, style = Stroke(1.5.dp.toPx()))
+                drawPath(wedge, colors.primary, style = Stroke(Gx.Strokes.hair.toPx()))
             }
-            val rim = 1.dp.toPx()
+            val rim = Gx.Strokes.hair.toPx()
             listOf(outerPx - rim / 2, innerPx + rim / 2).forEach { r ->
                 drawArc(
                     colors.outline, pointer - halfArc, halfArc * 2, false, hub - Offset(r, r), Size(r * 2, r * 2),
@@ -498,4 +502,4 @@ private class WheelMotion {
 }
 
 /** The picker strip's side padding. */
-internal val PickerGap = 8.dp
+internal val PickerGap = Gx.Space.s8

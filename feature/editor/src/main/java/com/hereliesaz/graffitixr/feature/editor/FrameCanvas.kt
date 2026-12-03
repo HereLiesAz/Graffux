@@ -26,13 +26,13 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.FrameOps
 import com.hereliesaz.graffitixr.common.model.Rect
 import com.hereliesaz.graffitixr.common.model.ShapeOps
 import com.hereliesaz.graffitixr.common.model.ShapeToolMode
 import com.hereliesaz.graffitixr.common.model.isFrame
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -87,7 +87,7 @@ internal fun FrameOverlay(uiState: EditorUiState, designMode: Boolean, modifier:
     val activeId = uiState.activeLayerId
     if (frames.isEmpty() && !designMode) return
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+    val labelStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = Gx.Type.Label)
     Canvas(modifier.testTag("design.frames")) {
         val cw = size.width
         val ch = size.height
@@ -98,7 +98,7 @@ internal fun FrameOverlay(uiState: EditorUiState, designMode: Boolean, modifier:
             val tl = frameScreenCorners(uiState, frame, cw, ch).first()
             val color = if (frame.id == activeId && designMode) SelectedInk else LabelInk
             val text = measurer.measure(frame.name, labelStyle.copy(color = color))
-            drawText(text, topLeft = Offset(tl.x, tl.y - text.size.height - 4.dp.toPx()))
+            drawText(text, topLeft = Offset(tl.x, tl.y - text.size.height - Gx.Space.s4.toPx()))
         }
         if (!designMode || activeId == null) return@Canvas
         val active = uiState.layers.firstOrNull { it.id == activeId } ?: return@Canvas
@@ -113,7 +113,7 @@ internal fun FrameOverlay(uiState: EditorUiState, designMode: Boolean, modifier:
         )
         val bottom = pts.maxOf { it.y }
         val midX = pts.sumOf { it.x.toDouble() }.toFloat() / pts.size
-        val pad = 4.dp.toPx()
+        val pad = Gx.Space.s4.toPx()
         val topLeft = Offset(midX - badge.size.width / 2f - pad, bottom + 6.dp.toPx())
         drawRect(BadgeFill, topLeft, Size(badge.size.width + pad * 2, badge.size.height.toFloat()))
         drawText(badge, topLeft = Offset(topLeft.x + pad, topLeft.y))
@@ -130,9 +130,9 @@ private fun DrawScope.drawOutline(pts: List<Offset>) {
 }
 
 private fun DrawScope.drawHandle(at: Offset) {
-    val s = 8.dp.toPx()
+    val s = Gx.Space.s8.toPx()
     drawRect(CanvasInk, Offset(at.x - s / 2f, at.y - s / 2f), Size(s, s))
-    drawRect(SelectedInk, Offset(at.x - s / 2f, at.y - s / 2f), Size(s, s), style = Stroke(width = 1.dp.toPx()))
+    drawRect(SelectedInk, Offset(at.x - s / 2f, at.y - s / 2f), Size(s, s), style = Stroke(width = Gx.Strokes.hair.toPx()))
 }
 
 /**
@@ -162,7 +162,7 @@ internal fun FrameToolCanvas(
                     val h = size.height.toFloat()
                     val start = down.position
                     val st = state
-                    val handle = handleUnder(st, start, w, h, 24.dp.toPx())
+                    val handle = handleUnder(st, start, w, h, Gx.Space.s24.toPx())
                     val target = handle?.first ?: actions.dragTargetAt(st.shapeToolMode, start, w, h)
                     val slop = viewConfiguration.touchSlop
                     var dragging = false

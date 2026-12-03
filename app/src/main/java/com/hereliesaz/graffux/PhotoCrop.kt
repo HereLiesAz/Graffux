@@ -6,6 +6,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Black
 import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,12 +58,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.photo.CropGeometry
 import com.hereliesaz.graffitixr.common.photo.DocumentCrop
 import com.hereliesaz.graffitixr.common.photo.PhotoSlider
 import com.hereliesaz.graffitixr.common.photo.SliderFormat
 import com.hereliesaz.graffitixr.design.RailIcons
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import com.hereliesaz.graffitixr.feature.editor.export.artboardRect
@@ -182,12 +183,12 @@ private fun AspectChip(label: String, picked: Boolean, onPick: () -> Unit) {
             .heightIn(min = 36.dp)
             .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (picked) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
+            .then(if (picked) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))
             .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = 14.dp)
             .testTag("photo.aspect.$label"),
     ) {
-        Text(label, color = if (picked) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
+        Text(label, color = if (picked) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
     }
 }
 
@@ -210,10 +211,10 @@ private fun CropAction(
             .testTag(tag),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = PhotoSheetStyle.Ink, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = PhotoSheetStyle.Ink, modifier = Modifier.size(Gx.Icon.Small))
             Spacer(Modifier.width(6.dp))
         }
-        Text(label, color = PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
+        Text(label, color = PhotoSheetStyle.Ink, fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
     }
 }
 
@@ -355,13 +356,13 @@ internal fun CropOverlay(
                 for (k in 1..2) {
                     val x = r.left + r.width * k / 3f
                     val y = r.top + r.height * k / 3f
-                    drawLine(CropGrid, Offset(x, r.top), Offset(x, r.bottom), strokeWidth = 1.dp.toPx() * px)
-                    drawLine(CropGrid, Offset(r.left, y), Offset(r.right, y), strokeWidth = 1.dp.toPx() * px)
+                    drawLine(CropGrid, Offset(x, r.top), Offset(x, r.bottom), strokeWidth = Gx.Strokes.hair.toPx() * px)
+                    drawLine(CropGrid, Offset(r.left, y), Offset(r.right, y), strokeWidth = Gx.Strokes.hair.toPx() * px)
                 }
             }
             // L-shaped corner handles, 22 long and 4 thick (the mockup's), drawn on the frame.
             val len = 22.dp.toPx() * px
-            val w = 4.dp.toPx() * px
+            val w = Gx.Space.s4.toPx() * px
             val handles = Path().apply {
                 moveTo(r.left, r.top + len); lineTo(r.left, r.top); lineTo(r.left + len, r.top)
                 moveTo(r.right - len, r.top); lineTo(r.right, r.top); lineTo(r.right, r.top + len)
@@ -373,8 +374,8 @@ internal fun CropOverlay(
     }
 }
 
-private val CropDim = Color(0xB8000000)
-private val CropGrid = Color(0x73EDEDED)
+private val CropDim = Black.copy(alpha = 0.72f)
+private val CropGrid = Ink.copy(alpha = 0.45f)
 
 /** What the Crop tab needs from the host: the crop, the document size and the calls. */
 internal class CropContext(val crop: DocumentCrop, val docW: Int, val docH: Int, val actions: CropActions)

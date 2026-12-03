@@ -118,7 +118,7 @@ fun EditorUi(
                     activeLayer = uiState.layers.find { it.id == uiState.activeLayerId },
                     actions = actions,
                     // An open surface: a press anywhere else closes the panel (the engaged tool stays) and still acts.
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Gx.Space.s16)
                         .dockedPanelSurface(transformTrigger) { actions.onDismissPanel() },
                     cameraMoved = !uiState.sceneCamera.isDefault,
                 )
@@ -133,10 +133,10 @@ fun EditorUi(
                 val extensionsTrigger = rememberPressedTrigger()
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = Gx.Space.s16)
                         .dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), Gx.Corner.Panel)
-                        .padding(16.dp)
+                        .padding(Gx.Space.s16)
                 ) {
                     val schema = activeContributionSchema
                     val contribution = activeContribution

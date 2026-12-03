@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The app-wide scale is tuned for compact toolbar chrome (12 to 14sp),
@@ -17,12 +18,12 @@ import androidx.compose.ui.unit.sp
 internal fun settingsTypography(base: Typography): Typography = base.copy(
     // The screen's own title: larger than the 16sp section titles it heads (it was the app-wide 10sp).
     headlineSmall = base.headlineSmall.sized(24.sp, 32.sp),
-    titleMedium = base.titleMedium.sized(16.sp, 22.sp),
-    titleSmall = base.titleSmall.sized(12.sp, 16.sp),
-    bodyLarge = base.bodyLarge.sized(16.sp, 22.sp),
-    bodyMedium = base.bodyMedium.sized(14.sp, 20.sp),
-    bodySmall = base.bodySmall.sized(12.sp, 17.sp),
-    labelSmall = base.labelSmall.sized(12.sp, 16.sp),
+    titleMedium = base.titleMedium.sized(Gx.Type.Title, Gx.Type.TitleLine),
+    titleSmall = base.titleSmall.sized(Gx.Type.Label, Gx.Type.LabelLine),
+    bodyLarge = base.bodyLarge.sized(Gx.Type.Title, Gx.Type.TitleLine),
+    bodyMedium = base.bodyMedium.sized(Gx.Type.Body, 20.sp),
+    bodySmall = base.bodySmall.sized(Gx.Type.Label, 17.sp),
+    labelSmall = base.labelSmall.sized(Gx.Type.Label, Gx.Type.LabelLine),
 )
 
 private fun TextStyle.sized(size: TextUnit, line: TextUnit) =

@@ -16,12 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.common.azphalt.SubstratePreset
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * Picks the artboard / document size. Tapping a preset applies it and closes the dialog in one
@@ -60,7 +60,7 @@ fun DocumentSizeDialog(
     ToolSurface(kind = SurfaceKind.FORM, title = "Document size", onDismiss = ::confirmAndDismiss) {
         // ToolSurface already scrolls its content; a second vertical scroller receives
         // unbounded height from the outer one and crashes during measurement.
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             DOCUMENT_PRESETS.forEach { preset ->
                 if (preset.isCustom) {
                     GraffuxButton(
@@ -79,8 +79,8 @@ fun DocumentSizeDialog(
 
             if (showCustom) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Gx.Space.s8),
+                    horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                 ) {
                     OutlinedTextField(
                         value = widthText,
@@ -101,7 +101,7 @@ fun DocumentSizeDialog(
                     }
                 }
 
-            Text("Surface", modifier = Modifier.padding(top = 12.dp))
+            Text("Surface", modifier = Modifier.padding(top = Gx.Space.s12))
             val currentSubstrate = SubstratePreset.fromId(currentSubstrateId)
             SubstratePreset.entries.forEach { preset ->
                 GraffuxButton(

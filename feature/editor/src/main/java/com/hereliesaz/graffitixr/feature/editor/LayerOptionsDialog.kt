@@ -13,13 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.ShapeKind
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.NavStrings
 import kotlin.math.roundToInt
 
@@ -64,7 +64,7 @@ fun LayerOptionsDialog(
     ToolSurface(kind = SurfaceKind.PICKER, title = "Edit", onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             // Opacity, Blend and Alpha Lock are deliberately NOT here.
             //

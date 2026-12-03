@@ -15,9 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * Every installed extension's brush(es), each with an on/off switch for whether it shows up in a
@@ -37,7 +37,7 @@ fun BrushTipsManagerWindow(
     ToolSurface(kind = SurfaceKind.EDITOR, title = "Manage Brush Tips", onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s4),
         ) {
             if (allBrushAssets.isEmpty()) {
                 Text(
@@ -57,7 +57,7 @@ fun BrushTipsManagerWindow(
                             role = Role.Switch,
                             onValueChange = { onSetHidden(id, !it) },
                         )
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = Gx.Space.s8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -151,7 +150,7 @@ private fun SheetPanel(
                         if (cardDrawn) {
                             Modifier.clip(SheetShape)
                                 .background(RailFill.copy(alpha = 0.97f))
-                                .border(1.dp, RailBorder, SheetShape)
+                                .border(Gx.Strokes.hair, RailBorder, SheetShape)
                         } else {
                             Modifier
                         },
@@ -219,17 +218,16 @@ internal fun NamePill(name: String) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .padding(vertical = 4.dp)
+            .padding(vertical = Gx.Space.s4)
             .widthIn(max = PillMaxWidth)
-            .background(colors.surface.copy(alpha = PILL_ALPHA), RoundedCornerShape(PILL_ROUND_PERCENT))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .background(colors.surface.copy(alpha = PILL_ALPHA), Gx.Corner.Control)
+            .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s2)
             .testTag("carousel.namePill"),
     )
 }
 
 internal val PillMaxWidth = 160.dp
 private const val PILL_ALPHA = 0.72f
-private const val PILL_ROUND_PERCENT = 50
 
 /**
  * The pill's name: the brush in hand, only on the Brushes page ([brushesPage]) and only at the peek

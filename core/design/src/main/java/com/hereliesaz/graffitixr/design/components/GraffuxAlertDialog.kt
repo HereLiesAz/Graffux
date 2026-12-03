@@ -36,7 +36,7 @@ fun GraffuxAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = Modifier.border(1.dp, colors.outlineVariant, DialogShape),
+        modifier = Modifier.border(Gx.Strokes.hair, colors.outlineVariant, DialogShape),
         dismissButton = dismissButton,
         title = title,
         text = text,

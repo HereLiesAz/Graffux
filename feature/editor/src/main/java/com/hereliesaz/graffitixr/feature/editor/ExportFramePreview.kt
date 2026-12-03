@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,17 +34,16 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.hereliesaz.graffitixr.design.theme.ExportPreviewStrings
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /** The smallest touch target (dp): Export and Cancel are never smaller. */
-private val MinTouchTarget = 48.dp
-private val Gap = 12.dp
-private val Inset = 16.dp
-private val ButtonCorner = 8.dp
+private val MinTouchTarget = Gx.Hit.Min
+private val Gap = Gx.Space.s12
+private val Inset = Gx.Space.s16
 private const val SCRIM_ALPHA = 0.6f
 private const val BACKING_ALPHA = 0.85f
 private const val OUTLINE_ALPHA = 0.95f
@@ -109,7 +107,7 @@ internal fun ExportFrameControls(
         Box(Modifier.fillMaxSize().testTag("exportPreview")) {
             Column(
                 Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(Inset)
-                    .background(Color.Black.copy(alpha = BACKING_ALPHA), RoundedCornerShape(ButtonCorner))
+                    .background(Color.Black.copy(alpha = BACKING_ALPHA), Gx.Corner.Control)
                     .padding(Inset),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Gap),
@@ -122,13 +120,13 @@ internal fun ExportFrameControls(
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
                     OutlinedButton(
                         onClick = onCancel,
-                        shape = RoundedCornerShape(ButtonCorner),
+                        shape = Gx.Corner.Control,
                         modifier = Modifier.heightIn(min = MinTouchTarget).testTag("exportPreview.cancel")
                             .semantics { contentDescription = strings.cancelDescription },
                     ) { Text(strings.cancel) }
                     Button(
                         onClick = onConfirm,
-                        shape = RoundedCornerShape(ButtonCorner),
+                        shape = Gx.Corner.Control,
                         modifier = Modifier.heightIn(min = MinTouchTarget).testTag("exportPreview.confirm")
                             .semantics { contentDescription = strings.confirmDescription },
                     ) { Text(strings.confirm) }

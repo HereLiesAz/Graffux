@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.azphalt.Contribution
 import com.hereliesaz.graffitixr.data.azphalt.InstalledExtension
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /** Share of the screen height an extension panel's scrolling viewport may occupy. */
 internal const val PANEL_MAX_HEIGHT_FRACTION = 0.5f
@@ -51,7 +52,7 @@ fun ExtensionsPanel(
                         "‹",
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.clickable { onBack() }.padding(end = 8.dp),
+                        modifier = Modifier.clickable { onBack() }.padding(end = Gx.Space.s8),
                     )
                 }
                 Text(
@@ -65,7 +66,7 @@ fun ExtensionsPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .clickable { onClose() }
-                    .padding(8.dp)
+                    .padding(Gx.Space.s8)
             )
         }
 
@@ -77,7 +78,7 @@ fun ExtensionsPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelectContribution(activeExtension.id, contribution) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                            .padding(vertical = Gx.Space.s12, horizontal = Gx.Space.s4),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
@@ -99,7 +100,7 @@ fun ExtensionsPanel(
             Text(
                 "No code extensions installed.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp)
+                modifier = Modifier.padding(vertical = Gx.Space.s16)
             )
         } else {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = listMaxHeight)) {
@@ -108,7 +109,7 @@ fun ExtensionsPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelect(extension.id) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                            .padding(vertical = Gx.Space.s12, horizontal = Gx.Space.s4),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {

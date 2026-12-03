@@ -42,6 +42,7 @@ import com.hereliesaz.graffitixr.design.components.ChromeRunLayer
 import com.hereliesaz.graffitixr.design.components.RunDock
 import com.hereliesaz.graffitixr.design.components.RunVertical
 import com.hereliesaz.graffitixr.design.components.isCompactWidth
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * Procreate's Reference tool: a floating image that stays on top of the canvas so a piece can be
@@ -79,10 +80,10 @@ fun ReferenceWindow(
                     contentDescription = "Reference image, tap to expand",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = Gx.Space.s16)
                         .size(96.dp)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        .border(Gx.Strokes.hair, MaterialTheme.colorScheme.outlineVariant)
                         .clickable(role = Role.Button) { expanded = true }
                         .testTag("surface.thumbnail"),
                 )

@@ -38,10 +38,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlinx.coroutines.delay
 
 /** A swatch's touch target: the 48dp accessibility minimum (the drawn circle is [RECENT_SWATCH_DRAWN] inside it). */
-internal val RECENT_SWATCH_TOUCH: Dp = 48.dp
+internal val RECENT_SWATCH_TOUCH: Dp = Gx.Hit.Min
 private val RECENT_SWATCH_DRAWN = 36.dp
 
 /** How long "Deleted #RRGGBB" stays up. */
@@ -73,7 +74,7 @@ fun RecentColorGrid(
         }
     }
     val deletedFormat = stringResource(R.string.colour_recent_deleted, "%s")
-    Column(modifier.testTag("touchColor.recent"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.testTag("touchColor.recent"), verticalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
         Text(stringResource(R.string.colour_recent_heading), style = MaterialTheme.typography.labelMedium)
         if (colors.isEmpty()) {
             Text(
@@ -149,7 +150,7 @@ private fun RecentSwatch(colour: Color, current: Boolean, onPick: () -> Unit, on
             Modifier
                 .size(RECENT_SWATCH_DRAWN)
                 .background(colour, CircleShape)
-                .border(if (current) 3.dp else 1.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
+                .border(if (current) 3.dp else Gx.Strokes.hair, MaterialTheme.colorScheme.onSurface, CircleShape),
         )
     }
 }

@@ -25,8 +25,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.GraffuxIcons
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The Settings page's frame: a full-bleed surface announced as a pane titled "Settings", its content
@@ -51,7 +51,7 @@ internal fun SettingsFrame(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(scrollState)
-                .padding(24.dp),
+                .padding(Gx.Space.s24),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -79,7 +79,7 @@ internal fun SectionHeader(title: String, top: Dp) {
         title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = top, bottom = 4.dp).semantics { heading() },
+        modifier = Modifier.padding(top = top, bottom = Gx.Space.s4).semantics { heading() },
     )
 }
 

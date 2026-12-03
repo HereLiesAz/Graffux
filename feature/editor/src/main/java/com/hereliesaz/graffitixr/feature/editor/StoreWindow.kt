@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
@@ -141,7 +140,7 @@ fun StoreWindow(
         onDismiss = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 StoreTabChip(
                     text = stringResource(R.string.store_browse),
                     selected = tab == StoreTab.BROWSE,
@@ -152,7 +151,7 @@ fun StoreWindow(
                 ) { tab = StoreTab.INSTALLED }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             when (tab) {
                 StoreTab.BROWSE -> BrowseTab(
@@ -206,7 +205,7 @@ private fun StoreTabChip(text: String, selected: Boolean, onClick: () -> Unit) {
                 Gx.Corner.Panel,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = Gx.Space.s8),
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
     ) {
         Text(
             text,
@@ -247,7 +246,7 @@ private fun InstalledTab(
     // layouts is not supported"), crashing the instant this window opened. Extension lists are
     // small (installed count, not a full catalog), so losing lazy virtualization costs nothing real
     // here.
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         installed.forEach { extension ->
             InstalledExtensionCard(
                 extension = extension,
@@ -340,7 +339,7 @@ private fun BrowseTab(
         // window's content sits inside ToolSurface's own scrollable Column either way). Search
         // results are a page at a time, not an infinite feed, so losing lazy virtualization costs
         // nothing real here.
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             results.forEach { pkg ->
                 PackageCard(
                     pkg = pkg,
@@ -408,7 +407,7 @@ private fun PackageCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
-            .padding(10.dp),
+            .padding(Gx.Space.s8),
     ) {
         // The repository API's own preview.image is documented as EITHER an absolute https: URL OR
         // an in-package-relative path (spec/extension-manifest.md § preview) -- but for a package
@@ -433,7 +432,7 @@ private fun PackageCard(
                     .aspectRatio(16f / 9f)
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.3f), Gx.Corner.Control),
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -469,14 +468,14 @@ private fun PackageCard(
             }
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
 
         Box(Modifier.fillMaxWidth()) {
             when {
                 installing -> Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
-                ) { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
+                ) { CircularProgressIndicator(modifier = Modifier.size(Gx.Icon.Medium), strokeWidth = Gx.Space.s2) }
 
                 updateVersion != null -> GraffuxButton(
                     text = stringResource(R.string.store_update_to, updateVersion),
@@ -494,7 +493,7 @@ private fun PackageCard(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s8),
                 )
 
                 purchase is com.hereliesaz.graffitixr.data.azphalt.purchase.PurchaseState.Working -> Row(
@@ -502,7 +501,7 @@ private fun PackageCard(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(Gx.Icon.Medium), strokeWidth = Gx.Space.s2)
                     Spacer(Modifier.width(Gx.Space.s8))
                     Text(purchase.step, style = MaterialTheme.typography.bodySmall)
                 }
@@ -534,7 +533,7 @@ private fun PackageCard(
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier = Modifier.padding(top = Gx.Space.s8).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     TextButton(onClick = onCheckAgain, modifier = Modifier.heightIn(min = MinTouch)) {
                         Text(stringResource(R.string.store_check_again))
@@ -552,7 +551,7 @@ private fun PackageCard(
                     )
                     // In-app is one way to buy, not the only one.
                     TextButton(onClick = onBuyOnWeb, modifier = Modifier.fillMaxWidth()) {
-                        Text("or buy on azphalt.store", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.store_buy_on_web), style = MaterialTheme.typography.bodySmall)
                     }
                     (purchase as? com.hereliesaz.graffitixr.data.azphalt.purchase.PurchaseState.Failed)?.let {
                         Text(
@@ -590,13 +589,13 @@ private fun InstalledExtensionCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
-            .padding(10.dp),
+            .padding(Gx.Space.s8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                 ) {
                     Text(extension.manifest.name, style = MaterialTheme.typography.titleSmall)
                     SignatureBadge(extension.signature)
@@ -610,11 +609,11 @@ private fun InstalledExtensionCard(
             Spacer(Modifier.height(Gx.Space.s4))
             Text(capabilities.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
         if (updateVersion != null) {
             if (updating) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(Gx.Icon.Medium), strokeWidth = Gx.Space.s2)
                 }
             } else {
                 GraffuxButton(
@@ -625,7 +624,7 @@ private fun InstalledExtensionCard(
                     modifier = Modifier.fillMaxWidth().heightIn(min = FullWidthButtonHeight),
                 )
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
         }
         GraffuxButton(
             text = stringResource(R.string.store_uninstall),
@@ -640,7 +639,7 @@ private fun InstalledExtensionCard(
 /** A card-row action button's content padding — AzButton's own default is sized for a primary,
  *  standalone call to action; a repeated per-card "Get"/"Buy"/"Update"/"Uninstall" button reads as
  *  oversized next to the card it belongs to at that size. */
-private val CardActionPadding = PaddingValues(horizontal = Gx.Space.s16, vertical = 6.dp)
+private val CardActionPadding = PaddingValues(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)
 
 @Composable
 private fun SignatureBadge(status: SignatureStatus) {
@@ -658,7 +657,7 @@ private fun SignatureBadge(status: SignatureStatus) {
         color = color,
         modifier = Modifier
             .background(color.copy(alpha = 0.12f), Gx.Corner.Control)
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = Gx.Space.s4, vertical = Gx.Strokes.hair),
     )
 }
 
@@ -729,7 +728,7 @@ internal fun formatPrice(
     return format.format(java.math.BigDecimal.valueOf(price.amountMinor, digits))
 }
 
-private val MinTouch = 48.dp
+private val MinTouch = Gx.Hit.Min
 
 /** Asks for a card purchase's code (`cs_…`) or the success link azphalt.store showed. */
 @Suppress("FunctionNaming")

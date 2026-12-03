@@ -22,9 +22,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.util.RadialMenuGeometry
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -130,7 +130,7 @@ private fun DrawScope.drawQuickMenu(
         drawArc(
             Color.White.copy(alpha = if (isOn) 0.9f else 0.25f),
             start + 0.6f, wedge - 1.2f, useCenter = true,
-            topLeft = topLeft, size = size, style = Stroke(width = 1.dp.toPx()),
+            topLeft = topLeft, size = size, style = Stroke(width = Gx.Strokes.hair.toPx()),
         )
 
         val mid = Math.toRadians(RadialMenuGeometry.slotCenterAngle(i, slots).toDouble())
@@ -141,7 +141,7 @@ private fun DrawScope.drawQuickMenu(
         )
         val style = TextStyle(
             color = if (action.enabled) Color.White else Color.White.copy(alpha = 0.35f),
-            fontSize = 12.sp,
+            fontSize = Gx.Type.Label,
         )
         val laid = measurer.measure(action.label, style)
         drawText(
@@ -156,6 +156,6 @@ private fun DrawScope.drawQuickMenu(
     drawCircle(Color.Black.copy(alpha = 0.75f), radius = inner, center = center)
     drawCircle(
         Color.White.copy(alpha = 0.35f), radius = inner, center = center,
-        style = Stroke(width = 1.dp.toPx()),
+        style = Stroke(width = Gx.Strokes.hair.toPx()),
     )
 }

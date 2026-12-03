@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import com.hereliesaz.graffitixr.design.components.surfaceTrigger
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The hero card's inline sliders, compact: each row is a one-line caption over a thin track.
@@ -42,7 +43,7 @@ internal fun HeroControls(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = Gx.Space.s8)
             .testTag("$tagPrefix.controls"),
     ) {
         adjustments.forEach { a ->
@@ -77,10 +78,10 @@ internal fun HeroControls(
 internal fun HeroMoreButton(entry: CarouselEntry, onMore: (CarouselEntry) -> Unit, tint: Color) {
     TextButton(
         onClick = { onMore(entry) },
-        contentPadding = PaddingValues(horizontal = 6.dp),
+        contentPadding = PaddingValues(horizontal = Gx.Space.s8),
         modifier = Modifier
             .height(MORE_ROW_DP.dp)
-            .defaultMinSize(minWidth = 1.dp, minHeight = 1.dp)
+            .defaultMinSize(minWidth = Gx.Strokes.hair, minHeight = Gx.Strokes.hair)
             .surfaceTrigger()
             .testTag("carousel.hero.more"),
     ) {

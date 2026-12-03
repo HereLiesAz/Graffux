@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.FullWidthButtonHeight
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * Window listing everything that can be added as a new layer — text and the basic shapes.
@@ -52,13 +52,13 @@ fun AddContentDialog(
         // this window opened. Seven fixed choices have nothing to virtualize anyway.
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             choices.chunked(3).forEach { row ->
                 // Equal heights: a label that wraps makes its button taller, and its neighbours stretch to match.
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                 ) {
                     row.forEach { (label, onSelect) ->
                         GraffuxButton(

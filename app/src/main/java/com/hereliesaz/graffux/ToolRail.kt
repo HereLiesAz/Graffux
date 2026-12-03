@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.surfaceDrawArmed
@@ -53,6 +52,7 @@ import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.RailIcons
 import com.hereliesaz.graffitixr.design.theme.Ash
 import com.hereliesaz.graffitixr.design.theme.AshLight
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
@@ -268,7 +268,7 @@ internal fun ToolRail(
                 Modifier
                     .then(if (grow) Modifier.fillMaxSize() else Modifier.size(RailGlyphSize))
                     .background(uiState.activeColor, CircleShape)
-                    .border(if (grow) 2.dp else 1.dp, RailInk, CircleShape)
+                    .border(if (grow) Gx.Space.s2 else Gx.Strokes.hair, RailInk, CircleShape)
                     .testTag("rail.tool.color.swatch"),
             )
         }
@@ -495,7 +495,7 @@ private fun AxisButton(axis: RotationAxis?, armed: Boolean = false, surfaceViews
                     .background(AXIS_ARMED_FILL, CircleShape)
                     .semantics { stateDescription = surfaceStrings.slotArmedState },
             )
-            Text(surfaceStrings.slotArmed, color = AXIS_ARMED_INK, fontSize = 13.sp,
+            Text(surfaceStrings.slotArmed, color = AXIS_ARMED_INK, fontSize = Gx.Type.Body,
                 fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
         } else {
             Text(axis?.name ?: "3D", color = axis?.railColor() ?: RailInk, fontSize = if (axis != null) 18.sp else 16.sp,
@@ -534,7 +534,7 @@ private fun SurfaceMeshButton(
         ) {
             if (on) Box(Modifier.fillMaxSize().background(RailInk, CircleShape))
         }
-        Text("#", color = if (on) AdjustOnInk else RailInk, fontSize = 18.sp,
+        Text("#", color = if (on) AdjustOnInk else RailInk, fontSize = Gx.Type.Title,
             fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
     }
 }
@@ -722,7 +722,7 @@ private fun BrushSizeChip(state: EditorUiState, vm: ToolRailActions, onOpenOptio
                 // The chip shows whichever value the drag is moving.
                 if (axis == DragAxis.HORIZONTAL) "$hardnessPercent%" else "$size",
                 color = RailInk,
-                fontSize = 13.sp,
+                fontSize = Gx.Type.Body,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = RobotoCondensedFamily,
                 maxLines = 1,

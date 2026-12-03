@@ -15,4 +15,22 @@
     <string name="open_delete_message">Delete \"%1$s\"? Gone for good.</string>
     <string name="open_delete_message_current">Delete \"%1$s\"? Gone for good. Your newest other project opens.</string>
     <string name="open_delete_confirm">Delete</string>
+    <string name="gate_title">Project</string>
+    <string name="gate_project_name">Project name</string>
+    <string name="gate_images_change">Images: %1$d — change…</string>
+    <string name="gate_import_images">Import images…</string>
+    <string name="gate_cancel">Cancel</string>
+    <string name="gate_open">Open…</string>
+    <string name="gate_create">Create</string>
+    <string name="gate_this_screen">This screen</string>
+    <string name="gate_canvas">Canvas</string>
+    <string name="gate_document_type">Document type</string>
+    <string name="gate_size_options">Size options (%1$d×%2$d px)…</string>
+    <string name="gate_width">Width (%1$s)</string>
+    <string name="gate_height">Height (%1$s)</string>
+    <string name="gate_aspect_ratio">Aspect ratio</string>
+    <string name="gate_dpi">DPI</string>
+    <string name="gate_inches">Inches</string>
+    <string name="gate_centimetres">Centimetres</string>
+    <string name="gate_dropdown_value">%1$s: %2$s ▾</string>
 </resources>

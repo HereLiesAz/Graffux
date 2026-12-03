@@ -27,6 +27,7 @@ import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.common.model.AnimationLoopMode
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -122,7 +123,7 @@ fun AnimationWindow(
     ToolSurface(kind = SurfaceKind.TIMELINE, title = stringResource(R.string.anim_animation), onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             Text(
                 stringResource(R.string.anim_frame_of, shownFrame, frameCount),
@@ -139,7 +140,7 @@ fun AnimationWindow(
             )
 
             // Transport.
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 GraffuxButton(
                     text = stringResource(R.string.anim_prev),
                     onClick = onPreviousFrame,
@@ -176,10 +177,11 @@ fun AnimationWindow(
             )
 
             Text(stringResource(R.string.anim_playback), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 AnimationLoopMode.entries.forEach { mode ->
+                    val modeName = stringResource(loopModeLabel(mode))
                     GraffuxButton(
-                        text = if (mode == loopMode) "● ${mode.label}" else mode.label,
+                        text = if (mode == loopMode) stringResource(R.string.anim_loop_selected, modeName) else modeName,
                         onClick = { onSetLoopMode(mode) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
@@ -204,7 +206,7 @@ fun AnimationWindow(
                 stringResource(R.string.anim_range, rangeStart + 1, rangeEnd + 1),
                 style = MaterialTheme.typography.bodySmall,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.anim_start), style = MaterialTheme.typography.labelSmall)
                     Slider(
@@ -258,7 +260,7 @@ fun AnimationWindow(
                 shape = GraffuxButtonShape.RECTANGLE,
             )
             if (onionSkinEnabled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.anim_past, onionSkinPastCount),
@@ -333,7 +335,7 @@ private fun PlaybackRuler(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(Gx.Hit.Min)
             .pointerInput(frameCount) {
                 detectTapGestures { at ->
                     if (frameCount > 0) {
@@ -438,4 +440,12 @@ private fun PlaybackRuler(
             center = Offset(playheadX, 7f),
         )
     }
+}
+
+/** Plain-language names for the loop modes; the model's own `label` is an English constant, not UI copy. */
+@androidx.annotation.StringRes
+private fun loopModeLabel(mode: AnimationLoopMode): Int = when (mode) {
+    AnimationLoopMode.LOOP -> R.string.anim_loop_loop
+    AnimationLoopMode.PING_PONG -> R.string.anim_loop_ping_pong
+    AnimationLoopMode.ONCE -> R.string.anim_loop_once
 }

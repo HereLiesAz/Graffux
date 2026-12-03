@@ -27,4 +27,8 @@
     <string name="anim_preview_failed">Preview failed: %1$s</string>
     <string name="anim_past">Past  %1$d</string>
     <string name="anim_future">Future  %1$d</string>
+    <string name="anim_loop_selected">● %1$s</string>
+    <string name="anim_loop_loop">Loop</string>
+    <string name="anim_loop_ping_pong">Back and forth</string>
+    <string name="anim_loop_once">Once</string>
 </resources>

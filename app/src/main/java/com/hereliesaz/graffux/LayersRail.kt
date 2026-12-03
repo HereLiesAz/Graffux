@@ -66,7 +66,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.LaunchedEffect
@@ -126,7 +125,7 @@ private fun LayerTrash(hot: Boolean, onPlaced: (Rect) -> Unit) {
             .padding(TrashInset)
             .clip(CircleShape)
             .background(if (hot) RailInk else TrashFill)
-            .border(1.dp, if (hot) RailInk else RailBorder, CircleShape)
+            .border(Gx.Strokes.hair, if (hot) RailInk else RailBorder, CircleShape)
             .semantics { contentDescription = trashDescription }
             .testTag("rail.layer.trash"),
     ) {
@@ -134,7 +133,7 @@ private fun LayerTrash(hot: Boolean, onPlaced: (Rect) -> Unit) {
             painterResource(GraffuxIcons.LayerDelete),
             contentDescription = null,
             tint = if (hot) TrashFill else RailInk,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(Gx.Icon.Medium),
         )
     }
 }
@@ -209,9 +208,9 @@ internal fun railAutoscrollStep(fingerY: Float, top: Float, bottom: Float, edge:
  * any other 2D layer none. A secondary (multi-selected) tile keeps its amber ring. Null: no outline.
  */
 internal fun layerOutline(is3D: Boolean, light: RailLight, accent: Color): Pair<Dp, Color>? = when {
-    light.active -> 2.dp to (if (is3D) Ink else accent)
-    light.secondary -> 1.dp to Ash
-    is3D -> 1.dp to White
+    light.active -> Gx.Space.s2 to (if (is3D) Ink else accent)
+    light.secondary -> Gx.Strokes.hair to Ash
+    is3D -> Gx.Strokes.hair to White
     else -> null
 }
 
@@ -519,7 +518,7 @@ private fun LayerThumb(
                             photoToolGlyph(adjustment.tool),
                             contentDescription = null,
                             tint = RailInk,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(Gx.Icon.Medium),
                         )
                     }
                     bitmap != null -> Image(
@@ -540,7 +539,7 @@ private fun LayerThumb(
                         .offset(x = 3.dp, y = (-3).dp)
                         .size(14.dp)
                         .background(EyeOffFill, CircleShape)
-                        .padding(2.dp)
+                        .padding(Gx.Space.s2)
                         .testTag("rail.lock.${layer.id}"),
                 )
             }
@@ -557,7 +556,7 @@ private fun LayerThumb(
                         .size(Gx.Space.s16)
                         .clip(Gx.Corner.Control)
                         .background(Color.Black)
-                        .border(1.dp, MaskBadgeBorder, Gx.Corner.Control)
+                        .border(Gx.Strokes.hair, MaskBadgeBorder, Gx.Corner.Control)
                         .testTag("rail.mask.${layer.id}"),
                 )
             }
@@ -576,7 +575,7 @@ private fun LayerThumb(
         }
         if (nested) {
             // A child of a group: a short bar at the inner edge says it sits inside one.
-            Box(Modifier.width(2.dp).height(20.dp).background(Ash.copy(alpha = 0.6f)))
+            Box(Modifier.width(Gx.Space.s2).height(20.dp).background(Ash.copy(alpha = 0.6f)))
         }
     }
 }

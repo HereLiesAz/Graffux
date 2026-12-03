@@ -315,9 +315,9 @@ fun PaletteMixerDialog(
                     color) ->
                     Box(
                         Modifier
-                            .size(48.dp)
+                            .size(Gx.Hit.Min)
                             .background(color, CircleShape)
-                            .border(if (board.hand == i) 3.dp else 1.dp,
+                            .border(if (board.hand == i) 3.dp else Gx.Strokes.hair,
                                 Color.White.copy(alpha = if (board.hand == i) 1f else 0.4f), CircleShape)
                             .selectable(selected = board.hand == i,
                                 role = Role.RadioButton) {
@@ -350,15 +350,15 @@ fun PaletteMixerDialog(
                 "Brush holds: ${describeRecipe(recipe)}",
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier
-                    .padding(top = 6.dp)
+                    .padding(top = Gx.Space.s8)
                     .semantics { contentDescription = "Brush holds ${describeRecipe(recipe)}" }
                     .testTag("mixer.recipe"),
             )
             Spacer(Modifier.height(Gx.Space.s8))
 
             // Tubes: named, with a physical note; chosen by name, never by colour alone.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+                verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 MIXER_TUBES.forEachIndexed { i, tube ->
                     val dot = PigmentMixer.mixSrgb8(FloatArray(MIXER_TUBES.size).also { it[i] = 1f }, MIXER_TUBES)
                     val cover = if (tube.hiding > 0.7f) "opaque" else "transparent"
@@ -366,8 +366,8 @@ fun PaletteMixerDialog(
                     val note = "$cover, $tint"
                     Row(
                         Modifier
-                            .heightIn(min = 48.dp)
-                            .border(if (slot == i) 2.dp else 1.dp,
+                            .heightIn(min = Gx.Hit.Min)
+                            .border(if (slot == i) Gx.Space.s2 else Gx.Strokes.hair,
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = if (slot == i) 1f else 0.4f),
                                 Gx.Corner.Control)
                             .selectable(selected = slot == i,
@@ -376,16 +376,16 @@ fun PaletteMixerDialog(
                             .semantics { contentDescription = "${tube.name}, $note" }
                             .testTag("mixer.tube.${tube.id}"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                     ) {
-                        Box(Modifier.size(18.dp).background(Color(dot[0], dot[1], dot[2]), CircleShape))
+                        Box(Modifier.size(Gx.Icon.Small).background(Color(dot[0], dot[1], dot[2]), CircleShape))
                         Text(tube.name, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
             Spacer(Modifier.height(Gx.Space.s8))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 MixerTool.entries.forEach { t ->
                     GraffuxButton(
                         text = t.label,
@@ -397,13 +397,13 @@ fun PaletteMixerDialog(
             }
             Text(tool.hint, style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // The board.
             Canvas(
                 Modifier
                     .size(280.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
+                    .border(Gx.Strokes.hair, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
                     .background(Color(0xFFEDE6D6), Gx.Corner.Panel)
                     .pointerInput(tool, slot) {
                         boardSize = size
@@ -469,7 +469,7 @@ fun PaletteMixerDialog(
             Spacer(Modifier.height(Gx.Space.s8))
 
             // Mixing without dragging: each press runs the brush round the last touched spot.
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 GraffuxButton(
                     text = "Mix once",
                     onClick = {
@@ -496,7 +496,7 @@ fun PaletteMixerDialog(
             Spacer(Modifier.height(Gx.Space.s8))
 
             // Cleaning the brush: wipe takes part of the load, rinse all of it.
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 GraffuxButton(
                     text = "Wipe brush",
                     onClick = {
@@ -526,12 +526,12 @@ fun PaletteMixerDialog(
                     modifier = Modifier.testTag("mixer.rinse"))
             }
             if (rinsing == board.hand) {
-                Column(Modifier.testTag("mixer.rinseRow"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.testTag("mixer.rinseRow"), verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     Text(
                         stringResource(R.string.mixer_rinse_ask, handName()),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                         GraffuxButton(
                             text = stringResource(R.string.mixer_rinse_it),
                             onClick = {
@@ -549,7 +549,7 @@ fun PaletteMixerDialog(
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // Saved mixes: the old saved swatches live here too, as mixes (migrated, with their original colour).
             SavedMixesStrip(
@@ -558,12 +558,12 @@ fun PaletteMixerDialog(
                 actions = mixActions,
                 context = MixContext({ if (board.hand == 0) currentColor else secondaryColor }) { ops.applyBrush() },
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // Digital: impossible with real paint, so labelled as such and kept small.
             Text(stringResource(R.string.mixer_match), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 OutlinedTextField(
                     value = hex,
                     onValueChange = { hex = it },

@@ -140,11 +140,11 @@ fun OpenProjectWindow(
 
     ToolSurface(kind = SurfaceKind.BROWSER, title = stringResource(R.string.open_title), onDismiss = onDismiss) {
         if (state.isEmpty) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 Text(
                     text = stringResource(if (state.isScanning) R.string.open_scanning else R.string.open_none_found),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Gx.Space.s8),
                 )
                 if (!state.isScanning) {
                     Text(
@@ -176,13 +176,13 @@ fun OpenProjectWindow(
         // this window opened. Chunking by 2 reproduces the fixed-2-column layout by hand; a
         // device's on-disk + in-app project count is nowhere near where virtualization matters.
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s8),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             items.chunked(2).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                 ) {
                     row.forEach { item ->
                         Box(modifier = Modifier.weight(1f)) {
@@ -227,7 +227,7 @@ fun OpenProjectWindow(
 
         if (state.isScanning) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(Gx.Space.s4))
             }
         }
 
@@ -271,11 +271,11 @@ private fun OpenCard(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
             .border(
-                width = if (isCurrent) 2.dp else 0.dp,
+                width = if (isCurrent) Gx.Space.s2 else 0.dp,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Transparent,
                 shape = Gx.Corner.Control,
             )
-            .padding(6.dp),
+            .padding(Gx.Space.s8),
     ) {
         Box(
             modifier = Modifier
@@ -310,7 +310,7 @@ private fun OpenCard(
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Gx.Space.s4),
         )
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -327,7 +327,7 @@ private fun OpenCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
                         .clickable(role = Role.Button, onClick = onDelete)
                         .semantics { contentDescription = deleteLabel }
                         .testTag("open.delete"),
@@ -336,7 +336,7 @@ private fun OpenCard(
                         painterResource(GraffuxIcons.Close),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(Gx.Icon.Small),
                     )
                 }
             }

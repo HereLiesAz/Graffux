@@ -50,12 +50,13 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.RotationAxis
 import com.hereliesaz.graffitixr.common.scene.RotationTriangle
 import com.hereliesaz.graffitixr.common.scene.TriangleEdge
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.max
 
 /** The triangle's legs and touch band, in dp. The bands are the 48dp minimum touch size. */
 internal val GizmoWidth = 176.dp
 internal val GizmoHeight = 120.dp
-internal val GizmoBand = 48.dp
+internal val GizmoBand = Gx.Hit.Min
 
 /** The docked triangle's scale before it was enlarged (it was drawn at half of [GizmoWidth] x [GizmoHeight]). */
 internal const val GIZMO_PREVIOUS_SCALE = 0.5f
@@ -75,11 +76,11 @@ internal const val GIZMO_GROWTH = 1.6f
 internal const val GIZMO_DEFAULT_SCALE = GIZMO_PREVIOUS_SCALE * GIZMO_GROWTH
 
 /** The leg strokes' widths at scale 1 (4dp and 7dp at the old half size; they follow the scale). */
-internal val GizmoStroke = 8.dp
+internal val GizmoStroke = Gx.Space.s8
 internal val GizmoStrokeActive = 14.dp
 
 /** The gap kept between the docked triangle's box and the screen edges and system gesture areas. */
-internal val GizmoEdgeMargin = 8.dp
+internal val GizmoEdgeMargin = Gx.Space.s8
 
 /** The string resource naming where an edge is ("bottom leg"), spoken after its axis. */
 internal fun TriangleEdge.legRes(): Int = when (this) {

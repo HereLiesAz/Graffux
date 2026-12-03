@@ -19,17 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,16 +38,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.ProjectFile
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
+import com.hereliesaz.graffitixr.design.components.GraffuxChoiceChip
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
+import com.hereliesaz.graffitixr.design.theme.Black
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The project dialog: shown whenever there is no project to work in (first launch with no
@@ -110,7 +109,7 @@ fun ProjectGateDialog(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = SCRIM_ALPHA))
+            .background(Black.copy(alpha = SCRIM_ALPHA))
             // Swallow every touch outside the card: tapping the scrim never dismisses.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }
             .imePadding()
@@ -121,69 +120,73 @@ fun ProjectGateDialog(
         Surface(
             shape = RectangleShape,
             color = MaterialTheme.colorScheme.surface.copy(alpha = SURFACE_ALPHA),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(Gx.Strokes.hair, MaterialTheme.colorScheme.outlineVariant),
             tonalElevation = 0.dp,
-            modifier = Modifier.padding(24.dp).widthIn(max = 480.dp).testTag(TAG_DIALOG),
+            modifier = Modifier.padding(Gx.Space.s24).widthIn(max = 480.dp).testTag(TAG_DIALOG),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(Gx.Space.s16).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Gx.Space.s12),
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .testTag(TAG_BODY),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(Gx.Space.s12),
                 ) {
-                    Text("Project", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.gate_title), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Project name") },
+                        label = { Text(stringResource(R.string.gate_project_name)) },
                         singleLine = true,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth().testTag(TAG_NAME),
                     )
                     if (!busy) {
                         CanvasSetup(state, fields, category, onCategory = { category = it })
-                        OutlinedButton(
+                        GraffuxButton(
+                            text = if (pickedImageCount > 0) {
+                                stringResource(R.string.gate_images_change, pickedImageCount)
+                            } else {
+                                stringResource(R.string.gate_import_images)
+                            },
                             onClick = onPickImages,
+                            shape = GraffuxButtonShape.RECTANGLE,
                             modifier = Modifier.fillMaxWidth().testTag(TAG_IMAGES),
-                        ) {
-                            Text(if (pickedImageCount > 0) "Images: $pickedImageCount — change…" else "Import images…")
-                        }
+                        )
                     }
                 }
                 if (busy) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s12),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(Gx.Icon.Medium), strokeWidth = Gx.Space.s2)
                         Text(state.busyLabel.orEmpty(), modifier = Modifier.testTag(TAG_BUSY))
                     }
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s12, Alignment.End),
                     ) {
                         if (state.cancellable) {
                             GraffuxButton(
-                                text = "Cancel",
+                                text = stringResource(R.string.gate_cancel),
                                 onClick = onCancel,
                                 shape = GraffuxButtonShape.RECTANGLE,
                                 modifier = Modifier.testTag(TAG_CANCEL),
                             )
                         }
                         GraffuxButton(
-                            text = "Open…",
+                            text = stringResource(R.string.gate_open),
                             onClick = onLoad,
                             shape = GraffuxButtonShape.RECTANGLE,
                             modifier = Modifier.testTag(TAG_LOAD),
                         )
                         GraffuxButton(
-                            text = "Create",
+                            text = stringResource(R.string.gate_create),
                             onClick = {
                                 onSave(ProjectFile.sanitizeName(name), fields.size.widthPx, fields.size.heightPx)
                             },
@@ -272,22 +275,22 @@ private fun CanvasSetup(
     category: String,
     onCategory: (String) -> Unit,
 ) {
-    val screen = DocumentTemplate("This screen", state.defaultWidth, state.defaultHeight, CanvasSize.DEFAULT_DPI)
+    val screen = DocumentTemplate(stringResource(R.string.gate_this_screen), state.defaultWidth, state.defaultHeight, CanvasSize.DEFAULT_DPI)
     val categories = listOf(CATEGORY_SCREEN) + DOCUMENT_CATEGORIES.map { it.name } + CATEGORY_CUSTOM
     val templates = when (category) {
         CATEGORY_SCREEN -> listOf(screen)
         CATEGORY_CUSTOM -> emptyList()
         else -> DOCUMENT_CATEGORIES.firstOrNull { it.name == category }?.templates.orEmpty()
     }
-    Text("Canvas", style = MaterialTheme.typography.titleSmall)
-    DropdownField("Document type", category, categories, onCategory, TAG_CATEGORY)
+    Text(stringResource(R.string.gate_canvas), style = MaterialTheme.typography.titleSmall)
+    DropdownField(stringResource(R.string.gate_document_type), category, categories, onCategory, TAG_CATEGORY)
     if (templates.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), verticalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
             templates.forEach { t ->
-                FilterChip(
+                GraffuxChoiceChip(
                     selected = fields.size.widthPx == t.widthPx && fields.size.heightPx == t.heightPx,
                     onClick = { fields.set(CanvasSize(t.widthPx, t.heightPx, t.dpi, fields.size.unit)) },
-                    label = { Text("${t.name} ${t.widthPx}×${t.heightPx}") },
+                    label = "${t.name} ${t.widthPx}×${t.heightPx}",
                     modifier = Modifier.testTag("$TAG_TEMPLATE_PREFIX${t.name}"),
                 )
             }
@@ -298,25 +301,25 @@ private fun CanvasSetup(
     var showSize by remember(category) { mutableStateOf(category == CATEGORY_CUSTOM) }
     if (!showSize) {
         TextButton(onClick = { showSize = true }, modifier = Modifier.testTag(TAG_SIZE_OPTIONS)) {
-            Text("Size options (${fields.size.widthPx}×${fields.size.heightPx} px)…")
+            Text(stringResource(R.string.gate_size_options, fields.size.widthPx, fields.size.heightPx))
         }
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         val unit = fields.size.unit.label
-        LengthField("Width ($unit)", fields.width, fields::editWidth, TAG_WIDTH, Modifier.weight(1f))
-        LengthField("Height ($unit)", fields.height, fields::editHeight, TAG_HEIGHT, Modifier.weight(1f))
+        LengthField(stringResource(R.string.gate_width, unit), fields.width, fields::editWidth, TAG_WIDTH, Modifier.weight(1f))
+        LengthField(stringResource(R.string.gate_height, unit), fields.height, fields::editHeight, TAG_HEIGHT, Modifier.weight(1f))
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = fields.ratio,
             onValueChange = fields::editRatio,
-            label = { Text("Aspect ratio") },
+            label = { Text(stringResource(R.string.gate_aspect_ratio)) },
             singleLine = true,
             modifier = Modifier.weight(1f).testTag(TAG_RATIO),
         )
         DropdownField(
-            "DPI",
+            stringResource(R.string.gate_dpi),
             fields.size.dpi.toString(),
             DPI_OPTIONS.map { it.toString() },
             { fields.set(fields.size.withDpi(it.toInt())) },
@@ -324,12 +327,12 @@ private fun CanvasSetup(
             Modifier.weight(1f),
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         LengthUnit.entries.forEach { unit ->
-            FilterChip(
+            GraffuxChoiceChip(
                 selected = fields.size.unit == unit,
                 onClick = { fields.set(fields.size.withUnit(unit)) },
-                label = { Text(if (unit == LengthUnit.INCHES) "Inches" else "Centimetres") },
+                label = stringResource(if (unit == LengthUnit.INCHES) R.string.gate_inches else R.string.gate_centimetres),
                 modifier = Modifier.testTag("$TAG_UNIT_PREFIX${unit.label}"),
             )
         }
@@ -363,9 +366,12 @@ private fun DropdownField(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag(tag)) {
-            Text("$label: $value ▾", maxLines = 1)
-        }
+        GraffuxButton(
+            text = stringResource(R.string.gate_dropdown_value, label, value),
+            onClick = { open = true },
+            shape = GraffuxButtonShape.RECTANGLE,
+            modifier = Modifier.fillMaxWidth().testTag(tag),
+        )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(

@@ -39,6 +39,7 @@ import com.hereliesaz.graffitixr.common.azphalt.AzphaltBrush
 import com.hereliesaz.graffitixr.common.azphalt.DEFAULT_PEN_ANGLE_DEG
 import com.hereliesaz.graffitixr.common.azphalt.wrapPenAngle
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -236,14 +237,14 @@ fun NibAngleDial(state: NibAngleState, modifier: Modifier = Modifier) {
             val c = center
             val r = size.minDimension / 2f
             drawCircle(Color.Black.copy(alpha = 0.55f), r)
-            drawCircle(ink.copy(alpha = 0.35f), r - 1.dp.toPx(), style = Stroke(1.dp.toPx()))
+            drawCircle(ink.copy(alpha = 0.35f), r - Gx.Strokes.hair.toPx(), style = Stroke(Gx.Strokes.hair.toPx()))
             val rad = Math.toRadians(angle.toDouble())
             val half = Offset((cos(rad) * r * NIB_REACH).toFloat(), (sin(rad) * r * NIB_REACH).toFloat())
             // The nib's edge: a broad stroke drawn edge-on, the way it would mark the paper.
-            drawLine(ink, c - half, c + half, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Butt)
-            drawCircle(ink, 2.dp.toPx(), c)
+            drawLine(ink, c - half, c + half, strokeWidth = Gx.Space.s4.toPx(), cap = StrokeCap.Butt)
+            drawCircle(ink, Gx.Space.s2.toPx(), c)
             // Locked to the canvas: a closed ring where the open one was.
-            if (state.locked) drawCircle(ink, r - 3.dp.toPx(), style = Stroke(2.dp.toPx()))
+            if (state.locked) drawCircle(ink, r - 3.dp.toPx(), style = Stroke(Gx.Space.s2.toPx()))
         }
         Text(
             "${shownAngle(state)}°",
@@ -260,6 +261,6 @@ private fun shownAngle(state: NibAngleState): Int {
 }
 
 private const val HALF_TURN = 180
-private val DialSize = 64.dp
+private val DialSize = Gx.Hit.Large
 private const val NIB_REACH = 0.72f
 private const val MIN_DRAG_FRACTION = 0.08f

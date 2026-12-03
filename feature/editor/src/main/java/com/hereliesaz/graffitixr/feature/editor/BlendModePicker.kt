@@ -10,10 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.BlendMode
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The compositing modes offered by the picker, with human labels. This is the standard
@@ -68,7 +68,7 @@ fun BlendModePicker(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelect(mode) }
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = Gx.Space.s12),
                 )
             }
         }

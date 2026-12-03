@@ -52,12 +52,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.common.photo.HealSpot
 import com.hereliesaz.graffitixr.common.photo.PhotoAdjustment
 import com.hereliesaz.graffitixr.common.photo.PhotoSlider
 import com.hereliesaz.graffitixr.common.photo.RedEyeSpot
 import com.hereliesaz.graffitixr.common.photo.SliderFormat
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import kotlin.math.hypot
@@ -190,12 +190,12 @@ internal fun RetouchChip(label: String, on: Boolean, tag: String, onClick: () ->
             .heightIn(min = 36.dp)
             .clip(Gx.Corner.Panel)
             .background(if (on) PhotoSheetStyle.Ink else Color.Transparent)
-            .then(if (on) Modifier else Modifier.border(1.dp, RailBorder, Gx.Corner.Panel))
+            .then(if (on) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp)
             .testTag(tag),
     ) {
-        Text(label, color = if (on) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
+        Text(label, color = if (on) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Ink, fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
     }
 }
 
@@ -217,8 +217,8 @@ internal fun RedEyeBody(ctx: RetouchContext, drag: PhotoDrag) {
     Column(Modifier.fillMaxWidth()) {
         Text(
             "Tap each eye on the photo.",
-            color = PhotoSheetStyle.Muted, fontSize = 14.sp, fontFamily = RobotoCondensedFamily,
-            modifier = Modifier.alpha(if (drag.active) 0f else 1f).heightIn(min = 44.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            color = PhotoSheetStyle.Muted, fontSize = Gx.Type.Body, fontFamily = RobotoCondensedFamily,
+            modifier = Modifier.alpha(if (drag.active) 0f else 1f).heightIn(min = 44.dp).padding(horizontal = 20.dp, vertical = Gx.Space.s12),
         )
         StateSliders(listOf(RetouchSliders.RED_EYE_SIZE), ctx.state, drag)
     }
@@ -256,7 +256,7 @@ internal fun OverlayToggle(ctx: RetouchContext) {
         Text(
             "Overlay",
             color = if (ctx.state.overlay) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,
-            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily,
+            fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily,
         )
     }
 }
@@ -344,7 +344,7 @@ internal fun HealOverlay(spots: List<HealSpot>, camera: CanvasCamera, ctx: Retou
                 drawCircle(PhotoSheetStyle.Ink, s.radius, Offset(s.x, s.y), style = Stroke(line))
                 drawCircle(
                     PhotoSheetStyle.Ink, s.radius, Offset(s.sourceX, s.sourceY),
-                    style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx() * px, 3.dp.toPx() * px))),
+                    style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(Gx.Space.s4.toPx() * px, 3.dp.toPx() * px))),
                 )
                 val d = hypot(s.sourceX - s.x, s.sourceY - s.y)
                 if (d > s.radius * 2) {
@@ -360,7 +360,7 @@ internal fun HealOverlay(spots: List<HealSpot>, camera: CanvasCamera, ctx: Retou
             }
             cursor?.let { c ->
                 drawCircle(PhotoSheetStyle.Ink, cursorR, c, style = Stroke(line))
-                drawCircle(PhotoSheetStyle.Ink.copy(alpha = 0.5f), cursorR * (1f - ctx.state.value(RetouchSliders.HEAL_FEATHER) / 100f), c, style = Stroke(1.dp.toPx() * px))
+                drawCircle(PhotoSheetStyle.Ink.copy(alpha = 0.5f), cursorR * (1f - ctx.state.value(RetouchSliders.HEAL_FEATHER) / 100f), c, style = Stroke(Gx.Strokes.hair.toPx() * px))
             }
         }
     }
@@ -434,11 +434,11 @@ internal fun LocalMaskOverlay(mask: Bitmap?, camera: CanvasCamera, ctx: RetouchC
             drawCircle(PhotoSheetStyle.Ink, cursorR, c, style = Stroke(1.5f.dp.toPx() * px))
             drawCircle(
                 PhotoSheetStyle.Ink.copy(alpha = 0.5f), cursorR * (1f - ctx.state.value(RetouchSliders.MASK_FEATHER) / 100f), c,
-                style = Stroke(1.dp.toPx() * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx() * px, 3.dp.toPx() * px))),
+                style = Stroke(Gx.Strokes.hair.toPx() * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx() * px, 3.dp.toPx() * px))),
             )
         }
     }
 }
 
 /** The mask overlay's white (the mockup's: white at about a third). */
-private val MaskOverlayInk = Color(0x52EDEDED)
+private val MaskOverlayInk = Ink.copy(alpha = 0.32f)

@@ -65,6 +65,12 @@ object Gx {
         const val LARGE_FONT_SCALE = 1.5f
     }
 
+    /** Glyph sizes for inline icons; larger artwork (logo, wheels) is its own geometry. */
+    object Icon {
+        val Small: Dp = 18.dp
+        val Medium: Dp = 20.dp
+    }
+
     /** Hairline and heavy outline widths for the standard theme. */
     val Strokes = Strokes(hair = 1.dp, heavy = 2.dp)
 

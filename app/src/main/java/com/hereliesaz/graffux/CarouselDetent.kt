@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * How far up the carousel stage of the sheet is pulled. [SHORT]: the horizontal carousel strip.
@@ -80,7 +81,7 @@ internal fun carouselGridHeight(detent: CarouselDetent, screenHeight: Dp): Dp = 
 
 private const val HALF_FRACTION = 0.5f
 private const val FULL_FRACTION = 0.8f
-private val GridSpacing = 8.dp
+private val GridSpacing = Gx.Space.s8
 
 /**
  * The current set as a grid: every entry once, as the same card (size and content) the carousel's
@@ -136,8 +137,8 @@ private fun GridCard(
     val lightFill = entry.selected && !brushFace
     val border = when {
         lightFill -> Modifier
-        entry.selected -> Modifier.border(BorderStroke(2.dp, colors.primary), CardShape)
-        else -> Modifier.border(BorderStroke(1.dp, colors.outline), CardShape)
+        entry.selected -> Modifier.border(BorderStroke(Gx.Space.s2, colors.primary), CardShape)
+        else -> Modifier.border(BorderStroke(Gx.Strokes.hair, colors.outline), CardShape)
     }
     Box(
         Modifier

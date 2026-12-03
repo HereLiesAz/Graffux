@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,7 +76,7 @@ internal object DesignInk {
 
 /** Which of the two layouts a control is drawn for. */
 internal enum class DesignDensity(val rowLabelWidth: Dp, val fontSize: Int, val rowHeight: Dp) {
-    SHEET(96.dp, 14, 44.dp),
+    SHEET(96.dp, 14, Gx.Hit.Min),
     PANEL(72.dp, 13, 40.dp),
 }
 
@@ -100,19 +99,19 @@ internal fun DesignChip(
             // A 48dp touch target around the mockup's 32dp chip.
             .minimumInteractiveComponentSize()
             .height(height)
-            .clip(RoundedCornerShape(height / 2))
+            .clip(Gx.Corner.Control)
             .then(
-                if (on) Modifier.background(DesignInk.Ink) else Modifier.border(1.dp, DesignInk.Line, RoundedCornerShape(height / 2)),
+                if (on) Modifier.background(DesignInk.Ink) else Modifier.border(Gx.Strokes.hair, DesignInk.Line, Gx.Corner.Control),
             )
             .clickable(role = role, onClick = onClick)
             .then(if (toggle) Modifier.semantics { selected = on } else Modifier)
-            .padding(horizontal = if (height > 32.dp) 14.dp else 10.dp)
+            .padding(horizontal = if (height > 32.dp) Gx.Space.s16 else Gx.Space.s8)
             .testTag(tag),
     ) {
         Text(
             label,
             color = if (on) DesignInk.Canvas else DesignInk.Ink,
-            fontSize = if (height > 32.dp) 14.sp else 13.sp,
+            fontSize = Gx.Type.Body,
             fontWeight = FontWeight.SemiBold,
             fontFamily = RobotoCondensedFamily,
             maxLines = 1,
@@ -130,7 +129,7 @@ internal fun <T> DesignChoice(
 ) {
     // Scrolls sideways when the chips are wider than the row (Pin X / Pin Y on a phone).
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.horizontalScroll(rememberScrollState()),
     ) {
@@ -148,7 +147,7 @@ internal fun DesignRow(label: String, density: DesignDensity, modifier: Modifier
         modifier = modifier
             .fillMaxWidth()
             .height(density.rowHeight)
-            .padding(horizontal = if (density == DesignDensity.SHEET) 20.dp else 0.dp),
+            .padding(horizontal = if (density == DesignDensity.SHEET) Gx.Space.s16 else 0.dp),
     ) {
         Text(
             label,
@@ -170,7 +169,7 @@ internal fun DesignSectionHeader(title: String, action: String? = null, actionLa
         Text(
             title,
             color = DesignInk.Ink,
-            fontSize = 13.sp,
+            fontSize = Gx.Type.Body,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = RobotoCondensedFamily,
             modifier = Modifier.weight(1f),
@@ -185,7 +184,7 @@ internal fun DesignSectionHeader(title: String, action: String? = null, actionLa
                     .padding(horizontal = Gx.Space.s8)
                     .testTag("design.section.${title.lowercase()}.action"),
             ) {
-                Text(action, color = DesignInk.Muted, fontSize = if (action.length == 1) 18.sp else 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(action, color = DesignInk.Muted, fontSize = if (action.length == 1) Gx.Type.Title else Gx.Type.Body, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -205,7 +204,7 @@ internal fun DesignPanelSection(tag: String, content: @Composable () -> Unit) {
 }
 
 private fun Modifier.drawTopRule(): Modifier = drawBehind {
-    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(size.width, 0f), Gx.Strokes.hair.toPx())
 }
 
 /** How a number reads in a field: whole numbers bare, others to one place. */
@@ -256,7 +255,7 @@ internal fun DesignNumberField(
             textStyle = TextStyle(
                 color = DesignInk.Ink,
                 fontFamily = RobotoMonoFamily,
-                fontSize = if (density == DesignDensity.SHEET) 13.sp else 12.sp,
+                fontSize = if (density == DesignDensity.SHEET) Gx.Type.Body else Gx.Type.Label,
             ),
             cursorBrush = SolidColor(DesignInk.Ink),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
@@ -273,25 +272,25 @@ internal fun DesignNumberField(
     if (density == DesignDensity.SHEET) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
             modifier = modifier
                 .heightIn(min = 40.dp)
-                .border(1.dp, DesignInk.Line, Gx.Corner.Panel)
-                .padding(horizontal = 10.dp),
+                .border(Gx.Strokes.hair, DesignInk.Line, Gx.Corner.Panel)
+                .padding(horizontal = Gx.Space.s8),
         ) {
-            Text(label, color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoCondensedFamily)
+            Text(label, color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoCondensedFamily)
             field(Modifier.weight(1f))
         }
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
-            Text(label, color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoMonoFamily, modifier = Modifier.width(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), modifier = modifier) {
+            Text(label, color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoMonoFamily, modifier = Modifier.width(18.dp))
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 32.dp)
                     .background(DesignInk.Field, Gx.Corner.Control)
-                    .border(1.dp, DesignInk.Line, Gx.Corner.Control)
+                    .border(Gx.Strokes.hair, DesignInk.Line, Gx.Corner.Control)
                     .padding(horizontal = Gx.Space.s8),
             ) { field(Modifier.fillMaxWidth()) }
         }
@@ -304,8 +303,8 @@ internal fun DesignSwatch(argb: Long?, size: Dp, modifier: Modifier = Modifier) 
     Box(
         modifier
             .size(size)
-            .background(argb?.let { Color(it.toInt()) } ?: Color.Transparent, RoundedCornerShape(if (size > Gx.Space.s24) 6.dp else Gx.Space.s4))
-            .border(1.dp, DesignInk.Swatch, RoundedCornerShape(if (size > Gx.Space.s24) 6.dp else Gx.Space.s4)),
+            .background(argb?.let { Color(it.toInt()) } ?: Color.Transparent, Gx.Corner.Control)
+            .border(Gx.Strokes.hair, DesignInk.Swatch, Gx.Corner.Control),
     )
 }
 

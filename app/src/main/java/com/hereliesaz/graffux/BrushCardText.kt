@@ -115,7 +115,7 @@ private fun brushTraits(brush: AzphaltBrush?): List<String> {
 private val EngineIconSize = 18.dp
 
 /** The stroke keeps at least this much of the card, however large the text around it grows. */
-private val MinStrokeHeight = 24.dp
+private val MinStrokeHeight = Gx.Space.s24
 private val EditTouchSize = 32.dp
 private val EditIconSize = 18.dp
 
@@ -144,7 +144,7 @@ internal fun BrushCardFace(
             .testTag("carousel.brushcard"),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = horizontalInset + 10.dp, end = horizontalInset, top = 4.dp),
+            Modifier.fillMaxWidth().padding(start = horizontalInset + Gx.Space.s8, end = horizontalInset, top = Gx.Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -158,7 +158,7 @@ internal fun BrushCardFace(
             FavoriteToggle(entry, tint, onToggleFavorite, Modifier)
         }
         CardStroke(entry, content)
-        Column(Modifier.padding(horizontal = horizontalInset + 10.dp)) {
+        Column(Modifier.padding(horizontal = horizontalInset + Gx.Space.s8)) {
             Text(
                 text.type,
                 color = tint.copy(alpha = DETAIL_ALPHA),
@@ -167,13 +167,13 @@ internal fun BrushCardFace(
                 modifier = Modifier.testTag("carousel.brushcard.type"),
             )
             if (text.traits.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4), modifier = Modifier.padding(top = Gx.Space.s2)) {
                     text.traits.forEach { TraitTag(it, tint) }
                 }
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(start = horizontalInset + 10.dp, end = horizontalInset),
+            Modifier.fillMaxWidth().padding(start = horizontalInset + Gx.Space.s8, end = horizontalInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.testTag("carousel.brushcard.engine")) {
@@ -207,7 +207,7 @@ private fun TraitTag(label: String, tint: Color) {
         maxLines = 1,
         modifier = Modifier
             .background(tint.copy(alpha = TAG_ALPHA), Gx.Corner.Control)
-            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .padding(horizontal = Gx.Space.s8, vertical = Gx.Strokes.hair)
             .testTag("carousel.brushcard.trait"),
     )
 }

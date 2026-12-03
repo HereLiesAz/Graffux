@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.design.components.BelowTopChromeGap
 import com.hereliesaz.graffitixr.design.components.belowTopChrome
@@ -29,7 +28,7 @@ import com.hereliesaz.graffitixr.design.components.belowTopChrome
  */
 
 /** The HUD pill hangs a little lower than the other top-centre content, so it never meets the 3D toolbar. */
-private val HudExtraGap = 8.dp
+private val HudExtraGap = Gx.Space.s8
 
 /** A 3D strokes layer's guide toolbar, below the top bar. */
 @Composable
@@ -45,7 +44,7 @@ internal fun BoxScope.EditorHud(message: String) {
             .align(Alignment.TopCenter)
             .belowTopChrome(BelowTopChromeGap + HudExtraGap)
             .background(Color.Black.copy(alpha = 0.65f), Gx.Corner.Panel)
-            .padding(horizontal = 18.dp, vertical = 6.dp)
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)
             // Announced by TalkBack: "Cleared layer - Undo on the rail" must not be silent.
             .semantics { liveRegion = LiveRegionMode.Polite }
             .testTag("editor.hud"),

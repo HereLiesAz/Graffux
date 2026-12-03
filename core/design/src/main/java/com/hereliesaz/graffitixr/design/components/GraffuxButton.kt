@@ -31,6 +31,7 @@ enum class GraffuxButtonShape { RECTANGLE, SQUARE, NONE, NONE_SQUARE }
 val FullWidthButtonHeight = 32.dp
 
 private val ButtonShape = Gx.Corner.Control
+// 14 x 6dp is what lets a label sit in the 32dp full-width button (GraffuxButtonUiTest pins it): not on the grid on purpose.
 private val DefaultPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
 
 /**
@@ -53,7 +54,7 @@ fun GraffuxButton(
     val bordered = shape == GraffuxButtonShape.RECTANGLE || shape == GraffuxButtonShape.SQUARE
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minWidth = 1.dp, minHeight = 1.dp),
+        modifier = modifier.defaultMinSize(minWidth = Gx.Strokes.hair, minHeight = Gx.Strokes.hair),
         enabled = enabled,
         shape = ButtonShape,
         border = if (bordered) {

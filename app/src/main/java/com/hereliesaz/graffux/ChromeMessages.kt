@@ -108,7 +108,7 @@ internal fun MessageHost(controller: MessageController, modifier: Modifier = Mod
     importance: PopupImportance? = null,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier,
     ) {
@@ -140,9 +140,9 @@ private fun MessageCard(message: ChromeMessage, okLabel: String, countLabel: (In
             .widthIn(max = 420.dp)
             .clip(MessageCardShape)
             .background(RailFill)
-            .border(1.dp, edge, MessageCardShape)
+            .border(Gx.Strokes.hair, edge, MessageCardShape)
             .testTag("chrome.message")
-            .padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = Gx.Space.s16, top = Gx.Space.s4, bottom = Gx.Space.s4),
     ) {
         // Announced as one phrase, count included ("... 3 times"), and again when it changes.
         val spoken = listOfNotNull(message.title, message.text, if (message.count > 1) countLabel(message.count) else null)
@@ -170,7 +170,7 @@ private fun MessageCard(message: ChromeMessage, okLabel: String, countLabel: (In
                         "×${message.count}",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 6.dp).testTag("chrome.message.count"),
+                        modifier = Modifier.padding(start = Gx.Space.s8).testTag("chrome.message.count"),
                     )
                 }
             }
@@ -190,9 +190,9 @@ private fun MessageButton(label: String, tag: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = Gx.Space.s16)
             .testTag(tag),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
