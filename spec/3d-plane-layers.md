@@ -3,6 +3,12 @@
 Status: design only. No code changes in this PR. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
 depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
 
+## Constraint: no text entry
+
+Owner order: no new text-entry fields anywhere in the app. Everything in this spec is gesture, handle, triangle side, chip
+or button only; there is no keyboard input and no typed value. Every readout is read-only. Any stage that seems to need a
+typed number uses a nudge button or a gesture instead.
+
 ## Owner design (verbatim intent)
 
 - Selections work via layers. A layer is created automatically for each drawing plane drawn on; the user can still
@@ -79,7 +85,7 @@ no plane registry, no plane identity, no empty-plane sweep and no "reuse the pla
   (`:15396`). The first stroke of a fresh project is the same: adoption only happens where the existing rules call for a
   plane, and at the default view with nothing in 3D the 2D fast path stays (`wantsViewPlane`, `:14814`).
 - **Naming.** `Plane N`, localized (`values/strings.xml`), N one more than the count of existing layers named by this
-  rule (`isSketch` layers made by `createPlaneLayer`). Replaces `"Sketch ${n}"` (`:15409`). A user rename is kept.
+  rule (`isSketch` layers made by `createPlaneLayer`). Replaces `"Sketch ${n}"` (`:15409`). Renaming stays as the app does it today; this spec adds no text entry.
 - **No marker field.** No `autoPlane` flag is added; the layer is an ordinary layer. (`isSketch` already marks it.)
 - **User-made layers.** Unchanged: `onAddLayer` and the rail still create layers.
 - **Undo.** Unchanged: creation is part of the stroke's undo entry (`PlaneSwap.created`), so one undo removes the stroke
@@ -149,7 +155,7 @@ MOVE:
 - Drag a plane square (between two arrows): constrain to that plane. Default frame: the selection's own plane axes; a
   toggle flips to world axes (open question Q5).
 - Two-finger vertical pinch while holding the handle: move along Z (depth) without hitting the small arrow.
-- Numeric entry: a field row for X, Y, Z (scene px, the units of `PlanePose`). Typing commits on done.
+- No typed values. Position is set only by the handle, the triangle sides and the nudge buttons; the X, Y, Z readout (scene px) is read-only.
 
 TRANSFORM:
 - Scale depends on the selection (decided; default proposed). **Single layer:** per-axis scale is allowed (the plane's own
@@ -161,7 +167,7 @@ TRANSFORM:
 - Rotate ring (screen-facing) turns about the plane normal (`rotationZ`); the three arcs (reuse the Rotation triangle's
   axis colouring, spec/3d-space.md "Rotation triangle") turn about X or Y. Body-fixed axes, as the sliders (spec "Body-fixed
   axes"), via `turnedAboutPivot` (`EditorViewModel.kt`).
-- Numeric entry: rotation X, Y, Z in degrees and scale as a number, same row as MOVE.
+- No typed values. Rotation and scale are set only by the ring, arcs, handles, triangle sides and nudge buttons; the degree and scale readout is read-only.
 
 All gestures apply a delta in scene space then write poses with `LayerListOps.mapLayer` + `applyPlane`-style updates; the
 camera, not the layers, is never changed by these tools.
@@ -236,7 +242,7 @@ While `Tool.MOVE` is active, sliding a finger along a side of the corner triangl
 Proposed: the sides rotate about the selection pivot, body-fixed, in the same side-to-axis mapping: bottom turns about X,
 vertical about Y, hypotenuse about Z, degrees = projected travel over side length times 180 (`RotationTriangle.angle`), no
 end stop. Scale is not on the triangle (it has three sides and four verbs): uniform scale is a pinch anywhere on the
-canvas while TRANSFORM is active, plus the numeric field, plus corner handles (P8). Frame is the same chip as MOVE.
+canvas while TRANSFORM is active, plus corner handles (P8). Frame is the same chip as MOVE.
 Edge-on does not apply to rotation. The hit, highlight, readout (`X 37 deg`) and one-undo-per-drag rules are the
 same as MOVE. Alternative: the hypotenuse scales and Z rotation moves to a two-finger twist (open question Q13).
 
@@ -260,12 +266,12 @@ Setting: off by default (a stored switch beside the frame chip) until the owner 
   selection on that plane: **its pose only** (decided; no re-parenting, the tree is unchanged): same normal, rotation and
   depth as the target plane, x and y chosen so the selection's centre lands at the release point projected into the plane.
   **The copy keeps its size** (decided; scene size unchanged, no fit-to-plane).
-- Rotation snaps: 5 degree steps near 0 and 90 on the ring, with a haptic tick, off by a held modifier or the numeric row.
+- Rotation snaps: 5 degree steps near 0 and 90 on the ring, with a haptic tick, off by a toggle beside the frame chip.
 
 ### Undo and composition
 
 - **One step per gesture:** `onGestureStart` already pushes history (`:6601`); a MOVE or TRANSFORM drag is one entry like
-  `onTransformGesture`'s. A numeric entry commit is one entry. A move-the-copy sequence (duplicate then move) is two
+  `onTransformGesture`'s. A move-the-copy sequence (duplicate then move) is two
   entries (decided).
 - **Groups.** Acting on a group edits only the group layer's own pose; children follow through `planeChain`. Acting on N
   selected layers that are not in one group edits each layer's pose by the same rigid delta about the shared pivot,
@@ -292,10 +298,10 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P4 | Multi-select UI in the layers rail ("Select" item, tile ring, count chip) | APP | P2 |
 | P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
 | P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
-| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, numeric entry intents, undo, co-op emit | VM | P2, P3 |
+| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents, undo, co-op emit | VM | P2, P3 |
 | P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
 | P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, readouts, a11y names | APP | P7b |
-| P8 | Handles overlay and gestures for MOVE and TRANSFORM; numeric row | APP (+ THEME if a token is missing, one-line PR first) | P7 |
+| P8 | Handles overlay and gestures for MOVE and TRANSFORM; read-only readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |
 | P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
 | P11 | Optional smart canvas move (axis by drag direction, lock, axis line, setting off) | VM + APP | P7b, P8a |
 | P10 | Remove `cameraFacingStrokes` and `onToggleCameraFacing`, always true (follow-up) | VM | none; land after P1 to avoid a conflict in `adoptViewPlaneNow` |
