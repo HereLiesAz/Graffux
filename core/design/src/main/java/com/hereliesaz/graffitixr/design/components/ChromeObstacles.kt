@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,7 +62,7 @@ class ChromeObstacles {
 val LocalChromeObstacles = staticCompositionLocalOf<ChromeObstacles?> { null }
 
 /** The space kept between a drop-down and whatever it avoids. */
-val DropDownGap = 8.dp
+val DropDownGap = Gx.Space.s8
 
 /**
  * This element's bounds in screen pixels. Screen space, not window space, so a popup (its own window)

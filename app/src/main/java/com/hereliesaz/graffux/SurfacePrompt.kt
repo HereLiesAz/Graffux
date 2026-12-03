@@ -2,6 +2,8 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +41,7 @@ import com.hereliesaz.graffitixr.common.model.SurfaceDrawNotice
 import com.hereliesaz.graffitixr.common.model.surfaceDrawArmed
 import com.hereliesaz.graffitixr.common.scene.ReliefSurface
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
-import com.hereliesaz.graffitixr.design.theme.Amber
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.ReliefStrings
 import com.hereliesaz.graffitixr.design.theme.SurfaceStrings
 import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
@@ -134,8 +136,8 @@ internal fun SurfacePromptChip(
     val strings = rememberAppStrings().surface
     val content = surfacePromptContent(armed, notice, strings, view, views) ?: return
     // Armed, Back is Cancel; this is composed after the screen's own handlers, so it is asked first.
-    OwnedBackHandler(BackOwner.EDITOR, enabled = armed, onBack = onCancel)
-    val shape = RoundedCornerShape(12.dp)
+    BackHandler(enabled = armed, onBack = onCancel)
+    val shape = Gx.Corner.Panel
     val colors = MaterialTheme.colorScheme
     val spoken = listOfNotNull(content.title, content.text, content.status).joinToString(". ")
     Column(
@@ -143,14 +145,14 @@ internal fun SurfacePromptChip(
             .widthIn(max = 420.dp)
             .clip(shape)
             .background(RailFill)
-            .border(if (content.warning) 2.dp else 1.dp, if (content.warning) Amber else colors.primary, shape)
+            .border(if (content.warning) 2.dp else 1.dp, if (content.warning) Ink else colors.primary, shape)
             .testTag("surface.prompt")
-            .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 0.dp),
+            .padding(start = Gx.Space.s16, top = Gx.Space.s12, end = Gx.Space.s4, bottom = 0.dp),
     ) {
         // The words take the full width between the rails; the button sits under them.
         Column(
             Modifier
-                .padding(end = 12.dp)
+                .padding(end = Gx.Space.s12)
                 .clearAndSetSemantics {
                     contentDescription = spoken
                     liveRegion = LiveRegionMode.Polite
@@ -161,7 +163,7 @@ internal fun SurfacePromptChip(
             }
             Text(content.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.testTag("surface.prompt.text"))
             content.status?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurface, modifier = Modifier.padding(top = 4.dp).testTag("surface.prompt.views"))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurface, modifier = Modifier.padding(top = Gx.Space.s4).testTag("surface.prompt.views"))
             }
         }
         if (content.done && views != null && onDrawView != null) {
@@ -250,7 +252,7 @@ internal fun NoticeStack(
         Column(
             Modifier.align(Alignment.TopCenter),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Gx.Space.s8),
         ) {
             SurfacePromptChip(armed, notice, onCancel, view = view, views = views, onDrawView = onDrawView, onBuildFromImage = onBuildFromImage, onSkip = onSkip)
             if (reliefActions != null) ReliefChip(reliefBuild, relief, reliefActions)
@@ -311,7 +313,7 @@ internal fun reliefChipContent(build: ReliefBuildState?, relief: ReliefSurface?,
 internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, actions: ReliefChipActions, modifier: Modifier = Modifier) {
     val strings = rememberAppStrings().relief
     val content = reliefChipContent(build, relief, strings) ?: return
-    val shape = RoundedCornerShape(12.dp)
+    val shape = Gx.Corner.Panel
     val colors = MaterialTheme.colorScheme
     OwnedBackHandler(BackOwner.EDITOR, enabled = content.building, onBack = actions.onCancel)
     Column(
@@ -321,7 +323,7 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
             .background(RailFill)
             .border(1.dp, colors.primary, shape)
             .testTag("relief.chip")
-            .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+            .padding(start = Gx.Space.s16, top = Gx.Space.s12, end = Gx.Space.s12, bottom = Gx.Space.s4),
     ) {
         Column(
             Modifier.clearAndSetSemantics {
@@ -344,7 +346,7 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
             ) { Text(strings.cancel, style = MaterialTheme.typography.labelLarge, color = colors.primary) }
         } else if (relief != null) {
             val label = strings.strength
-            Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, modifier = Modifier.padding(top = 8.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurface, modifier = Modifier.padding(top = Gx.Space.s8))
             Slider(
                 value = relief.strength.coerceIn(0f, ReliefSurface.MAX_STRENGTH),
                 onValueChange = actions.onStrength,

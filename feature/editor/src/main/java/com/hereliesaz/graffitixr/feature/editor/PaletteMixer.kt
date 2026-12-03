@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.Bitmap as AndroidBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -306,7 +307,10 @@ fun PaletteMixerDialog(
     ToolSurface(kind = SurfaceKind.EDITOR, title = "Paint", onDismiss = onDismiss) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // The brush in hand: foreground or background, what it holds and the colour that makes.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 listOf("Foreground" to currentColor, "Background" to secondaryColor).forEachIndexed { i, (label,
                     color) ->
                     Box(
@@ -350,7 +354,7 @@ fun PaletteMixerDialog(
                     .semantics { contentDescription = "Brush holds ${describeRecipe(recipe)}" }
                     .testTag("mixer.recipe"),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // Tubes: named, with a physical note; chosen by name, never by colour alone.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -365,10 +369,10 @@ fun PaletteMixerDialog(
                             .heightIn(min = 48.dp)
                             .border(if (slot == i) 2.dp else 1.dp,
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = if (slot == i) 1f else 0.4f),
-                                RoundedCornerShape(8.dp))
+                                Gx.Corner.Control)
                             .selectable(selected = slot == i,
                                 role = Role.RadioButton) { slot = i; tool = MixerTool.SQUEEZE }
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = Gx.Space.s8)
                             .semantics { contentDescription = "${tube.name}, $note" }
                             .testTag("mixer.tube.${tube.id}"),
                         verticalAlignment = Alignment.CenterVertically,
@@ -379,7 +383,7 @@ fun PaletteMixerDialog(
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MixerTool.entries.forEach { t ->
@@ -399,8 +403,8 @@ fun PaletteMixerDialog(
             Canvas(
                 Modifier
                     .size(280.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                    .background(Color(0xFFEDE6D6), RoundedCornerShape(12.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
+                    .background(Color(0xFFEDE6D6), Gx.Corner.Panel)
                     .pointerInput(tool, slot) {
                         boardSize = size
                         detectTapGestures { p ->
@@ -462,7 +466,7 @@ fun PaletteMixerDialog(
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // Mixing without dragging: each press runs the brush round the last touched spot.
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -489,7 +493,7 @@ fun PaletteMixerDialog(
                         .semantics { contentDescription = "Mix more. Runs the brush round the board several times" }
                         .testTag("mixer.mixMore"))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
 
             // Cleaning the brush: wipe takes part of the load, rinse all of it.
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -557,7 +561,7 @@ fun PaletteMixerDialog(
             Spacer(Modifier.height(10.dp))
 
             // Digital: impossible with real paint, so labelled as such and kept small.
-            Text("Digital: match a colour", style = MaterialTheme.typography.labelSmall,
+            Text(stringResource(R.string.mixer_match), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(

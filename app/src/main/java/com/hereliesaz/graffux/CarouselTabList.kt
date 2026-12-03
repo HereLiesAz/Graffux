@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -292,7 +293,7 @@ internal fun CarouselTabList(
         modifier
             .fillMaxWidth()
             .heightIn(max = 208.dp)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), Gx.Corner.Panel)
             .onGloballyPositioned { avoidance?.value = it.boundsInRoot() }
             // Fixed space outside scrolling content keeps the sheet's stage buttons off the set rows.
             .padding(top = topClearance)

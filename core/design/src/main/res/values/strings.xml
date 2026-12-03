@@ -39,7 +39,6 @@
 
     <!-- General Actions -->
     <string name="cancel_button">Cancel</string>
-    <string name="surface_close">Close</string>
     <string name="surface_close_named">Close %1$s</string>
     <string name="close_button">Close</string>
 
@@ -52,6 +51,4 @@
     <string name="adj_red">Red</string>
     <string name="adj_green">Green</string>
     <string name="adj_blue">Blue</string>
-    <string name="adj_undo">Undo</string>
-    <string name="adj_redo">Redo</string>
 </resources>

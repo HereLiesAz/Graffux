@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.LocalStrokes
 
 /**
  * How a [GraffuxButton] is outlined. RECTANGLE and SQUARE are bordered (the button opens or confirms
@@ -28,7 +30,7 @@ enum class GraffuxButtonShape { RECTANGLE, SQUARE, NONE, NONE_SQUARE }
  */
 val FullWidthButtonHeight = 32.dp
 
-private val ButtonShape = RoundedCornerShape(2.dp)
+private val ButtonShape = Gx.Corner.Control
 private val DefaultPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
 
 /**
@@ -54,7 +56,11 @@ fun GraffuxButton(
         modifier = modifier.defaultMinSize(minWidth = 1.dp, minHeight = 1.dp),
         enabled = enabled,
         shape = ButtonShape,
-        border = if (bordered) BorderStroke(1.dp, ink.copy(alpha = if (enabled) 1f else DISABLED_ALPHA)) else null,
+        border = if (bordered) {
+            BorderStroke(LocalStrokes.current.hair, ink.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
+        } else {
+            null
+        },
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = ink,
             disabledContentColor = ink.copy(alpha = DISABLED_ALPHA),

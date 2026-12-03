@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/OpenProjectWindow.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -268,11 +269,11 @@ private fun OpenCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
             .border(
                 width = if (isCurrent) 2.dp else 0.dp,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = RoundedCornerShape(8.dp),
+                shape = Gx.Corner.Control,
             )
             .padding(6.dp),
     ) {
@@ -280,7 +281,7 @@ private fun OpenCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.4f), Gx.Corner.Control)
                 .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen() }
                 // The card is named by its project; the picture and the "no preview" dash are decoration.
                 .semantics { contentDescription = name },

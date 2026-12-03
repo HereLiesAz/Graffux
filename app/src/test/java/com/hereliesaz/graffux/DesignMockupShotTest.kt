@@ -115,7 +115,7 @@ class DesignMockupShotTest {
         val state = EditorUiState(undoCount = 1, layers = layers, activeLayerId = "card", brushSize = 24f, activeColor = Color(0xFFFF3EA5), activeTool = Tool.FRAME)
         val target = designTargetOf(card, Rect(16f, 300f, 218f, 70f)).copy(links = designLinksOf(card, layers))
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         SheetDropDown(open = true, onOpenChange = {}) {
@@ -163,7 +163,7 @@ class DesignMockupShotTest {
             override fun export(format: com.hereliesaz.graffitixr.common.model.DesignExportFormat, allFrames: Boolean) = Unit
         })
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         SheetDropDown(open = true, onOpenChange = {}) {
@@ -190,7 +190,7 @@ class DesignMockupShotTest {
         val state = EditorUiState(undoCount = 1, layers = layers, activeLayerId = "pay", brushSize = 24f, activeColor = Color(0xFFFF3EA5), activeTool = Tool.FRAME)
         val target = designTargetOf(pay, Rect(390f, 70f, 190f, 340f)).copy(links = designLinksOf(pay, layers))
         rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = com.hereliesaz.graffitixr.design.theme.DarkColorScheme) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     ToolRail(
                         vm = actions, uiState = state, lit = emptySet(), secondary = emptySet(),

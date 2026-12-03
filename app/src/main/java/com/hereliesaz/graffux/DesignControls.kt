@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,14 +65,14 @@ import kotlin.math.roundToInt
 
 /** The design tools' colours. */
 internal object DesignInk {
-    val Ink = Color(0xFFEDEDED)
-    val Muted = Color(0xFFB4B4BA)
-    val Faint = Color(0xFF8A8A90)
-    val Line = Color(0xFF2A2A2E)
-    val Swatch = Color(0xFF3A3A3F)
-    val Canvas = Color(0xFF0E0E0F)
-    val Field = Color(0xFF161618)
-    val Panel = Color(0xFF121214)
+    val Ink = com.hereliesaz.graffitixr.design.theme.Ink
+    val Muted = com.hereliesaz.graffitixr.design.theme.AshLight
+    val Faint = com.hereliesaz.graffitixr.design.theme.Ash
+    val Line = com.hereliesaz.graffitixr.design.theme.Graphite700
+    val Swatch = com.hereliesaz.graffitixr.design.theme.Graphite600
+    val Canvas = com.hereliesaz.graffitixr.design.theme.Ground
+    val Field = com.hereliesaz.graffitixr.design.theme.Graphite900
+    val Panel = com.hereliesaz.graffitixr.design.theme.Graphite900
 }
 
 /** Which of the two layouts a control is drawn for. */
@@ -165,7 +166,7 @@ internal fun DesignRow(label: String, density: DesignDensity, modifier: Modifier
 /** A section's heading in the side panel, with an optional action at its end ("+", "Remove"). */
 @Composable
 internal fun DesignSectionHeader(title: String, action: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Space.s24)) {
         Text(
             title,
             color = DesignInk.Ink,
@@ -181,7 +182,7 @@ internal fun DesignSectionHeader(title: String, action: String? = null, actionLa
                     .heightIn(min = 32.dp)
                     .clickable(role = Role.Button, onClick = onAction)
                     .semantics { contentDescription = actionLabel ?: action }
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = Gx.Space.s8)
                     .testTag("design.section.${title.lowercase()}.action"),
             ) {
                 Text(action, color = DesignInk.Muted, fontSize = if (action.length == 1) 18.sp else 13.sp, fontWeight = FontWeight.SemiBold)
@@ -194,11 +195,11 @@ internal fun DesignSectionHeader(title: String, action: String? = null, actionLa
 @Composable
 internal fun DesignPanelSection(tag: String, content: @Composable () -> Unit) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         modifier = Modifier
             .fillMaxWidth()
             .drawTopRule()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s12)
             .testTag(tag),
     ) { content() }
 }
@@ -275,7 +276,7 @@ internal fun DesignNumberField(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = modifier
                 .heightIn(min = 40.dp)
-                .border(1.dp, DesignInk.Line, RoundedCornerShape(10.dp))
+                .border(1.dp, DesignInk.Line, Gx.Corner.Panel)
                 .padding(horizontal = 10.dp),
         ) {
             Text(label, color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoCondensedFamily)
@@ -289,9 +290,9 @@ internal fun DesignNumberField(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 32.dp)
-                    .background(DesignInk.Field, RoundedCornerShape(8.dp))
-                    .border(1.dp, DesignInk.Line, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp),
+                    .background(DesignInk.Field, Gx.Corner.Control)
+                    .border(1.dp, DesignInk.Line, Gx.Corner.Control)
+                    .padding(horizontal = Gx.Space.s8),
             ) { field(Modifier.fillMaxWidth()) }
         }
     }
@@ -303,8 +304,8 @@ internal fun DesignSwatch(argb: Long?, size: Dp, modifier: Modifier = Modifier) 
     Box(
         modifier
             .size(size)
-            .background(argb?.let { Color(it.toInt()) } ?: Color.Transparent, RoundedCornerShape(if (size > 24.dp) 6.dp else 4.dp))
-            .border(1.dp, DesignInk.Swatch, RoundedCornerShape(if (size > 24.dp) 6.dp else 4.dp)),
+            .background(argb?.let { Color(it.toInt()) } ?: Color.Transparent, RoundedCornerShape(if (size > Gx.Space.s24) 6.dp else Gx.Space.s4))
+            .border(1.dp, DesignInk.Swatch, RoundedCornerShape(if (size > Gx.Space.s24) 6.dp else Gx.Space.s4)),
     )
 }
 

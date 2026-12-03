@@ -5331,6 +5331,100 @@ class EditorViewModelTest {
         assertTrue("a later commit must save", saved.isNotEmpty())
     }
 
+    @Test
+    fun `a raster that throws is reported, pays the owed save and does not crash`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        val seen = mutableListOf<EditorNotice>()
+        val watcher = launch(testDispatcher) { viewModel.notices.collect { seen += it } }
+        testDispatcher.scheduler.runCurrent()
+        io.mockk.coEvery { GoogleFontCache.getTypeface(any(), any(), any(), any()) } throws
+            IllegalStateException("font failed")
+
+        viewModel.onTextContentChanged(id, "abcdefghij") // owes a save
+        testDispatcher.scheduler.advanceUntilIdle() // an escaped exception would fail the test here
+
+        assertFalse(viewModel.textRasterPendingForTest(id))
+        assertTrue("the owed save is paid for the state as it is", saved.isNotEmpty())
+        assertTrue("the user is told", seen.any { it.kind == NoticeKind.WARNING })
+        saved.clear()
+        viewModel.onLayerEditEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue("later commits still save", saved.isNotEmpty())
+        watcher.cancel()
+    }
+
+    @Test
+    fun `a commit for a layer that is not active still waits for that layer's raster`() = runTest {
+        rasterizeByTextAndSize()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onAddTextLayer()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val (first, second) = viewModel.uiState.value.layers.map { it.id }
+        val saved = captureSaves()
+        slowFonts()
+        viewModel.onTextSizeChanged(first, 120f)
+        testDispatcher.scheduler.advanceTimeBy(10)
+        viewModel.onLayerActivated(second) // the dialog's layer is not the active one
+
+        viewModel.onLayerEditEnd(first)
+        testDispatcher.scheduler.advanceTimeBy(10)
+        assertTrue("no save before first's raster lands", saved.isEmpty())
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, saved.size)
+        val live = viewModel.uiState.value.layers.single { it.id == first }
+        assertEquals(120f, saved.last().layers.single { it.id == first }.textParams!!.fontSizeDp, 0.01f)
+        assertEquals(120f, live.textParams!!.fontSizeDp, 0.01f)
+    }
+
+    private fun duplicatableLayer() {
+        viewModel.setLayers(listOf(lyr("a").copy(bitmap = sizedBitmap(100, 100))))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `a duplicate that fails leaves no undo entry`() = runTest {
+        duplicatableLayer()
+        io.mockk.coEvery { projectRepository.saveArtifact(any(), any(), any()) } throws java.io.IOException("disk full")
+        val before = viewModel.uiState.value.undoCount
+
+        viewModel.onLayerDuplicated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(1, viewModel.uiState.value.layers.size)
+        assertEquals(before, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `a duplicate that is stopped leaves no undo entry`() = runTest {
+        duplicatableLayer()
+        io.mockk.coEvery { projectRepository.saveArtifact(any(), any(), any()) } throws
+            kotlinx.coroutines.CancellationException("stopped")
+        val before = viewModel.uiState.value.undoCount
+
+        viewModel.onLayerDuplicated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(before, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `a duplicate that lands is one undo step`() = runTest {
+        duplicatableLayer()
+        val before = viewModel.uiState.value.undoCount
+
+        viewModel.onLayerDuplicated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.layers.size)
+        assertEquals(before + 1, viewModel.uiState.value.undoCount)
+    }
+
     // ── A cancelled merge leaves no undo entry (audit 2 item 4) ──────────────────────────────────
 
     @Test

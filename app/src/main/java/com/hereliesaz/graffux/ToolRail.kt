@@ -51,9 +51,9 @@ import com.hereliesaz.graffitixr.common.model.is3DIn
 import com.hereliesaz.graffitixr.design.GraffuxIcons
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.RailIcons
-import com.hereliesaz.graffitixr.design.theme.Cyan
-import com.hereliesaz.graffitixr.design.theme.HotPink
-import com.hereliesaz.graffitixr.design.theme.NeonGreen
+import com.hereliesaz.graffitixr.design.theme.Ash
+import com.hereliesaz.graffitixr.design.theme.AshLight
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import kotlin.math.abs
@@ -453,20 +453,20 @@ internal fun shapeModeName(mode: ShapeToolMode): Int = when (mode) {
     ShapeToolMode.STAR -> DesignR.string.shape_mode_star
 }
 
-private val AdjustOnInk = androidx.compose.ui.graphics.Color(0xFF0E0E0F)
+private val AdjustOnInk = com.hereliesaz.graffitixr.design.theme.Ground
 
 /** The 3D slot while "Draw surface" is armed: bright white fill, near-black label. */
 internal val AXIS_ARMED_FILL = androidx.compose.ui.graphics.Color.White
-internal val AXIS_ARMED_INK = androidx.compose.ui.graphics.Color(0xFF0E0E0F)
+internal val AXIS_ARMED_INK = com.hereliesaz.graffitixr.design.theme.Ground
 
 /** The axis cycler's rail id. */
 internal const val AXIS_RAIL_ID = "view.axis"
 
-/** Each rotation axis's colour, as the "Axis:" chip names them: X cyan, Y pink, Z green. */
+/** Each rotation axis's colour, as the "Axis:" chip names them: X ink, Y light grey, Z grey (the axis gizmo also letters them). */
 internal fun RotationAxis.railColor() = when (this) {
-    RotationAxis.X -> Cyan
-    RotationAxis.Y -> HotPink
-    RotationAxis.Z -> NeonGreen
+    RotationAxis.X -> Ink
+    RotationAxis.Y -> AshLight
+    RotationAxis.Z -> Ash
 }
 
 /**

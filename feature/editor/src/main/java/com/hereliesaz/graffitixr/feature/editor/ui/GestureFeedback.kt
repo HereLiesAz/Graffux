@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/ui/GestureFeedback.kt
 package com.hereliesaz.graffitixr.feature.editor.ui
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,9 +39,9 @@ fun GestureFeedback(state: EditorUiState, modifier: Modifier = Modifier, onFeedb
 
     if (showFeedback && !isLocked) {
         val axisLabel = when (state.activeRotationAxis) {
-            RotationAxis.X -> "Axis: X (Cyan)"
-            RotationAxis.Y -> "Axis: Y (Pink)"
-            RotationAxis.Z -> "Axis: Z (Green)"
+            RotationAxis.X -> "X axis"
+            RotationAxis.Y -> "Y axis"
+            RotationAxis.Z -> "Z axis"
         }
 
         Box(
@@ -50,7 +51,7 @@ fun GestureFeedback(state: EditorUiState, modifier: Modifier = Modifier, onFeedb
             Box(
                 modifier = Modifier
                     .padding(top = 16.dp)
-                    .background(Color.DarkGray, RoundedCornerShape(8.dp))
+                    .background(Color.DarkGray, Gx.Corner.Control)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(

@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +66,9 @@ internal fun NamedPalettePanel(book: NamedPaletteBook?, current: Color, onPick: 
         onClick = { newName = ""; creating = true }, modifier = Modifier.testTag("touchColor.palette.new")) {
         Text("New palette")
     }
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(8.dp),
+    ) {
         TextButton(onClick = { onEdit(PaletteEdit.Select(null)) }, enabled = book.activeId != null,
             modifier = Modifier.testTag("touchColor.palette.legacy.active")) {
             Text(if (book.activeId == null) "Default · Saved colours" else "Set saved colours active")
@@ -93,7 +96,9 @@ private fun NamedPaletteCard(palette: NamedPalette, active: Boolean, canDuplicat
         onConfirm = { confirming = false; onEdit(PaletteEdit.Delete(palette.id)) },
         onDismiss = { confirming = false },
     )
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(8.dp),
+    ) {
         Text(palette.name, style = MaterialTheme.typography.titleSmall)
         if (active) Text("Active palette", style = MaterialTheme.typography.labelSmall)
         else TextButton(onClick = { onEdit(PaletteEdit.Select(palette.id)) },
@@ -149,8 +154,14 @@ internal fun NamedPaletteSlots(palette: NamedPalette, current: Color, onPick: (C
                             onLongClick = if (color == null) null else ({ onEdit(PaletteEdit.SetSlot(palette.id, index, null)) }),
                         ).semantics { contentDescription = description }
                             .testTag("touchColor.palette.${palette.id}.slot.$index"), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(face).background(color ?: MaterialTheme.colorScheme.surface, RoundedCornerShape(5.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.size(face)
+                                    .background(color ?: MaterialTheme.colorScheme.surface, Gx.Corner.Control)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline,
+                                    Gx.Corner.Control,
+                                ), contentAlignment = Alignment.Center) {
                                 if (color == null) Text("+", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }

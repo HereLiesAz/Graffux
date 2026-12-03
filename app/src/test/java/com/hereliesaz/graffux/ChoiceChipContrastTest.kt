@@ -56,7 +56,7 @@ class ChoiceChipContrastTest {
         var onSurface = Color.Unspecified
         var surface = Color.Unspecified
         rule.setContent {
-            GraffitiXRTheme(dynamicColor = false) {
+            GraffitiXRTheme() {
                 val s = androidx.compose.material3.MaterialTheme.colorScheme
                 primary = s.primary; onPrimary = s.onPrimary; onSurface = s.onSurface; surface = s.surface
             }

@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -196,7 +197,7 @@ internal fun DesignSheetBody(
             Column(Modifier.widthIn(max = 390.dp).fillMaxWidth().testTag("design.panel.${tab.key}")) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = SheetHeaderHeight).padding(start = StageHeaderStart, end = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = SheetHeaderHeight).padding(start = StageHeaderStart, end = Gx.Space.s12),
                 ) {
                     Text(
                         target?.name ?: "Frames",
@@ -210,7 +211,7 @@ internal fun DesignSheetBody(
                     )
                     if (target == null) DesignChip("Add frame", on = false, toggle = false, tag = "design.addFrame", onClick = actions::addFrame)
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Gx.Space.s4))
                 Box(Modifier.fillMaxWidth().height(SheetBodyHeight).fadeBottom()) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         if (tab == DesignTab.FRAME) ShapeModeRow(shapeMode, actions, Modifier.padding(horizontal = 20.dp))
@@ -242,7 +243,7 @@ internal fun DesignSheetBody(
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Gx.Space.s8))
             }
         }
     }
@@ -289,11 +290,11 @@ internal fun ShapeModeRow(mode: ShapeToolMode, actions: DesignActions, modifier:
 @Composable
 private fun DesignEmpty() {
     Text(
-        "Drag on the canvas to draw a frame, or tap a layer to see its properties.",
+        stringResource(R.string.design_nothing_selected),
         color = DesignInk.Muted,
         fontSize = 14.sp,
         fontFamily = RobotoCondensedFamily,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("design.empty"),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = Gx.Space.s12).testTag("design.empty"),
     )
 }
 
@@ -391,7 +392,7 @@ private fun FieldRow(content: @Composable androidx.compose.foundation.layout.Row
 @Composable
 private fun PanelGrid(fields: List<Triple<String, Float?, (Float) -> Unit>>) {
     fields.chunked(2).forEach { pair ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), modifier = Modifier.fillMaxWidth()) {
             pair.forEach { (label, value, onCommit) ->
                 val tag = when (label) {
                     "°" -> "design.rotation"
@@ -407,7 +408,7 @@ private fun PanelGrid(fields: List<Triple<String, Float?, (Float) -> Unit>>) {
 /** A frame's fill: its swatch and hex, the colour in hand, or none. */
 @Composable
 private fun FillControls(target: DesignTarget, actions: DesignActions, density: DesignDensity) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         DesignSwatch(target.fillArgb, if (density == DesignDensity.SHEET) 28.dp else 20.dp)
         Text(
             target.fillArgb?.let(::designHex) ?: "None",
@@ -479,7 +480,7 @@ internal fun PropertiesPanel(
     ) {
         Column(
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(start = 16.dp, end = logoClearance),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(start = Gx.Space.s16, end = logoClearance),
         ) {
             Text(
                 target?.kind ?: "DESIGN",
@@ -498,16 +499,16 @@ internal fun PropertiesPanel(
                 modifier = Modifier.testTag("design.sidePanel.name"),
             )
         }
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(start = Gx.Space.s16, end = Gx.Space.s16, bottom = Gx.Space.s12), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesignChip("Design", on = true, tag = "design.sidePanel.tab.design", onClick = {}, height = 36.dp)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            ShapeModeRow(shapeMode, actions, Modifier.padding(horizontal = 16.dp))
+            ShapeModeRow(shapeMode, actions, Modifier.padding(horizontal = Gx.Space.s16))
             if (target == null) {
                 DesignPanelSection("design.section.empty") {
                     DesignSectionHeader("Frames", action = "+", actionLabel = "Add a frame", onAction = actions::addFrame)
                     Text(
-                        "Drag on the canvas to draw a frame, or tap a layer to see its properties.",
+                        stringResource(R.string.design_nothing_selected),
                         color = DesignInk.Muted,
                         fontSize = 13.sp,
                         fontFamily = RobotoCondensedFamily,
@@ -537,8 +538,8 @@ internal fun PropertiesPanel(
 internal fun PlacementSetting(placement: PropertiesPlacement, onPlacement: (PropertiesPlacement) -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.fillMaxWidth().drawTopRuleFull().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp).testTag("design.placement"),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4),
+        modifier = modifier.fillMaxWidth().drawTopRuleFull().padding(start = Gx.Space.s16, end = Gx.Space.s12, top = 10.dp, bottom = 10.dp).testTag("design.placement"),
     ) {
         Text(stringResource(R.string.design_show_properties_in), color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
         PropertiesPlacement.entries.forEach { p ->

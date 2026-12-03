@@ -14,8 +14,7 @@ import com.hereliesaz.graffitixr.common.model.is3DIn
 import com.hereliesaz.graffitixr.common.scene.SurfaceProfile
 import com.hereliesaz.graffitixr.common.scene.ModelLayerContent
 import com.hereliesaz.graffitixr.common.scene.SpatialLayerContent
-import com.hereliesaz.graffitixr.design.theme.Cyan
-import com.hereliesaz.graffitixr.design.theme.HotPink
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.White
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,15 +33,18 @@ class LayerTile3DOutlineTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    /** The current paint colour: the only chroma, and what a lit 2D tile is ringed in. */
+    private val paint = androidx.compose.ui.graphics.Color(0xFFFF3EA5)
+
     private val on = RailLight(active = true, secondary = false)
     private val off = RailLight(active = false, secondary = false)
 
     @Test
     fun `each of the four states wears its outline`() {
-        assertEquals(2.dp to HotPink, layerOutline(is3D = false, light = on, accent = HotPink))
-        assertEquals(2.dp to Cyan, layerOutline(is3D = true, light = on, accent = HotPink))
-        assertNull(layerOutline(is3D = false, light = off, accent = HotPink))
-        assertEquals(1.dp to White, layerOutline(is3D = true, light = off, accent = HotPink))
+        assertEquals(2.dp to paint, layerOutline(is3D = false, light = on, accent = paint))
+        assertEquals(2.dp to Ink, layerOutline(is3D = true, light = on, accent = paint))
+        assertNull(layerOutline(is3D = false, light = off, accent = paint))
+        assertEquals(1.dp to White, layerOutline(is3D = true, light = off, accent = paint))
     }
 
     @Test
@@ -93,7 +95,7 @@ class LayerTile3DOutlineTest {
             }
         }
         rule.onNodeWithTag("rail.${layerRailId("obj")}").assertContentDescriptionContains(", 3D", substring = true)
-        assertEquals(2.dp to Cyan, layerOutline(is3D = model.is3DIn(listOf(model)), light = on, accent = HotPink))
-        assertEquals(1.dp to White, layerOutline(is3D = model.is3DIn(listOf(model)), light = off, accent = HotPink))
+        assertEquals(2.dp to Ink, layerOutline(is3D = model.is3DIn(listOf(model)), light = on, accent = paint))
+        assertEquals(1.dp to White, layerOutline(is3D = model.is3DIn(listOf(model)), light = off, accent = paint))
     }
 }

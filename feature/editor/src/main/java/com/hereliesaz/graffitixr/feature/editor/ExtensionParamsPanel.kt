@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -207,7 +208,7 @@ private fun ControlRow(
                                     } else {
                                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                                     },
-                                    RoundedCornerShape(12.dp),
+                                    Gx.Corner.Panel,
                                 )
                                 .clickable { onParamChanged(control.key, ParamValue.Str(option.value)) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp),

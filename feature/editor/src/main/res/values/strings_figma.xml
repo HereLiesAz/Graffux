@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="figma_figma">Figma</string>
+    <string name="figma_figma_file_link">Figma file link</string>
+    <string name="figma_open">Open</string>
+    <string name="figma_paste_a_figma_file_link">Paste a Figma file link.</string>
+    <string name="figma_select_frames_to_import">Select frames to import</string>
+    <string name="figma_disconnect">Disconnect</string>
+    <string name="figma_personal_access_token">Personal access token</string>
+    <string name="figma_connect">Connect</string>
+    <string name="figma_token_hint">Needs a Figma personal access token with file read access. Create one under Settings, Security.</string>
+    <plurals name="figma_import_frames">
+        <item quantity="one">Import %1$d frame</item>
+        <item quantity="other">Import %1$d frames</item>
+    </plurals>
+</resources>

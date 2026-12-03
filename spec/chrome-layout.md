@@ -23,7 +23,7 @@ preview) there is nothing to avoid.
 - An element reports itself with `Modifier.chromeObstacle()`. It records the element's
   screen bounds (`screenBounds()`) after every layout and withdraws it when the element leaves composition, so
   rotation, insets, handedness, a docked panel and the number of rails are all reflected live.
-- Registered today: every `RailPill` (tool rails, the layers rail, the history pill, floating
+- Registered today: every `RailPill` (an opaque, square-cornered panel; tool rails, the layers rail, the history pill, floating
   toolboxes), the top bar's pill, and the docked `PropertiesPanel`. A new rail built from `RailPill`
   (the rail designer's) registers itself; anything else that must be avoided adds the modifier.
 - Apply it to the drawn surface, not to a padded or larger parent.

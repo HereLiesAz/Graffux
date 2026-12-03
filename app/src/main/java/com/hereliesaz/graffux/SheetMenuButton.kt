@@ -37,7 +37,7 @@ internal fun SheetMenuButton(
 ) {
     val description = stringResource(R.string.sheet_menu_description)
     val label = stringResource(if (open) R.string.sheet_close else R.string.sheet_menu_open)
-    val state = stringResource(if (open) R.string.sheet_menu_state_open else R.string.sheet_menu_state_closed)
+    val state = stringResource(if (open) R.string.logo_menu_state_open else R.string.logo_menu_state_closed)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -66,5 +66,5 @@ internal fun SheetMenuButton(
 }
 
 @Suppress("MagicNumber")
-private val SheetOpenFill = Color(0xFF161618)
+private val SheetOpenFill = com.hereliesaz.graffitixr.design.theme.Graphite900
 private val MenuGlyphSize = 22.dp

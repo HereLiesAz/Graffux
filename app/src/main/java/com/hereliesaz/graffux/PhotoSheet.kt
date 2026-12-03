@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -259,9 +260,9 @@ internal fun HslEyedropperOverlay(
 
 /** The photo tools' colours and sizes, from the mockup. */
 internal object PhotoSheetStyle {
-    val Ink = Color(0xFFEDEDED)
-    val Muted = Color(0xFFB4B4BA)
-    val Track = Color(0xFF3A3A3F)
+    val Ink = com.hereliesaz.graffitixr.design.theme.Ink
+    val Muted = com.hereliesaz.graffitixr.design.theme.AshLight
+    val Track = com.hereliesaz.graffitixr.design.theme.Graphite600
     val HeaderHeight = 44.dp
 
     /** A slider row narrower than this stacks its track under its label and value. */
@@ -269,7 +270,7 @@ internal object PhotoSheetStyle {
 
     /** A header narrower than this puts its buttons on a line under its title. */
     val StackedHeader = 280.dp
-    val HeaderStart = 16.dp
+    val HeaderStart = Gx.Space.s16
     val BodyHeight = 240.dp
 
     /** Curves is taller: on the menu's narrow pane its chips wrap and Levels stacks, and the graph keeps its room. */
@@ -280,8 +281,8 @@ internal object PhotoSheetStyle {
     val NarrowRow = 280.dp
 
     /** Below the header and above the tab list: 96 − 92 and 344 − 336. */
-    val HeaderGap = 4.dp
-    val TabsGap = 8.dp
+    val HeaderGap = Gx.Space.s4
+    val TabsGap = Gx.Space.s8
     val BodyFade = 28.dp
 
     /** The tablet and desktop keep the slider column at phone width, centred. */
@@ -360,8 +361,8 @@ internal fun PhotoHeader(
         // On the menu's narrow photo pane (the card between two rails) the title would be left a few letters: the
         // buttons drop to a line of their own and the title keeps the full width.
         if (maxWidth < PhotoSheetStyle.StackedHeader) {
-            Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp)) {
-                PhotoHeaderTitle(title, Modifier.fillMaxWidth().padding(top = 8.dp))
+            Column(Modifier.fillMaxWidth().padding(start = Gx.Space.s8, end = Gx.Space.s8)) {
+                PhotoHeaderTitle(title, Modifier.fillMaxWidth().padding(top = Gx.Space.s8))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End,
@@ -374,10 +375,10 @@ internal fun PhotoHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(PhotoSheetStyle.HeaderHeight)
-                    .padding(start = PhotoSheetStyle.HeaderStart, end = 12.dp),
+                    .padding(start = PhotoSheetStyle.HeaderStart, end = Gx.Space.s12),
             ) {
                 PhotoHeaderTitle(title, Modifier.weight(1f))
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Gx.Space.s4))
                 PhotoHeaderActions(tool, actions, eyedropper, onReset, overlay)
             }
         }
@@ -412,15 +413,15 @@ private fun PhotoHeaderActions(
     if (overlay != null) OverlayToggle(overlay)
     if (eyedropper != null) {
         EyedropperButton(eyedropper, actions)
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(Gx.Space.s4))
     }
     CompareButton(actions)
-    Spacer(Modifier.width(4.dp))
+    Spacer(Modifier.width(Gx.Space.s4))
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(Gx.Corner.Panel)
             .semantics {
                 role = Role.Button
                 onClick(label = resetLabel) { reset(); true }
@@ -459,7 +460,7 @@ private fun EyedropperButton(state: PhotoSheetState, actions: PhotoActions) {
         Icon(
             RailIcons.Eyedropper,
             contentDescription = pickLabel,
-            tint = if (on) Color(0xFF0E0E0F) else PhotoSheetStyle.Muted,
+            tint = if (on) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Muted,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -653,12 +654,12 @@ internal fun PhotoSliderRow(
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = Gx.Space.s12)
                     .fillMaxWidth()
                     .requiredHeight(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(Gx.Corner.Panel)
                     .background(RailFill)
-                    .border(1.dp, RailBorder, RoundedCornerShape(28.dp)),
+                    .border(1.dp, RailBorder, Gx.Corner.Panel),
             )
         }
         // A pane too narrow for label, track and value in a line (the menu's card between two rails) stacks them: the
@@ -731,7 +732,7 @@ internal fun PhotoSliderRow(
             ) {
                 trackWidth = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                 val thumb = 20.dp
-                Box(Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(PhotoSheetStyle.Track))
+                Box(Modifier.fillMaxWidth().height(2.dp).clip(Gx.Corner.Control).background(PhotoSheetStyle.Track))
                 Box(
                     Modifier
                         .offset(x = (maxWidth - thumb) * slider.fraction(value))
@@ -740,12 +741,12 @@ internal fun PhotoSliderRow(
                 )
             }
         }
-        val sidePad = if (stacked) 8.dp else if (dragging) 32.dp else 20.dp
+        val sidePad = if (stacked) Gx.Space.s8 else if (dragging) 32.dp else 20.dp
         if (stacked) {
             Column(
-                Modifier.fillMaxWidth().padding(start = sidePad, end = if (dragging) 12.dp else 8.dp),
+                Modifier.fillMaxWidth().padding(start = sidePad, end = if (dragging) Gx.Space.s12 else Gx.Space.s8),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Space.s24)) {
                     val labelModifier = Modifier.weight(1f)
                     val valueModifier = Modifier
             Text(
@@ -758,7 +759,7 @@ internal fun PhotoSliderRow(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = labelModifier,
             )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Gx.Space.s8))
             Text(
                 slider.display(value),
                 color = if (dragging) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,

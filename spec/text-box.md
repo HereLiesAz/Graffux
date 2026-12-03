@@ -60,9 +60,12 @@ finish, so two never write the same PNG at once.
 
 Limits. A slider drag re-rasters on every move and each raster rewrites the PNG, but the manifest is written only
 on commit, so a process kill mid-drag leaves the new pixels beside the previous params and frame until the
-next save. A raster that fails (out of memory, font load) does not land; if it was the newest, the layer's
-in-flight mark is dropped and the owed save is paid for the state as it is. A layer removed mid-raster drops its
-marks with its jobs. A commit defers only for the layer being committed; other layers save at once.
+next save. A commit defers its save only for the layer it names (the text dialog passes its own layer, active or
+not); any other layer saves at once. A raster that throws (out of memory, font load) is caught, not rethrown: if
+it was the newest for its layer, its in-flight mark is dropped, the owed save is paid for the state as it is
+(the previous params beside the previous pixels), and a warning notice says the edit was not applied. A raster
+superseded by a newer one leaves the layer's marks to the newer one. A layer removed mid-raster drops its marks
+with its jobs.
 
 ## Local box
 

@@ -3,6 +3,9 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.R as DesignR
+import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
@@ -10,8 +13,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import com.hereliesaz.graffitixr.design.theme.Amber
-import com.hereliesaz.graffitixr.design.theme.NeonGreen
+import com.hereliesaz.graffitixr.design.theme.Ash
+import com.hereliesaz.graffitixr.design.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -123,10 +126,9 @@ fun StoreWindow(
     var pendingUninstall by remember { mutableStateOf<InstalledExtension?>(null) }
     pendingUninstall?.let { target ->
         ConfirmDialog(
-            title = "Uninstall extension?",
-            message = "\"${target.manifest.name}\" and everything it added — its brushes, LUTs, " +
-                "filters — will be removed. This can't be undone.",
-            confirmLabel = "Uninstall",
+            title = stringResource(R.string.store_uninstall_add_on),
+            message = stringResource(R.string.store_uninstall_message, target.manifest.name),
+            confirmLabel = stringResource(R.string.store_uninstall),
             onConfirm = { onUninstall(target.id); pendingUninstall = null },
             onDismiss = { pendingUninstall = null },
         )
@@ -134,13 +136,20 @@ fun StoreWindow(
 
     ToolSurface(
         kind = SurfaceKind.BROWSER,
-        title = if (tab == StoreTab.BROWSE) "Add-ons" else "Extensions",
+        title = if (tab == StoreTab.BROWSE) stringResource(R.string.store_add_ons)
+            else stringResource(R.string.store_installed),
         onDismiss = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StoreTabChip(text = "Browse", selected = tab == StoreTab.BROWSE) { tab = StoreTab.BROWSE }
-                StoreTabChip(text = "Installed", selected = tab == StoreTab.INSTALLED) { tab = StoreTab.INSTALLED }
+                StoreTabChip(
+                    text = stringResource(R.string.store_browse),
+                    selected = tab == StoreTab.BROWSE,
+                ) { tab = StoreTab.BROWSE }
+                StoreTabChip(
+                    text = stringResource(R.string.store_installed),
+                    selected = tab == StoreTab.INSTALLED,
+                ) { tab = StoreTab.INSTALLED }
             }
 
             Spacer(Modifier.height(10.dp))
@@ -194,10 +203,10 @@ private fun StoreTabChip(text: String, selected: Boolean, onClick: () -> Unit) {
                 } else {
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                 },
-                RoundedCornerShape(12.dp),
+                Gx.Corner.Panel,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = Gx.Space.s8),
     ) {
         Text(
             text,
@@ -219,11 +228,15 @@ private fun InstalledTab(
 ) {
     if (installed.isEmpty()) {
         Text(
-            text = "No extensions installed yet. Brushes, colour grades and filters come from the add-on catalog.",
+            text = stringResource(R.string.store_no_add_ons_installed),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        GraffuxButton(text = "Browse Add-ons", onClick = onBrowse, shape = GraffuxButtonShape.RECTANGLE)
+        GraffuxButton(
+            text = stringResource(R.string.store_browse_add_ons),
+            onClick = onBrowse,
+            shape = GraffuxButtonShape.RECTANGLE,
+        )
         return
     }
     // Plain Column, not LazyColumn: this whole window's content already sits inside ToolSurface's
@@ -281,12 +294,12 @@ private fun BrowseTab(
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
     ) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChanged,
-            label = { Text("Search brushes, LUTs, filters…") },
+            label = { Text(stringResource(R.string.store_search_brushes_colour_grades_filte)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearch() }),
@@ -298,22 +311,26 @@ private fun BrowseTab(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                CircularProgressIndicator(modifier = Modifier.size(Gx.Space.s24))
             }
         }
 
         error?.let {
             Text(
-                "Couldn't reach the add-on catalog: $it.",
+                stringResource(R.string.store_catalog_unreachable, it),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
-            GraffuxButton(text = "Retry", onClick = onSearch, shape = GraffuxButtonShape.RECTANGLE)
+            GraffuxButton(
+                text = stringResource(R.string.store_retry),
+                onClick = onSearch,
+                shape = GraffuxButtonShape.RECTANGLE,
+            )
         }
 
         if (!loading && error == null && results.isEmpty()) {
             Text(
-                "No packages found.",
+                stringResource(R.string.store_nothing_found),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -345,27 +362,30 @@ private fun BrowseTab(
         // longer the only door in.
         // Restores licences bought in-app, on azphalt.store or in a store app, and installs what is missing.
         GraffuxButton(
-            text = "Restore purchases",
+            text = stringResource(R.string.store_restore_purchases),
             onClick = onRestorePurchases,
             shape = GraffuxButtonShape.RECTANGLE,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FullWidthButtonHeight)
-                .padding(top = 4.dp),
+                .padding(top = Gx.Space.s4),
         )
         // A card purchase on a reinstalled or new device: the buyer cookie is never backed up, so the
         // code azphalt.store showed at checkout (or its success link) brings it back.
         TextButton(onClick = { askCode = true }, modifier = Modifier.fillMaxWidth().heightIn(min = MinTouch)) {
-            Text("Restore with a purchase code", style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.store_restore_with_a_purchase_code),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         GraffuxButton(
-            text = "Other sources (Add-ons app / browser)…",
+            text = stringResource(R.string.store_other_sources),
             onClick = onOtherSources,
             shape = GraffuxButtonShape.RECTANGLE,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FullWidthButtonHeight)
-                .padding(top = 4.dp),
+                .padding(top = Gx.Space.s4),
         )
     }
 }
@@ -387,7 +407,7 @@ private fun PackageCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
             .padding(10.dp),
     ) {
         // The repository API's own preview.image is documented as EITHER an absolute https: URL OR
@@ -411,7 +431,7 @@ private fun PackageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.3f), RoundedCornerShape(6.dp)),
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.3f), Gx.Corner.Control),
             )
             Spacer(Modifier.height(6.dp))
         }
@@ -423,7 +443,7 @@ private fun PackageCard(
                     pkg.author?.let { append(it) }
                     if (pkg.priceStatus.isPaid) {
                         if (isNotEmpty()) append(" · ")
-                        append(shownPrice(pkg.price, buyPrice) ?: "Paid")
+                        append(shownPrice(pkg.price, buyPrice) ?: stringResource(R.string.store_paid))
                     }
                     pkg.rating?.let {
                         if (isNotEmpty()) append(" · ")
@@ -459,7 +479,7 @@ private fun PackageCard(
                 ) { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
 
                 updateVersion != null -> GraffuxButton(
-                    text = "Update to $updateVersion",
+                    text = stringResource(R.string.store_update_to, updateVersion),
                     onClick = onInstall,
                     shape = GraffuxButtonShape.RECTANGLE,
                     contentPadding = CardActionPadding,
@@ -470,7 +490,7 @@ private fun PackageCard(
                 // codebase, and a full-opacity button that looks exactly like "Get"/"Buy" next to it
                 // but silently no-ops on tap reads as broken, not as "already installed".
                 installed -> Text(
-                    text = "Installed",
+                    text = stringResource(R.string.store_installed),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -483,7 +503,7 @@ private fun PackageCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Gx.Space.s8))
                     Text(purchase.step, style = MaterialTheme.typography.bodySmall)
                 }
 
@@ -494,14 +514,14 @@ private fun PackageCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "Finish paying in the browser. It installs when the payment goes through.",
+                        stringResource(R.string.store_finish_paying_in_the_browser_it_in),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     TextButton(onClick = onCheckAgain, modifier = Modifier.heightIn(min = MinTouch)) {
-                        Text("I've paid — check now")
+                        Text(stringResource(R.string.store_check_payment))
                     }
                 }
 
@@ -517,7 +537,7 @@ private fun PackageCard(
                         modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     TextButton(onClick = onCheckAgain, modifier = Modifier.heightIn(min = MinTouch)) {
-                        Text("Check again")
+                        Text(stringResource(R.string.store_check_again))
                     }
                 }
 
@@ -544,7 +564,7 @@ private fun PackageCard(
                 }
 
                 else -> GraffuxButton(
-                    text = "Get",
+                    text = stringResource(R.string.store_get),
                     onClick = onInstall,
                     shape = GraffuxButtonShape.RECTANGLE,
                     contentPadding = CardActionPadding,
@@ -569,7 +589,7 @@ private fun InstalledExtensionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), Gx.Corner.Control)
             .padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -587,7 +607,7 @@ private fun InstalledExtensionCard(
             }
         }
         if (capabilities.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Gx.Space.s4))
             Text(capabilities.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted)
         }
         Spacer(Modifier.height(6.dp))
@@ -598,7 +618,7 @@ private fun InstalledExtensionCard(
                 }
             } else {
                 GraffuxButton(
-                    text = "Update to $updateVersion",
+                    text = stringResource(R.string.store_update_to, updateVersion),
                     onClick = onUpdate,
                     shape = GraffuxButtonShape.RECTANGLE,
                     contentPadding = CardActionPadding,
@@ -608,7 +628,7 @@ private fun InstalledExtensionCard(
             Spacer(Modifier.height(6.dp))
         }
         GraffuxButton(
-            text = "Uninstall",
+            text = stringResource(R.string.store_uninstall),
             onClick = onUninstall,
             shape = GraffuxButtonShape.RECTANGLE,
             contentPadding = CardActionPadding,
@@ -620,22 +640,24 @@ private fun InstalledExtensionCard(
 /** A card-row action button's content padding — AzButton's own default is sized for a primary,
  *  standalone call to action; a repeated per-card "Get"/"Buy"/"Update"/"Uninstall" button reads as
  *  oversized next to the card it belongs to at that size. */
-private val CardActionPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+private val CardActionPadding = PaddingValues(horizontal = Gx.Space.s16, vertical = 6.dp)
 
 @Composable
 private fun SignatureBadge(status: SignatureStatus) {
     val (text, color) = when (status) {
-        SignatureStatus.SIGNED_TRUSTED -> "Verified" to NeonGreen
-        SignatureStatus.SIGNED_UNTRUSTED -> "Signed" to Amber
-        SignatureStatus.UNSIGNED -> "Unsigned" to MaterialTheme.colorScheme.onSurfaceVariant
-        SignatureStatus.INVALID -> "Invalid" to MaterialTheme.colorScheme.error
+        SignatureStatus.SIGNED_TRUSTED -> stringResource(R.string.store_verified) to Ink
+        SignatureStatus.SIGNED_UNTRUSTED -> stringResource(R.string.store_signed) to Ash
+        SignatureStatus.UNSIGNED -> stringResource(
+            R.string.store_unsigned,
+        ) to MaterialTheme.colorScheme.onSurfaceVariant
+        SignatureStatus.INVALID -> stringResource(R.string.store_invalid) to MaterialTheme.colorScheme.error
     }
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = color,
         modifier = Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
+            .background(color.copy(alpha = 0.12f), Gx.Corner.Control)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     )
 }
@@ -643,26 +665,31 @@ private fun SignatureBadge(status: SignatureStatus) {
 @Composable
 private fun rememberExtensionCapabilities(extension: InstalledExtension): List<String> {
     val m = extension.manifest
-    return remember(extension.id) {
+    val depth = stringResource(R.string.store_depth)
+    val filter = stringResource(R.string.store_filter)
+    val tool = stringResource(R.string.store_tool)
+    val command = stringResource(R.string.store_command)
+    val unsupportedFmt = stringResource(R.string.store_not_supported)
+    return remember(extension.id, depth, filter, tool, command, unsupportedFmt) {
         buildList {
             // Per asset, not per type: `onnx` is supported only with role `depth`.
             for (asset in m.assets.filter(HostAssetSupport::isSupported)) {
                 val label = if (asset.type == AssetType.ONNX) {
-                    "Depth"
+                    depth
                 } else {
                     asset.type.wire.replaceFirstChar { it.uppercase() }
                 }
                 if (label !in this) add(label)
             }
             m.contributes?.let { c ->
-                if (c.filters.isNotEmpty()) add("Filter")
-                if (c.tools.isNotEmpty()) add("Tool")
-                if (c.commands.isNotEmpty()) add("Command")
+                if (c.filters.isNotEmpty()) add(filter)
+                if (c.tools.isNotEmpty()) add(tool)
+                if (c.commands.isNotEmpty()) add(command)
             }
             val unsupported = m.assets.filter { !HostAssetSupport.isSupported(it) && it.type != AssetType.UNKNOWN }
                 .map { it.type }.distinct()
             if (unsupported.isNotEmpty()) {
-                add("(${unsupported.joinToString { it.wire }} not supported)")
+                add(unsupportedFmt.format(unsupported.joinToString { it.wire }))
             }
         }
     }
@@ -712,26 +739,28 @@ private fun RestoreCodeDialog(onRestore: (String) -> Unit, onDismiss: () -> Unit
     RegisterModalSurface()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restore with a purchase code") },
+        title = { Text(stringResource(R.string.store_restore_with_a_purchase_code)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 Text(
-                    "Paste the purchase code (it starts with cs_) or the link from your azphalt.store " +
-                        "checkout. Every card purchase you made comes back with it.",
+                    stringResource(R.string.store_restore_code_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
                     value = code,
                     onValueChange = { code = it },
-                    label = { Text("Purchase code or link") },
+                    label = { Text(stringResource(R.string.store_purchase_code_or_link)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onRestore(code) }, enabled = code.isNotBlank()) { Text("Restore") }
+            TextButton(
+                onClick = { onRestore(code) },
+                enabled = code.isNotBlank(),
+            ) { Text(stringResource(R.string.store_restore)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.cancel_button)) } },
     )
 }

@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -205,7 +206,7 @@ private fun TraitTag(label: String, tint: Color) {
         style = MaterialTheme.typography.labelSmall,
         maxLines = 1,
         modifier = Modifier
-            .background(tint.copy(alpha = TAG_ALPHA), RoundedCornerShape(6.dp))
+            .background(tint.copy(alpha = TAG_ALPHA), Gx.Corner.Control)
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .testTag("carousel.brushcard.trait"),
     )

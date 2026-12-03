@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,7 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.OverlayLayer
-import com.hereliesaz.graffitixr.design.theme.HotPink
+import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 
 data class AdjustmentsState(
@@ -85,7 +86,7 @@ fun AdjustmentsPanel(
     // editor screen, closing nothing.
     if (!showKnobs && !showColorBalance) return
 
-    val bottomPadding = if (isLandscape) 16.dp else (screenHeight * 0.0f)
+    val bottomPadding = if (isLandscape) Gx.Space.s16 else (screenHeight * 0.0f)
 
     // Resolve active layer properties
     val activeLayer = state.activeLayer
@@ -105,7 +106,7 @@ fun AdjustmentsPanel(
             .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = trigger, backCloses = false)
             .padding(bottom = bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s16)
     ) {
         // The one way to leave this panel that doesn't depend on tapping the canvas — which, for
         // the (very common) case of a blank or full-screen active layer, hits the layer instead

@@ -44,12 +44,12 @@ data class CurvesStyle(
     companion object {
         val Default = CurvesStyle()
         val Photo = CurvesStyle(
-            frame = Color(0xFF2A2A2E),
+            frame = com.hereliesaz.graffitixr.design.theme.Graphite700,
             frameFill = Color(0x990E0E0F),
             grid = Color(0xFF1E1E21),
-            diagonal = Color(0xFF3A3A3F),
+            diagonal = com.hereliesaz.graffitixr.design.theme.Graphite600,
             histogram = Color(0xB33A3A3F),
-            line = Color(0xFFEDEDED),
+            line = com.hereliesaz.graffitixr.design.theme.Ink,
             lineWidthDp = 2f,
             pointRadiusDp = 6f,
             cornerDp = 6f,

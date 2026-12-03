@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_animation">Animation</string>
+    <string name="anim_prev">Prev</string>
+    <string name="anim_pause">Pause</string>
+    <string name="anim_play">Play</string>
+    <string name="anim_next">Next</string>
+    <string name="anim_add_frame">Add frame</string>
+    <string name="anim_playback">Playback</string>
+    <string name="anim_start">Start</string>
+    <string name="anim_end">End</string>
+    <string name="anim_re_render_draft_preview">Re-render draft preview</string>
+    <string name="anim_render_draft_preview">Render draft preview</string>
+    <string name="anim_buffering_the_selected_play_range">Buffering the selected play range.</string>
+    <string name="anim_preview_ready">Preview ready.</string>
+    <string name="anim_pre_render_this_range_for_lighter">Pre-render this range for lighter playback.</string>
+    <string name="anim_onion_skin">Onion skin</string>
+    <string name="anim_export_gif">Export GIF</string>
+    <string name="anim_time_lapse">Time-lapse</string>
+    <string name="anim_records_each_stroke_saves_to_downl">Records each stroke. Saves to Downloads on stop.</string>
+    <string name="anim_record">Record</string>
+    <string name="anim_frame_of">Frame %1$d / %2$d</string>
+    <string name="anim_hold">Hold this frame  %1$d×</string>
+    <string name="anim_duration">Frame duration  %1$d ms</string>
+    <string name="anim_range">Play range  %1$d–%2$d</string>
+    <string name="anim_rendering">Rendering preview  %1$d/%2$d</string>
+    <string name="anim_preview_failed">Preview failed: %1$s</string>
+    <string name="anim_past">Past  %1$d</string>
+    <string name="anim_future">Future  %1$d</string>
+</resources>

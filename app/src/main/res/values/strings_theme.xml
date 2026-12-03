@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_high_contrast">High contrast</string>
+    <string name="settings_high_contrast_hint">Pure black and white, thick lines.</string>
+    <plurals name="settings_stroke_data_waiting">
+        <item quantity="one">%1$d file waiting here.</item>
+        <item quantity="other">%1$d files waiting here.</item>
+    </plurals>
+</resources>
