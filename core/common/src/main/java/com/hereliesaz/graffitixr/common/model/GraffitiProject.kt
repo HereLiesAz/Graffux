@@ -159,7 +159,8 @@ data class GraffitiProject(
     val exportRegion: ExportRegion = ExportRegion.DEFAULT,
 
     // The workspace colour (ARGB; formerly the artboard's page colour), behind every layer and filling the export.
-    // Part of the document, as in Procreate and Photoshop: null (every project saved before this field) opens with the default colour
+    // Part of the document, as in Procreate and Photoshop: null (every project saved before this field) opens with the
+    // default colour
     // (the Settings preference, which no control writes yet, so the built-in default today) and leaves it
     // unsaved until the user picks one. Additive with a default, so no format bump: an older
     // build reads the file with ignoreUnknownKeys and only loses the colour if it re-saves.

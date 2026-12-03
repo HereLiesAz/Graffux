@@ -1,8 +1,11 @@
 package com.hereliesaz.graffitixr.common.model
 
 import androidx.compose.ui.geometry.Rect
-import kotlinx.serialization.SerialName
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -18,26 +21,18 @@ import kotlin.math.roundToInt
  *
  * Resolution is pure and lives in [ExportRegions] so it can be tested without Android.
  */
-@Serializable
+@Serializable(with = ExportRegionSerializer::class)
 sealed interface ExportRegion {
     /** The box of the frame layer [layerId]. */
-    @Serializable
-    @SerialName("frame")
     data class Frame(val layerId: String) : ExportRegion
 
     /** The bounding box of the selection that is active when the export runs. */
-    @Serializable
-    @SerialName("selection")
     data object SelectionBounds : ExportRegion
 
     /** The bounding box of every layer with pixels. */
-    @Serializable
-    @SerialName("content")
     data object ContentBounds : ExportRegion
 
     /** A user-defined [width] x [height] document, in pixels. */
-    @Serializable
-    @SerialName("size")
     data class Explicit(val width: Int, val height: Int) : ExportRegion
 
     companion object {
@@ -99,22 +94,18 @@ object ExportRegions {
      * The centred aspect-fit of a [docW] x [docH] document inside a [worldW] x [worldH] world as
      * `[left, top, width, height]`. Degenerate inputs fall back to the whole world.
      */
-    fun fitCentred(worldW: Int, worldH: Int, docW: Int, docH: Int): FloatArray {
-        if (worldW <= 0 || worldH <= 0 || docW <= 0 || docH <= 0) {
-            return floatArrayOf(0f, 0f, worldW.toFloat(), worldH.toFloat())
-        }
+    fun fitCentred(worldW: Int, worldH: Int, docW: Int, docH: Int): FloatArray =
+        fitRect(worldW, worldH, docW, docH).let { floatArrayOf(it.left, it.top, it.width, it.height) }
+
+    private fun fitRect(worldW: Int, worldH: Int, docW: Int, docH: Int): Rect {
+        if (minOf(worldW, worldH, docW, docH) <= 0) return Rect(0f, 0f, worldW.toFloat(), worldH.toFloat())
         val worldAspect = worldW.toFloat() / worldH.toFloat()
         val docAspect = docW.toFloat() / docH.toFloat()
-        val w: Float
-        val h: Float
-        if (docAspect > worldAspect) {
-            w = worldW.toFloat()
-            h = w / docAspect
-        } else {
-            h = worldH.toFloat()
-            w = h * docAspect
-        }
-        return floatArrayOf((worldW - w) / HALF, (worldH - h) / HALF, w, h)
+        val w = if (docAspect > worldAspect) worldW.toFloat() else worldH.toFloat() * docAspect
+        val h = if (docAspect > worldAspect) worldW.toFloat() / docAspect else worldH.toFloat()
+        val left = (worldW - w) / HALF
+        val top = (worldH - h) / HALF
+        return Rect(left, top, left + w, top + h)
     }
 
     /**
@@ -130,8 +121,8 @@ object ExportRegions {
     }
 
     private fun explicit(region: ExportRegion.Explicit, sources: ExportSources): ExportRect {
-        val art = fitCentred(sources.worldWidth, sources.worldHeight, region.width, region.height)
-        return ExportRect(art[0], art[1], art[2], art[3], region.width, region.height, fitsWorld = true)
+        val art = fitRect(sources.worldWidth, sources.worldHeight, region.width, region.height)
+        return ExportRect(art.left, art.top, art.width, art.height, region.width, region.height, fitsWorld = true)
     }
 
     private fun boxed(box: Rect?, sources: ExportSources): ExportRect {
@@ -141,5 +132,51 @@ object ExportRegions {
         val outW = (r.width * scale).roundToInt().coerceAtLeast(1)
         val outH = (r.height * scale).roundToInt().coerceAtLeast(1)
         return ExportRect(r.left, r.top, r.width, r.height, outW, outH, fitsWorld = false)
+    }
+}
+
+/** The flat JSON shape of an [ExportRegion]: `type` is `frame`, `selection`, `content` or `size`. */
+@Serializable
+private class ExportRegionJson(
+    val type: String = TYPE_CONTENT,
+    val layerId: String? = null,
+    val width: Int = 0,
+    val height: Int = 0,
+)
+
+private const val SERIAL_NAME = "com.hereliesaz.graffitixr.common.model.ExportRegion"
+private const val TYPE_FRAME = "frame"
+private const val TYPE_SELECTION = "selection"
+private const val TYPE_CONTENT = "content"
+private const val TYPE_SIZE = "size"
+
+/**
+ * Writes an [ExportRegion] as one flat object rather than a polymorphic one, so the project model stays free of
+ * polymorphic kinds (the archive Uri walker relies on that). An unknown `type`, a frame with no id, or a size with
+ * a non-positive side reads as content bounds.
+ */
+object ExportRegionSerializer : KSerializer<ExportRegion> {
+    override val descriptor: SerialDescriptor =
+        SerialDescriptor(SERIAL_NAME, ExportRegionJson.serializer().descriptor)
+
+    override fun serialize(encoder: Encoder, value: ExportRegion) {
+        val flat = when (value) {
+            is ExportRegion.Frame -> ExportRegionJson(TYPE_FRAME, layerId = value.layerId)
+            ExportRegion.SelectionBounds -> ExportRegionJson(TYPE_SELECTION)
+            ExportRegion.ContentBounds -> ExportRegionJson(TYPE_CONTENT)
+            is ExportRegion.Explicit -> ExportRegionJson(TYPE_SIZE, width = value.width, height = value.height)
+        }
+        encoder.encodeSerializableValue(ExportRegionJson.serializer(), flat)
+    }
+
+    override fun deserialize(decoder: Decoder): ExportRegion {
+        val flat = decoder.decodeSerializableValue(ExportRegionJson.serializer())
+        return when {
+            flat.type == TYPE_FRAME && flat.layerId != null -> ExportRegion.Frame(flat.layerId)
+            flat.type == TYPE_SELECTION -> ExportRegion.SelectionBounds
+            flat.type == TYPE_SIZE && flat.width > 0 && flat.height > 0 ->
+                ExportRegion.explicit(flat.width, flat.height)
+            else -> ExportRegion.ContentBounds
+        }
     }
 }

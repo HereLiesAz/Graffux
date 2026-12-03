@@ -1,7 +1,6 @@
 package com.hereliesaz.graffitixr.common.model
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,10 +14,7 @@ class ProjectSessionTest {
         session: ProjectSession,
         layers: List<Layer>,
         active: String?,
-        canvas: Size = Size.Zero,
-    ) = resolveSession(
-        session, layers.firstOrNull { it.id == active }.takesPaint(), Size(1000f, 1000f), canvas,
-    )
+    ) = resolveSession(session, layers.firstOrNull { it.id == active }.takesPaint())
 
     @Test fun roundTrips() {
         assertEquals(s(), ProjectSessionCodec.decode(ProjectSessionCodec.encode(s())))
@@ -30,7 +26,7 @@ class ProjectSessionTest {
     }
 
     @Test fun restoresValidToolAndView() {
-        val r = resolve(s(), listOf(paintable), "a", Size(800f, 600f))
+        val r = resolve(s(), listOf(paintable), "a")
         assertEquals(Tool.BRUSH, r.tool)
         assertEquals(Offset(10f, 20f), r.offset)
         assertEquals(2f, r.zoom)
@@ -46,9 +42,14 @@ class ProjectSessionTest {
         assertEquals(Tool.FRAME, resolve(s("FRAME"), emptyList(), null).tool)
     }
 
-    @Test fun offscreenViewIsClamped() {
-        val r = resolve(s(zoom = 1f, ox = 99999f, oy = -99999f), listOf(paintable), "a", Size(800f, 600f))
-        assertEquals(800f - 48f, r.offset.x)
-        assertEquals(48f - 1000f, r.offset.y)
+    @Test fun farAwayViewIsRestoredAsStored() {
+        val r = resolve(s(zoom = 1f, ox = 99999f, oy = -99999f), listOf(paintable), "a")
+        assertEquals(Offset(99999f, -99999f), r.offset)
+    }
+
+    @Test fun zoomAndBrushSizeAreStillClamped() {
+        val r = resolve(s(zoom = 500f).copy(brushSize = 9999f), listOf(paintable), "a")
+        assertEquals(10f, r.zoom)
+        assertEquals(200f, r.brushSize)
     }
 }

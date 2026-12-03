@@ -5746,6 +5746,18 @@ class EditorViewModel @Inject constructor(
         )
     }
 
+    /**
+     * The rectangle the Crop tab works against, `[left, top, width, height]` in a [worldW] x [worldH] world: the
+     * uncropped export region (the photo's own bounds under content bounds, a user size or frame otherwise),
+     * replacing the centred artboard the UI used to derive from the document size.
+     */
+    fun cropBoundsRect(worldW: Int, worldH: Int): FloatArray =
+        exportRectIn(_uiState.value, worldW, worldH).toArray()
+
+    /** The pixel size of [cropBoundsRect]: what the crop's aspect and quarter turns are measured against. */
+    fun cropBoundsSize(worldW: Int, worldH: Int): Pair<Int, Int> =
+        exportRectIn(_uiState.value, worldW, worldH).let { it.outWidth to it.outHeight }
+
     /** [st]'s export region resolved against the exporter's world, [worldW] x [worldH] pixels. */
     private fun exportRectIn(st: EditorUiState, worldW: Int, worldH: Int): ExportRect =
         resolveExport(st.exportRegion, exportSources(st.layers, st.selection, worldW, worldH))
@@ -6047,8 +6059,6 @@ class EditorViewModel @Inject constructor(
         val r = resolveSession(
             stored ?: ProjectSession.DEFAULT,
             st.layers.firstOrNull { it.id == st.activeLayerId }.takesPaint(),
-            androidx.compose.ui.geometry.Size(st.documentWidth.toFloat(), st.documentHeight.toFloat()),
-            androidx.compose.ui.geometry.Size(st.canvasSize.width.toFloat(), st.canvasSize.height.toFloat()),
         )
         dispatch(EditorIntent.RestoreSession(r.tool, r.brushSize, r.zoom, r.offset, r.rotation))
         sessionReadyProjectId = id

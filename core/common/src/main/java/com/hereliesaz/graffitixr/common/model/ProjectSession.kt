@@ -1,7 +1,6 @@
 package com.hereliesaz.graffitixr.common.model
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 
 /**
  * What reopening a project puts back (spec/chrome-restructure.md, stage 3): the active tool, the brush size and the
@@ -82,7 +81,6 @@ private const val MAX_ZOOM = 10f
 private const val MIN_BRUSH_SIZE = 1f
 private const val MAX_BRUSH_SIZE = 200f
 private const val FULL_TURN = 360f
-private const val MIN_VISIBLE_PX = 48f
 
 /** Tools that paint into the active layer's pixels, so need a layer that takes paint. */
 private fun Tool.paintsActiveLayer(): Boolean = when (this) {
@@ -94,26 +92,19 @@ private fun Tool.paintsActiveLayer(): Boolean = when (this) {
 fun Layer?.takesPaint(): Boolean = this != null && isVisible && !isAdjustment && !isContainer
 
 /**
- * Turns a stored [session] into what to apply to a project whose active layer [takesPaint] or not, whose artboard is
- * [artboard] pixels, on a canvas of [canvas] pixels (a zero side when not measured yet). A tool that no longer exists,
- * or a paint tool with no layer to paint on, becomes [Tool.NONE]; the zoom and size are clamped to their ranges and the
- * view is pulled back so some of the artboard stays on screen.
+ * Turns a stored [session] into what to apply to a project whose active layer [takesPaint] or not. A tool that no
+ * longer exists, or a paint tool with no layer to paint on, becomes [Tool.NONE]; the zoom and size are clamped to
+ * their ranges. The view offset is restored as stored: the workspace is infinite (spec/infinite-workspace.md), so
+ * there is no artboard or canvas to pull it back toward.
  */
-fun resolveSession(session: ProjectSession, takesPaint: Boolean, artboard: Size, canvas: Size): ResolvedSession {
+fun resolveSession(session: ProjectSession, takesPaint: Boolean): ResolvedSession {
     val stored = Tool.entries.firstOrNull { it.name == session.toolName } ?: Tool.NONE
     val tool = if (stored.paintsActiveLayer() && !takesPaint) Tool.NONE else stored
-
-    val zoom = session.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
-    val artW = artboard.width.coerceAtLeast(1f) * zoom
-    val artH = artboard.height.coerceAtLeast(1f) * zoom
-    val viewW = if (canvas.width > 0f) canvas.width else artW
-    val viewH = if (canvas.height > 0f) canvas.height else artH
-    val keep = minOf(MIN_VISIBLE_PX, artW, artH, viewW, viewH)
-    val offset = Offset(
-        session.offsetX.coerceIn(keep - artW, viewW - keep),
-        session.offsetY.coerceIn(keep - artH, viewH - keep),
-    )
     return ResolvedSession(
-        tool, session.brushSize.coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE), zoom, offset, session.rotation % FULL_TURN,
+        tool,
+        session.brushSize.coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE),
+        session.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM),
+        session.offset,
+        session.rotation % FULL_TURN,
     )
 }

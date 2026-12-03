@@ -41,7 +41,8 @@ class ExportRegionTest {
         val sel = ExportSources(1000, 2000, selection = Rect(0f, 0f, 40f, 30f), content = world.content)
         assertEquals(40, ExportRegions.resolve(ExportRegion.SelectionBounds, sel).outWidth)
         val framed = ExportSources(1000, 2000, frame = { Rect(10f, 10f, 110f, 60f) }, content = world.content)
-        assertEquals(100 to 50, ExportRegions.resolve(ExportRegion.Frame("f"), framed).let { it.outWidth to it.outHeight })
+        val boxed = ExportRegions.resolve(ExportRegion.Frame("f"), framed)
+        assertEquals(100 to 50, boxed.outWidth to boxed.outHeight)
     }
 
     @Test
@@ -69,9 +70,13 @@ class ExportRegionTest {
     fun `every region survives json`() {
         val json = Json { encodeDefaults = true }
         listOf(
-            ExportRegion.Frame("x"), ExportRegion.SelectionBounds, ExportRegion.ContentBounds, ExportRegion.Explicit(3, 4),
+            ExportRegion.Frame("x"),
+            ExportRegion.SelectionBounds,
+            ExportRegion.ContentBounds,
+            ExportRegion.Explicit(3, 4),
         ).forEach {
-            assertEquals(it, json.decodeFromString(ExportRegion.serializer(), json.encodeToString(ExportRegion.serializer(), it)))
+            val text = json.encodeToString(ExportRegion.serializer(), it)
+            assertEquals(it, json.decodeFromString(ExportRegion.serializer(), text))
         }
     }
 

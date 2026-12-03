@@ -58,7 +58,9 @@ share of the view in an empty project, so the surface box no longer fits a canva
 - Vector (SVG/PDF) export places the page by the region's aspect, centred, not at the region's place
   (`VectorScene.documentPage`, `artboardRect`, outside this lane).
 - `artboardRect`, `exportFrameRect` and `compositeToDocument(docW, docH)` remain for `Explicit` and for
-  the app's PhotoCrop and the EditorScreen artboard draw; delete when those go.
+  the EditorScreen artboard draw. PhotoCrop should call `EditorViewModel.cropBoundsRect/cropBoundsSize`
+  instead of `artboardRect(docW, docH)` (APP lane); delete the old functions when that lands.
+- `resolveSession` no longer clamps the restored view (no artboard or canvas parameters).
 - `Selection.canvasSize`, `SelectionMask` and the wand-surface staleness guards still use a reference box.
 - 3D poses are still stored relative to the view-sized box (`LayerExtent` carries it); making that box a
   true per-layer extent changes stored poses and the renderers, which need the engine and app lanes.
