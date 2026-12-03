@@ -64,8 +64,8 @@ internal data class NewProjectActions(
 
 /**
  * The short sheet from the logo's New: the Recent strip (newest first, [recent] already filtered to live projects),
- * a blank project (empty and unbounded: there is no size to choose), and More options, which opens the project form. It is an [OpenSurfaceKind.LightDismiss] surface whose
- * Back is answered by [BackOwner.NEW_SHEET], so Back closes the sheet only, whatever is open behind it.
+ * a blank project (empty and unbounded: there is no size to choose), and More options, which opens the project form.
+ * It is an [OpenSurfaceKind.LightDismiss] surface whose Back is answered by [BackOwner.NEW_SHEET], so Back closes the sheet only, whatever is open behind it.
  */
 @Suppress("FunctionNaming")
 @Composable
