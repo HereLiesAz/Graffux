@@ -817,16 +817,16 @@ class EditorViewModel @Inject constructor(
             override suspend fun keepAppBackup(original: String) = settingsRepository.backupSavedRecipes(original)
 
             override fun onRepaired(scope: RecipeLibrary.Scope, dropped: Int, backedUp: Boolean) {
-                val kept = if (backedUp) {
-                    "The original was kept as a backup."
+                val plural = if (backedUp) {
+                    DesignR.plurals.editor_notice_mixes_dropped_backed_up
                 } else {
-                    "The original could not be backed up."
+                    DesignR.plurals.editor_notice_mixes_dropped_no_backup
                 }
-                notify("$dropped saved mix(es) couldn't be read and were dropped. $kept", NoticeKind.WARNING)
+                notify(context.resources.getQuantityString(plural, dropped, dropped), NoticeKind.WARNING)
             }
 
             override fun onUnreadable(scope: RecipeLibrary.Scope) {
-                notify("The saved mixes couldn't be read, so they were left as they are.", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_mixes_unreadable), NoticeKind.WARNING)
             }
         },
     )
@@ -922,11 +922,14 @@ class EditorViewModel @Inject constructor(
 
     /**
      * The Settings default colour, for a project that has none of its own (see [projectHasBackground]).
-     * Nothing in the app writes the setting yet (no Settings control), so this is always
-     * [com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND] today; the channel is kept so a
-     * Settings control only has to write the preference.
+     * [setDefaultCanvasBackground] writes the preference; the collector in `init` mirrors it here.
      */
     private var defaultCanvasBackground: Color = com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND
+
+    private val _defaultCanvasBackgroundState = MutableStateFlow(defaultCanvasBackground)
+
+    /** The Settings default page colour, for the Settings control to show. */
+    val defaultCanvasBackgroundState: StateFlow<Color> = _defaultCanvasBackgroundState
 
     /** True once the open project carries its own page colour (loaded with it, or picked since). */
     private var projectHasBackground = false
@@ -1008,7 +1011,7 @@ class EditorViewModel @Inject constructor(
             }.rethrowCancellation().getOrNull()
             notify(
                 when {
-                    report == null -> "Couldn't restore purchases right now."
+                    report == null -> context.getString(DesignR.string.editor_notice_restore_failed)
                     // No buyer cookie here: card purchases from another device or install can't be
                     // found without the code azphalt.store showed, so say how.
                     report.restored == 0 && !purchases.coordinator.hasCardPurchaseSession() ->
@@ -1032,7 +1035,7 @@ class EditorViewModel @Inject constructor(
         val purchases = azphaltPurchases ?: return
         viewModelScope.launch {
             val state = runCatching { purchases.coordinator.restoreFromCode(code) }.rethrowCancellation()
-                .getOrElse { PurchaseState.Failed("Couldn't check that purchase code right now.") }
+                .getOrElse { PurchaseState.Failed(context.getString(DesignR.string.editor_notice_purchase_code_check_failed)) }
             when (state) {
                 null -> notify("That doesn't look like a purchase code. It starts with cs_.", NoticeKind.WARNING)
                 is PurchaseState.Installed, PurchaseState.Idle -> {
@@ -1065,6 +1068,8 @@ class EditorViewModel @Inject constructor(
         private const val LUMA_G = 0.7152f
         private const val LUMA_B = 0.0722f
         private const val HUD_MS = 700L
+        private const val TEXT_BOX_MIN_DP = 16f
+        private const val TEXT_BOX_MAX_DP = 2000f
         private const val RAW_DEPTH_TOLERANCE = 1e-3f
         private const val SURFACE_NOTICE_MS = 6_000L
         private const val HUD_DESTRUCTIVE_MS = 3_500L
@@ -2006,8 +2011,51 @@ class EditorViewModel @Inject constructor(
     private val textRasterGeneration = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val textRasterCounter = java.util.concurrent.atomic.AtomicLong()
 
+    /**
+     * The params of each layer's newest re-raster that has not landed yet. The state keeps the previous raster's
+     * params until it does, so an edit that read them as its base (size while the content raster was in flight)
+     * rebuilt the layer from a stale copy and dropped the other field. Every text edit builds on
+     * [textParamsFor] instead. Cleared when that raster lands, fails, is cancelled or its layer goes.
+     */
+    private val textPendingParams = java.util.concurrent.ConcurrentHashMap<String, TextLayerParams>()
+
+    /**
+     * History entries pushed by text edits whose raster has not landed, per layer, and the undo depth right
+     * after the last of them. If the raster fails the edit never happened, so those entries come off again,
+     * but only while nothing else has been pushed since (an unrelated entry above them is not ours to drop).
+     */
+    private val textHistoryPushes = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val textHistoryTop = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     internal fun textRasterPendingForTest(layerId: String) =
-        layerId in textRastersInFlight || layerId in textSaveOwed
+        layerId in textRastersInFlight || layerId in textSaveOwed || textPendingParams.containsKey(layerId)
+
+    /** The params the next text edit builds on: the newest raster's, landed or not. */
+    private fun textParamsFor(layerId: String): TextLayerParams? =
+        textPendingParams[layerId] ?: _uiState.value.layers.find { it.id == layerId }?.textParams
+
+    /** [pushHistory] for a text edit: remembers the entry so a failed raster can take it back. */
+    private fun pushTextHistory(layerId: String) {
+        if (pushHistoryCounted()) {
+            textHistoryPushes.merge(layerId, 1, Int::plus)
+            textHistoryTop[layerId] = history.undoCount
+        }
+    }
+
+    /**
+     * The newest raster for [layerId] failed: the layer stays as it last landed, so the undo entries and the
+     * content op that edit produced are taken back too. Main thread.
+     */
+    private fun rollBackFailedTextEdit(layerId: String, attempted: TextLayerParams) {
+        val pushes = textHistoryPushes.remove(layerId) ?: 0
+        val top = textHistoryTop.remove(layerId)
+        if (pushes > 0 && top == history.undoCount) {
+            repeat(pushes) { history.dropTopUndo() }
+            updateHistoryCounts()
+        }
+        val landed = _uiState.value.layers.find { it.id == layerId }?.textParams ?: return
+        if (landed.text != attempted.text) opEmitter.emit(Op.TextContentChange(layerId, landed.text))
+    }
 
     // Debounced project-preview thumbnail generation. saveProject() fires on nearly every edit,
     // so the thumbnail is regenerated at most once the edits settle, off the main thread.
@@ -2332,7 +2380,7 @@ class EditorViewModel @Inject constructor(
                 android.util.Log.e("EditorViewModel", "Failed to save the palette board", error)
                 if (!paletteSaveFailureShown) {
                     paletteSaveFailureShown = true
-                    notify("The palette couldn't be saved.", NoticeKind.WARNING)
+                    notify(context.getString(DesignR.string.editor_notice_palette_not_saved), NoticeKind.WARNING)
                 }
             }
             override suspend fun write(projectId: String, file: String, bytes: ByteArray) {
@@ -2340,7 +2388,7 @@ class EditorViewModel @Inject constructor(
             }
             override suspend fun read(projectId: String, file: String) = readProjectArtifactOutcome(projectId, file)
             override fun onUnreadable(projectId: String) {
-                notify("The saved palette for this project couldn't be read. The file was kept as a backup.")
+                notify(context.getString(DesignR.string.editor_notice_palette_unreadable))
             }
         },
     )
@@ -2358,10 +2406,9 @@ class EditorViewModel @Inject constructor(
             override fun onUnreadable(projectId: String, dropped: Int, backedUp: Boolean) {
                 notify(
                     if (backedUp) {
-                        "Some saved strokes couldn't be read. The original file was kept as a backup."
+                        context.getString(DesignR.string.editor_notice_strokes_unreadable_backed_up)
                     } else {
-                        "Some saved strokes couldn't be read and the original could not be backed up, " +
-                            "so new strokes won't be saved to this project until it is reopened."
+                        context.getString(DesignR.string.editor_notice_strokes_unreadable_no_backup)
                     },
                     if (backedUp) NoticeKind.NOTICE else NoticeKind.WARNING,
                 )
@@ -2720,10 +2767,10 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch(dispatchers.io) { recentColorStore.runWriter() }
         // The Settings colour is only the default for a project that has not chosen its own: it is
         // re-emitted whenever any setting changes, so it must never overwrite a project's saved colour.
-        // No Settings control writes it yet, so until one does this only ever delivers the built-in default.
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
                 defaultCanvasBackground = Color(argb.toLong() and 0xFFFFFFFFL)
+                _defaultCanvasBackgroundState.value = defaultCanvasBackground
                 if (!projectHasBackground) dispatch(EditorIntent.SetCanvasBackground(defaultCanvasBackground))
             }
         }
@@ -2997,15 +3044,21 @@ class EditorViewModel @Inject constructor(
     }
 
     private fun pushHistory() {
+        pushHistoryCounted()
+    }
+
+    /** Pushes a property entry; false when it equalled the newest one and nothing was added. */
+    private fun pushHistoryCounted(): Boolean {
         // heightMap stripped alongside bitmap for the same reason: a large runtime-only array with
         // no business sitting in every property-change undo entry (Impasto, item 12).
-        history.pushProperty(
+        val pushed = history.pushProperty(
             _uiState.value.layers.map { it.copy(bitmap = null, heightMap = null) },
             _uiState.value.documentCrop,
         )
         updateHistoryCounts()
         val liveIds = _uiState.value.layers.map { it.id }.toSet() + history.referencedLayerIds()
         retainLayerCaches(liveIds)
+        return pushed
     }
 
     /** Drops every per-layer cache ([layerStore], [inheritedBases], [pendingForks]) for layers not in [liveIds]. */
@@ -3054,7 +3107,8 @@ class EditorViewModel @Inject constructor(
         var started = false
         restored.forEach { layer ->
             val params = layer.textParams ?: return@forEach
-            if (layer.id in before && before[layer.id] != params) {
+            // A raster still in flight would land its params over the restored ones, so it is superseded too.
+            if (layer.id in before && (before[layer.id] != params || textPendingParams.containsKey(layer.id))) {
                 rerasterizeTextLayer(layer.id, params, saveWhenDone = true)
                 started = true
             }
@@ -3138,7 +3192,7 @@ class EditorViewModel @Inject constructor(
                     history.dropTopRedo()
                     updateHistoryCounts()
                     // The "Undo" pill went up before this was known; correct it.
-                    showHud("Couldn't undo that")
+                    showHud(context.getString(DesignR.string.editor_hud_undo_failed))
                     return false
                 }
                 // A chunk undoes whole: the first stroke came off above, the rest follow, newest first.
@@ -3222,7 +3276,7 @@ class EditorViewModel @Inject constructor(
                     // popRedo already pushed its counterpart onto the undo stack - drop that.
                     history.dropTopUndo()
                     updateHistoryCounts()
-                    showHud("Couldn't redo that")
+                    showHud(context.getString(DesignR.string.editor_hud_redo_failed))
                     return false
                 }
                 command.plane?.created?.let(::reinsertPlaneLayer)
@@ -3657,7 +3711,7 @@ class EditorViewModel @Inject constructor(
                 }
             } else {
                 withContext(dispatchers.main) {
-                    notify("Couldn't start time-lapse recording", NoticeKind.WARNING)
+                    notify(context.getString(DesignR.string.editor_notice_timelapse_not_started), NoticeKind.WARNING)
                 }
             }
         }
@@ -4230,7 +4284,7 @@ class EditorViewModel @Inject constructor(
         }
         if (!deleted) {
             withContext(dispatchers.main) {
-                notify("Couldn't save your changes — storage may be full", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_changes_not_saved), NoticeKind.WARNING)
             }
         }
         return deleted
@@ -4267,7 +4321,7 @@ class EditorViewModel @Inject constructor(
         } catch (error: Exception) {
             android.util.Log.e("EditorViewModel", "Failed to save material state for $layerId", error)
             withContext(dispatchers.main) {
-                notify("Couldn't save material state — storage may be full", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_material_not_saved), NoticeKind.WARNING)
             }
             false
         }
@@ -4506,7 +4560,7 @@ class EditorViewModel @Inject constructor(
             // A swallowed failure here means the user's edits are silently lost.
             android.util.Log.e("EditorViewModel", "Failed to save layer bitmap to $path", e)
             withContext(dispatchers.main) {
-                notify("Couldn't save your changes — storage may be full", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_changes_not_saved), NoticeKind.WARNING)
             }
             return false
         }
@@ -4605,7 +4659,7 @@ class EditorViewModel @Inject constructor(
                 }
             } else {
                 withContext(dispatchers.main) {
-                    notify("Couldn't read that image", NoticeKind.WARNING)
+                    notify(context.getString(DesignR.string.editor_notice_image_unreadable), NoticeKind.WARNING)
                 }
             }
         }
@@ -4681,12 +4735,12 @@ class EditorViewModel @Inject constructor(
                             isBrushSet -> "Imported $saved brush(es) from ${sets?.firstOrNull()?.name} as a named set in My Brushes."
                             else -> "Imported brush into My Brushes."
                         }
-                        notify("$result$failed$missing Pressure curves, texture orientation and rendering modes may differ.", NoticeKind.WARNING)
+                        notify("$result$failed$missing ${context.getString(DesignR.string.editor_notice_brush_import_caveat)}", NoticeKind.WARNING)
                     } else {
                         warn(when {
-                            isBrushLibrary -> "Couldn't import that Procreate brush library."
-                            isBrushSet -> "Couldn't import that Procreate brush set."
-                            else -> "Couldn't import that Procreate brush."
+                            isBrushLibrary -> context.getString(DesignR.string.editor_notice_brush_library_failed)
+                            isBrushSet -> context.getString(DesignR.string.editor_notice_brush_set_failed)
+                            else -> context.getString(DesignR.string.editor_notice_brush_failed)
                         })
                     }
                 }
@@ -4709,7 +4763,7 @@ class EditorViewModel @Inject constructor(
                 null
             }
             if (bytes == null) {
-                withContext(dispatchers.main) { warn("Couldn't read that file — it may be too large, or unreadable.") }
+                withContext(dispatchers.main) { warn(context.getString(DesignR.string.editor_notice_file_unreadable)) }
                 return@launch
             }
             val format = if (isStencilPack) DocumentFormat.STENCILPACK
@@ -4730,7 +4784,7 @@ class EditorViewModel @Inject constructor(
                 if (page != null) {
                     importSingleBitmap(page, name?.substringBeforeLast('.') ?: "Imported")
                 } else {
-                    withContext(dispatchers.main) { warn("Couldn't render that PDF/Illustrator file.") }
+                    withContext(dispatchers.main) { warn(context.getString(DesignR.string.editor_notice_pdf_render_failed)) }
                 }
                 return@launch
             }
@@ -4743,7 +4797,7 @@ class EditorViewModel @Inject constructor(
                     importSingleBitmap(composite, name?.substringBeforeLast('.') ?: "Procreate")
                 } else {
                     withContext(dispatchers.main) {
-                        notify("Couldn't read that Procreate file (no embedded preview).", NoticeKind.WARNING)
+                        notify(context.getString(DesignR.string.editor_notice_procreate_no_preview), NoticeKind.WARNING)
                     }
                 }
                 return@launch
@@ -5104,7 +5158,7 @@ class EditorViewModel @Inject constructor(
             android.util.Log.w("EditorViewModel", "Blank PNG for $layerId not written; layer unsaved until painted")
             firstStrokeTrace.note("blank PNG for $layerId failed twice; the layer is unsaved until painted")
             withContext(dispatchers.main) {
-                notify("Couldn't save the new layer yet — it will be saved once you paint on it", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_new_layer_unsaved_yet), NoticeKind.WARNING)
             }
             return
         }
@@ -5132,7 +5186,7 @@ class EditorViewModel @Inject constructor(
     } catch (e: Exception) {
         android.util.Log.e("EditorViewModel", "Failed to persist new layer artifact", e)
         withContext(dispatchers.main) {
-            notify("Couldn't save the new layer — storage may be full", NoticeKind.WARNING)
+            notify(context.getString(DesignR.string.editor_notice_new_layer_not_saved), NoticeKind.WARNING)
         }
         null
     }
@@ -5451,7 +5505,7 @@ class EditorViewModel @Inject constructor(
                     if (displayName != null && !ProjectFile.isProjectFile(displayName)) {
                         "“$displayName” isn't a Graffux project file."
                     } else {
-                        "Couldn't open that project — the file may be damaged."
+                        context.getString(DesignR.string.editor_notice_project_unopenable)
                     },
                     NoticeKind.WARNING,
                 )
@@ -5763,7 +5817,7 @@ class EditorViewModel @Inject constructor(
                         notify(exportSavedMessage(background), NoticeKind.NOTICE)
                     } else {
                         notify(
-                            "Couldn't save the image to your gallery. Check that storage isn't full.",
+                            context.getString(DesignR.string.editor_notice_gallery_save_failed),
                             NoticeKind.WARNING,
                         )
                     }
@@ -6029,6 +6083,14 @@ class EditorViewModel @Inject constructor(
     private fun savedCanvasBackground(): Int? =
         if (projectHasBackground) _uiState.value.canvasBackground.toArgb() else null
 
+    /**
+     * Sets the Settings default page colour: what a project with no colour of its own opens with. The open
+     * project is left as it is when it has chosen its own; one still following the default changes with it.
+     */
+    fun setDefaultCanvasBackground(color: androidx.compose.ui.graphics.Color) {
+        viewModelScope.launch { settingsRepository.setBackgroundColor(color.toArgb()) }
+    }
+
     /** Sets the canvas/artboard background colour (behind all layers). Persisted with the project. */
     fun setCanvasBackground(color: androidx.compose.ui.graphics.Color) {
         projectHasBackground = true
@@ -6240,6 +6302,9 @@ class EditorViewModel @Inject constructor(
         // stranded in-flight mark would make every later commit on this id wait for a raster that is gone.
         textRastersInFlight -= layerId
         textSaveOwed -= layerId
+        textPendingParams.remove(layerId)
+        textHistoryPushes.remove(layerId)
+        textHistoryTop.remove(layerId)
         textRasterGeneration.remove(layerId)
     }
 
@@ -6543,7 +6608,7 @@ class EditorViewModel @Inject constructor(
                 if (graded == null) {
                     withContext(dispatchers.main) {
                         dispatch(EditorIntent.SetLoading(false))
-                        notify("Couldn't load that filter — it may be missing or corrupt", NoticeKind.WARNING)
+                        notify(context.getString(DesignR.string.editor_notice_filter_unloadable), NoticeKind.WARNING)
                     }
                     return@launch
                 }
@@ -11662,7 +11727,7 @@ class EditorViewModel @Inject constructor(
                 android.util.Log.e("EditorViewModel", "Merge down failed", e)
                 withContext(dispatchers.main) {
                     dispatch(EditorIntent.SetLoading(false))
-                    notify("Couldn't merge the layers", NoticeKind.WARNING)
+                    notify(context.getString(DesignR.string.editor_notice_merge_failed), NoticeKind.WARNING)
                 }
                 return@launch
             }
@@ -12379,7 +12444,7 @@ class EditorViewModel @Inject constructor(
      */
     fun onCutSelection() {
         if (!onCopySelection(showToast = false)) {
-            notify("Couldn't cut — the copy didn't succeed", NoticeKind.WARNING)
+            notify(context.getString(DesignR.string.editor_notice_cut_copy_failed), NoticeKind.WARNING)
             return
         }
         onClearLayer()
@@ -13925,7 +13990,7 @@ class EditorViewModel @Inject constructor(
     fun onNamedPaletteEdit(action: com.hereliesaz.graffitixr.common.util.PaletteEdit) {
         viewModelScope.launch {
             if (!settingsRepository.editNamedPalettes(action)) {
-                notify("Couldn't change the palette. It may be full, unavailable or already removed.", NoticeKind.WARNING)
+                notify(context.getString(DesignR.string.editor_notice_palette_not_changed), NoticeKind.WARNING)
             }
         }
     }
@@ -13990,7 +14055,7 @@ class EditorViewModel @Inject constructor(
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             .onSuccess {
                 if (!it) {
-                    notify("Your saved colours couldn't all be added to your mixes yet. They will be tried again.")
+                    notify(context.getString(DesignR.string.editor_notice_swatches_retry))
                 }
             }
     }
@@ -18737,9 +18802,9 @@ class EditorViewModel @Inject constructor(
             }.isSuccess
             withContext(dispatchers.main) {
                 if (success) notify(
-                    "Exported Procreate brush subset. Dynamics, grain scale, material behavior and other settings may differ.",
+                    context.getString(DesignR.string.editor_notice_procreate_exported),
                     NoticeKind.WARNING,
-                ) else warn("Couldn't export the Procreate archive. A brush may be missing or the archive exceeds its size limit.")
+                ) else warn(context.getString(DesignR.string.editor_notice_procreate_export_failed))
             }
         }
     }
@@ -19068,6 +19133,7 @@ class EditorViewModel @Inject constructor(
     private fun rerasterizeTextLayer(layerId: String, params: TextLayerParams, saveWhenDone: Boolean = false) {
         invalidateResident(layerId)
         textRastersInFlight += layerId
+        textPendingParams[layerId] = params
         if (saveWhenDone) textSaveOwed += layerId
         val previous = textRasterizeJobs[layerId]
         previous?.cancel()
@@ -19076,6 +19142,7 @@ class EditorViewModel @Inject constructor(
         textRasterizeJobs[layerId] = viewModelScope.launch(dispatchers.io) {
             var landed = false
             var failed = false
+            var cancelled = false
             try {
                 // Cancelling does not stop a file write already under way, so wait the old job out: two jobs
                 // must never write the same PNG at once.
@@ -19093,12 +19160,17 @@ class EditorViewModel @Inject constructor(
                     // The layer is gone: nothing will land and nothing is left to save for it.
                     textRastersInFlight -= layerId
                     textSaveOwed -= layerId
+                    textPendingParams.remove(layerId)
+                    textHistoryPushes.remove(layerId)
+                    textHistoryTop.remove(layerId)
                     return@launch
                 }
                 val uri = ownPixelFile(layerId, bitmap, layer.uri)
-                if (uri != null) {
+                // A uri with no file path has no pixels to write, but the edit still lands and still pays its save.
+                val path = uri?.path
+                if (path != null) {
                     try {
-                        val file = java.io.File(uri.path ?: return@launch)
+                        val file = java.io.File(path)
                         java.io.FileOutputStream(file).use { out ->
                             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
                         }
@@ -19117,7 +19189,12 @@ class EditorViewModel @Inject constructor(
                     // Marks belong to the newest raster: a superseded one that still lands leaves them for its
                     // successor, whose value is the one that must be saved.
                     val newest = textRasterGeneration[layerId] == generation
-                    if (newest) textRastersInFlight -= layerId
+                    if (newest) {
+                        textRastersInFlight -= layerId
+                        textPendingParams.remove(layerId)
+                        textHistoryPushes.remove(layerId)
+                        textHistoryTop.remove(layerId)
+                    }
                     landed = true
                     // A first own raster of an instance moved it to a file of its own: the manifest
                     // must record that URI, or a reopen points it back at the main's file.
@@ -19126,6 +19203,7 @@ class EditorViewModel @Inject constructor(
                     if (owedSave || movedFile) saveProject()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
+                cancelled = true
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
                 // An out-of-memory or font failure is reported, not allowed to take the app down.
@@ -19140,11 +19218,16 @@ class EditorViewModel @Inject constructor(
                 withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                     if (!landed && textRasterGeneration[layerId] == generation) {
                         textRastersInFlight -= layerId
+                        textPendingParams.remove(layerId)
                         val owed = textSaveOwed.remove(layerId)
-                        if (failed) {
-                            if (owed) saveProject()
-                            notify("Couldn't redraw the text. The last edit was not applied.", NoticeKind.WARNING)
+                        if (failed) rollBackFailedTextEdit(layerId, params)
+                        else {
+                            textHistoryPushes.remove(layerId)
+                            textHistoryTop.remove(layerId)
                         }
+                        // The state is as it last landed (the old params beside the old pixels): pay what was owed.
+                        if (owed && !cancelled) saveProject()
+                        if (failed) notify("Couldn't redraw the text. The last edit was not applied.", NoticeKind.WARNING)
                     }
                 }
             }
@@ -19152,48 +19235,67 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onTextContentChanged(layerId: String, text: String) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
-        pushHistory()
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        pushTextHistory(layerId)
         val updated = params.copy(text = text)
         rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
         opEmitter.emit(Op.TextContentChange(layerId, text))
     }
 
     override fun onTextFontChanged(layerId: String, fontName: String) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
-        pushHistory()
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        pushTextHistory(layerId)
         val updated = params.copy(fontName = fontName)
         rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
 
     override fun onTextSizeChanged(layerId: String, sizeDp: Float) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
         val updated = params.copy(fontSizeDp = sizeDp.coerceIn(8f, 300f))
         rerasterizeTextLayer(layerId, updated)
     }
 
     override fun onTextColorChanged(layerId: String, colorArgb: Int) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
-        pushHistory()
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        pushTextHistory(layerId)
         val updated = params.copy(colorArgb = colorArgb)
         rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
 
     override fun onTextKerningChanged(layerId: String, letterSpacingEm: Float) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
         val updated = params.copy(letterSpacingEm = letterSpacingEm.coerceIn(-0.2f, 1f))
         rerasterizeTextLayer(layerId, updated)
     }
 
+    /** Sets the text box width in dp; null wraps nothing (auto width). One undo step; saves when the raster lands. */
+    fun onTextBoxWidthChanged(layerId: String, widthDp: Float?) {
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        val width = widthDp?.coerceIn(TEXT_BOX_MIN_DP, TEXT_BOX_MAX_DP)
+        if (width == params.boxWidthDp) return
+        pushTextHistory(layerId)
+        rerasterizeTextLayer(layerId, params.copy(boxWidthDp = width), saveWhenDone = true)
+    }
+
+    /** Sets how lines align inside the text box (not the layer alignment on the canvas). One undo step. */
+    fun onTextAlignChanged(layerId: String, align: com.hereliesaz.graffitixr.common.model.TextBoxAlign) {
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        if (align == params.align) return
+        pushTextHistory(layerId)
+        rerasterizeTextLayer(layerId, params.copy(align = align), saveWhenDone = true)
+    }
+
     override fun onTextStyleChanged(layerId: String, isBold: Boolean, isItalic: Boolean, hasOutline: Boolean, hasDropShadow: Boolean) {
-        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
-        val params = layer.textParams ?: return
-        pushHistory()
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        val params = textParamsFor(layerId) ?: return
+        pushTextHistory(layerId)
         val updated = params.copy(isBold = isBold, isItalic = isItalic, hasOutline = hasOutline, hasDropShadow = hasDropShadow)
         rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
     }
@@ -19258,7 +19360,11 @@ class EditorViewModel @Inject constructor(
                 dispatch(EditorIntent.SetLayerProps(op.layerId, op.props))
                 // New text formatting needs new pixels.
                 val after = _uiState.value.layers.find { it.id == op.layerId }?.textParams
-                if (after != null && after != before) rerasterizeTextLayer(op.layerId, after)
+                if (after != null && after != before) {
+                    // The props op carries no text: keep the content of an edit still in flight.
+                    val inFlight = textPendingParams[op.layerId]
+                    rerasterizeTextLayer(op.layerId, if (inFlight != null) after.copy(text = inFlight.text) else after)
+                }
             }
             is Op.AdjustmentMaskData -> installPeerMask(op)
             is Op.ModelData -> installPeerModel(op)
@@ -19337,8 +19443,7 @@ class EditorViewModel @Inject constructor(
                 // rerasterizeTextLayer launches its own coroutine and updates state itself,
                 // so it must NOT run inside updateUi { } — that lambda can re-run under
                 // CAS contention and would launch duplicate rasterizations racing the same file.
-                val updatedParams = _uiState.value.layers
-                    .find { it.id == op.layerId }?.textParams?.copy(text = op.text)
+                val updatedParams = textParamsFor(op.layerId)?.copy(text = op.text)
                 if (updatedParams != null) {
                     rerasterizeTextLayer(op.layerId, updatedParams)
                 }
