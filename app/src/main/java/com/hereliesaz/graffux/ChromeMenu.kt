@@ -44,6 +44,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -200,8 +201,8 @@ private fun MenuText(text: String, trailing: String? = null, color: Color? = nul
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            // 48dp: the touch-target minimum, and room for the text at larger font scales.
-            .heightIn(min = MenuRowHeight)
+            // The touch-target minimum (larger at large text), and room for the text at larger font scales.
+            .heightIn(min = menuRowHeight())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
     ) {
@@ -230,7 +231,7 @@ private fun MenuToggle(row: MenuRow.Toggle) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = MenuRowHeight)
+            .heightIn(min = menuRowHeight())
             .toggleable(value = row.checked, role = Role.Checkbox, onValueChange = { row.onToggle(it) })
             .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)
             .clearAndSetSemantics { contentDescription = visible },
@@ -256,7 +257,7 @@ private fun MenuCheck(row: MenuRow.Check, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = MenuRowHeight)
+            .heightIn(min = menuRowHeight())
             .toggleable(value = row.checked, role = Role.Checkbox, onValueChange = { onClick() })
             .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
     ) {
@@ -276,7 +277,9 @@ private fun MenuCheck(row: MenuRow.Check, onClick: () -> Unit) {
     }
 }
 
-private val MenuRowHeight = 48.dp
+/** A menu row's least height: the 48dp touch minimum, the large target once the font scale reaches [Gx.Hit.LARGE_FONT_SCALE]. */
+@Composable
+internal fun menuRowHeight(): Dp = Gx.Hit.forScale(LocalDensity.current.fontScale)
 
 @Suppress("FunctionNaming")
 @Composable

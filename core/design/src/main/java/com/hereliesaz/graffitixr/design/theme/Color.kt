@@ -45,12 +45,3 @@ val Workspace = Color(0xFF2B2B2B)
 /** The transparency checkerboard's two squares. */
 val CheckerLight = Color(0xFFCFCFCF)
 val CheckerDark = Color(0xFF9E9E9E)
-
-/*
- * The old neon accents survive as names only, because MainActivity still imports them and may not
- * be touched in this change. They are monochrome now. Nothing new should use them; delete them
- * together with those imports.
- */
-val HotPink = Ink
-val Cyan = Ink
-val Amber = Ink

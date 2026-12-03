@@ -78,12 +78,13 @@ interface SettingsRepository {
 
     /**
      * The default page colour (ARGB) for a project that has none of its own. Defaults to
-     * [com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND].
+     * [com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND]. Written by the Settings default-colour
+     * control ([setBackgroundColor]).
      */
     val backgroundColor: Flow<Int>
 
-    /** Stores [argb] as the default page colour. */
-    suspend fun setBackgroundColor(argb: Int)
+    /** Stores [argb] as the default page colour for projects that have none of their own. */
+    suspend fun setBackgroundColor(argb: Int) {}
 
     /**
      * The user's saved colour swatches, as ARGB ints, in the order they arranged them. Ordered, so

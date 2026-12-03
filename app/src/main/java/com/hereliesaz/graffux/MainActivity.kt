@@ -9,8 +9,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import com.hereliesaz.graffitixr.design.theme.HotPink
-import com.hereliesaz.graffitixr.design.theme.Amber
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -123,7 +121,6 @@ import com.hereliesaz.graffitixr.design.components.LocalOverlayPortal
 import com.hereliesaz.graffitixr.design.components.OverlayPortal
 import com.hereliesaz.graffitixr.design.components.OverlayPortalHost
 import com.hereliesaz.graffitixr.design.theme.AppStrings
-import com.hereliesaz.graffitixr.design.theme.Cyan
 import com.hereliesaz.graffitixr.design.theme.GraffitiXRTheme
 import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
 import com.hereliesaz.graffitixr.feature.editor.AddContentDialog
@@ -718,28 +715,16 @@ private fun GraffuxApp(
     // The front door's "pull in a photo": the picked images start the project as layers, on this screen's canvas size.
     // The result is kept (saved across process death) and applied once the door is up: the picker can answer before
     // the gate state exists, after the process was recreated, and dropping the pick then would lose it silently.
-    var frontDoorPhotos by rememberSaveable(
-        stateSaver = androidx.compose.runtime.saveable.listSaver<List<Uri>, Uri>({ it }, { it }),
-    ) { mutableStateOf<List<Uri>>(emptyList()) }
-    // Kept until the project exists (the gate goes away): a failed create leaves them, and a recreated process (where
-    // nothing has been sent yet) sends them again. They are sent once per pick, not in a loop after a failure.
-    var frontDoorPhotosSent by remember { mutableStateOf(false) }
+    val frontDoorPhotos = rememberFrontDoorPhotoState()
     val frontDoorPhotoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
-    ) { uris ->
-        frontDoorPhotos = uris
-        frontDoorPhotosSent = false
-    }
-    LaunchedEffect(projectGate, frontDoorPhotos, frontDoorPhotosSent) {
+    ) { uris -> frontDoorPhotos.pick(uris) }
+    // Sent once per pick, not in a loop after a failed create; the sent mark is saved with the photos, so a recreated
+    // process does not send them again into a later project.
+    LaunchedEffect(projectGate, frontDoorPhotos.photos, frontDoorPhotos.sent) {
         val gate = projectGate
-        if (gate == null) {
-            if (frontDoorPhotosSent) {
-                frontDoorPhotos = emptyList()
-                frontDoorPhotosSent = false
-            }
-        } else if (!frontDoorPhotosSent && frontDoorPhotosReady(frontDoorPhotos, gate)) {
-            frontDoorPhotosSent = true
-            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, frontDoorPhotos)
+        frontDoorPhotos.settle(gate)?.let { photos ->
+            vm.onProjectGateSave(gate!!.defaultName, gate.defaultWidth, gate.defaultHeight, photos)
         }
     }
 
@@ -1029,8 +1014,11 @@ private fun GraffuxApp(
     val layerCorner = if (uiState.isRightHanded) Alignment.TopEnd else Alignment.TopStart
     // Both vertical rails begin below the horizontal primary toolbar. Handedness still swaps
     // the side rails, but the logo and the primary paint tools retain their fixed top corners.
-    val railBottom = RailWidth + RailEdgeGap * 2
-    val layersTop = LayersRailTopInset
+    // The rails' growth at large text: bigger targets need a wider pill and taller top bar,
+    // and the room around them follows.
+    val railGrowth = rememberRailGrowth()
+    val railBottom = RailWidth + railGrowth + RailEdgeGap * 2
+    val layersTop = LayersRailTopInset + railGrowth
     // Where the side rails are on screen: the menus that open from one are placed from these (and clear of
     // every other rail), never from a hard-coded side or width.
     val railAnchors = remember { SideRailAnchors() }
@@ -1050,16 +1038,19 @@ private fun GraffuxApp(
         layersRailShown = showLayersRail,
         panelDocked = panelDocked,
         gizmoClearance = gizmoClearance,
+        railGrowth = railGrowth,
     )
     // What can be drawn on this screen: a top or bottom row with no room left goes to the menu's control rows.
     val shownRailLayout = visibleRailLayout(railLayout, railAround)
-    val besideRail = RailWidth + RailEdgeGap * 2
+    val besideRail = RailWidth + railGrowth + RailEdgeGap * 2
     val layersRailBesideTools = Modifier
-        .padding(horizontal = RailSideInset + RailWidth + RailSideInset)
-        .padding(top = LayersRailTopInset, bottom = railBottom)
+        .padding(horizontal = RailSideInset + RailWidth + railGrowth + RailSideInset)
+        .padding(top = layersTop, bottom = railBottom)
     CompositionLocalProvider(
+        LocalRailGrowth provides railGrowth,
         LocalChromeObstacles provides chromeObstacles,
-        LocalTopChromeBottom provides rememberTopChromeBottom(),
+        // The top bar is taller at large text by the rails' growth.
+        LocalTopChromeBottom provides rememberTopChromeBottom() + railGrowth,
         LocalChromeHidden provides { chrome.hidden },
         LocalSurfaceBackStack provides surfaceBackStack,
         LocalSurfaceAnchor provides surfaceAnchor,
@@ -1694,8 +1685,8 @@ private fun GraffuxApp(
                         ),
                     ).takeIf { showExtensionsRail },
                 )
-                val toolboxStart = with(LocalDensity.current) { (RailWidth + RailEdgeGap * 3).roundToPx() }
-                val toolboxStep = with(LocalDensity.current) { (RailWidth + RailEdgeGap).roundToPx() }
+                val toolboxStart = with(LocalDensity.current) { (RailWidth + railGrowth + RailEdgeGap * 3).roundToPx() }
+                val toolboxStep = with(LocalDensity.current) { (RailWidth + railGrowth + RailEdgeGap).roundToPx() }
                 toolboxes.forEachIndexed { index, spec ->
                     FloatingToolbox(
                         spec = spec,
@@ -1717,7 +1708,7 @@ private fun GraffuxApp(
                         libraryActions = designLibraryActions,
                         export = designExport,
                         shapeMode = uiState.shapeToolMode,
-                        logoClearance = RailSideInset + RailPillPadding + RailTouchSize + RailEdgeGap,
+                        logoClearance = RailSideInset + RailPillPadding + RailTouchSize + railGrowth + RailEdgeGap,
                         modifier = Modifier.align(layerCorner).fillMaxHeight(),
                     )
                 }
@@ -2452,7 +2443,7 @@ private fun GraffuxApp(
                     okLabel = strings.messages.ok,
                     countLabel = { strings.messages.times.format(it) },
                     onDraw = {
-                        frontDoorPhotos = emptyList()
+                        frontDoorPhotos.discard()
                         vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight)
                     },
                     onPhoto = {
