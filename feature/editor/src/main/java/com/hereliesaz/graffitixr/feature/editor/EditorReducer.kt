@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
 import com.hereliesaz.graffitixr.common.model.legacyHeight
 import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.model.isContainer
@@ -73,9 +74,47 @@ internal object EditorReducer {
     }
 
     /** [reduce] without carrying main edits to instances; the view model applies that itself. */
-    fun reduceOnly(state: EditorUiState, intent: EditorIntent): EditorUiState {
+    fun reduceOnly(state: EditorUiState, intent: EditorIntent): EditorUiState =
+        withSelectionKept(reduceStages(state, intent))
+
+    /**
+     * Keeps [EditorUiState.selectedLayerIds] honest after any transition: ids of deleted layers drop out, and when the
+     * active layer is no longer a member (a new layer, an undo, a deletion changed it) the selection collapses to it.
+     */
+    private fun withSelectionKept(state: EditorUiState): EditorUiState {
+        if (state.selectedLayerIds.isEmpty()) return state
+        val live = state.selectedLayerIds.filterTo(LinkedHashSet()) { id -> state.layers.any { it.id == id } }
+        val active = state.activeLayerId
+        val kept = if (active == null || active in live) live else setOf(active)
+        return if (kept == state.selectedLayerIds) state else state.copy(selectedLayerIds = kept)
+    }
+
+    private fun toggleLayerSelect(state: EditorUiState, id: String): EditorUiState {
+        val current = LinkedHashSet<String>(state.effectiveSelectedLayerIds)
+        return when {
+            state.layers.none { it.id == id } -> state
+            current.add(id) -> state.copy(selectedLayerIds = current, activeLayerId = id)
+            else -> {
+                current.remove(id)
+                // The last member left stays selected: a selection is never emptied by a toggle.
+                val active = if (state.activeLayerId == id) current.lastOrNull() ?: id else state.activeLayerId
+                state.copy(selectedLayerIds = current.ifEmpty { setOf(id) }, activeLayerId = active)
+            }
+        }
+    }
+
+    private fun selectLayerRange(state: EditorUiState, fromId: String, toId: String): EditorUiState {
+        val from = state.layers.indexOfFirst { it.id == fromId }
+        val to = state.layers.indexOfFirst { it.id == toId }
+        if (from < 0 || to < 0) return state
+        val range = state.layers.subList(minOf(from, to), maxOf(from, to) + 1).mapTo(LinkedHashSet()) { it.id }
+        return state.copy(selectedLayerIds = range, activeLayerId = toId)
+    }
+
+    private fun reduceStages(state: EditorUiState, intent: EditorIntent): EditorUiState {
         return reduceLayerProperties(state, intent)
             ?: reduceLayerTransforms(state, intent)
+            ?: reduceLayerSelection(state, intent)
             ?: reduceLayerList(state, intent)
             ?: reducePhotoLayers(state, intent)
             ?: reduceEditorSettings(state, intent)
@@ -145,6 +184,17 @@ internal object EditorReducer {
         else -> null
     }
 
+    private fun reduceLayerSelection(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
+        is EditorIntent.ToggleLayerSelect -> toggleLayerSelect(state, intent.id)
+        is EditorIntent.SelectLayerRange -> selectLayerRange(state, intent.fromId, intent.toId)
+        is EditorIntent.SetLayerSelection -> if (state.layers.none { it.id == intent.activeId }) state else state.copy(
+            selectedLayerIds = (intent.ids.filter { id -> state.layers.any { it.id == id } } + intent.activeId).toSet(),
+            activeLayerId = intent.activeId,
+        )
+        EditorIntent.ClearLayerSelection -> state.copy(selectedLayerIds = setOfNotNull(state.activeLayerId))
+        else -> null
+    }
+
     private fun reduceLayerList(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
         is EditorIntent.ReorderLayers -> state.copy(layers = LayerListOps.reorderSubset(state.layers, intent.order))
         is EditorIntent.RenameLayer -> state.copy(layers = LayerListOps.rename(state.layers, intent.id, intent.name))
@@ -155,7 +205,7 @@ internal object EditorReducer {
         // silently dropped the brush; the next stroke then landed as a single-finger drag on the
         // new active layer (Tool.NONE's transform gesture) instead of a paint stroke, with no
         // feedback that the tool had changed underneath the user.
-        is EditorIntent.ActivateLayer -> state.copy(activeLayerId = intent.id)
+        is EditorIntent.ActivateLayer -> state.copy(activeLayerId = intent.id, selectedLayerIds = setOf(intent.id))
         is EditorIntent.AddLayer -> state.copy(
             layers = state.layers + intent.layer,
             activeLayerId = intent.layer.id,

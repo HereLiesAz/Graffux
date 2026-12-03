@@ -278,12 +278,15 @@ class DrawPlaneDepthTest {
     }
 
     @Test
-    fun `a failed commit puts an empty layer's old plane back`() = runTest(dispatcher) {
+    fun `an empty layer is not moved onto the draw plane, a new layer takes it`() = runTest(dispatcher) {
         setup()
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + Layer(id = "E", name = "E")))
         vm.onLayerActivated("E")
+        val count = ui().layers.size
         setDepthAndAdopt()
-        assertTrue(ui().layers.first { it.id == "E" }.isPlacedIn3D)
+        assertFalse(ui().layers.first { it.id == "E" }.isPlacedIn3D)
+        assertEquals(count + 1, ui().layers.size)
+        assertTrue(ui().layers.first { it.id == ui().activeLayerId }.isPlacedIn3D)
         stroke()
         dispatcher.scheduler.advanceUntilIdle()
         assertFalse(ui().layers.first { it.id == "E" }.isPlacedIn3D)
@@ -366,7 +369,7 @@ class DrawPlaneDepthTest {
         }
 
     @Test
-    fun `a cancelled first stroke takes the layer back and an empty layer is only moved`() = runTest(dispatcher) {
+    fun `a cancelled first stroke takes the layer back, an empty layer's cancelled stroke too`() = runTest(dispatcher) {
         setup()
         vm.onDrawDepthDrag(-100f)
         assertTrue(vm.adoptViewPlaneForStroke())
@@ -374,15 +377,16 @@ class DrawPlaneDepthTest {
         vm.onStrokeCancel()
         assertEquals(listOf("G", "L"), ui().layers.map { it.id })
         assertEquals("L", ui().activeLayerId)
-        // An empty layer takes the plane itself: nothing is added.
+        // An empty layer is not reused either: a new layer takes the plane, E stays where it is.
         val empty = Layer(id = "E", name = "E")
         vm.dispatchForTest(EditorIntent.SetLayers(listOf(ui().layers.first(), empty)))
         vm.onLayerActivated("E")
         vm.onDrawDepthDrag(-100f)
         assertTrue(vm.adoptViewPlaneForStroke())
-        assertEquals(2, ui().layers.size)
-        assertTrue(ui().layers.first { it.id == "E" }.isPlacedIn3D)
+        assertEquals(3, ui().layers.size)
+        assertFalse(ui().layers.first { it.id == "E" }.isPlacedIn3D)
         vm.onStrokeCancel()
+        assertEquals(listOf("G", "E"), ui().layers.map { it.id })
         assertFalse(ui().layers.first { it.id == "E" }.isPlacedIn3D)
     }
 
@@ -596,17 +600,41 @@ class DrawPlaneDepthTest {
         }
 
     @Test
-    fun `with the grid off an empty layer still takes the view plane, as it always did`() = runTest(dispatcher) {
+    fun `with the grid off an empty layer takes no plane and is not moved`() = runTest(dispatcher) {
         setup()
         vm.onToggleCameraFacing()
         val empty = Layer(id = "E", name = "E")
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + empty))
         vm.onLayerActivated("E")
         vm.onSceneOrbit(0.4f, 0f)
-        assertTrue(vm.adoptViewPlaneForStroke())
-        assertTrue(ui().layers.first { it.id == "E" }.isPlacedIn3D)
-        assertEquals(3, ui().layers.size)
+        val count = ui().layers.size
+        assertFalse(vm.adoptViewPlaneForStroke())
+        assertFalse(ui().layers.first { it.id == "E" }.isPlacedIn3D)
+        assertEquals(count, ui().layers.size)
     }
+
+    @Test
+    fun `a plane adoption names its layer Plane N and the strokes stay in it until the next adoption`() =
+        runTest(dispatcher) {
+            setup()
+            vm.onSceneOrbit(0.4f, 0f)
+            assertTrue(vm.adoptViewPlaneForStroke())
+            val first = ui().layers.first { it.id == ui().activeLayerId }
+            assertTrue(first.name, first.name.startsWith("Plane "))
+            assertTrue(first.isSketch)
+            assertFalse("the same plane takes the next stroke", vm.adoptViewPlaneForStroke())
+            assertEquals(first.id, ui().activeLayerId)
+            stroke()
+            assertEquals("the stroke went into it", 1, vm.recordedStrokesForTest(first.id).size)
+            // The view turns away from that plane: the next adoption makes the next layer, the first keeps its pose.
+            vm.onSceneOrbit(0.6f, 0f)
+            assertTrue(vm.adoptViewPlaneForStroke())
+            val second = ui().layers.first { it.id == ui().activeLayerId }
+            assertNotEquals(first.id, second.id)
+            assertNotEquals(first.name, second.name)
+            assertTrue(second.name, second.name.startsWith("Plane "))
+            assertEquals(first.positionZ, ui().layers.first { it.id == first.id }.positionZ, 0f)
+        }
 
     private fun noPaintKinds(parentId: String?): Map<String, Layer> = mapOf(
         "text" to Layer(
