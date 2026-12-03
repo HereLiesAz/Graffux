@@ -5708,4 +5708,22 @@ class EditorViewModelTest {
             hud == null || !hud.contains("applied", ignoreCase = true),
         )
     }
+
+    @Test
+    fun `a stored session is applied on load and the next project does not inherit it`() = runTest {
+        val stored = com.hereliesaz.graffitixr.common.model.ProjectSession("NONE", 120f, 2f, 100f, 100f, 0f)
+        coEvery { settingsRepository.projectSession("first") } returns
+            com.hereliesaz.graffitixr.common.model.ProjectSessionCodec.encode(stored)
+        coEvery { settingsRepository.projectSession("second") } returns null
+
+        currentProjectFlow.value = GraffitiProject(id = "first")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(120f, viewModel.uiState.value.brushSize)
+        assertEquals(2f, viewModel.uiState.value.viewportZoom)
+
+        currentProjectFlow.value = GraffitiProject(id = "second")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(50f, viewModel.uiState.value.brushSize)
+        assertEquals(1f, viewModel.uiState.value.viewportZoom)
+    }
 }

@@ -304,6 +304,11 @@ internal object EditorReducer {
             layers = emptyList(),
             backgroundBitmap = null,
             activeTool = Tool.NONE,
+            // The session (tool, size, view) belongs to the closed project: the next one starts from the defaults.
+            brushSize = com.hereliesaz.graffitixr.common.model.ProjectSession.DEFAULT.brushSize,
+            viewportZoom = 1f,
+            viewportOffset = com.hereliesaz.graffitixr.common.model.CanvasViewport.DEFAULT_OFFSET,
+            viewportRotation = 0f,
             activeLayerId = null,
             selection = null,
             pathEditLayerId = null,
@@ -326,6 +331,13 @@ internal object EditorReducer {
     }
 
     private fun reduceBrushSettings(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
+        is EditorIntent.RestoreSession -> state.copy(
+            activeTool = intent.tool,
+            brushSize = intent.brushSize.coerceIn(1f, 200f),
+            viewportZoom = intent.zoom.coerceIn(0.1f, 10f),
+            viewportOffset = intent.offset,
+            viewportRotation = intent.rotation,
+        )
         is EditorIntent.SetBrushSize -> state.copy(brushSize = intent.value.coerceIn(1f, 200f))
         is EditorIntent.SetBrushFeathering -> state.copy(brushFeathering = intent.value.coerceIn(0f, 1f))
         is EditorIntent.SetBrushOpacity -> state.copy(brushOpacity = intent.value.coerceIn(0f, 1f))

@@ -464,4 +464,23 @@ class ViewImageReducerTest {
         assertEquals(listOf("b", "imgB"), out.layers.map { it.id })
         assertEquals("b", out.activeLayerId)
     }
+
+    @Test
+    fun `RestoreSession sets tool, size and view, and ClearProject clears them`() {
+        val s = EditorUiState(projectId = "p")
+        val restored = EditorReducer.reduce(
+            s, EditorIntent.RestoreSession(Tool.BRUSH, 120f, 3f, Offset(5f, 6f), 20f),
+        )
+        assertEquals(Tool.BRUSH, restored.activeTool)
+        assertEquals(120f, restored.brushSize)
+        assertEquals(3f, restored.viewportZoom)
+        assertEquals(Offset(5f, 6f), restored.viewportOffset)
+        assertEquals(20f, restored.viewportRotation)
+        val cleared = EditorReducer.reduce(restored, EditorIntent.ClearProject)
+        assertEquals(Tool.NONE, cleared.activeTool)
+        assertEquals(EditorUiState().brushSize, cleared.brushSize)
+        assertEquals(1f, cleared.viewportZoom)
+        assertEquals(EditorUiState().viewportOffset, cleared.viewportOffset)
+        assertEquals(0f, cleared.viewportRotation)
+    }
 }
