@@ -73,7 +73,7 @@
     {
       "key": "generative",
       "title": "Generative",
-      "blurb": "AI generation, AR view, camera capture, stencils"
+      "blurb": "AI generation, AR view, camera capture"
     },
     {
       "key": "ui",
@@ -777,68 +777,6 @@
       "source": "graffux"
     },
     {
-      "key": "symmetry",
-      "category": "tools",
-      "drawable": "ic_gx_symmetry",
-      "keywords": [
-        "mirror",
-        "reflect drawing",
-        "guide"
-      ],
-      "master": "masters/symmetry.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "symmetry-horizontal",
-      "category": "tools",
-      "drawable": "ic_gx_symmetry_horizontal",
-      "keywords": [
-        "mirror y",
-        "top bottom"
-      ],
-      "master": "masters/symmetry-horizontal.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "symmetry-quadrant",
-      "category": "tools",
-      "drawable": "ic_gx_symmetry_quadrant",
-      "keywords": [
-        "four way",
-        "kaleidoscope"
-      ],
-      "master": "masters/symmetry-quadrant.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "symmetry-radial",
-      "category": "tools",
-      "drawable": "ic_gx_symmetry_radial",
-      "keywords": [
-        "rotational",
-        "mandala",
-        "spokes"
-      ],
-      "master": "masters/symmetry-radial.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "symmetry-vertical",
-      "category": "tools",
-      "drawable": "ic_gx_symmetry_vertical",
-      "keywords": [
-        "mirror x",
-        "left right"
-      ],
-      "master": "masters/symmetry-vertical.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
       "key": "tilt",
       "category": "tools",
       "drawable": "ic_gx_tilt",
@@ -1323,31 +1261,6 @@
         "tolerance"
       ],
       "master": "masters/select-wand.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "artboard",
-      "category": "layers",
-      "drawable": "ic_gx_artboard",
-      "keywords": [
-        "canvas",
-        "page",
-        "document frame"
-      ],
-      "master": "masters/artboard.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "artboard-add",
-      "category": "layers",
-      "drawable": "ic_gx_artboard_add",
-      "keywords": [
-        "new artboard",
-        "new page"
-      ],
-      "master": "masters/artboard-add.svg",
       "ruled": false,
       "source": "graffux"
     },
@@ -3508,18 +3421,6 @@
       "source": "phosphor/align-right-simple"
     },
     {
-      "key": "align-to-artboard",
-      "category": "transform",
-      "drawable": "ic_gx_align_to_artboard",
-      "keywords": [
-        "align to canvas",
-        "align to page"
-      ],
-      "master": "masters/align-to-artboard.svg",
-      "ruled": true,
-      "source": "graffux"
-    },
-    {
       "key": "align-top",
       "category": "transform",
       "drawable": "ic_gx_align_top",
@@ -3761,18 +3662,6 @@
         "trim marks"
       ],
       "master": "masters/bleed-marks.svg",
-      "ruled": false,
-      "source": "graffux"
-    },
-    {
-      "key": "canvas-size",
-      "category": "document",
-      "drawable": "ic_gx_canvas_size",
-      "keywords": [
-        "resize canvas",
-        "expand document"
-      ],
-      "master": "masters/canvas-size.svg",
       "ruled": false,
       "source": "graffux"
     },
@@ -4583,30 +4472,6 @@
       "source": "graffux"
     },
     {
-      "key": "stencil",
-      "category": "generative",
-      "drawable": "ic_gx_stencil",
-      "keywords": [
-        "screen mask",
-        "spray template"
-      ],
-      "master": "masters/stencil.svg",
-      "ruled": true,
-      "source": "graffux"
-    },
-    {
-      "key": "stencil-layers",
-      "category": "generative",
-      "drawable": "ic_gx_stencil_layers",
-      "keywords": [
-        "multi layer stencil",
-        "registration"
-      ],
-      "master": "masters/stencil-layers.svg",
-      "ruled": true,
-      "source": "graffux"
-    },
-    {
       "key": "style-transfer",
       "category": "generative",
       "drawable": "ic_gx_style_transfer",
@@ -4978,6 +4843,30 @@
       "master": "masters/share.svg",
       "ruled": false,
       "source": "phosphor/share-network"
+    },
+    {
+      "key": "star",
+      "category": "ui",
+      "drawable": "ic_gx_star",
+      "keywords": [
+        "favourite",
+        "not starred"
+      ],
+      "master": "masters/star.svg",
+      "ruled": false,
+      "source": "graffux"
+    },
+    {
+      "key": "star-filled",
+      "category": "ui",
+      "drawable": "ic_gx_star_filled",
+      "keywords": [
+        "favourite",
+        "starred"
+      ],
+      "master": "masters/star-filled.svg",
+      "ruled": true,
+      "source": "graffux"
     },
     {
       "key": "subscription",

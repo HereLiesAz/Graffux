@@ -110,7 +110,7 @@ abstract class ToolSurfaceContainersTest(private val phone: Boolean) {
                 initialBoxWidthDp = null, initialTextAlign = com.hereliesaz.graffitixr.common.model.TextBoxAlign.LEFT,
                 onTextChange = {}, onFontChange = {}, onSizeChange = {}, onSizeStart = {}, onSizeCommit = {},
                 onKerningChange = {}, onKerningStart = {}, onKerningCommit = {}, onColorChange = {},
-                onStyleChange = { _, _, _, _ -> }, onAlign = {}, onBoxWidthChange = {}, onTextAlignChange = {}, onDismiss = dismiss,
+                onStyleChange = { _, _, _, _ -> }, onBoxWidthChange = {}, onTextAlignChange = {}, onDismiss = dismiss,
             )
         }
         assertOpensInThenBackCloses("surface.sheet")

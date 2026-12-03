@@ -83,14 +83,6 @@
     ],
     "source": "phosphor/align-right-simple"
   },
-  "align-to-artboard": {
-    "category": "transform",
-    "keywords": [
-      "align to canvas",
-      "align to page"
-    ],
-    "source": "graffux"
-  },
   "align-top": {
     "category": "transform",
     "keywords": [
@@ -122,23 +114,6 @@
       "camera overlay"
     ],
     "source": "phosphor/cube"
-  },
-  "artboard": {
-    "category": "layers",
-    "keywords": [
-      "canvas",
-      "page",
-      "document frame"
-    ],
-    "source": "graffux"
-  },
-  "artboard-add": {
-    "category": "layers",
-    "keywords": [
-      "new artboard",
-      "new page"
-    ],
-    "source": "graffux"
   },
   "auto-tone": {
     "category": "color",
@@ -397,14 +372,6 @@
       "reference photo"
     ],
     "source": "phosphor/camera"
-  },
-  "canvas-size": {
-    "category": "document",
-    "keywords": [
-      "resize canvas",
-      "expand document"
-    ],
-    "source": "graffux"
   },
   "chalk": {
     "category": "tools",

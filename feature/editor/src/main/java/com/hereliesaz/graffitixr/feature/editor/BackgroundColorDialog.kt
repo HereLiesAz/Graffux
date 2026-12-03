@@ -40,7 +40,7 @@ private val BACKGROUND_COLORS = listOf(
 )
 
 /**
- * Picks the canvas/artboard background colour (the fill drawn behind every layer). [current] is
+ * Picks the background colour: what an export is filled with, and what a 3D surface fills with. [current] is
  * ringed; tapping a swatch applies it via [onSelect]. Swatch-only for now — a full colour wheel can
  * come later.
  */

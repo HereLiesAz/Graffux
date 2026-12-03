@@ -113,7 +113,7 @@ class FrontDoorUiTest {
         assertTrue(main.contains("if (frontDoorApplies(gate)) {"))
         assertTrue(main.contains("FrontDoor("))
         assertTrue("the form is still composed (File > New)", main.contains("} else ProjectGateDialog("))
-        assertTrue(main.contains("vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight)"))
+        assertTrue(main.contains("vm.onProjectGateSave(gate.defaultName)"))
     }
 
     @Test fun `a failed create is shown on the door, above it, and Draw stays usable`() {

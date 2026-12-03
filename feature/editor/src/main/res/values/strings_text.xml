@@ -10,12 +10,6 @@
     <string name="text_outline_2">Outline</string>
     <string name="text_shadow">Shadow ✓</string>
     <string name="text_shadow_2">Shadow</string>
-    <string name="text_left">Left</string>
-    <string name="text_center">Center</string>
-    <string name="text_right">Right</string>
-    <string name="text_top">Top</string>
-    <string name="text_middle">Middle</string>
-    <string name="text_bottom">Bottom</string>
     <string name="text_done">Done</string>
     <string name="text_placeholder">Say something.</string>
     <string name="text_size">Size %1$d</string>

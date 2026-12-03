@@ -5,14 +5,11 @@ import com.hereliesaz.graffitixr.design.theme.AshLight
 import com.hereliesaz.graffitixr.design.theme.Graphite800
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.common.scene.SceneMath
-import com.hereliesaz.graffitixr.common.scene.showsDocumentBoundary
 import com.hereliesaz.graffitixr.common.scene.SceneRenderPath
 import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.model.LayerNode
 import com.hereliesaz.graffitixr.common.scene.planeChain
 
-import com.hereliesaz.graffitixr.design.theme.CheckerDark
-import com.hereliesaz.graffitixr.design.theme.CheckerLight
 import com.hereliesaz.graffitixr.design.theme.Workspace
 import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.feature.editor.strokedata.rememberStrokeDataRecorder
@@ -196,8 +193,7 @@ fun EditorScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            // Fixed dark workspace so the artboard (the document, its own fill) reads as a distinct
-            // page rather than blending into an all-black canvas.
+            // The workspace: unbounded, one flat colour. Nothing in it marks an edge.
             .background(WorkspaceColor)
             // The one authoritative measure of the canvas every screen-space geometry is authored
             // against. Reported here rather than inferred from whichever tool last measured itself,
@@ -223,7 +219,7 @@ fun EditorScreen(
         val graphicsContext = androidx.compose.ui.platform.LocalGraphicsContext.current
         val stackCache = remember(graphicsContext) { StackLayerCache(graphicsContext) }
         androidx.compose.runtime.DisposableEffect(stackCache) { onDispose { stackCache.dumpAll() } }
-        // Infinite-canvas camera: pans/zooms the layer stack + artboard together (identity = no-op).
+        // Infinite-workspace camera: pans/zooms the layer stack (identity = no-op).
         // Screen-space overlays below (gestures, selection, panels) stay OUTSIDE it, in screen space.
         BoxWithConstraints(
             modifier = Modifier
@@ -233,12 +229,10 @@ fun EditorScreen(
             // The canvas box in pixels: the frame of the one 3D space (spec/3d-space.md).
             val boxWidth = constraints.maxWidth.toFloat()
             val boxHeight = constraints.maxHeight.toFloat()
-            val imageAspect = uiState.documentWidth.toFloat() / uiState.documentHeight.toFloat()
-            val screenAspect = maxWidth.value / maxHeight.value
-            val renderWidth = if (imageAspect > screenAspect) maxWidth.value else maxHeight.value * imageAspect
-            val renderHeight = if (imageAspect > screenAspect) maxWidth.value / imageAspect else maxHeight.value
+            // Wrap-around tiles repeat at the size of the view: the workspace has no page to repeat at.
+            val renderWidth = maxWidth.value
+            val renderHeight = maxHeight.value
 
-            val boundaryShown = showsDocumentBoundary(uiState.layers)
             val gridShown = uiState.canvasGridVisible ||
                 com.hereliesaz.graffitixr.common.scene.hasThreeDGroup(uiState.layers)
             val tileIndices = if (uiState.wrapAroundMode) -1..1 else 0..0
@@ -250,21 +244,9 @@ fun EditorScreen(
                             .fillMaxSize()
                             .offset(x = (dx * renderWidth).dp, y = (dy * renderHeight).dp)
                     ) {
-                        // 0. Page — the document's own fill, and 0b. the grid: the bottom of the
-                        // inactive-layer cache's behind render when there is one.
+                        // 0. The workspace grid: the bottom of the inactive-layer cache's behind render
+                        // when there is one.
                         val pageAndGrid: @Composable () -> Unit = {
-                        // In a project with a 3D group the surface is the canvas: no page rectangle (and no
-                        // frame outline below) while editing; the boundary shows only at export.
-                        if (boundaryShown) ArtboardPage(
-                            documentWidth = uiState.documentWidth,
-                            documentHeight = uiState.documentHeight,
-                            color = uiState.canvasBackground,
-                            modifier = Modifier.fillMaxSize().documentCrop(
-                                uiState.documentCrop, uiState.cropEditing,
-                                uiState.documentWidth, uiState.documentHeight,
-                            ),
-                        )
-                        // 0b. Infinite reference grid
                         // Always there in a project with a 3D group; elsewhere the rail's "#" hides it.
                         if (dx == 0 && dy == 0 && gridShown) {
                             InfiniteGrid(
@@ -441,8 +423,7 @@ fun EditorScreen(
                             ),
                         ) {
                             if (bufferedAnimationFrame != null) {
-                                // The cached bitmap is already a flattened artboard. ContentScale.Fit
-                                // maps it onto the same centered document rectangle as ArtboardPage.
+                                // The cached bitmap is already the flattened stack, at the view's size.
                                 Image(
                                     bitmap = bufferedAnimationFrame.asImageBitmap(),
                                     contentDescription = null,
@@ -457,15 +438,6 @@ fun EditorScreen(
                     }
                 }
             }
-
-        // 1b. Artboard frame — the document bounds. A non-interactive overlay: dims the workspace
-        // outside the centered, aspect-fit document rect and outlines it, so the fixed output size is
-        // always visible. Purely visual (no pointer input) — gestures/drawing below are unaffected.
-        if (boundaryShown) ArtboardFrame(
-            documentWidth = uiState.documentWidth,
-            documentHeight = uiState.documentHeight,
-            modifier = Modifier.fillMaxSize(),
-        )
 
         // 1b'. The export frame's picture (a 3D project's export, before it runs): here, inside the camera
         // container, so it lands on the part of the artwork the exporter keeps whatever the view is. Its
@@ -621,9 +593,9 @@ fun EditorScreen(
                 onRotate = { deg -> vm.onRotateLayerHandle(deg) },
                 // A layer's offset is world space; the drag arrives in screen space, so the camera
                 // has to come out of it or the layer outruns the finger at any zoom but 1.
-                // The canvas size is passed through so a frame drag snaps to the artboard and the
-                // other layers exactly as a drag through the artwork does — onTransformGesture only
-                // runs applyMoveSnap when it knows how big the canvas is.
+                // The view size is passed through so a frame drag snaps to the other layers exactly as
+                // a drag through the artwork does — onTransformGesture only runs applyMoveSnap when it
+                // knows how big the view is.
                 onMove = { delta ->
                     vm.onTransformGesture(
                         CanvasHitTest.screenDeltaToWorld(
@@ -1166,7 +1138,8 @@ fun EditorScreen(
         }
 
         // 4b2. Rulers — persistent thin bars along the top and left edges whose tick marks track the
-        // world grid (so they follow the canvas as it pans, zooms, and rotates). Screen-space overlay;
+        // world grid, measured from the world origin (so they follow the workspace as it pans, zooms,
+        // and rotates, and never clamp at an edge). Screen-space overlay;
         // purely visual (a Canvas consumes no touches).
         Rulers(
             zoom = uiState.viewportZoom,
@@ -1695,8 +1668,9 @@ private fun SnapGuides(guidesX: List<Float>, guidesY: List<Float>, modifier: Mod
 }
 
 /**
- * A thin, always-visible reference grid across the whole infinite canvas. Rendered inside the camera
- * container in world space, so it pans, zooms, and rotates with the artwork. The visible world region
+ * A thin reference grid across the whole infinite workspace. Rendered inside the camera
+ * container in world space, so it pans, zooms, and rotates with the artwork, anchored on the world
+ * origin. The visible world region
  * is recovered by inverse-mapping the four screen corners (`local = R(-θ)·((screen − offset)/zoom)`),
  * so only on-screen lines are drawn — it's genuinely infinite, not a giant fixed mesh. A mid-grey at
  * low alpha reads on any page or workspace colour; the stroke is `1/zoom` so it stays hairline-thin
@@ -1737,7 +1711,7 @@ private fun InfiniteGrid(
     }
 }
 
-/** Document px → the chosen unit, assuming the CSS/typical-screen reference of 96 px per inch — the
+/** World px → the chosen unit, assuming the CSS/typical-screen reference of 96 px per inch — the
  *  document model carries no DPI of its own, so this is the same reference every browser ruler uses. */
 private const val PX_PER_INCH = 96f
 private fun pxToUnit(px: Float, imperial: Boolean): Float = if (imperial) px / PX_PER_INCH else px / PX_PER_INCH * 2.54f
@@ -1832,73 +1806,8 @@ private fun BoxScope.Rulers(
     }
 }
 
-/** The fixed dark workspace behind the artboard, so the document reads as a distinct page. */
+/** The fixed dark workspace: unbounded, with no page on it. */
 private val WorkspaceColor = Workspace
-
-/** The centered, aspect-fit artboard rectangle for a [docW]×[docH] document within a [w]×[h] canvas,
- *  as `[left, top, width, height]`. Shared by the page fill and the frame outline. */
-private fun artboardRectIn(w: Float, h: Float, docW: Int, docH: Int): FloatArray {
-    val docAspect = docW.toFloat() / docH.toFloat()
-    val canvasAspect = w / h
-    val rectW: Float
-    val rectH: Float
-    if (docAspect > canvasAspect) { rectW = w; rectH = w / docAspect } else { rectH = h; rectW = h * docAspect }
-    return floatArrayOf((w - rectW) / 2f, (h - rectH) / 2f, rectW, rectH)
-}
-
-/**
- * Fills the artboard with the document's own [color] (canvasBackground), behind the layers — so an
- * empty document shows up as a page on the darker workspace instead of blending into black.
- */
-@Composable
-private fun ArtboardPage(documentWidth: Int, documentHeight: Int, color: Color, modifier: Modifier = Modifier) {
-    if (documentWidth <= 0 || documentHeight <= 0) return
-    Canvas(modifier) {
-        val r = artboardRectIn(size.width, size.height, documentWidth, documentHeight)
-        val topLeft = Offset(r[0], r[1])
-        val rectSize = Size(r[2], r[3])
-        if (color.alpha == 0f) {
-            // Transparent document: paint the standard checkerboard so the empty page reads as
-            // "see-through" instead of blending into the workspace. Cells clipped to the artboard rect.
-            drawRect(CheckerLight, topLeft = topLeft, size = rectSize)
-            val cell = 16f
-            val cols = ceil(r[2] / cell).toInt()
-            val rows = ceil(r[3] / cell).toInt()
-            for (cy in 0 until rows) for (cx in 0 until cols) {
-                if ((cx + cy) % 2 == 0) {
-                    val x = r[0] + cx * cell
-                    val y = r[1] + cy * cell
-                    drawRect(
-                        CheckerDark,
-                        topLeft = Offset(x, y),
-                        size = Size(minOf(cell, r[0] + r[2] - x), minOf(cell, r[1] + r[3] - y)),
-                    )
-                }
-            }
-        } else {
-            drawRect(color, topLeft = topLeft, size = rectSize)
-        }
-    }
-}
-
-/**
- * Outlines the artboard (the document bounds) over the layer stack, so the export region is always
- * visible. The page fill ([ArtboardPage]) + the [WorkspaceColor] workspace provide the contrast, so
- * this is just a crisp border now. Non-interactive.
- */
-@Composable
-private fun ArtboardFrame(
-    documentWidth: Int,
-    documentHeight: Int,
-    modifier: Modifier = Modifier,
-) {
-    if (documentWidth <= 0 || documentHeight <= 0) return
-    val border = Color.White.copy(alpha = 0.85f)
-    Canvas(modifier) {
-        val r = artboardRectIn(size.width, size.height, documentWidth, documentHeight)
-        drawRect(color = border, topLeft = Offset(r[0], r[1]), size = Size(r[2], r[3]), style = Stroke(width = 2f))
-    }
-}
 
 /**
  * Renders a vector [layer] — its [VectorShape]s drawn via [Canvas], centered in the surface and

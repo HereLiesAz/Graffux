@@ -1,7 +1,6 @@
 package com.hereliesaz.graffux
 
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
-import com.hereliesaz.graffitixr.feature.editor.DOCUMENT_CATEGORIES
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 
 /** How many projects the New sheet's Recent strip shows. */
@@ -44,44 +43,10 @@ internal fun launchPlan(
     }
 }
 
-/** A canvas size in pixels. */
-internal data class PresetSize(val width: Int, val height: Int)
-
-/** The three sizes the New sheet offers; More options keeps the full form. */
-internal enum class NewProjectPreset {
-    /** This screen's own size, as projects have always opened. */
-    SCREEN,
-
-    /** A square: the dialog's own "Post, square" template. */
-    SQUARE,
-
-    /** Print size: the dialog's own "Poster" paper template. Nothing wall-mode specific. */
-    WALL_POSTER,
-    ;
-
-    /** The pixel size of this preset on a screen of [screenWidth] x [screenHeight] (the gate's defaults). */
-    fun size(screenWidth: Int, screenHeight: Int): PresetSize = when (this) {
-        SCREEN -> PresetSize(screenWidth, screenHeight)
-        SQUARE -> template("Instagram", "Post, square") ?: PresetSize(screenWidth, screenWidth)
-        WALL_POSTER -> template("Paper", "Poster") ?: PresetSize(screenWidth, screenHeight)
-    }
-
-    private fun template(category: String, namePrefix: String): PresetSize? =
-        DOCUMENT_CATEGORIES.firstOrNull { it.name == category }
-            ?.templates?.firstOrNull { it.name.startsWith(namePrefix) }
-            ?.let { PresetSize(it.widthPx, it.heightPx) }
-
-    companion object {
-        /** The preset stored under [name] (it survives recreation as its name), or null. */
-        fun fromName(name: String?): NewProjectPreset? = entries.firstOrNull { it.name == name }
-    }
-}
-
 /**
- * The size to create with now for a preset chosen from the New sheet, or null while it must wait: no preset chosen,
- * the project dialog's state not up yet (the sheet asks the view-model for it), or a create already running.
+ * Whether a blank project chosen on the New sheet can be created now: [pending] is set, the project dialog's state
+ * is up (the sheet asks the view-model for it), and no create is already running. A project is an empty, unbounded
+ * workspace, so there is nothing to size.
  */
-internal fun presetDue(presetName: String?, gate: ProjectGateState?): PresetSize? =
-    gate?.takeIf { it.busyLabel == null }?.let { open ->
-        NewProjectPreset.fromName(presetName)?.size(open.defaultWidth, open.defaultHeight)
-    }
+internal fun blankDue(pending: Boolean, gate: ProjectGateState?): Boolean =
+    pending && gate != null && gate.busyLabel == null
