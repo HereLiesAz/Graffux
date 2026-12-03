@@ -8,6 +8,8 @@
     <string name="settings_canvas_size_hint"></string>
     <string name="settings_background">Background</string>
     <string name="settings_background_hint"></string>
+    <string name="settings_default_background">Default background</string>
+    <string name="settings_default_background_hint"></string>
     <string name="settings_section_interface">Interface</string>
     <string name="settings_right_handed">Right-handed</string>
     <string name="settings_right_handed_hint">Rails dock away from your drawing hand.</string>

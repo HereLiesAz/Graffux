@@ -62,6 +62,8 @@ internal data class RailSurroundings(
     val gizmoSlot: RailSlot = RailSlot.END,
     /** The height the rotation triangle takes from the bottom, 0 when there is none. */
     val gizmoClearance: Dp = 0.dp,
+    /** How much wider the rails are than at normal text ([railGrowthFor]): their room scales with their targets. */
+    val railGrowth: Dp = 0.dp,
 )
 
 /**
@@ -74,6 +76,7 @@ internal fun railSurroundings(
     layersRailShown: Boolean,
     panelDocked: Boolean,
     gizmoClearance: Dp,
+    railGrowth: Dp = 0.dp,
 ): RailSurroundings {
     val handSide = if (rightHanded) RailSlot.END else RailSlot.START
     return RailSurroundings(
@@ -83,6 +86,7 @@ internal fun railSurroundings(
         panelSlot = handSide.takeIf { panelDocked },
         gizmoSlot = handSide,
         gizmoClearance = gizmoClearance,
+        railGrowth = railGrowth,
     )
 }
 
@@ -93,16 +97,16 @@ internal fun railSurroundings(
 internal fun railInnerInset(slot: RailSlot, around: RailSurroundings): Dp = when {
     slot == RailSlot.TOP || slot == RailSlot.BOTTOM -> 0.dp
     slot == around.panelSlot -> PropertiesPanelWidth + RailSideInset
-    slot == around.layersSlot -> RailWidth + RailSideInset
+    slot == around.layersSlot -> RailWidth + around.railGrowth + RailSideInset
     else -> 0.dp
 }
 
 /** How far a top or bottom rail's row stays from [side]: past the vertical rails there (and a docked panel). */
 internal fun railRowClearance(side: RailSlot, around: RailSurroundings): Dp =
-    RailSideInset * 2 + RailWidth +
+    RailSideInset * 2 + RailWidth + around.railGrowth +
         (if (side == around.panelSlot) PropertiesPanelWidth else 0.dp) +
         // The layers rail stands one rail further in beside the tool rail while a panel is docked.
-        (if (side == around.layersBesideSlot) RailWidth + RailSideInset else 0.dp)
+        (if (side == around.layersBesideSlot) RailWidth + around.railGrowth + RailSideInset else 0.dp)
 
 /** The least width a top or bottom row needs to be usable: two controls' worth. */
 internal val RailRowMinRoom = RailWidth * 2
@@ -193,7 +197,7 @@ internal fun ConfiguredRails(
                     val atStart = slot == RailSlot.START
                     val inner = railInnerInset(slot, around)
                     val bottom = maxOf(
-                        RailWidth + RailEdgeGap * 2,
+                        RailWidth + around.railGrowth + RailEdgeGap * 2,
                         if (slot == around.gizmoSlot) around.gizmoClearance else 0.dp,
                     )
                     Box(
@@ -201,7 +205,7 @@ internal fun ConfiguredRails(
                             .padding(
                                 start = RailSideInset + if (atStart) inner else 0.dp,
                                 end = RailSideInset + if (atStart) 0.dp else inner,
-                                top = LayersRailTopInset,
+                                top = LayersRailTopInset + around.railGrowth,
                                 bottom = bottom,
                             ),
                     ) {
@@ -232,7 +236,7 @@ internal fun ConfiguredRails(
                             .padding(
                                 start = railRowClearance(RailSlot.START, around),
                                 end = railRowClearance(RailSlot.END, around),
-                                top = if (top) LayersRailTopInset else 0.dp,
+                                top = if (top) LayersRailTopInset + around.railGrowth else 0.dp,
                                 bottom = if (top) 0.dp else railBottomLift(around),
                             ),
                     ) {

@@ -86,6 +86,25 @@ internal val RailButtonSize = 34.dp
  */
 internal val RailTouchSize = com.hereliesaz.graffitixr.design.theme.Gx.Hit.Min
 
+/** The touch target for [fontScale] (or [bigControls]): [RailTouchSize], or the large target from [Gx.Hit.forScale]. */
+internal fun railTouchFor(fontScale: Float, bigControls: Boolean = false): Dp =
+    maxOf(RailTouchSize, Gx.Hit.forScale(fontScale, bigControls))
+
+/** How much wider (and, for the top bar, taller) the rails grow at [fontScale] so the larger targets fit the pill. */
+internal fun railGrowthFor(fontScale: Float, bigControls: Boolean = false): Dp =
+    railTouchFor(fontScale, bigControls) - RailTouchSize
+
+/** The rails' growth at the current font scale, provided once by the editor so every rail and the room around it agree. */
+internal val LocalRailGrowth = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
+/** The rail touch target now: [RailTouchSize] at normal text, larger once the font scale reaches [Gx.Hit.LARGE_FONT_SCALE]. */
+@Composable
+internal fun rememberRailTouch(): Dp = RailTouchSize + LocalRailGrowth.current
+
+/** The rails' growth for the current font scale; what the editor provides as [LocalRailGrowth]. */
+@Composable
+internal fun rememberRailGrowth(): Dp = railGrowthFor(LocalDensity.current.fontScale)
+
 /** Space between a rail and what opens beside it. */
 internal val RailEdgeGap = Gx.Space.s8
 
@@ -144,7 +163,7 @@ internal fun RailPill(
     // A thicker high-contrast border grows the rail by its extra thickness, so the inner width the
     // 48dp targets sit in stays what it is at rest.
     val borderGrowth = (com.hereliesaz.graffitixr.design.theme.LocalStrokes.current.hair -
-        com.hereliesaz.graffitixr.design.theme.Gx.Strokes.hair) * 2
+        com.hereliesaz.graffitixr.design.theme.Gx.Strokes.hair) * 2 + LocalRailGrowth.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RailItemGap),
@@ -175,7 +194,7 @@ internal fun RailPillRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RailItemGap),
         modifier = modifier
-            .height(RailWidth)
+            .height(RailWidth + LocalRailGrowth.current)
             .chromeObstacle()
             .railPillSurface()
             .horizontalScroll(scrollState)
@@ -232,7 +251,7 @@ internal fun RailButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(railTouchSize(faceSize))
+            .size(railTouchSize(faceSize, rememberRailTouch()))
             // Where this control is, so the surface it opens knows a press on it is on its trigger.
             .surfaceTrigger()
             // Null when the caller handles the touch itself (a layer row, which also drags).

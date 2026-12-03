@@ -1,8 +1,10 @@
 package com.hereliesaz.graffux
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hereliesaz.graffitixr.common.DispatcherProvider
+import com.hereliesaz.graffitixr.common.model.DEFAULT_CANVAS_BACKGROUND
 import com.hereliesaz.graffitixr.common.model.DEFAULT_GESTURE_MAPPING
 import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
@@ -208,6 +210,15 @@ class SettingsViewModel @Inject constructor(
 
     /** Back to the layout the editor ships with. */
     fun resetRailLayout() = writeRail(RailLayout.DEFAULT) { settings.resetRailLayout() }
+
+    /** The default page colour (ARGB) a project without its own starts with. */
+    val defaultBackground: StateFlow<Int> = settings.backgroundColor.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_CANVAS_BACKGROUND.toArgb(),
+    )
+
+    fun setDefaultBackground(argb: Int) = viewModelScope.launch(dispatchers.io) {
+        settings.setBackgroundColor(argb)
+    }
 
     val surfaceOutlineAssist: StateFlow<Boolean> =
         settings.surfaceOutlineAssist.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

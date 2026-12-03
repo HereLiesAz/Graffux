@@ -121,7 +121,7 @@ private fun LayerTrash(hot: Boolean, onPlaced: (Rect) -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(RailTouchSize)
+            .size(rememberRailTouch())
             .onGloballyPositioned { onPlaced(it.boundsInWindow()) }
             .padding(TrashInset)
             .clip(CircleShape)
@@ -356,7 +356,7 @@ internal fun LayersRail(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(RailTouchSize)
+                    .size(rememberRailTouch())
                     // The layer's menu opens from this tile: a press on it is a press on that menu's trigger.
                     .surfaceTrigger()
                     .alpha(if (dragging == id) PLACEHOLDER_ALPHA else 1f)
