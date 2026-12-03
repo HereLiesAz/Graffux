@@ -23,7 +23,7 @@ preview) there is nothing to avoid.
 - An element reports itself with `Modifier.chromeObstacle()`. It records the element's
   screen bounds (`screenBounds()`) after every layout and withdraws it when the element leaves composition, so
   rotation, insets, handedness, a docked panel and the number of rails are all reflected live.
-- Registered today: every `RailPill` (an opaque, square-cornered panel; tool rails, the layers rail, the history pill, floating
+- Registered today: every `RailPill` (an opaque pill, fully round at both ends; tool rails, the layers rail, the history pill, floating
   toolboxes), the top bar's pill, and the docked `PropertiesPanel`. A new rail built from `RailPill`
   (the rail designer's) registers itself; anything else that must be avoided adds the modifier.
 - Apply it to the drawn surface, not to a padded or larger parent.
@@ -231,6 +231,9 @@ Topmost first:
    (`paneTitle`, and its line is a heading), and it hosts its own message line: a failed create warns through the
    message host, which would otherwise sit under the opaque door, so the warning is drawn on the door.
    `PROJECT_GATE`: the project dialog while it is cancellable (File > New over an open project): Back cancels.
+   `NEW_SHEET`: the New project sheet (the logo's New, `NewProjectSheet`): Back closes the sheet only, whatever is open
+   behind it (Settings, the Rail designer, a menu). It is a `LightDismiss` open surface that does not answer Back itself
+   (`backCloses = false`); `OwnedBackHandler(NEW_SHEET)` does.
 3. `RAIL_DESIGNER`, then `SETTINGS` (a page opened from Settings parks it, so only one is up).
 4. `HERO_CARD`: an expanded hero card collapses, leaving the sheet.
 5. `EDITOR`: the list: the open surfaces that answer Back, menus, About and Gestures, the workspace toolboxes (an open
@@ -245,7 +248,8 @@ hidden UI. `SurfaceBackUiTest` composes the real Transform and Extensions panels
 one definition `EditorUi` uses) and a floating toolbox under the list.
 
 - Above all other chrome, topmost first: a running long operation (its scrim covers everything). Back on a cancellable one
-  (an export, a merge) asks "Stop this?" and stops it on Stop; on one that cannot stop (flatten, duplicate) it says so.
+  (an export, a merge, a duplicate) asks "Stop this?" and stops it on Stop (a duplicate stopped before it lands leaves the
+  document as it was); on one that cannot stop (flatten) it says so.
   Then hidden UI (four-finger tap, full-screen art): Back brings the interface back.
 - Under the menus, sheets and windows (they close first, one level at a time): Animation Assist closes; a Warp or Distort
   session asks Apply, Discard or keep editing (tap outside), since the deformation is already in the layer's pixels.

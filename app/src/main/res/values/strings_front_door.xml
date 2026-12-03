@@ -2,6 +2,6 @@
 <resources>
     <!-- The first-run front door (FrontDoor.kt): what the app says before there is any project. -->
     <string name="front_door_line">Draw. Or pull in a photo.</string>
-    <string name="front_door_draw">Draw</string>
-    <string name="front_door_photo">Pull in a photo</string>
+    <string name="front_door_draw">Blank</string>
+    <string name="front_door_photo">Photo</string>
 </resources>

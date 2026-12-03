@@ -36,6 +36,7 @@ class BackWiringTest {
         if (!main.contains("settingsNav = settingsNav.settle(settingsPageOpen)")) add("each of those pages returns to Settings")
         if (!main.contains("val settingsPageOpen = showDocDialog || showBgDialog || showRailDesigner")) add("a Settings page is any of the three")
         if (!main.contains("scrollState = settingsScroll")) add("Settings keeps its scroll position across the round trip")
+        if (!main.contains(").copy(newSheet = showNewSheet).top")) add("the New sheet owns Back")
         if (!main.contains("EditorBackHandler(backLayers, backTop)")) add("the list answers Back through the one owner")
         if (!main.contains("LocalBackOwner provides backTop")) add("the screens are told who owns Back")
         if (!main.contains("val backTop = backOwnersFor(")) add("MainActivity computes the owner through backOwnersFor")

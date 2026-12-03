@@ -180,7 +180,7 @@ private fun AspectChip(label: String, picked: Boolean, onPick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = Gx.Hit.Min)
             .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
             .then(if (picked) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))

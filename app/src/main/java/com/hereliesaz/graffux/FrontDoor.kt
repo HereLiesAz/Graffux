@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 
 /**
@@ -117,8 +120,9 @@ internal object FrontDoorTags {
 }
 
 /**
- * First run: one line and two ways in, in place of a form of five decisions. [onDraw] starts a blank canvas the size of
- * this screen; [onPhoto] picks image(s) that start the project as layers. While the project is being made ([busy]) both
+ * First run: one line and two large ways in (Photo, Blank), in place of a form of five decisions. [onDraw] starts a
+ * blank canvas the size of this screen; [onPhoto] picks image(s) that start the project as layers. While the project
+ * is being made ([busy]) both
  * wait. It is a modal surface and takes every pointer press (not keyboard or accessibility focus, which the editor
  * under it never has a reason to hold with no project), so nothing under it is reachable by touch. A failed create
  * (MainActivity's guard warns through [alerts]) is shown here, on the door: the door fills the screen, so a message
@@ -165,14 +169,14 @@ internal fun FrontDoor(
                 onClick = onDraw,
                 enabled = !busy,
                 shape = GraffuxButtonShape.RECTANGLE,
-                modifier = Modifier.testTag(FrontDoorTags.DRAW),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Large).testTag(FrontDoorTags.DRAW),
             )
             GraffuxButton(
                 text = stringResource(R.string.front_door_photo),
                 onClick = onPhoto,
                 enabled = !busy,
                 shape = GraffuxButtonShape.RECTANGLE,
-                modifier = Modifier.testTag(FrontDoorTags.PHOTO),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Large).testTag(FrontDoorTags.PHOTO),
             )
         }
         if (alerts != null) {

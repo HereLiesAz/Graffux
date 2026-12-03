@@ -5531,6 +5531,36 @@ class EditorViewModelTest {
         assertEquals(before, viewModel.uiState.value.undoCount)
     }
 
+    // Back during a duplicate used to say "cannot stop"; it now offers to stop (MainActivity reads loadingCancellable).
+    @Test
+    fun `a duplicate is a cancellable operation, so Back can offer to stop it`() = runTest {
+        duplicatableLayer()
+
+        viewModel.onLayerDuplicated("a")
+
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertTrue("the duplicate's spinner must offer Cancel", viewModel.uiState.value.loadingCancellable)
+    }
+
+    @Test
+    fun `Cancel stops a running duplicate, takes the spinner down and leaves nothing to undo`() = runTest {
+        duplicatableLayer()
+        io.mockk.coEvery { projectRepository.saveArtifact(any(), any(), any()) } coAnswers {
+            viewModel.cancelLongOperations()
+            kotlinx.coroutines.yield() // the cancelled job stops at its next suspension point
+            "/never/written.png"
+        }
+        val before = viewModel.uiState.value.undoCount
+
+        viewModel.onLayerDuplicated("a")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse("the spinner is down", viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.loadingCancellable)
+        assertEquals(1, viewModel.uiState.value.layers.size)
+        assertEquals(before, viewModel.uiState.value.undoCount)
+    }
+
     @Test
     fun `a duplicate that lands is one undo step`() = runTest {
         duplicatableLayer()

@@ -1,8 +1,23 @@
 # Text box model (project format 16)
 
-Slice 1 of on-canvas text editing: a text layer is a real box. No UI, handles or editor overlay
+Slice 1 of on-canvas text editing: a text layer is a real box. No handles or editor overlay
 here; those are later slices and read the geometry defined below. The view model has the writers
-(`onTextBoxWidthChanged`, `onTextAlignChanged`); nothing in the UI calls them yet.
+(`onTextBoxWidthChanged`, `onTextAlignChanged`); the text sheet's box controls (below) call them.
+
+## Controls (the text sheet)
+
+`TextEditDialog` has two box controls, between Tracking and the colour swatches. `MainActivity` wires them to the
+writers for the layer being edited. Both are on `Gx` tokens (`Gx.Space`, `GraffuxButton`) like the rest of the sheet.
+
+- Box width: an "Auto width" toggle (a check mark when on) and a slider (16 to 1000 dp; the view model accepts up to
+  2000). Auto is `boxWidthDp = null`. Switching auto off starts the box at 240 dp; switching it on clears the width. The
+  slider is disabled while auto is on. It updates its label while dragging but reports once, when the drag ends, so a
+  drag is one undo step (the writer pushes history on every call).
+- Text align: "Text left", "Text center", "Text right" set `align`, the current one marked with a check and
+  `selected` semantics. They are named "Text ..." so they are not confused with the Left, Center, Right and Top, Middle,
+  Bottom buttons below them, which place the whole layer on the artboard.
+
+`TextBoxControlsUiTest` pins the toggle, the one-report-per-drag slider and the align buttons.
 
 ## Fields
 

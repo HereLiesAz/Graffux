@@ -126,6 +126,10 @@ If a later stage finds it needs a token that is not here, it stops, and a one-li
 
 ## Stage 1. Axis glyph and Selection badge restoration (THEME)
 
+Status: implemented in this stage's PR. Tokens added to `Tokens.kt` (`Gx.Mark`, `Gx.Axis`, `Gx.Puck`, `Gx.Surface`); the chip, badge, ring
+and gizmo read them. The Robolectric UI and greyscale screenshot checks below are not yet written; unit tests cover the patterns and
+badge text.
+
 Interpretation, stated plainly because the audits name these two items without defining them: the monochrome sweep
 (#934, `046fb2c`) removed the hot-pink, cyan and green that distinguished the rotation axes and the selection marks, and
 replaced them with `Ink`, `AshLight` and `Ash` greys. The axis cycler (`AxisButton` in `ToolRail.kt`, colours from
@@ -179,6 +183,27 @@ Test plan:
 ## Stage 2. Land on the canvas (APP)
 
 Item R4, interface half. Source audit findings J1 and J7.
+
+Status: implemented in this stage's PR, with the gaps listed here. Built: the New sheet (`NewProjectSheet`: Recent strip,
+Screen, Square and Wall or poster presets, More options to the unchanged form), reached from the logo's New and the Open
+window's New; presets create through the existing gate state (`presetDue`, then `onProjectGateSave`); `BackOwner.NEW_SHEET`
+(Back closes the sheet only); the front door's buttons are now Photo and Blank, both large; `launchPlan` and
+`recentProjects` (pure, tested) pin the launch contract and feed the strip. Not built, and why:
+
+- The launch decision still runs in `EditorViewModel` (it reopens the most recent project; a failed load is its to
+  notice, and the `SetLoading(true)` leak of audit finding 14 is a VM fix). `launchPlan` is the contract it should adopt;
+  doing so is a VM-lane change and waits for stage 3's PR to land.
+- The first-run canvas is still the modal door, not a hint over a live empty canvas: that needs a project to exist before
+  the user chooses, which is also VM lane. Blank creates the blank project and so is the dismissal.
+- Trash (D8) does not exist yet. `recentProjects` and `launchPlan` take the trashed ids; the strip passes none until the
+  trash lands, which is the only call site to change.
+- "Save a copy..." (D9) is not applied: the menu row text lives in `AppStrings` (`core/design`) and the dialog in
+  `feature/editor`, neither in the APP lane. The Recent strip and New sheet use no Save-as wording.
+- The default project name is still the VM's `"Untitled N"`; moving it to resources needs the VM's gate state to take it.
+- Recent cards show the project's saved thumbnail only (a grey tile when there is none); the Robolectric run covers
+  the cards' presses, not the image.
+- Wall or poster uses the dialog's own "Poster 18x24 in" template, 5400 x 7200 px, which is a very large layer at
+  screen-sized-layer paint (decision D1). Revisit with D1 before it ships on.
 
 Target behaviour:
 

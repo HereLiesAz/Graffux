@@ -37,6 +37,9 @@ object Gx {
     object Corner {
         val Panel: Shape = RectangleShape
         val Control: Shape = RoundedCornerShape(Radius.r2)
+
+        /** Fully round ends whatever the length or the width (it grows with font scale): the rails' and the top bar's pill. */
+        val Pill: Shape = RoundedCornerShape(percent = 50)
     }
 
     /** Three text sizes carry the whole hierarchy. */
@@ -71,6 +74,44 @@ object Gx {
         val Medium: Dp = 20.dp
     }
 
+    /** Selection marks: the ring around a selected control and the count badge. Shape and stroke, never hue. */
+    object Mark {
+        /** The ring: [Gx.Strokes] heavy width, drawn in `onSurface` ink, [offset] outside the control's face. */
+        object Selection {
+            val width: Dp = 2.dp
+            val offset: Dp = Space.s2
+        }
+
+        /** The count badge: a disc (not a touch target, so [Hit] does not apply); [MAX_COUNT] and over reads `99+`. */
+        object Badge {
+            val size: Dp = 16.dp
+            const val MAX_COUNT = 99
+        }
+    }
+
+    /**
+     * Rotation axis strokes, one pattern per axis so the three read apart in greyscale: X solid, Y dashed,
+     * Z dotted. The rail chip and the rotation gizmo both read these.
+     */
+    object Axis {
+        val X = AxisStroke(width = 2.dp, on = null, off = null)
+        val Y = AxisStroke(width = 2.dp, on = 6.dp, off = 4.dp)
+        val Z = AxisStroke(width = 2.dp, on = 2.dp, off = 4.dp)
+    }
+
+    /** The summoned puck: a [Size] face inside a [Hit.Min] target, [Inset] from the screen edge. */
+    object Puck {
+        val Size: Dp = 40.dp
+        val Inset: Dp = Space.s16
+        const val FadeMillis = 150
+        const val RecedeDelayMillis = 1500
+    }
+
+    /** Surfaces that are summoned over the canvas stay almost, but not fully, opaque. */
+    object Surface {
+        const val SummonedAlpha = 0.97f
+    }
+
     /** Hairline and heavy outline widths for the standard theme. */
     val Strokes = Strokes(hair = 1.dp, heavy = 2.dp)
 
@@ -84,3 +125,16 @@ data class Strokes(val hair: Dp, val heavy: Dp)
 
 /** The strokes the current theme draws with; chrome borders read this instead of a literal. */
 val LocalStrokes = compositionLocalOf { Gx.Strokes }
+
+/**
+ * A stroke pattern: [width] wide, solid when [on] is null, otherwise [on] drawn and [off] skipped. Pure data, so the
+ * pattern can be compared and tested without a canvas.
+ */
+@Immutable
+data class AxisStroke(val width: Dp, val on: Dp?, val off: Dp?) {
+    val solid: Boolean get() = on == null
+
+    /** On/off lengths in pixels for a canvas that draws at [density] pixels per dp times [scale]; null when solid. */
+    fun intervals(density: Float, scale: Float = 1f): FloatArray? =
+        if (on == null || off == null) null else floatArrayOf(on.value * density * scale, off.value * density * scale)
+}

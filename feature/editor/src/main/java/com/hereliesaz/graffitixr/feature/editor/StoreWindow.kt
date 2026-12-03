@@ -543,7 +543,12 @@ private fun PackageCard(
                 pkg.priceStatus.isPaid -> Column(Modifier.fillMaxWidth()) {
                     GraffuxButton(
                         // The price before the tap, when the repository sends it.
-                        text = buyLabel(pkg.price, buyPrice),
+                        text = buyLabel(
+                            pkg.price,
+                            buyPrice,
+                            stringResource(R.string.store_buy),
+                            stringResource(R.string.store_buy_price),
+                        ),
                         onClick = onBuy,
                         shape = GraffuxButtonShape.RECTANGLE,
                         contentPadding = CardActionPadding,
@@ -702,8 +707,12 @@ private fun rememberExtensionCapabilities(extension: InstalledExtension): List<S
  */
 internal fun buyLabel(
     price: com.hereliesaz.graffitixr.common.azphalt.PackagePrice?,
-    buyPrice: BuyPrice? = BuyPrice.Repository,
-): String = shownPrice(price, buyPrice)?.let { "Buy · $it" } ?: "Buy"
+    buyPrice: BuyPrice?,
+    /** `R.string.store_buy`. */
+    plain: String,
+    /** `R.string.store_buy_price`, a format with the price as its one argument. */
+    priced: String,
+): String = shownPrice(price, buyPrice)?.let { String.format(java.util.Locale.ROOT, priced, it) } ?: plain
 
 /** The price text to show for a paid package; see [buyLabel]. */
 internal fun shownPrice(
