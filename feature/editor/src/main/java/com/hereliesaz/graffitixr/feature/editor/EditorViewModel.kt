@@ -35,6 +35,7 @@ import com.hereliesaz.graffitixr.common.scene.OrbitStep
 import com.hereliesaz.graffitixr.common.scene.orbitAnglesForStep
 import com.hereliesaz.graffitixr.common.scene.twoFingerViewMode
 import com.hereliesaz.graffitixr.common.scene.planePose
+import com.hereliesaz.graffitixr.common.scene.reparented
 
 import com.hereliesaz.graffitixr.common.model.ExportRect
 import com.hereliesaz.graffitixr.common.scene.DefaultSurface
@@ -7206,7 +7207,13 @@ class EditorViewModel @Inject constructor(
     fun onDuplicateSelected() = duplicateLayers(_uiState.value.effectiveSelectedLayerIds.toList())
 
     /** A layer copy built off the main thread, not yet in the document. */
-    private class LayerCopy(val layer: Layer, val bitmap: Bitmap?, val uri: Uri?, val viewCopies: List<Layer>)
+    private class LayerCopy(
+        val layer: Layer,
+        val bitmap: Bitmap?,
+        val uri: Uri?,
+        val viewCopies: List<Layer>,
+        val sourceId: String,
+    )
 
     /** [ids] without any layer whose ancestor is also in [ids]: it is copied once, with that ancestor's subtree. */
     private fun duplicateRoots(layers: List<Layer>, ids: Set<String>): List<Layer> =
@@ -7314,7 +7321,7 @@ class EditorViewModel @Inject constructor(
                 layerStore.putLiveImpastoMaterial(newId, it)
             }
         }
-        return LayerCopy(duplicated, newBitmap, newUri, viewCopies)
+        return LayerCopy(duplicated, newBitmap, newUri, viewCopies, layer.id)
     }
 
     /** The one main-thread step that lands every copy (and the group): one history entry, one `SetLayers`. */
@@ -7340,7 +7347,8 @@ class EditorViewModel @Inject constructor(
                 type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP,
                 parentId = bottom.parentId,
             )
-            dispatch(EditorIntent.SetLayers(layers.take(at) + group + copies + layers.drop(at)))
+            val placedCopies = copiesKeepingWorldPose(layers, group, made)
+            dispatch(EditorIntent.SetLayers(layers.take(at) + group + placedCopies + layers.drop(at)))
             val members = copies.filter { it.parentId == groupId }.map { it.id }.toSet()
             dispatch(EditorIntent.SetLayerSelection(members + groupId, groupId))
         }
@@ -7353,6 +7361,36 @@ class EditorViewModel @Inject constructor(
         }
         saveProject()
     }
+
+    /**
+     * The copies in [made], each root copy's pose re-expressed under the new [group] (identity pose, beside the bottom-most
+     * source) so it keeps the scene pose its source has under its own groups (spec/3d-plane-layers.md, section 3,
+     * "Poses are cloned"). Only roots change; a copy deeper in a copied subtree keeps its pose inside its copied
+     * parent. A pose that cannot be re-expressed (a shear), or no canvas size yet, keeps the source's local pose.
+     */
+    private fun copiesKeepingWorldPose(layers: List<Layer>, group: Layer, made: List<LayerCopy>): List<Layer> {
+        val w = _uiState.value.canvasSize.width.toFloat()
+        val h = _uiState.value.canvasSize.height.toFloat()
+        val extent = com.hereliesaz.graffitixr.common.scene.LayerExtent(w, h)
+        val groupChain = group.parentId?.let { planeChain(layers, it) }.orEmpty() +
+            com.hereliesaz.graffitixr.common.scene.PlanePose()
+        return made.map { m ->
+            val source = layers.firstOrNull { it.id == m.sourceId }
+            val isRoot = m.layer.parentId == group.id
+            val pose = if (!extent.isUsable || !isRoot || source == null) {
+                null
+            } else {
+                source.planePose.reparented(planeChain(layers, source.id).dropLast(1), groupChain, extent)
+            }
+            if (pose == null) m.layer else m.layer.withPlanePose(pose)
+        }
+    }
+
+    private fun Layer.withPlanePose(p: com.hereliesaz.graffitixr.common.scene.PlanePose) = copy(
+        offset = Offset(p.offsetX, p.offsetY), positionZ = p.positionZ,
+        rotationX = p.rotationX, rotationY = p.rotationY, rotationZ = p.rotationZ,
+        scale = p.scale, scaleX = p.scaleX, scaleY = p.scaleY,
+    )
 
     /**
      * A paint layer on a multi-view surface paints into view images of its own: each gets a copy for
@@ -15437,6 +15475,24 @@ class EditorViewModel @Inject constructor(
         return true
     }
 
+    /**
+     * How many layers are already named by the plane rule (spec/3d-plane-layers.md, section 2): the layers whose name
+     * is the localized `plane_layer_name` with a whole number in it. Counting by name, not by [Layer.isSketch], keeps
+     * sketch layers made any other way out of the numbering, and needs no marker field.
+     */
+    private fun planeLayerCount(layers: List<Layer>): Int {
+        val sample = context.getString(DesignR.string.plane_layer_name, PLANE_NAME_PROBE)
+        val at = sample.indexOf(PLANE_NAME_PROBE.toString())
+        // A resource that does not take the number (no format available): fall back to the sketch layers.
+        if (at < 0) return layers.count { it.isSketch }
+        val prefix = sample.substring(0, at)
+        val suffix = sample.substring(at + PLANE_NAME_PROBE.toString().length)
+        return layers.count { l ->
+            l.name.length > prefix.length + suffix.length && l.name.startsWith(prefix) && l.name.endsWith(suffix) &&
+                l.name.substring(prefix.length, l.name.length - suffix.length).all { it.isDigit() }
+        }
+    }
+
     /** A new empty paint layer on [pose], directly above [below] in its group, made active. */
     private fun createPlaneLayer(
         below: Layer,
@@ -15451,7 +15507,7 @@ class EditorViewModel @Inject constructor(
         val uri = projectId?.let { "file://${java.io.File(context.filesDir, "projects/$it/$filename").path}".toUri() }
         val layer = Layer(
             id = UUID.randomUUID().toString(),
-            name = context.getString(DesignR.string.plane_layer_name, state.layers.count { it.isSketch } + 1),
+            name = context.getString(DesignR.string.plane_layer_name, planeLayerCount(state.layers) + 1),
             isSketch = true,
             parentId = parentId,
             bitmap = blank,
@@ -15586,10 +15642,6 @@ class EditorViewModel @Inject constructor(
      */
     internal fun Layer.pixelsUnavailable(): Boolean =
         bitmap?.isRecycled == true || (bitmap == null && isSketch && uri != null)
-
-    private fun Layer.planePoseOf() = com.hereliesaz.graffitixr.common.scene.PlanePose(
-        offset.x, offset.y, positionZ, rotationX, rotationY, rotationZ, scale,
-    )
 
     /** The active layer back to the identity plane (depth 0, no tilt), as one undo step; it stays 3D. */
     @Suppress("ReturnCount")
@@ -16217,7 +16269,8 @@ class EditorViewModel @Inject constructor(
 
     /**
      * The art-sized sheet for [layer], whose painted pixels are [bounds] in [bitmap]: the box goes through the
-     * frame's fit into canvas units ([ArtSheet.boxOf]), then through the layer's own transform ([ArtSheet.plan]).
+     * frame's fit into canvas units ([ArtSheet.boxOf]), then through the layer's transform and every group above it
+     * ([ArtSheet.plan] on its [planeChain]).
      */
     private fun artSheetOf(st: EditorUiState, layer: Layer, bitmap: Bitmap, bounds: ArtBounds): FlatSheet {
         val w = st.canvasSize.width.toFloat()
@@ -16225,7 +16278,7 @@ class EditorViewModel @Inject constructor(
         // No canvas size yet is transient (the view is not laid out): "try again", not a refusal.
         if (w <= 0f || h <= 0f) return FlatSheet.Unreadable
         val box = ArtSheet.boxOf(bounds, layer.frame(bitmap.width, bitmap.height), LayerExtent(w, h))
-        val plan = box?.let { ArtSheet.plan(it, layer.planePoseOf(), LayerExtent(w, h)) }
+        val plan = box?.let { ArtSheet.plan(it, planeChain(st.layers, layer.id), LayerExtent(w, h)) }
         // A box or plan that cannot be made (not finite, no frame size) stays so: refuse, not "try again".
         return if (plan == null) FlatSheet.Refused else FlatSheet.Art(plan)
     }
@@ -19685,6 +19738,9 @@ class EditorViewModel @Inject constructor(
 
 /** The nearest a Move-tool pinch brings a layer: this fraction of the focal length from the eye. */
 private const val MIN_LAYER_DEPTH_FRACTION = 0.05f
+
+/** A number no layer count reaches, put through the plane-name format to find where its digits go. */
+private const val PLANE_NAME_PROBE = 7_777_777
 
 /** The largest dab radius a model brush paints, in texels. */
 private const val MAX_MODEL_BRUSH_TEXELS = 512f

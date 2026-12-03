@@ -80,13 +80,23 @@ object ArtSheet {
         plan(box, pose, extent.width, extent.height)
 
     /** [plan] against a box given as bare sides; the box is the layer's extent, not a canvas. */
-    fun plan(box: FloatArray, pose: PlanePose, canvasWidth: Float, canvasHeight: Float): ArtSheetPlan? {
-        val ok = box.size == 4 && box.all { it.isFinite() } && !pose.isPlacedIn3D &&
-            canvasWidth > 0f && canvasHeight > 0f &&
-            pose.scale.isFinite() && pose.scale > 0f && pose.offsetX.isFinite() && pose.offsetY.isFinite() &&
-            pose.rotationZ.isFinite()
+    fun plan(box: FloatArray, pose: PlanePose, canvasWidth: Float, canvasHeight: Float): ArtSheetPlan? =
+        plan(box, listOf(pose), canvasWidth, canvasHeight)
+
+    /**
+     * [plan] for a layer inside groups: [chain] is the poses from its outermost group down to the layer itself
+     * ([planeChain]), so the sheet is the art as seen through every group's transform, not only the layer's own.
+     * Every pose in the chain must be flat (none placed in 3D) and have a positive finite scale; otherwise null.
+     */
+    fun plan(box: FloatArray, chain: List<PlanePose>, extent: LayerExtent): ArtSheetPlan? =
+        plan(box, chain, extent.width, extent.height)
+
+    /** [plan] for a [chain] against a box given as bare sides. */
+    fun plan(box: FloatArray, chain: List<PlanePose>, canvasWidth: Float, canvasHeight: Float): ArtSheetPlan? {
+        val ok = box.size == 4 && box.all { it.isFinite() } && chain.isNotEmpty() && chain.all(::isFlatAndFinite) &&
+            canvasWidth > 0f && canvasHeight > 0f
         if (!ok) return null
-        val m = SceneMath.model(pose, canvasWidth, canvasHeight)
+        val m = SceneMath.chainModel(chain, canvasWidth, canvasHeight)
         var lx = Float.MAX_VALUE
         var ly = Float.MAX_VALUE
         var hx = -Float.MAX_VALUE
@@ -103,4 +113,8 @@ object ArtSheet {
         val rect = SceneRect(cx - w / 2f - EDGE_PAD, cy - h / 2f - EDGE_PAD, w + 2 * EDGE_PAD, h + 2 * EDGE_PAD)
         return if (listOf(rect.x, rect.y, w, h).all { it.isFinite() }) ArtSheetPlan(rect) else null
     }
+
+    private fun isFlatAndFinite(pose: PlanePose): Boolean = !pose.isPlacedIn3D &&
+        pose.totalScaleX.isFinite() && pose.totalScaleX > 0f && pose.totalScaleY.isFinite() && pose.totalScaleY > 0f &&
+        pose.scale > 0f && pose.offsetX.isFinite() && pose.offsetY.isFinite() && pose.rotationZ.isFinite()
 }

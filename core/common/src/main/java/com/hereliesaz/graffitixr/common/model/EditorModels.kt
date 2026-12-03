@@ -167,6 +167,15 @@ data class Layer(
     @Serializable(with = FiniteFloatOrOneSerializer::class)
     val scale: Float = 1.0f,
     /**
+     * Per-axis scale of the layer's own plane (spec/plane-layers P3): its x and y stretch on top of the uniform
+     * [scale], so the plane is drawn `scale * scaleX` wide and `scale * scaleY` tall. 1 for every layer saved before
+     * the field existed (an absent key reads as the default), which is a uniform scale.
+     */
+    @Serializable(with = FiniteFloatOrOneSerializer::class)
+    val scaleX: Float = 1.0f,
+    @Serializable(with = FiniteFloatOrOneSerializer::class)
+    val scaleY: Float = 1.0f,
+    /**
      * A raster layer's frame: the fixed reference rectangle its transform and the canvas mapping
      * act on (see [LayerFrame]), and where [bitmap] sits inside it. The bitmap is only the painted
      * extent and grows past the frame on any side; the frame never changes, so a layer keeps its
@@ -517,7 +526,9 @@ data class EditorUiState(
     val backgroundBitmap: Bitmap? = null,
     val activeLayerId: String? = null,
     /**
-     * Layers selected together (spec/3d-plane-layers.md, section 3). Session only, never saved. Empty means plain
+     * Layers selected together (spec/3d-plane-layers.md, section 3). Session only, never saved. INSERTION-ORDERED
+     * (always a [LinkedHashSet]-ordered set; the reducer builds it so): the first element is the first layer selected
+     * ([firstSelectedLayerId]), later ones in the order they were added. Empty means plain
      * single selection by [activeLayerId]; when not empty, [activeLayerId] is a member (the one touched last). Read it
      * through [effectiveSelectedLayerIds], which also drops ids that are gone.
      */
@@ -857,6 +868,13 @@ data class DrawPlaneDepth(
         )
     }
 }
+
+/**
+ * The layer that was selected first: the head of the ordered [EditorUiState.selectedLayerIds] (or the active layer
+ * for a single selection). A multi-selection with no common plane takes its Move and Transform axes from it.
+ */
+val EditorUiState.firstSelectedLayerId: String?
+    get() = effectiveSelectedLayerIds.firstOrNull()
 
 /**
  * The layers an operation acts on: [EditorUiState.selectedLayerIds] without ids no longer in the stack, or, when

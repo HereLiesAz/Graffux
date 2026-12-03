@@ -98,5 +98,6 @@ object SurfaceRebase {
     private fun Layer.withPose(p: PlanePose) = copy(
         offset = Offset(p.offsetX, p.offsetY), positionZ = p.positionZ,
         rotationX = p.rotationX, rotationY = p.rotationY, rotationZ = p.rotationZ, scale = p.scale,
+        scaleX = p.scaleX, scaleY = p.scaleY,
     )
 }

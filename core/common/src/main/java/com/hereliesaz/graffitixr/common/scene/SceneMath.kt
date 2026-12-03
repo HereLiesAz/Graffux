@@ -21,9 +21,18 @@ data class PlanePose(
     val rotationY: Float = 0f,
     val rotationZ: Float = 0f,
     val scale: Float = 1f,
+    /** Per-axis stretch of the plane's own x and y on top of [scale]; 1 is a uniform scale (spec P3). */
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
 ) {
     /** Moved in 3D: anything beyond the flat 2D transform every layer always had. */
     val isPlacedIn3D: Boolean get() = positionZ != 0f || rotationX != 0f || rotationY != 0f
+
+    /** The plane's x scale, uniform and per-axis together. */
+    val totalScaleX: Float get() = scale * scaleX
+
+    /** The plane's y scale, uniform and per-axis together. */
+    val totalScaleY: Float get() = scale * scaleY
 }
 
 /**
@@ -167,12 +176,12 @@ object SceneMath {
     /** [model] for a box given as bare sides. */
     fun model(pose: PlanePose, width: Float, height: Float): Affine3 {
         val r = rotation(pose.rotationX, pose.rotationY, pose.rotationZ)
-        val s = pose.scale
+        val colScale = floatArrayOf(pose.totalScaleX, pose.totalScaleY, pose.scale)
         val cx = width / 2f
         val cy = height / 2f
         val m = FloatArray(12)
         for (row in 0..2) {
-            for (col in 0..2) m[row * 4 + col] = r[row * 3 + col] * s
+            for (col in 0..2) m[row * 4 + col] = r[row * 3 + col] * colScale[col]
         }
         val centre = floatArrayOf(cx, cy, 0f)
         val offset = floatArrayOf(pose.offsetX, pose.offsetY, pose.positionZ)
@@ -582,6 +591,50 @@ object SceneMath {
             scale = scale,
         )
     }
+
+    /**
+     * The pose whose [model] is [affine], allowing a different stretch along the plane's x and y
+     * ([PlanePose.scaleX], [PlanePose.scaleY]): the inverse of [model] for any rotation times a diagonal scale.
+     * Null when the linear part is not of that form (its columns are not perpendicular, so a shear), mirrors,
+     * or is degenerate or not finite. A uniform input gives exactly [poseOf]'s pose with both stretches 1.
+     */
+    fun decompose(affine: Affine3, width: Float, height: Float): PlanePose? {
+        val cols = listOf(affine.column(0), affine.column(1), affine.column(2))
+        val len = cols.map { sqrt(dot(it, it)) }
+        val usable = len.all { it > 1e-9f && it.isFinite() } &&
+            listOf(0 to 1, 0 to 2, 1 to 2).all { (a, b) ->
+                abs(dot(cols[a], cols[b])) <= SHEAR_TOLERANCE * len[a] * len[b]
+            }
+        if (!usable) return null
+        val r = FloatArray(9) { i -> cols[i % 3][i / 3] / len[i % 3] }
+        val det = r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) +
+            r[2] * (r[3] * r[7] - r[4] * r[6])
+        if (det <= 0f) return null
+        val e = eulerOf(r)
+        val cx = width / 2f
+        val cy = height / 2f
+        val t = affine.column(3)
+        val mc = affine.applyVector(cx, cy, 0f)
+        val sx = len[0] / len[2]
+        val sy = len[1] / len[2]
+        return PlanePose(
+            offsetX = t[0] + mc[0] - cx,
+            offsetY = t[1] + mc[1] - cy,
+            positionZ = t[2] + mc[2],
+            rotationX = e[0],
+            rotationY = e[1],
+            rotationZ = e[2],
+            scale = len[2],
+            scaleX = if (abs(sx - 1f) < UNIFORM_SNAP) 1f else sx,
+            scaleY = if (abs(sy - 1f) < UNIFORM_SNAP) 1f else sy,
+        )
+    }
+
+    /** How far from perpendicular two plane axes may be (cosine of the angle) before [decompose] calls it a shear. */
+    private const val SHEAR_TOLERANCE = 1e-4f
+
+    /** A per-axis stretch this close to 1 is exactly 1, so a uniform plane stays uniform through float noise. */
+    private const val UNIFORM_SNAP = 1e-5f
 
     /** Camera depth of the ray-plane hit for ([x], [y]) on [chain]'s leaf plane; null on a miss. */
     fun hitDepth(

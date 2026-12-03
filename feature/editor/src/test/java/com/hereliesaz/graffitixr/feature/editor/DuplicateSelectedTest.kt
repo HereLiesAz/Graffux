@@ -32,6 +32,7 @@ import org.junit.Before
 import com.hereliesaz.graffitixr.common.model.Op
 import androidx.compose.ui.geometry.Offset
 import com.hereliesaz.graffitixr.common.model.isPlacedIn3D
+import com.hereliesaz.graffitixr.common.scene.planePose
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -121,6 +122,7 @@ class DuplicateSelectedTest {
     private fun load(vararg layers: Layer) {
         val bmp = { RenderTestBase.filled(canvasSize.width, canvasSize.height, Color.RED) }
         val withBitmaps = layers.map { it.copy(bitmap = bmp(), uri = android.net.Uri.parse("file:///${it.id}.png")) }
+        vm.dispatchForTest(EditorIntent.SetCanvasSize(canvasSize))
         vm.dispatchForTest(EditorIntent.LoadedProject("p", withBitmaps))
         withBitmaps.forEach { vm.putLayerBaseForTest(it.id, it.bitmap!!) }
         dispatcher.scheduler.advanceUntilIdle()
@@ -191,5 +193,80 @@ class DuplicateSelectedTest {
         val aCopy = ui().layers.single { it.name == "a" && it.id != "a" }
         assertEquals(groupCopy.id, aCopy.parentId)
         assertEquals(4, ui().layers.size)
+    }
+
+    private fun worldModel(id: String) = com.hereliesaz.graffitixr.common.scene.SceneMath.chainModel(
+        com.hereliesaz.graffitixr.common.scene.planeChain(ui().layers, id), 48f, 48f,
+    )
+
+    private fun assertSameWorld(expected: com.hereliesaz.graffitixr.common.scene.Affine3, id: String) {
+        val actual = worldModel(id)
+        for (i in 0 until 12) assertEquals("m[$i]", expected.m[i], actual.m[i], 1e-2f)
+    }
+
+    private fun group(id: String, pose: Layer) = pose.copy(id = id, name = id, type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP)
+
+    @Test
+    fun `a copy of a layer inside a posed group keeps its world pose in the new duplicate group`() =
+        runTest(dispatcher) {
+            val posed = Layer(
+                id = "x", name = "x", offset = Offset(30f, 10f), positionZ = 15f, rotationX = 10f, rotationZ = 20f,
+                scale = 2f,
+            )
+            // "b" first: the new group goes where the first listed source is, here the top level.
+            load(
+                placed("b", 1f, 0f, 1f),
+                group("g", posed),
+                placed("a", 5f, 0f, 0.5f).copy(parentId = "g", rotationZ = 12f),
+            )
+            val before = worldModel("a")
+            vm.dispatchForTest(EditorIntent.SetLayerSelection(setOf("a", "b"), "b"))
+            vm.onDuplicateSelected()
+            dispatcher.scheduler.advanceUntilIdle()
+            val newGroup = ui().layers.first { it.type == com.hereliesaz.graffitixr.common.model.LayerType.GROUP && it.id != "g" }
+            assertEquals("the new group has the identity pose", com.hereliesaz.graffitixr.common.scene.PlanePose(), newGroup.planePose)
+            val aCopy = ui().layers.single { it.name == "a Copy" }
+            assertEquals(newGroup.id, aCopy.parentId)
+            assertNotEquals("the local pose changed to compensate", 5f, aCopy.positionZ, 1e-3f)
+            assertSameWorld(before, aCopy.id)
+            assertSameWorld(before, "a")
+            val bCopy = ui().layers.single { it.name == "b Copy" }
+            assertEquals("a top-level source is already in scene space", 1f, bCopy.positionZ, 1e-3f)
+        }
+
+    @Test
+    fun `a copy out of a group stretched on one axis keeps its world pose and the stretch`() = runTest(dispatcher) {
+        load(
+            placed("b", 0f, 0f, 1f),
+            group("g", Layer(id = "x", name = "x", scaleX = 2f, scaleY = 3f, offset = Offset(4f, 6f))),
+            placed("a", 0f, 0f, 1f).copy(parentId = "g", offset = Offset(8f, 2f)),
+        )
+        val before = worldModel("a")
+        vm.dispatchForTest(EditorIntent.SetLayerSelection(setOf("a", "b"), "b"))
+        vm.onDuplicateSelected()
+        dispatcher.scheduler.advanceUntilIdle()
+        val aCopy = ui().layers.single { it.name == "a Copy" }
+        assertEquals(2f, aCopy.scaleX, 1e-4f)
+        assertEquals(3f, aCopy.scaleY, 1e-4f)
+        assertSameWorld(before, aCopy.id)
+    }
+
+    @Test
+    fun `a copied subtree keeps its inner poses and only the copied group moves`() = runTest(dispatcher) {
+        val posed = Layer(id = "x", name = "x", offset = Offset(30f, 10f), rotationZ = 20f, scale = 2f)
+        load(
+            group("g", posed),
+            placed("a", 5f, 0f, 0.5f).copy(parentId = "g"),
+            placed("b", 1f, 0f, 1f),
+        )
+        val before = worldModel("a")
+        vm.dispatchForTest(EditorIntent.SetLayerSelection(setOf("g", "b"), "b"))
+        vm.onDuplicateSelected()
+        dispatcher.scheduler.advanceUntilIdle()
+        val gCopy = ui().layers.single { it.name == "g Copy" }
+        val aCopy = ui().layers.single { it.name == "a" && it.id != "a" }
+        assertEquals(gCopy.id, aCopy.parentId)
+        assertEquals("inner pose cloned as is", 5f, aCopy.positionZ, 0f)
+        assertSameWorld(before, aCopy.id)
     }
 }
