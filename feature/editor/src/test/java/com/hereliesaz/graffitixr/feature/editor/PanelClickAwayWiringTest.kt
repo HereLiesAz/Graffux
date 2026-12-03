@@ -19,10 +19,7 @@ class PanelClickAwayWiringTest {
             .replace(Regex("(?m)(?<!:)//.*$"), "")
 
     private fun registrations(text: String) =
-        Regex(
-            """openSurface\(\s*OpenSurfaceKind\.LightDismiss, \{ actions\.onDismissPanel\(\) \},""" +
-                """\s*trigger = \w+, backCloses = false,""",
-        ).findAll(text).count()
+        Regex("""dockedPanelSurface\(\w+\) \{ actions\.onDismissPanel\(\) \}""").findAll(text).count()
 
     @Test
     fun `both activePanel panels register as light-dismiss surfaces that close through onDismissPanel`() {
@@ -32,20 +29,22 @@ class PanelClickAwayWiringTest {
     @Test
     fun `dropping a registration is noticed`() {
         val mutated = source()
-            .replaceFirst(
-                "OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() }",
-                "OpenSurfaceKind.Persistent, {}",
-            )
+            .replaceFirst("dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }", "")
         assertTrue(registrations(mutated) != 2)
     }
 
     @Test
     fun `a panel that does not close through onDismissPanel is noticed`() {
-        assertTrue(registrations(source().replace("{ actions.onDismissPanel() }", "{ }")) != 2)
+        val mutated = source().replace(
+            "dockedPanelSurface(transformTrigger) { actions.onDismissPanel() }",
+            "dockedPanelSurface(transformTrigger) { }",
+        )
+        assertTrue(registrations(mutated) != 2)
     }
 
     @Test
     fun `a panel with no trigger bounds is noticed`() {
-        assertTrue(registrations(source().replace("trigger = transformTrigger, ", "")) != 2)
+        val mutated = source().replace("dockedPanelSurface(transformTrigger)", "dockedPanelSurface({ null })")
+        assertTrue(registrations(mutated) != 2)
     }
 }

@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/CustomBrushesWindow.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.selectedBar
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import android.graphics.Bitmap
@@ -229,6 +230,7 @@ private fun BrushCard(
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                 Gx.Corner.Control,
             )
+            .selectedBar(isActive)
             .clickable(onClick = onSelect)
             .padding(10.dp),
     ) {

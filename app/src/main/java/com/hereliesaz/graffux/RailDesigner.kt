@@ -230,6 +230,20 @@ internal fun RailDesigner(
                 )
             }
 
+            GraffuxButton(
+                text = stringResource(R.string.rail_designer_one_hand),
+                onClick = { onChange(RailPresets.oneHand(rightHanded)) },
+                enabled = ready,
+                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = 48.dp)
+                    .testTag(RailDesignerTags.ONE_HAND),
+            )
+            Text(
+                stringResource(R.string.rail_designer_one_hand_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Gx.Space.s4),
+            )
+
             SectionHeader(stringResource(R.string.rail_designer_controls_header), top = Gx.Space.s24)
             for (control in RailControls.ALL) {
                 ControlLocation(control, layout, onChange, enabled = ready)

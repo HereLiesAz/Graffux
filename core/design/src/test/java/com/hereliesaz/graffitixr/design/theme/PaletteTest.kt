@@ -63,6 +63,39 @@ class PaletteTest {
         assertTrue(contrast(DarkColorScheme.outline, DarkColorScheme.surface) >= 3f)
     }
 
+    @Test fun `every text on surface pairing the app uses reads at 4_5 to 1`() {
+        for ((name, s) in mapOf("studio" to DarkColorScheme, "contrast" to HighContrastColorScheme)) {
+            val surfaces = mapOf(
+                "surface" to s.surface, "surfaceVariant" to s.surfaceVariant, "background" to s.background,
+                "container" to s.surfaceContainer, "containerHigh" to s.surfaceContainerHigh,
+                "containerHighest" to s.surfaceContainerHighest, "bright" to s.surfaceBright,
+            )
+            val text = mapOf(
+                "onSurface" to s.onSurface,
+                "onSurfaceVariant" to s.onSurfaceVariant,
+                "primary" to s.primary,
+            )
+            for ((sn, sc) in surfaces) for ((tn, tc) in text) {
+                assertTrue("$name $tn on $sn = ${contrast(tc, sc)}", contrast(tc, sc) >= 4.5f)
+            }
+            val pairs = mapOf(
+                "onPrimary/primary" to (s.onPrimary to s.primary),
+                "onPrimaryContainer/primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
+                "onSecondaryContainer/secondaryContainer" to (s.onSecondaryContainer to s.secondaryContainer),
+                "onTertiaryContainer/tertiaryContainer" to (s.onTertiaryContainer to s.tertiaryContainer),
+                "onErrorContainer/errorContainer" to (s.onErrorContainer to s.errorContainer),
+                "onError/error" to (s.onError to s.error),
+                "inverseOnSurface/inverseSurface" to (s.inverseOnSurface to s.inverseSurface),
+                "onSurfaceVariant on primaryContainer" to (s.onSurfaceVariant to s.primaryContainer),
+                "AshLight on surfaceVariant" to (AshLight to s.surfaceVariant),
+            )
+            for ((pn, pair) in pairs) {
+                val ratio = contrast(pair.first, pair.second)
+                assertTrue("$name $pn = $ratio", ratio >= 4.5f)
+            }
+        }
+    }
+
     @Test fun `high contrast is pure black and white`() {
         val s = HighContrastColorScheme
         listOf(s.surface, s.background, s.surfaceVariant).forEach { assertEquals(Black, it) }

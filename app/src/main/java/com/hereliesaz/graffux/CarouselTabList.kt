@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.components.selectedBar
 import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -324,6 +325,7 @@ internal fun CarouselTabList(
                         ),
                         modifier = Modifier.widthIn(min = 94.dp, max = 152.dp).heightIn(min = 48.dp)
                             .semantics { role = Role.Tab; selected = group.key == selectedKey }
+                            .selectedBar(group.key == selectedKey)
                             .testTag("carousel.set.${group.key}"),
                     ) {
                         Text(
@@ -351,6 +353,7 @@ internal fun CarouselTabList(
                                         else MaterialTheme.colorScheme.surface,
                                     ),
                                     modifier = Modifier
+                                        .selectedBar(entry.selected)
                                         .semantics {
                                             selected = entry.selected
                                             if (entry.action is CarouselAction.ShapeMode ||
