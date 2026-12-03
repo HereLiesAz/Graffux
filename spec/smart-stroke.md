@@ -46,10 +46,10 @@ Non-goals:
 
 State today: `EditorUiState.surfaceGridVisible` (`common/model/EditorModels.kt`, default `false` (mesh only; the stroke mode is `cameraFacingStrokes`, default `true`), session only, never persisted), flipped by `EditorViewModel.onToggleSurfaceGrid()` (`editor/EditorViewModel.kt`), from the rail button `SurfaceMeshButton` (rail id `view.surfaceMesh`, `app/src/main/java/com/hereliesaz/graffux/ToolRail.kt`) and the long-press menu (`meshMenu`, "Wire mesh"). Today it only decides whether the surface wire mesh is drawn (`SurfaceLook.meshArgb`). The button shows today only in a project with a 3D group (`hasThreeDGroup`); decision 5 makes it visible in 2D-only projects too (below).
 
-Proposed: no new flag for the mode. `surfaceGridVisible == true` is "grid on" (R1); `false` is "grid off" (smart stroke), gated by the setting in section 14. The stroke mode is a function
+Proposed: no further flag for the mode. `EditorUiState.cameraFacingStrokes` (default `true`, session only; toggled by `EditorViewModel.onToggleCameraFacing()`, with no rail control yet) is the mode flag: `true` is "grid on" (R1), `false` is "grid off" (smart stroke), gated by the setting in section 14. It is separate from `surfaceGridVisible`, which only draws the wire mesh, so showing or hiding the mesh never changes how a stroke lands. Wherever this spec says "the grid is on/off" for stroke behaviour it means `cameraFacingStrokes`. The stroke mode is a function
 
 ~~~
-strokeMode(state, tool) = SMART  when  !surfaceGridVisible
+strokeMode(state, tool) = SMART  when  !cameraFacingStrokes
                                   and smartStroke setting is on
                                   and hasThreeDGroup
                                   and tool is an attribution tool (section 10.5)
@@ -442,7 +442,7 @@ Each phase is gated on the previous phase's acceptance numbers and the regressio
 
 | Item | Decision |
 |---|---|
-| Stroke mode | Read once at stroke start from `surfaceGridVisible`, the setting, the tool and the draw depth; cannot change a stroke begun. |
+| Stroke mode | Read once at stroke start from `cameraFacingStrokes`, the setting, the tool and the draw depth; cannot change a stroke begun. |
 | Fallback | R1 verbatim at touch-down. |
 | Co-op, format, history | Unchanged; peers receive ordinary per-layer strokes. |
 
