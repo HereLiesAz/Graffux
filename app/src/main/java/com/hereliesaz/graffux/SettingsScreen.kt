@@ -114,7 +114,7 @@ fun SettingsScreen(
 
     if (showDefaultBackground) {
         com.hereliesaz.graffitixr.feature.editor.BackgroundColorDialog(
-            current = androidx.compose.ui.graphics.Color(defaultBackground.toLong() and 0xFFFFFFFFL),
+            current = androidx.compose.ui.graphics.Color(defaultBackground),
             onSelect = { vm.setDefaultBackground(it.toArgb()) },
             onDismiss = { showDefaultBackground = false },
         )

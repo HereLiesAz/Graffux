@@ -1014,7 +1014,8 @@ private fun GraffuxApp(
     val layerCorner = if (uiState.isRightHanded) Alignment.TopEnd else Alignment.TopStart
     // Both vertical rails begin below the horizontal primary toolbar. Handedness still swaps
     // the side rails, but the logo and the primary paint tools retain their fixed top corners.
-    // The rails' growth at large text: bigger targets need a wider pill and taller top bar, and the room around them follows.
+    // The rails' growth at large text: bigger targets need a wider pill and taller top bar,
+    // and the room around them follows.
     val railGrowth = rememberRailGrowth()
     val railBottom = RailWidth + railGrowth + RailEdgeGap * 2
     val layersTop = LayersRailTopInset + railGrowth

@@ -78,13 +78,10 @@ internal class FrontDoorPhotoState(
      * sent they wait (the picker can answer before the gate state exists).
      */
     fun settle(gate: ProjectGateState?): List<android.net.Uri>? {
-        if (gate == null) {
-            if (sent) discard()
-            return null
-        }
-        if (sent || !frontDoorPhotosReady(photos, gate)) return null
-        sent = true
-        return photos
+        if (gate == null && sent) discard()
+        val due = !sent && frontDoorPhotosReady(photos, gate)
+        if (due) sent = true
+        return photos.takeIf { due }
     }
 
     companion object {
