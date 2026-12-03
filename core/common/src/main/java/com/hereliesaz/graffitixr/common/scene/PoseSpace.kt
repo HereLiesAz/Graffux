@@ -16,8 +16,8 @@ fun PlanePose.inScene(chain: List<PlanePose>, extent: LayerExtent): PlanePose? =
 /**
  * [this], a pose in scene space (a world pose), re-expressed under the groups in [parentChain] (outermost first): the
  * pose `p` with `chainModel(parentChain + p)` equal to `model(this)`, that is
- * `inverse(chainModel(parentChain)) * model(this)`. An empty [parentChain] returns [this]. Null when the parent chain is
- * singular or the result is not a pose.
+ * `inverse(chainModel(parentChain)) * model(this)`. An empty [parentChain] returns [this]. Null when the parent chain
+ * is singular or the result is not a pose.
  */
 fun PlanePose.inParent(parentChain: List<PlanePose>, extent: LayerExtent): PlanePose? {
     if (parentChain.isEmpty()) return this
@@ -82,11 +82,12 @@ object SceneBounds {
             val model = SceneMath.chainModel(planeChain(layers, leaf.id), extent)
             for ((u, v) in corners(box)) grow(acc, model.apply(u, v, 0f))
         }
-        return if (!acc.all { it.isFinite() }) null else SceneBox(acc[0], acc[1], acc[2], acc[AXES], acc[AXES + 1], acc[AXES + 2])
+        return SceneBox(acc[0], acc[1], acc[2], acc[AXES], acc[AXES + 1], acc[AXES + 2])
+            .takeIf { acc.all { it.isFinite() } }
     }
 
     private fun corners(box: FloatArray) = listOf(
-        box[0] to box[1], box[2] to box[1], box[0] to box[3], box[2] to box[3],
+        box[LEFT] to box[TOP], box[RIGHT] to box[TOP], box[LEFT] to box[BOTTOM], box[RIGHT] to box[BOTTOM],
     )
 
     private fun grow(acc: FloatArray, p: FloatArray) {
@@ -111,5 +112,9 @@ object SceneBounds {
     }
 
     private const val BOX_SIDES = 4
+    private const val LEFT = 0
+    private const val TOP = 1
+    private const val RIGHT = 2
+    private const val BOTTOM = 3
     private const val AXES = 3
 }

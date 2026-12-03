@@ -137,7 +137,8 @@ class PoseSpaceTest {
     @Test
     fun `a non-finite stretch is saved as 1`() {
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
-        val text = json.encodeToString(Layer(id = "a", name = "a", scaleX = Float.NaN, scaleY = Float.POSITIVE_INFINITY))
+        val layer = Layer(id = "a", name = "a", scaleX = Float.NaN, scaleY = Float.POSITIVE_INFINITY)
+        val text = json.encodeToString(layer)
         val back = json.decodeFromString<Layer>(text)
         assertEquals(1f, back.scaleX, 0f)
         assertEquals(1f, back.scaleY, 0f)
@@ -157,7 +158,8 @@ class PoseSpaceTest {
 
     @Test
     fun `bounds of a flat layer are its box`() {
-        val box = SceneBounds.of(listOf(leaf("a", pose = PlanePose(offsetX = 10f, offsetY = 20f))), setOf("a"), extent)!!
+        val layers = listOf(leaf("a", pose = PlanePose(offsetX = 10f, offsetY = 20f)))
+        val box = SceneBounds.of(layers, setOf("a"), extent)!!
         assertEquals(10f, box.minX, eps)
         assertEquals(410f, box.maxX, eps)
         assertEquals(20f, box.minY, eps)
