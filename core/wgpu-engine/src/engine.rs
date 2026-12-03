@@ -18,6 +18,7 @@ use crate::diag;
 use crate::gpu_wait::{
     map_read_with, map_read_within, wait_bounded, watched, ReadFailure, ReadbackWatch, SystemClock,
 };
+use crate::extent::{Extent, DEFAULT_GROWTH_STEP};
 use crate::resident::{Rect, ResidentSet, Tag, DEFAULT_BUDGET_BYTES};
 use crate::timing::{GpuTimer, PassKind};
 
@@ -402,6 +403,24 @@ fn dab_region(dabs: &[GpuDab], width: i32, height: i32) -> Rect {
     }
 }
 
+/// The dabs' bounding box, unclamped (world space), +1 on the far edge like [`dab_region`].
+fn dab_region_world(dabs: &[GpuDab]) -> Rect {
+    let r0 = dabs[0].radius.max(0.5);
+    let (mut min_x, mut max_x) = (dabs[0].x - r0, dabs[0].x + r0);
+    let (mut min_y, mut max_y) = (dabs[0].y - r0, dabs[0].y + r0);
+    for d in dabs {
+        let r = d.radius.max(0.5);
+        min_x = min_x.min(d.x - r);
+        max_x = max_x.max(d.x + r);
+        min_y = min_y.min(d.y - r);
+        max_y = max_y.max(d.y + r);
+    }
+    let (x0, y0) = (min_x.floor() as i32, min_y.floor() as i32);
+    let x1 = (max_x.ceil() as i32).saturating_add(1);
+    let y1 = (max_y.ceil() as i32).saturating_add(1);
+    Rect::new(x0, y0, x1.saturating_sub(x0).max(0), y1.saturating_sub(y0).max(0))
+}
+
 fn argb_to_rgba_f(argb: u32) -> [f32; 4] {
     [
         ((argb >> 16) & 0xFF) as f32 / 255.0,
@@ -489,6 +508,9 @@ pub struct Engine {
     lost: Arc<AtomicBool>,
     width: i32,
     height: i32,
+    /// World position of local pixel (0, 0): `(0, 0)` until the layer grows up or left
+    /// ([`Engine::grow_to_cover`]).
+    origin: (i32, i32),
     /// The layer every dispatch binds: `scratch`, or the active resident layer's buffer.
     layer: wgpu::Buffer,
     /// The anonymous layer that `upload()`/`clear()` (the `StampEngine.h` contract) paint into.
@@ -1088,6 +1110,7 @@ impl Engine {
             lost,
             width,
             height,
+            origin: (0, 0),
             layer: layer.clone(),
             scratch: layer,
             active_key: None,
@@ -1406,6 +1429,152 @@ impl Engine {
         };
     }
 
+    /// World position of local pixel (0, 0). `(0, 0)` for an engine that never grew.
+    pub fn origin(&self) -> (i32, i32) {
+        self.origin
+    }
+
+    /// The world-space rectangle this layer has storage for (spec/infinite-workspace.md).
+    pub fn extent(&self) -> Extent {
+        Extent {
+            x: self.origin.0,
+            y: self.origin.1,
+            w: self.width,
+            h: self.height,
+        }
+    }
+
+    /// Whether every subsystem that holds storage sized to the current extent is idle, so the
+    /// layer can be reallocated: no resident or document layers, selection, impasto, wet, retouch,
+    /// multipass, direct display, layer-sized paint height, or undo snapshots. Growth refuses
+    /// otherwise and the engine keeps clamping as it always did.
+    fn can_grow(&self) -> bool {
+        let paint_height_is_placeholder =
+            self.paint_height_tex.width == 1 && self.paint_height_tex.height == 1;
+        !self.doc_mode
+            && self.active_key.is_none()
+            && self.residents.is_empty()
+            && self.selection.is_none()
+            && self.impasto.is_none()
+            && self.wet.is_none()
+            && self.retouch.is_none()
+            && self.mp.is_none()
+            && self.direct.is_none()
+            && paint_height_is_placeholder
+            && self.doc_snapshot_stats().0 == 0
+    }
+
+    /// Grows the layer to cover `world` (world-space rectangle), keeping every existing pixel at
+    /// its world position and leaving the new area transparent. True when the layer covers `world`
+    /// afterwards (already did, or grew); false, with nothing changed, when it cannot: an empty
+    /// request, a busy subsystem ([`Engine::can_grow`]), a device limit, or a lost device. Safe
+    /// between dabs of one stroke: stroke-max state and the dirty rectangles move with the pixels.
+    pub fn grow_to_cover(&mut self, world: Rect) -> bool {
+        if world.is_empty() {
+            return false;
+        }
+        if self.extent().contains(world) {
+            return true;
+        }
+        if !self.can_grow() || !self.ok() {
+            return false;
+        }
+        let limits = self.device.limits();
+        let cap = i32::try_from(limits.max_texture_dimension_2d).unwrap_or(i32::MAX);
+        let Some(next) = self.extent().grown_to_cover(world, DEFAULT_GROWTH_STEP, cap) else {
+            return false;
+        };
+        // The stroke state is 8 bytes a pixel, the largest layer-sized binding.
+        let state_bytes = next.w as u64 * next.h as u64 * 8;
+        if state_bytes > limits.max_storage_buffer_binding_size as u64
+            || state_bytes > limits.max_buffer_size
+        {
+            return false;
+        }
+        self.mp_drain();
+        self.reallocate(next);
+        true
+    }
+
+    /// Moves the layer into a bigger buffer for `next` (which contains the current extent).
+    fn reallocate(&mut self, next: Extent) {
+        let old = self.extent();
+        let (dx, dy) = ((old.x - next.x) as u64, (old.y - next.y) as u64);
+        let px = next.w as u64 * next.h as u64;
+        let make = |label: &'static str, bytes: u64, usage: wgpu::BufferUsages| {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: bytes,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let storage = wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST;
+        let copy_src = wgpu::BufferUsages::COPY_SRC;
+        let new_layer = make("layer", px * 4, storage | copy_src);
+        let new_state = self
+            .stroke_state
+            .is_some()
+            .then(|| make("stroke state", px * 8, storage | copy_src));
+        let staging = make(
+            "readback",
+            px * 4,
+            wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+        );
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let copy_rows = |encoder: &mut wgpu::CommandEncoder,
+                         from: &wgpu::Buffer,
+                         to: &wgpu::Buffer,
+                         bytes_per_px: u64| {
+            for row in 0..old.h as u64 {
+                let src = row * old.w as u64 * bytes_per_px;
+                let dst = ((dy + row) * next.w as u64 + dx) * bytes_per_px;
+                encoder.copy_buffer_to_buffer(from, src, to, dst, old.w as u64 * bytes_per_px);
+            }
+        };
+        copy_rows(&mut encoder, &self.layer, &new_layer, 4);
+        if let (Some(from), Some(to)) = (&self.stroke_state, &new_state) {
+            copy_rows(&mut encoder, from, to, 8);
+        }
+        self.queue.submit([encoder.finish()]);
+        let shift = |r: Rect| {
+            if r.is_empty() {
+                r
+            } else {
+                Rect::new(r.x + dx as i32, r.y + dy as i32, r.w, r.h)
+            }
+        };
+        self.stroke_written = shift(self.stroke_written);
+        self.layer = new_layer.clone();
+        self.scratch = new_layer;
+        self.stroke_state = new_state;
+        self.staging = staging;
+        self.width = next.w;
+        self.height = next.h;
+        self.origin = (next.x, next.y);
+        // The host's copy does not have the new strips yet: the whole layer is stale.
+        self.mark_fully_dirty();
+    }
+
+    /// Grows the layer to cover `dabs` (world coordinates), then shifts them into local space so
+    /// the stamp calls take them unchanged. True when the dabs now lie wholly on the layer; false
+    /// when growth was refused, in which case `dabs` are left in world space and the caller paints
+    /// the old way (or skips the stroke): the engine never clamps silently here.
+    pub fn localize_dabs(&mut self, dabs: &mut [GpuDab]) -> bool {
+        if dabs.is_empty() {
+            return true;
+        }
+        if !self.grow_to_cover(dab_region_world(dabs)) {
+            return false;
+        }
+        let (ox, oy) = (self.origin.0 as f32, self.origin.1 as f32);
+        for d in dabs.iter_mut() {
+            d.x -= ox;
+            d.y -= oy;
+        }
+        true
+    }
+
     fn layer_bytes(&self) -> u64 {
         self.width as u64 * self.height as u64 * 4
     }
@@ -1524,7 +1693,9 @@ impl Engine {
             self.stroke_state = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("stroke state"),
                 size: self.layer_bytes() * 2,
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                usage: wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_DST
+                    | wgpu::BufferUsages::COPY_SRC,
                 mapped_at_creation: false,
             }));
             self.stroke_state_dirty = true;
