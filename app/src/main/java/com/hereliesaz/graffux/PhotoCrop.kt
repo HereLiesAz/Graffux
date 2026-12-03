@@ -66,7 +66,6 @@ import com.hereliesaz.graffitixr.design.RailIcons
 import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
-import com.hereliesaz.graffitixr.feature.editor.export.artboardRect
 import kotlin.math.abs
 import kotlin.math.atan2
 
@@ -125,8 +124,8 @@ internal fun cropTitle(crop: DocumentCrop): String = "Crop · ${CropGeometry.asp
 @Composable
 internal fun CropBody(
     crop: DocumentCrop,
-    docW: Int,
-    docH: Int,
+    boundsW: Int,
+    boundsH: Int,
     actions: CropActions,
     drag: PhotoDrag,
 ) {
@@ -139,7 +138,7 @@ internal fun CropBody(
         ) {
             CropGeometry.ASPECTS.forEach { a ->
                 AspectChip(a.label, a.id == crop.aspect) {
-                    actions.apply { CropGeometry.withAspect(it, a.id, docW, docH) }
+                    actions.apply { CropGeometry.withAspect(it, a.id, boundsW, boundsH) }
                 }
             }
         }
@@ -166,7 +165,7 @@ internal fun CropBody(
             modifier = hide.fillMaxWidth().padding(horizontal = 14.dp),
         ) {
             CropAction("Rotate 90°", RailIcons.Rotate90, "photo.crop.rotate") {
-                actions.apply { CropGeometry.rotateQuarter(it, docW, docH) }
+                actions.apply { CropGeometry.rotateQuarter(it, boundsW, boundsH) }
             }
             CropAction("Flip", RailIcons.FlipH, "photo.crop.fliph", "Flip horizontal") { actions.apply { it.copy(flipH = !it.flipH) } }
             CropAction("Flip", RailIcons.FlipV, "photo.crop.flipv", "Flip vertical") { actions.apply { it.copy(flipV = !it.flipV) } }
@@ -222,7 +221,7 @@ private fun CropAction(
 internal enum class CropHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, LEFT, TOP, RIGHT, BOTTOM, MOVE }
 
 /**
- * The crop rectangle (fractions of the crop reference rectangle, `artboardRect`, which the export shares) after
+ * The crop rectangle (fractions of the crop bounds, `EditorViewModel.cropBoundsRect`, which the export shares) after
  * dragging [handle] by ([dx], [dy]) such fractions; with an aspect ratio, a corner keeps it (the width leads). Never
  * smaller than [MIN_CROP] of the reference on a side.
  */
@@ -265,8 +264,7 @@ internal const val MIN_CROP = 0.05f
 @Composable
 internal fun CropOverlay(
     crop: DocumentCrop,
-    docW: Int,
-    docH: Int,
+    bounds: CropBounds,
     zoom: Float,
     offset: Offset,
     rotation: Float,
@@ -287,13 +285,13 @@ internal fun CropOverlay(
                 translationY = offset.y
                 transformOrigin = TransformOrigin(0f, 0f)
             }
-            .pointerInput(docW, docH) {
+            .pointerInput(bounds) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val art = artboardRect(size.width, size.height, docW, docH)
-                    val (al, at, aw, ah) = art.toList()
+                    val art = bounds.rect(size.width.toInt(), size.height.toInt())
+                    val (boundsW, boundsH) = bounds.size(size.width.toInt(), size.height.toInt())
                     val c0 = latestCrop
-                    val rect = Rect(al + c0.left * aw, at + c0.top * ah, al + c0.right * aw, at + c0.bottom * ah)
+                    val rect = cropFrame(art, c0)
                     val reach = 28.dp.toPx() / latestZoom
                     val p = down.position
                     fun near(a: Float, b: Float) = abs(a - b) < reach
@@ -312,7 +310,7 @@ internal fun CropOverlay(
                     down.consume()
                     actions.gestureStart()
                     dragging = true
-                    val ratio = CropGeometry.ratioOf(c0.aspect, docW, docH)
+                    val ratio = CropGeometry.ratioOf(c0.aspect, boundsW, boundsH)
                     var total = Offset.Zero
                     var twist: Float? = null
                     var startStraighten = c0.straighten
@@ -332,7 +330,7 @@ internal fun CropOverlay(
                         }
                         if (handle == null || twist != null) continue
                         total += pressed[0].positionChangeIgnoreConsumed()
-                        actions.set(dragCrop(c0, handle, total.x / aw, total.y / ah, ratio, docW.toFloat() / docH))
+                        actions.set(dragCrop(c0, handle, total.x / art.width, total.y / art.height, ratio, boundsW.toFloat() / boundsH))
                     }
                     dragging = false
                     actions.gestureEnd()
@@ -341,8 +339,7 @@ internal fun CropOverlay(
             .testTag("photo.crop.overlay"),
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val (al, at, aw, ah) = artboardRect(size.width.toInt(), size.height.toInt(), docW, docH).toList()
-            val r = Rect(al + crop.left * aw, at + crop.top * ah, al + crop.right * aw, at + crop.bottom * ah)
+            val r = cropFrame(bounds.rect(size.width.toInt(), size.height.toInt()), crop)
             val px = 1f / zoom
             val far = 100_000f
             val dim = Path().apply {
@@ -377,5 +374,23 @@ internal fun CropOverlay(
 private val CropDim = Black.copy(alpha = 0.72f)
 private val CropGrid = Ink.copy(alpha = 0.45f)
 
-/** What the Crop tab needs from the host: the crop, the document size and the calls. */
-internal class CropContext(val crop: DocumentCrop, val docW: Int, val docH: Int, val actions: CropActions)
+/**
+ * What the Crop tab works against, in a world of the given pixel size: the rectangle (`[left, top, width,
+ * height]`) and its pixel size. The host's `EditorViewModel.cropBoundsRect` / `cropBoundsSize`: the photo's own
+ * bounds, or the user's export region.
+ */
+internal class CropBounds(
+    val rect: (worldW: Int, worldH: Int) -> Rect,
+    val size: (worldW: Int, worldH: Int) -> Pair<Int, Int>,
+)
+
+/** The crop's rectangle inside [bounds]: the crop's fractions of it. */
+internal fun cropFrame(bounds: Rect, crop: DocumentCrop): Rect = Rect(
+    bounds.left + crop.left * bounds.width,
+    bounds.top + crop.top * bounds.height,
+    bounds.left + crop.right * bounds.width,
+    bounds.top + crop.bottom * bounds.height,
+)
+
+/** What the Crop tab needs from the host: the crop, its bounds' pixel size and the calls. */
+internal class CropContext(val crop: DocumentCrop, val boundsW: Int, val boundsH: Int, val actions: CropActions)

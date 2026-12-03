@@ -5,6 +5,7 @@ package com.hereliesaz.graffux
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.geometry.Rect
 import com.hereliesaz.graffitixr.design.components.screenBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.click
@@ -118,6 +119,11 @@ class PhotoOverlayClickAwayUiTest {
         override fun setBrushFeathering(feathering: Float) = Unit
     }
 
+    private val squareBounds = CropBounds(
+        rect = { _, _ -> Rect(0f, 0f, 1000f, 1000f) },
+        size = { _, _ -> 1000 to 1000 },
+    )
+
     @Composable
     private fun Wrapped(content: @Composable () -> Unit) {
         if (wrapOverlays) PhotoOverlaySurface(menuId, content) else content()
@@ -138,7 +144,7 @@ class PhotoOverlayClickAwayUiTest {
                     Box(Modifier.fillMaxSize().trackSurfaceAnchor(anchor)) {
                         val shown = ui.photoTabShown
                         if (shown == PhotoTab.CROP) Wrapped {
-                            CropOverlay(crop, 1000, 1000, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = cropActions)
+                            CropOverlay(crop, squareBounds, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = cropActions)
                         }
                         val ctx = RetouchContext(retouch, retouchActions, null)
                         when (shown) {

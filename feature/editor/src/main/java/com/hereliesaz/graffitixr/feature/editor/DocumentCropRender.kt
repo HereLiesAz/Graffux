@@ -63,13 +63,15 @@ object DocumentCropRender {
 /**
  * Draws the content (the layer stack, in world pixels) through the document crop: transformed,
  * and, unless the Crop tab is open ([editing]), clipped to the crop. Identity crops cost nothing.
+ * [bounds] is the rectangle the crop's fractions are of, `[left, top, width, height]` in a world of the
+ * given pixel size (`EditorViewModel.cropBoundsRect`).
  */
-fun Modifier.documentCrop(crop: DocumentCrop, editing: Boolean, docW: Int, docH: Int): Modifier =
+fun Modifier.documentCrop(crop: DocumentCrop, editing: Boolean, bounds: (worldW: Int, worldH: Int) -> FloatArray): Modifier =
     if (crop.isIdentity) {
         this
     } else {
         drawWithContent {
-            val art = DocumentCropRender.artboard(size.width.toInt(), size.height.toInt(), docW, docH)
+            val art = bounds(size.width.toInt(), size.height.toInt()).let { RectF(it[0], it[1], it[0] + it[2], it[1] + it[3]) }
             drawIntoCanvas { c ->
                 val native = c.nativeCanvas
                 native.save()

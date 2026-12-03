@@ -69,6 +69,7 @@ import com.hereliesaz.graffitixr.common.photo.PhotoTool
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
@@ -443,6 +444,18 @@ private fun GraffuxApp(
     // HSL's eyedropper and Curves' histogram belong to their tabs.
     val photoTabShown = carouselUi.photoTabShown
     val cropActions = remember(vm) { vm.cropActions() }
+    // The Crop tab works against the photo's own bounds (or the export region), not a canvas.
+    val cropBounds = remember(vm) {
+        CropBounds(
+            rect = { w, h -> vm.cropBoundsRect(w, h).let { Rect(it[0], it[1], it[0] + it[2], it[1] + it[3]) } },
+            size = { w, h -> vm.cropBoundsSize(w, h) },
+        )
+    }
+    val worldMetrics = LocalContext.current.resources.displayMetrics
+    // Keyed on the layers and region too: the content bounds move as paint is added.
+    val cropBoundsSize = remember(vm, uiState.exportRegion, uiState.layers, uiState.selection, worldMetrics) {
+        vm.cropBoundsSize(worldMetrics.widthPixels, worldMetrics.heightPixels)
+    }
     val retouchActions = remember(vm) { vm.retouchActions() }
     val retouchState = rememberSaveable(saver = RetouchState.Saver) { RetouchState() }
     val maskOverlay by vm.maskOverlay.collectAsState()
@@ -1101,8 +1114,7 @@ private fun GraffuxApp(
         if (photoTabShown == PhotoTab.CROP) PhotoOverlaySurface(sheetSurfaceId) {
             CropOverlay(
                 crop = uiState.documentCrop,
-                docW = uiState.documentWidth,
-                docH = uiState.documentHeight,
+                bounds = cropBounds,
                 zoom = uiState.viewportZoom,
                 offset = uiState.viewportOffset,
                 rotation = uiState.viewportRotation,
@@ -1369,9 +1381,9 @@ private fun GraffuxApp(
                                 actions = photoActions,
                                 drag = photoDrag,
                                 state = photoSheet,
-                                crop = CropContext(
-                                    uiState.documentCrop, uiState.documentWidth, uiState.documentHeight, cropActions,
-                                ),
+                                crop = cropBoundsSize.let { (w, h) ->
+                                    CropContext(uiState.documentCrop, w, h, cropActions)
+                                },
                                 retouch = RetouchContext(
                                     retouchState, retouchActions,
                                     uiState.layers.find { it.id == uiState.activeLayerId && it.adjustment != null }
@@ -1734,8 +1746,7 @@ private fun GraffuxApp(
                     },
                     rows = buildMenu {
                         if (showPosterMenu) {
-                            val (artW, artH) =
-                                posterArtSize(uiState.documentWidth, uiState.documentHeight, uiState.documentCrop)
+                            val (artW, artH) = posterArtSize(cropBoundsSize.first, cropBoundsSize.second, uiState.documentCrop)
                             posterPage(
                                 choices = posterChoices,
                                 imperial = uiState.isImperialUnits,
