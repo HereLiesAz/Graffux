@@ -230,7 +230,7 @@ internal fun RailPillRow(
 internal fun RailDivider() {
     Box(
         Modifier
-            // 6, not 4: the 48dp targets either side took 2dp each out of the item gap.
+            // 8, the nearest token step to the 6 the 48dp targets either side once left (they took 2dp each from the 8dp gap).
             .padding(vertical = Gx.Space.s8)
             .width(28.dp)
             .height(Gx.Strokes.hair)

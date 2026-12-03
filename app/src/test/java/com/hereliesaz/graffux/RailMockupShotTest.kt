@@ -118,9 +118,10 @@ class RailMockupShotTest {
         rule.onNodeWithTag("rail.history.undo").assertExists()
         rule.onNodeWithTag("rail.history.redo").assertExists()
         // 2 + 12 + 5 × 44 + 5 gaps × 6 + 9, exactly the mockup's, plus the trash at its foot (a
-        // divider and one 48dp target, with their gaps): 65.
+        // divider and one 48dp target, with their gaps): 65. The token scale has no 6dp step, so each
+        // of the two dividers pads 8dp a side rather than 6 (#934): 4 × 2dp more, 8 in all.
         // The layers rail starts below the top bar: 4 gap + 52 bar + 8 edge gap = 64 (it was 72, below the old floating row).
-        assertEquals(listOf(390 - 12 - 52, 64, 52, 273 + 65), listOf(dp(layers.left), dp(layers.top), dp(layers.width), dp(layers.height)))
+        assertEquals(listOf(390 - 12 - 52, 64, 52, 273 + 65 + 8), listOf(dp(layers.left), dp(layers.top), dp(layers.width), dp(layers.height)))
         // The 48dp target is 2dp outside the drawn 44dp button on every side.
         assertEquals(listOf(390 - 18 - 44, 16, 44), listOf(dp(logo.left) + 2, dp(logo.top) + 2, dp(logo.width) - 4))
     }
