@@ -228,7 +228,7 @@ Built (the appearance only; the document boundary is a later slice).
 
 - **Fill:** the canvas background colour: the project's own pick, else the default
   `SettingsRepository.backgroundColor` (`EditorViewModel.setDefaultCanvasBackground` writes it; the Settings control that calls it is wired in the app module),
-  mirrored into `EditorUiState.canvasBackground` (the page fill `ArtboardPage` paints); the screen
+  mirrored into `EditorUiState.canvasBackground` (the fill a 3D surface and an export use); the screen
   background is the separate fixed `Workspace` colour (`SurfaceLook.fill(canvas, workspace)`; if the two
   are equal the edge is outlined in the grid colour). The canvas and the screen background were already
   different colours in 2D, so the surface's edge stays visible without an outline.
@@ -267,10 +267,10 @@ Built (the appearance only; the document boundary is a later slice).
   thumbnail and glTF still composite over the document's own background (`exportBackgroundArgb`) inside
   the document rectangle, and nothing in `SceneGltfExporter`, `DepthCompositor` or the wgpu path drew the
   cyan mesh, so none changed.
-- **Document boundary:** not drawn in these projects (built, not device-verified): neither the page
-  rectangle (`ArtboardPage`, the canvas colour's fill of the artboard) nor the frame outline
-  (`ArtboardFrame`); the workspace colour shows to the edges and the surface fill is the only canvas colour.
-  The boundary appears at export, as the export frame below. Projects with no 3D group still draw both.
+- **Document boundary:** drawn in no project. The page rectangle (`ArtboardPage`) and the frame outline
+  (`ArtboardFrame`) are gone, for 2D and 3D alike: the workspace is infinite, and the workspace colour shows to the
+  edges. In a project with a 3D group the surface fill is the only canvas colour. A boundary appears only as the
+  export frame below, or as a size the user defines.
 
   **Export frame** (`ExportFramePreview.kt`, `EditorViewModel.requestExport*`): in a project with a 3D group, a
   document export first shows the rectangle it keeps, with everything outside it dimmed, and Export / Cancel.

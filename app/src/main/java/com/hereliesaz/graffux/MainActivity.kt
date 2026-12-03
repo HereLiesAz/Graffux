@@ -124,7 +124,6 @@ import com.hereliesaz.graffitixr.design.theme.AppStrings
 import com.hereliesaz.graffitixr.design.theme.GraffitiXRTheme
 import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
 import com.hereliesaz.graffitixr.feature.editor.AddContentDialog
-import com.hereliesaz.graffitixr.feature.editor.AlignMode
 import com.hereliesaz.graffitixr.feature.editor.AnimationWindow
 import com.hereliesaz.graffitixr.feature.editor.BackgroundColorDialog
 import com.hereliesaz.graffitixr.data.brush.CustomBrush
@@ -134,7 +133,6 @@ import com.hereliesaz.graffitixr.feature.editor.BrushTipsManagerWindow
 import com.hereliesaz.graffitixr.feature.editor.CustomBrushesWindow
 import com.hereliesaz.graffitixr.feature.editor.CornerRadiusDialog
 import com.hereliesaz.graffitixr.feature.editor.CurvesDialog
-import com.hereliesaz.graffitixr.feature.editor.DocumentSizeDialog
 import com.hereliesaz.graffitixr.feature.editor.EditorScreen
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
 import com.hereliesaz.graffitixr.feature.editor.OpenProjectWindow
@@ -360,7 +358,7 @@ private fun GraffuxApp(
         HardwareFloorNotice.takeOnce(noticeContext)?.let { alerts.show(kind = MessageKind.NOTICE, message = it) }
     }
 
-    // Settings and the page opened from it (Canvas size, Background, Rail designer): closing the page returns to
+    // Settings and the page opened from it (Background, Rail designer): closing the page returns to
     // Settings, not to the editor (see SettingsNav). The scroll position is kept here for the same reason.
     var settingsNav by rememberSaveable(stateSaver = SettingsNav.Saver) { mutableStateOf(SettingsNav()) }
     val settingsScroll = androidx.compose.foundation.rememberScrollState()
@@ -381,7 +379,6 @@ private fun GraffuxApp(
     var showGestureHelp by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    var showDocDialog by rememberSaveable { mutableStateOf(false) }
     var showBlendDialog by rememberSaveable { mutableStateOf(false) }
     var showSurfacePicker by rememberSaveable { mutableStateOf(false) }
     var showCurvesDialog by rememberSaveable { mutableStateOf(false) }
@@ -390,7 +387,7 @@ private fun GraffuxApp(
     var showBrushTipsManager by rememberSaveable { mutableStateOf(false) }
     var manualEditTextId by rememberSaveable { mutableStateOf<String?>(null) }
     var showBgDialog by rememberSaveable { mutableStateOf(false) }
-    val settingsPageOpen = showDocDialog || showBgDialog || showRailDesigner
+    val settingsPageOpen = showBgDialog || showRailDesigner
     var showSettings by SettingsVisibility(
         read = { settingsNav.visible(settingsPageOpen) },
         write = { settingsNav = settingsNav.set(it) },
@@ -410,9 +407,9 @@ private fun GraffuxApp(
     var showStoreChooser by rememberSaveable { mutableStateOf(false) }
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
     var showOpenDialog by rememberSaveable { mutableStateOf(false) }
-    // The short New sheet (presets and Recent); a preset waits here, by name, for the project dialog's state to exist.
+    // The short New sheet (blank and Recent); a blank project waits here for the project dialog's state to exist.
     var showNewSheet by rememberSaveable { mutableStateOf(false) }
-    var pendingPreset by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingBlank by rememberSaveable { mutableStateOf(false) }
     var showReferenceWindow by rememberSaveable { mutableStateOf(false) }
     // A viewing aid, not project state (see ReferenceWindow's own doc comment) — held here, not
     // in the ViewModel, for the same reason.
@@ -715,7 +712,7 @@ private fun GraffuxApp(
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris -> gateImages = uris }
 
-    // The front door's "pull in a photo": the picked images start the project as layers, on this screen's canvas size.
+    // The front door's "pull in a photo": the picked images start the project as layers, at this screen's size.
     // The result is kept (saved across process death) and applied once the door is up: the picker can answer before
     // the gate state exists, after the process was recreated, and dropping the pick then would lose it silently.
     val frontDoorPhotos = rememberFrontDoorPhotoState()
@@ -727,17 +724,17 @@ private fun GraffuxApp(
     LaunchedEffect(projectGate, frontDoorPhotos.photos, frontDoorPhotos.sent) {
         val gate = projectGate
         frontDoorPhotos.settle(gate)?.let { photos ->
-            vm.onProjectGateSave(gate!!.defaultName, gate.defaultWidth, gate.defaultHeight, photos)
+            vm.onProjectGateSave(gate!!.defaultName, images = photos)
         }
     }
 
-    // A preset chosen on the New sheet asks the view-model for the project dialog's state, then creates with the
-    // preset's size as soon as it is up; the form is not shown for it (see the gate below).
-    LaunchedEffect(projectGate, pendingPreset) {
+    // A blank project chosen on the New sheet asks the view-model for the project dialog's state, then creates as
+    // soon as it is up; the form is not shown for it (see the gate below).
+    LaunchedEffect(projectGate, pendingBlank) {
         val gate = projectGate
-        presetDue(pendingPreset, gate)?.let { size ->
-            pendingPreset = null
-            vm.onProjectGateSave(gate!!.defaultName, size.width, size.height)
+        if (gate != null && blankDue(pendingBlank, gate)) {
+            pendingBlank = false
+            vm.onProjectGateSave(gate.defaultName)
         }
     }
 
@@ -1680,7 +1677,7 @@ private fun GraffuxApp(
                         ),
                     ).takeIf { showReferenceRail },
                     ToolboxSpec(
-                        "area.figma", "Figma", GraffuxIcons.Artboard, "area.figma" in activeClassifiers,
+                        "area.figma", "Figma", GraffuxIcons.LayerFrame, "area.figma" in activeClassifiers,
                         listOf(
                             ToolboxAction("Import from Figma") { showFigmaWindow = true },
                             ToolboxAction("Export for Figma") { vm.exportForFigma() },
@@ -1886,19 +1883,6 @@ private fun GraffuxApp(
 
         // Windows and dialogs, over the rails and the sheet.
         Box(Modifier.fillMaxSize().zIndex(WINDOWS_Z)) {
-            if (showDocDialog) {
-                DocumentSizeDialog(
-                    currentWidth = uiState.documentWidth,
-                    currentHeight = uiState.documentHeight,
-                    // No Apply button: a preset applies and closes in one tap; a custom size
-                    // applies once, when the dialog closes.
-                    onConfirm = { w, h -> vm.setDocumentSize(w, h) },
-                    onDismiss = { showDocDialog = false },
-                    currentSubstrateId = uiState.canvasSubstrateId,
-                    onSubstrate = { vm.setCanvasSubstrate(it) },
-                )
-            }
-
             pendingForgetSelectionName?.let { name ->
                 ConfirmDialog(
                     title = stringResource(R.string.forget_selection_title, name),
@@ -2039,7 +2023,6 @@ private fun GraffuxApp(
                             onStyleChange = { b, i, o, s ->
                                 vm.onTextStyleChanged(editTextId, b, i, o, s)
                             },
-                            onAlign = { mode -> vm.alignActiveLayer(mode) },
                             onBoxWidthChange = { vm.onTextBoxWidthChanged(editTextId, it) },
                             onTextAlignChange = { vm.onTextAlignChanged(editTextId, it) },
                             onDismiss = {
@@ -2305,7 +2288,6 @@ private fun GraffuxApp(
                         vm = settingsVm,
                         appVersion = BuildConfig.VERSION_NAME,
                         onClose = { showSettings = false },
-                        onDocumentSize = { showSettings = false; showDocDialog = true },
                         onBackground = { showSettings = false; showBgDialog = true },
                         onRailDesigner = { showSettings = false; showRailDesigner = true },
                         scrollState = settingsScroll,
@@ -2450,7 +2432,7 @@ private fun GraffuxApp(
         // The project dialog, above the rail and every window: mandatory with no project open,
         // cancellable over one (File > New). Load goes through the same picker as File > Open; a cancelled picker
         // returns null and the dialog simply stays.
-        projectGate?.takeIf { pendingPreset == null || frontDoorApplies(it) }?.let { gate ->
+        projectGate?.takeIf { !pendingBlank || frontDoorApplies(it) }?.let { gate ->
             if (frontDoorApplies(gate)) {
                 // No project yet: one line and two ways in, not the form. The form stays one tap away in the menu's
                 // New project (it is cancellable over an open project, so it shows there).
@@ -2461,7 +2443,7 @@ private fun GraffuxApp(
                     countLabel = { strings.messages.times.format(it) },
                     onDraw = {
                         frontDoorPhotos.discard()
-                        vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight)
+                        vm.onProjectGateSave(gate.defaultName)
                     },
                     onPhoto = {
                         frontDoorPhotoPicker.launch(
@@ -2472,15 +2454,14 @@ private fun GraffuxApp(
             } else ProjectGateDialog(
                 state = gate,
                 onLoad = { projectOpener.launch(arrayOf("*/*")) },
-                onSave = { name, w, h ->
-                    vm.onProjectGateSave(name, w, h, gateImages)
+                onSave = { name ->
+                    vm.onProjectGateSave(name, images = gateImages)
                     gateImages = emptyList()
                 },
                 pickedImageCount = gateImages.size,
                 onPickImages = {
                     gateImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                imperial = uiState.isImperialUnits,
                 onCancel = { vm.dismissProjectGate(); gateImages = emptyList() },
                 backEnabled = backTop == BackOwner.PROJECT_GATE,
             )
@@ -2489,9 +2470,9 @@ private fun GraffuxApp(
             NewProjectSheet(
                 recent = recentProjects(projects),
                 actions = NewProjectActions(
-                    onPreset = { preset ->
+                    onBlank = {
                         showNewSheet = false
-                        pendingPreset = preset.name
+                        pendingBlank = true
                         vm.createNewProject()
                     },
                     onOpenRecent = { id -> showNewSheet = false; vm.openProject(id) },

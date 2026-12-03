@@ -1,6 +1,6 @@
 # The Graffux icon set
 
-399 icons across 13 families, covering everything Photoshop, Illustrator and Procreate have
+395 icons across 13 families, covering everything Photoshop, Illustrator and Procreate have
 an icon for, plus Graffux-specific generative fill and AR placement. Stencil tools live in
 [stencil-artist](https://github.com/HereLiesAz/stencil-artist).
 
@@ -34,7 +34,7 @@ the dense ones — `eraser`, `smudge`, `document-save` — on real hardware befo
 
 ## Where the drawings come from
 
-311 are Graffux's own. 88 are Phosphor Icons drawings used as delivered; Phosphor's licence
+307 are Graffux's own. 88 are Phosphor Icons drawings used as delivered; Phosphor's licence
 is MIT and requires its notice to travel with the geometry, so `NOTICE` is generated from the
 manifest and a copy is written to `app/src/main/res/raw/` and shown in the app under
 Settings. Add or drop a borrowed icon and both update on the next build.
@@ -78,7 +78,7 @@ check worth having. It compares rendered silhouettes rather than markup, because
 two icons end up identical are not visible in a diff — in the delivered set, one pair
 differed only by a line drawn exactly along an edge another shape already had, and three
 more pairs differed only in `<circle>` elements, which a scan of `d` attributes cannot see.
-399 icons is well past what anyone can hold in their head, and two keys that look the same
+395 icons is well past what anyone can hold in their head, and two keys that look the same
 are indistinguishable to the person using the app.
 
 Warnings print but do not block: over the path-data budget, or reaching into the bleed

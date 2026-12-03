@@ -222,9 +222,9 @@ private fun CropAction(
 internal enum class CropHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, LEFT, TOP, RIGHT, BOTTOM, MOVE }
 
 /**
- * The crop rectangle (fractions of the artboard) after dragging [handle] by ([dx], [dy]) artboard
- * fractions; with an aspect ratio, a corner keeps it (the width leads). Never smaller than
- * [MIN_CROP] of the artboard on a side.
+ * The crop rectangle (fractions of the crop reference rectangle, `artboardRect`, which the export shares) after
+ * dragging [handle] by ([dx], [dy]) such fractions; with an aspect ratio, a corner keeps it (the width leads). Never
+ * smaller than [MIN_CROP] of the reference on a side.
  */
 internal fun dragCrop(crop: DocumentCrop, handle: CropHandle, dx: Float, dy: Float, ratio: Float?, docAspect: Float): DocumentCrop {
     var l = crop.left

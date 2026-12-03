@@ -185,8 +185,9 @@ Test plan:
 Item R4, interface half. Source audit findings J1 and J7.
 
 Status: implemented in this stage's PR, with the gaps listed here. Built: the New sheet (`NewProjectSheet`: Recent strip,
-Screen, Square and Wall or poster presets, More options to the unchanged form), reached from the logo's New and the Open
-window's New; presets create through the existing gate state (`presetDue`, then `onProjectGateSave`); `BackOwner.NEW_SHEET`
+a Blank project button, More options to the project form), reached from the logo's New and the Open
+window's New; Blank creates through the existing gate state (`blankDue`, then `onProjectGateSave`); the size presets
+(Screen, Square, Wall or poster) are removed, because a project has no page to size; `BackOwner.NEW_SHEET`
 (Back closes the sheet only); the front door's buttons are now Photo and Blank, both large; `launchPlan` and
 `recentProjects` (pure, tested) pin the launch contract and feed the strip. Not built, and why:
 
@@ -214,9 +215,10 @@ Target behaviour:
 - **First run (no project exists).** An empty canvas at the default document with one sentence ("Draw. Or pull in a
   photo.") and two large buttons, Photo and Blank, over it. Photo opens the existing import picker; Blank dismisses the
   hint. The sentence is the only onboarding copy in this stage.
-- **New project** becomes a short sheet from the logo with three presets (Screen, Square, Wall/Poster; Wall/Poster only
-  picks the print-size defaults the dialog already offers, nothing Wall-mode specific). The current form
-  (`ProjectGateDialog`) stays, behind "More options", unchanged in behaviour. Project name defaults to a name the user
+- **New project** becomes a short sheet from the logo: the Recent strip and a Blank project button. Stage 2 first shipped
+  three size presets (Screen, Square, Wall/Poster); they are removed, as are the size fields in the project form, since
+  a new project is an empty, unbounded workspace (the infinite-workspace change). The form (`ProjectGateDialog`) stays,
+  behind "More options", asking for a name and optional photos only. Project name defaults to a name the user
   can edit later; the default name string lives in resources.
 - The "Save as" vocabulary follows D9 ("Save a copy...").
 - The coach (three cards: draw, two-finger undo, hold-for-menu) is **not** built here; the Gestures dialog remains the
@@ -250,8 +252,8 @@ Item R4, state half.
 Target behaviour: reopening a project restores the active tool, brush size and the canvas view (zoom, pan, rotation) as
 they were when the project was last closed or backgrounded. Stored per project in app-private settings keyed by project
 id, **not** in the `.fux` (ground rule 8). A project with no stored state opens as today. A stored tool that no longer
-exists or is not valid for the active layer falls back to the default tool; a stored view outside the artboard bounds is
-clamped. Nothing is restored for a project opened from a file that has no id.
+exists or is not valid for the active layer falls back to the default tool; a stored view is restored as it was, never clamped:
+the workspace has no bounds. Nothing is restored for a project opened from a file that has no id.
 
 Affected files:
 
