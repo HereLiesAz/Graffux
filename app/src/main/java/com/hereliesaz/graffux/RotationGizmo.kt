@@ -201,7 +201,8 @@ internal fun RotationGizmo(
                 // The same pattern the rail's axis chip draws (Gx.Axis), scaled to this leg's width.
                 val legWidth = (if (edge == activeEdge) GizmoStrokeActive else GizmoStroke).toPx() * scale
                 val pattern = edge.axis.axisStroke()
-                val dashes = pattern.intervals(density, legWidth / (density * pattern.width.value))
+                val px = density.density
+                val dashes = pattern.intervals(px, legWidth / (px * pattern.width.value))
                 drawLine(
                     color, ends.first, ends.second,
                     strokeWidth = legWidth,
