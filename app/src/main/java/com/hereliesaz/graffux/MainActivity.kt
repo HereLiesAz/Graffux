@@ -410,6 +410,9 @@ private fun GraffuxApp(
     var showStoreChooser by rememberSaveable { mutableStateOf(false) }
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
     var showOpenDialog by rememberSaveable { mutableStateOf(false) }
+    // The short New sheet (presets and Recent); a preset waits here, by name, for the project dialog's state to exist.
+    var showNewSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingPreset by rememberSaveable { mutableStateOf<String?>(null) }
     var showReferenceWindow by rememberSaveable { mutableStateOf(false) }
     // A viewing aid, not project state (see ReferenceWindow's own doc comment) — held here, not
     // in the ViewModel, for the same reason.
@@ -642,7 +645,7 @@ private fun GraffuxApp(
         railDesigner = showRailDesigner,
         settings = showSettings,
         expandedHeroCard = carouselOnScreen && heroExpansion.expandedKey != null,
-    ).top
+    ).copy(newSheet = showNewSheet).top
     EditorBackHandler(backLayers, backTop)
 
     val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
@@ -725,6 +728,16 @@ private fun GraffuxApp(
         val gate = projectGate
         frontDoorPhotos.settle(gate)?.let { photos ->
             vm.onProjectGateSave(gate!!.defaultName, gate.defaultWidth, gate.defaultHeight, photos)
+        }
+    }
+
+    // A preset chosen on the New sheet asks the view-model for the project dialog's state, then creates with the
+    // preset's size as soon as it is up; the form is not shown for it (see the gate below).
+    LaunchedEffect(projectGate, pendingPreset) {
+        val gate = projectGate
+        presetDue(pendingPreset, gate)?.let { size ->
+            pendingPreset = null
+            vm.onProjectGateSave(gate!!.defaultName, size.width, size.height)
         }
     }
 
@@ -1759,7 +1772,7 @@ private fun GraffuxApp(
                             mainMenuLead(
                                 strings.nav.new,
                                 strings.mainMenu.view,
-                                { vm.createNewProject() },
+                                { showNewSheet = true },
                             ) { showViewMenu = true }
                             listItem(strings.mainMenu.open) { vm.refreshOpenScreen(); showOpenDialog = true }
                             listItem(strings.mainMenu.importFile) { importPicker.launch(arrayOf("*/*")) }
@@ -2093,7 +2106,7 @@ private fun GraffuxApp(
                     currentProjectId = uiState.projectId,
                     onOpenProject = { vm.openProject(it) },
                     onOpenFile = { vm.openProjectFile(it) },
-                    onNew = { showOpenDialog = false; vm.createNewProject() },
+                    onNew = { showOpenDialog = false; showNewSheet = true },
                     // Stays open behind the system picker: cancelling it should put the user back
                     // where they were rather than making them find Open again.
                     onChooseLocation = { projectOpener.launch(arrayOf("*/*")) },
@@ -2437,7 +2450,7 @@ private fun GraffuxApp(
         // The project dialog, above the rail and every window: mandatory with no project open,
         // cancellable over one (File > New). Load goes through the same picker as File > Open; a cancelled picker
         // returns null and the dialog simply stays.
-        projectGate?.let { gate ->
+        projectGate?.takeIf { pendingPreset == null || frontDoorApplies(it) }?.let { gate ->
             if (frontDoorApplies(gate)) {
                 // No project yet: one line and two ways in, not the form. The form stays one tap away in the menu's
                 // New project (it is cancellable over an open project, so it shows there).
@@ -2470,6 +2483,21 @@ private fun GraffuxApp(
                 imperial = uiState.isImperialUnits,
                 onCancel = { vm.dismissProjectGate(); gateImages = emptyList() },
                 backEnabled = backTop == BackOwner.PROJECT_GATE,
+            )
+        }
+        if (showNewSheet) {
+            NewProjectSheet(
+                recent = recentProjects(projects),
+                actions = NewProjectActions(
+                    onPreset = { preset ->
+                        showNewSheet = false
+                        pendingPreset = preset.name
+                        vm.createNewProject()
+                    },
+                    onOpenRecent = { id -> showNewSheet = false; vm.openProject(id) },
+                    onMoreOptions = { showNewSheet = false; vm.createNewProject() },
+                    onDismiss = { showNewSheet = false },
+                ),
             )
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -73,6 +75,14 @@ class FrontDoorUiTest {
         rule.onNodeWithTag(FrontDoorTags.PHOTO).assertIsEnabled().performClick()
         assertEquals(1, draws)
         assertEquals(1, photos)
+    }
+
+    @Test fun `the two ways in are large and say Photo and Blank`() {
+        show()
+        rule.onNodeWithTag(FrontDoorTags.PHOTO).assertHeightIsAtLeast(Gx.Hit.Large)
+        rule.onNodeWithTag(FrontDoorTags.DRAW).assertHeightIsAtLeast(Gx.Hit.Large)
+        rule.onNodeWithText("Photo").assertExists()
+        rule.onNodeWithText("Blank").assertExists()
     }
 
     @Test fun `while the project is being made both wait`() {

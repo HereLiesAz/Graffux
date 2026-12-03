@@ -160,6 +160,9 @@ internal enum class BackOwner {
     /** The cancellable project dialog (File > New over an open project). */
     PROJECT_GATE,
 
+    /** The New project sheet ([NewProjectSheet]): Back closes the sheet only, whatever is open behind it. */
+    NEW_SHEET,
+
     /** The Rail designer page. */
     RAIL_DESIGNER,
 
@@ -186,6 +189,7 @@ internal data class BackOwners(
     val longOperationOrHiddenUi: Boolean = false,
     val frontDoor: Boolean = false,
     val cancellableProjectGate: Boolean = false,
+    val newSheet: Boolean = false,
     val railDesigner: Boolean = false,
     val settings: Boolean = false,
     val expandedHeroCard: Boolean = false,
@@ -196,6 +200,7 @@ internal data class BackOwners(
             longOperationOrHiddenUi -> BackOwner.MODE
             frontDoor -> BackOwner.FRONT_DOOR
             cancellableProjectGate -> BackOwner.PROJECT_GATE
+            newSheet -> BackOwner.NEW_SHEET
             railDesigner -> BackOwner.RAIL_DESIGNER
             settings -> BackOwner.SETTINGS
             expandedHeroCard -> BackOwner.HERO_CARD
