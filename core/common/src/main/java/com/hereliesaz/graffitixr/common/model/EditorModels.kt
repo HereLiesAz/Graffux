@@ -572,6 +572,12 @@ data class EditorUiState(
      */
     val surfaceGridVisible: Boolean = false,
     /**
+     * The camera-facing stroke rule (R1, spec/3d-space.md "Adopting the view plane"): on, a stroke goes on the plane
+     * that faces the camera; off, strokes are attributed as before it. On by default, independent of whether the
+     * wire mesh ([surfaceGridVisible]) is drawn. View state, never saved.
+     */
+    val cameraFacingStrokes: Boolean = true,
+    /**
      * The canvas's own reference grid (`InfiniteGrid`), the rail's "#" in a project with no 3D group. View
      * state, never saved, like [surfaceGridVisible]. Separate from it on purpose: it only hides or shows the
      * drawn grid, and no stroke rule reads it (the camera-facing rule is [surfaceGridVisible]'s). A project

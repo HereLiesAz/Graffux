@@ -63,8 +63,8 @@ stroke canvas size. `artboardRect` is gone: `DocumentCropRender.render` takes th
 
 `EditorUiState.surfaceGridVisible` defaults to false. It is session state, never persisted, so there is no saved
 value to migrate and a project that turned it on starts the next session with it off like every other. The rail's
-"#" and the long-press menu still toggle it. Its other role, the camera-facing stroke rule (R1), is therefore also
-off until the guide is turned on. The mesh helpers `SurfaceLook.fill` and `SurfaceMath.fillGroupIds/passFillGroups/
+"#" and the long-press menu still toggle it, and only it. The camera-facing stroke rule (R1) is the separate
+`cameraFacingStrokes` flag, default true, so users who never toggle see no change in how strokes land. The mesh helpers `SurfaceLook.fill` and `SurfaceMath.fillGroupIds/passFillGroups/
 fillTriangles/fillKey` are deleted.
 
 ## Not yet done

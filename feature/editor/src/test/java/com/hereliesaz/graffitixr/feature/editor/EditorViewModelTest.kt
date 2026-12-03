@@ -1319,7 +1319,6 @@ class EditorViewModelTest {
         viewModel.setLayers(listOf(lyr("a")))
         viewModel.onLayerActivated("a")
         viewModel.onCanvasSizeChanged(androidx.compose.ui.unit.IntSize(1000, 1600))
-        viewModel.onToggleSurfaceGrid() // off by default; the camera-facing rule is the grid's
         // Default view: nothing changes, the 2D fast path stays.
         assertFalse(viewModel.adoptViewPlaneForStroke())
         assertFalse(viewModel.uiState.value.layers.single().isPlacedIn3D)

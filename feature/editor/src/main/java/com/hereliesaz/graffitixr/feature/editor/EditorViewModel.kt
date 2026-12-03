@@ -14755,7 +14755,7 @@ class EditorViewModel @Inject constructor(
 
     /**
      * View-plane adoption (spec/3d-space.md, "Adopting the view plane"), called as a stroke starts,
-     * before its first point is mapped onto the layer. With the grid on ([EditorUiState.surfaceGridVisible]; the rail
+     * before its first point is mapped onto the layer. With the rule on ([EditorUiState.cameraFacingStrokes]; the rail
      * is hidden while a stroke is down, so it cannot change mid-stroke): under a moved camera, or on a layer placed in
      * 3D, a plane
      * that does not face the view is not drawn on (it would be edge-on or refused): an empty layer takes the plane
@@ -14785,7 +14785,7 @@ class EditorViewModel @Inject constructor(
             layer == null -> false
             // The grid decides, at the stroke's start: on, the stroke goes on the plane facing the camera; off, strokes
             // are attributed as they were before that rule (an empty layer may still take the view plane).
-            state.surfaceGridVisible -> wantsViewPlane(state, layer) && adoptFacingPlane(state, layer)
+            state.cameraFacingStrokes -> wantsViewPlane(state, layer) && adoptFacingPlane(state, layer)
             else -> adoptEmptyLayerViewPlane(state, layer)
         }
     }
@@ -16242,6 +16242,9 @@ class EditorViewModel @Inject constructor(
         }
 
     /** Shows or hides the surface guide grid (only ever the active layer's group's). View state. */
+    /** Turns the camera-facing stroke rule (R1) on or off; the wire mesh is [onToggleSurfaceGrid]'s. */
+    fun onToggleCameraFacing() = updateUi { it.copy(cameraFacingStrokes = !it.cameraFacingStrokes) }
+
     fun onToggleSurfaceGrid() = updateUi { it.copy(surfaceGridVisible = !it.surfaceGridVisible) }
 
     /** Shows or hides the canvas's reference grid (the "#" with no 3D group). View state; no stroke rule reads it. */
