@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.legacyHeight
+import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.model.isSurfaceViewImage
 import com.hereliesaz.graffitixr.common.model.withLayerProps
@@ -247,9 +249,6 @@ internal object EditorReducer {
             canvasSubstrateId = SubstratePreset.fromId(intent.substrateId).id,
         )
         is EditorIntent.SetExportRegion -> state.copy(exportRegion = intent.region)
-        is EditorIntent.SetDocumentSize -> state.copy(
-            exportRegion = com.hereliesaz.graffitixr.common.model.ExportRegion.explicit(intent.width, intent.height),
-        )
         is EditorIntent.SetViewport -> state.copy(
             viewportOffset = intent.offset,
             viewportZoom = intent.zoom.coerceIn(0.1f, 10f),
@@ -550,8 +549,8 @@ internal object EditorReducer {
      */
     private fun EditorUiState.relaidOut(frameId: String): EditorUiState {
         val frame = layers.firstOrNull { it.id == frameId } ?: return this
-        val w = if (frame.layoutWidth > 0f) frame.layoutWidth else documentWidth.toFloat()
-        val h = if (frame.layoutHeight > 0f) frame.layoutHeight else documentHeight.toFloat()
+        val w = if (frame.layoutWidth > 0f) frame.layoutWidth else exportRegion.legacyWidth.toFloat()
+        val h = if (frame.layoutHeight > 0f) frame.layoutHeight else exportRegion.legacyHeight.toFloat()
         // The children's own space: the frame's container transform already applies its offset.
         return copy(layers = LayoutOps.applyAutoLayout(layers, frameId, LayoutOps.localFrameRect(w, h)))
     }
@@ -568,8 +567,8 @@ internal object EditorReducer {
     private fun EditorUiState.resizedFrame(frameId: String, width: Float, height: Float): EditorUiState {
         val frame = layers.firstOrNull { it.id == frameId }
         if (frame == null || width <= 0f || height <= 0f) return this
-        val oldW = if (frame.layoutWidth > 0f) frame.layoutWidth else documentWidth.toFloat()
-        val oldH = if (frame.layoutHeight > 0f) frame.layoutHeight else documentHeight.toFloat()
+        val oldW = if (frame.layoutWidth > 0f) frame.layoutWidth else exportRegion.legacyWidth.toFloat()
+        val oldH = if (frame.layoutHeight > 0f) frame.layoutHeight else exportRegion.legacyHeight.toFloat()
         val sized = copy(
             layers = LayerListOps.mapLayer(layers, frameId) { it.copy(layoutWidth = width, layoutHeight = height) },
         )

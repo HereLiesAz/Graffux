@@ -176,7 +176,7 @@ Graffux is growing toward a full, touch-first design tool.
 - **In progress: view control in a project with 3D groups** (the view-control section of `spec/3d-space.md`; it says what is
   built). Progress is tracked in that section's status lines and in the open pull requests. The plan covers view gestures (two-finger orbit, pinch zoom, twist
   rotates the canvas, double-tap resets the view), a default flat surface for a group whose surface the user does not draw,
-  and the surface look (canvas background fill, the user's grid as the mesh). Still undecided in the
+  and the surface look (the user's grid as the mesh; the canvas-coloured fill is gone with the canvas). Still undecided in the
   spec's open points: orbit and reset equivalents for accessibility (point 3) and how export frames the view once the
   document boundary is not drawn (point 6).
 - Snapping, smart guides, and align / distribute.

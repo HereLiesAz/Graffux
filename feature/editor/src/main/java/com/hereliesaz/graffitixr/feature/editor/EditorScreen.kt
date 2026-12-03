@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorScreen.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Workspace
 import com.hereliesaz.graffitixr.design.theme.AshLight
 import com.hereliesaz.graffitixr.design.theme.Graphite800
 import com.hereliesaz.graffitixr.design.theme.Gx
@@ -10,7 +11,6 @@ import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.model.LayerNode
 import com.hereliesaz.graffitixr.common.scene.planeChain
 
-import com.hereliesaz.graffitixr.design.theme.Workspace
 import com.hereliesaz.graffitixr.design.theme.Ink
 import com.hereliesaz.graffitixr.feature.editor.strokedata.rememberStrokeDataRecorder
 import androidx.compose.foundation.Canvas
@@ -66,7 +66,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Spacer
 import com.hereliesaz.graffitixr.common.model.frame
@@ -332,40 +331,14 @@ fun EditorScreen(
                                 StackLayerCache.applies(uiState, sceneContext)
                         }
                         if (split == null) SideEffect { stackCache.dumpAll() }
-                        // Surface fills (spec/3d-space.md, "How the surface looks"), centre tile only like the mesh.
-                        val fillGroups = remember(uiState.layers, frameAlphas, dx, dy) {
-                            if (dx == 0 && dy == 0) {
-                                com.hereliesaz.graffitixr.common.scene.SurfaceMath
-                                    .fillGroupIds(uiState.layers, frameAlphas)
-                            } else {
-                                emptyList()
-                            }
-                        }
-                        val passFills = remember(uiState.layers, sceneContext?.depth, fillGroups) {
-                            sceneContext?.let {
-                                com.hereliesaz.graffitixr.common.scene.SurfaceMath
-                                    .passFillGroups(uiState.layers, it.depth, fillGroups)
-                            } ?: emptyList()
-                        }
-                        val fillContext = remember(uiState.canvasBackground, fillGroups, passFills) {
-                            SurfaceFillContext(uiState.canvasBackground, fillGroups.toSet() - passFills.toSet())
-                        }
                         val drawNodes: @Composable (List<LayerNode>) -> Unit = { nodes ->
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalHighResOverlays provides highResOverlays,
                                 LocalScene provides sceneContext,
-                                LocalSurfaceFill provides fillContext,
                             ) { nodes.forEach { node ->
                                 // The GPU depth pass sits where its first member's top-level
                                 // subtree does; the layers it draws are skipped below.
                                 if (sceneContext != null && node.layer.id == sceneContext.depth.anchorTopLevelId) {
-                                    // Fills of the groups whose paint the pass draws go under it, in stack order.
-                                    for (g in passFills) key(g) {
-                                        uiState.layers.firstOrNull { it.id == g }?.let {
-                                            val alpha = it.opacity * (frameAlphas[g] ?: 1f)
-                                            SurfaceFill(it, sceneContext, alpha, uiState.canvasBackground)
-                                        }
-                                    }
                                     DepthPass(uiState, sceneContext, liveStrokeState, Modifier.fillMaxSize())
                                 }
                                 LayerStackNode(
@@ -388,7 +361,6 @@ fun EditorScreen(
                             fun nodes(ids: List<String>) = ids.mapNotNull(byId::get)
                             fun key(ids: List<String>) = listOf(
                                 activeId, ids, nodes(ids).map(StackLayerCache::flatten),
-                                uiState.canvasBackground, uiState.documentWidth, uiState.documentHeight,
                             )
                             val drawing = { liveStrokeState.value.layerId == activeId }
                             with(stackCache) {
@@ -418,8 +390,7 @@ fun EditorScreen(
                         // The Crop tab's crop and geometry, around the whole layer stack (DocumentCropRender).
                         Box(
                             Modifier.fillMaxSize().documentCrop(
-                                uiState.documentCrop, uiState.cropEditing,
-                                uiState.documentWidth, uiState.documentHeight,
+                                uiState.documentCrop, uiState.cropEditing, vm::cropBoundsRect,
                             ),
                         ) {
                             if (bufferedAnimationFrame != null) {
@@ -445,7 +416,7 @@ fun EditorScreen(
         val displayMetrics = LocalContext.current.resources.displayMetrics
         // Keyed on the display size too: the exporter's world is the display's pixels.
         val exportRect = remember(
-            uiState.exportPreview, uiState.documentWidth, uiState.documentHeight, uiState.documentCrop,
+            uiState.exportPreview, uiState.exportRegion, uiState.layers, uiState.selection, uiState.documentCrop,
             displayMetrics.widthPixels, displayMetrics.heightPixels,
         ) { if (uiState.exportPreview) vm.currentExportFrameRect() else null }
         ExportFrameLayer(exportRect, Modifier.fillMaxSize())
@@ -1175,14 +1146,6 @@ fun EditorScreen(
     }
 }
 
-/**
- * What a surface fill needs: the canvas colour, and the groups whose fill is emitted at their own place in
- * the stack (the rest are emitted just before the depth pass). Null outside the centre tile.
- */
-private class SurfaceFillContext(val canvas: Color, val inStack: Set<String>)
-
-private val LocalSurfaceFill = androidx.compose.runtime.compositionLocalOf<SurfaceFillContext?> { null }
-
 // The 3D scene path added one branch per node kind; splitting the node would split its keys.
 @Suppress("CyclomaticComplexMethod", "LongMethod", "FunctionNaming", "ReturnCount")
 @Composable
@@ -1212,11 +1175,6 @@ private fun LayerStackNode(
     val placement = scene?.placementFor(layer)
     key(layer.id) {
         if (layer.isContainer) {
-            // A surface fill not drawn by the depth pass sits at this group's place, under its own content.
-            val fill = LocalSurfaceFill.current
-            if (scene != null && fill != null && layer.id in fill.inStack) {
-                SurfaceFill(layer, scene, layer.opacity * frameAlpha, fill.canvas)
-            }
             ContainerLayerBox(layer, modifier, frameAlpha, placement) {
                 val inner = placement?.let { scene?.inside(it) } ?: scene
                 androidx.compose.runtime.CompositionLocalProvider(LocalScene provides inner) {
@@ -2134,40 +2092,6 @@ private fun SnapPlaneHighlight(
     val c = Color(com.hereliesaz.graffitixr.common.scene.SurfaceLook.GRID_ARGB).copy(alpha = 0.6f)
     Canvas(modifier.graphicsLayer { this.alpha = alpha }) {
         for (i in corners.indices) drawLine(c, corners[i], corners[(i + 1) % corners.size], strokeWidth = 3f / zoom)
-    }
-}
-
-/**
- * The fill of a surface group: the canvas background colour (spec/3d-space.md, "How the surface looks"),
- * drawn at the group's place in the stack, just under its own content, at its opacity. On screen only;
- * an export keeps the document's own background.
- */
-@Suppress("FunctionNaming", "MagicNumber")
-@Composable
-private fun SurfaceFill(layer: Layer, scene: SceneContext, alpha: Float, canvasBackground: Color) {
-    val look = com.hereliesaz.graffitixr.common.scene.SurfaceLook
-        .fill(canvasBackground.toArgb(), Workspace.toArgb())
-    val profile = layer.surface
-    val model = scene.modelFor(layer)
-    val key = profile?.let { com.hereliesaz.graffitixr.common.scene.SurfaceMath.fillKey(it, model, scene.frame) }
-    val tris = remember(key, look != null) {
-        if (profile == null || look == null) {
-            emptyList()
-        } else {
-            com.hereliesaz.graffitixr.common.scene.SurfaceMath.fillTriangles(profile, model, scene.frame)
-        }
-    }
-    if (look == null || tris.isEmpty()) return
-    val grid = Color(com.hereliesaz.graffitixr.common.scene.SurfaceLook.GRID_ARGB)
-    Canvas(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }.testTag("canvas.surfaceFill")) {
-        // All triangles are oriented alike, so one non-zero path is their union.
-        val path = Path()
-        tris.forEach { t ->
-            path.moveTo(t[0], t[1]); path.lineTo(t[2], t[3]); path.lineTo(t[4], t[5]); path.close()
-        }
-        drawPath(path, Color(look.argb))
-        // A fill the same colour as the workspace has no visible edge: outline it.
-        if (!look.edgeVisible) drawPath(path, grid, style = Stroke(1f))
     }
 }
 

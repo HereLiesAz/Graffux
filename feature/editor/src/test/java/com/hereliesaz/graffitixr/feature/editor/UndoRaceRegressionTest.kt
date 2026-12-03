@@ -228,7 +228,9 @@ class UndoRaceRegressionTest {
         vm.putLayerBaseForTest("L", original)
         vm.onLayerActivated("L")
         vm.dispatchForTest(EditorIntent.SetCanvasSize(canvasSize))
-        vm.dispatchForTest(EditorIntent.SetDocumentSize(canvasSize.width, canvasSize.height))
+        vm.dispatchForTest(EditorIntent.SetExportRegion(
+            com.hereliesaz.graffitixr.common.model.ExportRegion.explicit(canvasSize.width, canvasSize.height),
+        ))
         vm.dispatchForTest(EditorIntent.ToggleTimeLapseRecording)
         dispatcher.scheduler.advanceUntilIdle()
 

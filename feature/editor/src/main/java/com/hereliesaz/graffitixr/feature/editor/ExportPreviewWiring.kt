@@ -23,7 +23,7 @@ internal fun Modifier.viewportCamera(zoom: Float, offset: Offset, rotationDeg: F
 /**
  * The export frame's picture when [rect] is set (null: no export frame is up): placed inside the camera
  * container (see [viewportCamera]), so it follows the view and lands on what the exporter keeps.
- * [rect] is `exportFrameRect`.
+ * [rect] is `exportRegionRect`.
  */
 @Suppress("FunctionNaming")
 @Composable

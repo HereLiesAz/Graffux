@@ -335,7 +335,7 @@ internal fun PhotoPanel(
             when (tab) {
                 PhotoTab.HSL -> HslBody(adjustment, actions, drag, state)
                 PhotoTab.CURVES -> CurvesBody(adjustment, actions, drag, state)
-                PhotoTab.CROP -> if (crop != null) CropBody(crop.crop, crop.docW, crop.docH, crop.actions, drag)
+                PhotoTab.CROP -> if (crop != null) CropBody(crop.crop, crop.boundsW, crop.boundsH, crop.actions, drag)
                 PhotoTab.HEAL -> if (retouch != null) HealBody(retouch, drag)
                 PhotoTab.RED_EYE -> if (retouch != null) RedEyeBody(retouch, drag)
                 PhotoTab.LOCAL -> if (retouch != null) LocalBody(retouch, drag)

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.model.ExportRegions
 import com.hereliesaz.graffitixr.common.photo.DocumentCrop
 import com.hereliesaz.graffitixr.feature.editor.documentCrop
 import com.hereliesaz.graffitixr.design.components.DropRect
@@ -84,6 +86,11 @@ class PhotoCropUiTest {
     private val drag = PhotoDrag()
     private val docW = 780
     private val docH = 1688
+    private fun bounds(w: Int, h: Int) = ExportRegions.fitCentred(w, h, docW, docH)
+    private val cropBounds = CropBounds(
+        rect = { w, h -> bounds(w, h).let { Rect(it[0], it[1], it[0] + it[2], it[1] + it[3]) } },
+        size = { _, _ -> docW to docH },
+    )
 
     private fun compose() {
         val bg = System.getenv("PHOTO_BACKGROUNDS")?.let { File(it, "bg-PhotoLight.png") }?.takeIf { it.isFile }
@@ -92,10 +99,10 @@ class PhotoCropUiTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E0F))) {
                     // The photo, through the crop's transform, whole (the tab is open), as EditorScreen draws it.
-                    Box(Modifier.fillMaxSize().documentCrop(crop, editing = true, docW, docH)) {
+                    Box(Modifier.fillMaxSize().documentCrop(crop, editing = true, ::bounds)) {
                         if (bg != null) Image(bg.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    CropOverlay(crop, docW, docH, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = actions)
+                    CropOverlay(crop, cropBounds, zoom = 1f, offset = Offset.Zero, rotation = 0f, actions = actions)
                     // The overlays are what is tested here: the drop-down is confined to the lower part of the screen
                     // (as the old sheet was), so the overlay's touch targets above it stay free.
                     Box(Modifier.fillMaxSize().padding(top = 400.dp)) {

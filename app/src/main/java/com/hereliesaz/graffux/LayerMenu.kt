@@ -2,6 +2,8 @@
 
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.common.model.legacyHeight
+import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
 import com.hereliesaz.graffitixr.common.model.ConstraintAnchor
@@ -218,8 +220,8 @@ private fun MenuBuilder.renderLayerLayoutMenu(
         // The frame's box, typed as "W x H". Setting it resizes the frame and runs its children's
         // constraints (or its auto-layout) — the numeric twin of the frame's resize handle. Same
         // inputItem row the Rename field above uses; an entry that doesn't parse is ignored.
-        val w = if (layer.layoutWidth > 0f) layer.layoutWidth else uiState.documentWidth.toFloat()
-        val h = if (layer.layoutHeight > 0f) layer.layoutHeight else uiState.documentHeight.toFloat()
+        val w = if (layer.layoutWidth > 0f) layer.layoutWidth else uiState.exportRegion.legacyWidth.toFloat()
+        val h = if (layer.layoutHeight > 0f) layer.layoutHeight else uiState.exportRegion.legacyHeight.toFloat()
         inputItem(hint = m.frameSize, initialValue = "${w.roundToInt()} x ${h.roundToInt()}") { text ->
             val parts = text.split('x', 'X', '×', ',', ' ').mapNotNull { it.trim().toFloatOrNull() }
             if (parts.size == 2) {

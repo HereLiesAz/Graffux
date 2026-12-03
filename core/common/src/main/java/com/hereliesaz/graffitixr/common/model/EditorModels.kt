@@ -791,15 +791,7 @@ data class EditorUiState(
     // A paint stroke on a 3D model layer in progress (its texture being painted), or null.
     // Transient, like the live 2D stroke; the depth pass draws it in place of the saved texture.
     val modelDraft: com.hereliesaz.graffitixr.common.scene.ModelDraft? = null,
-) {
-    /** Deprecated shim: the user-defined width of [exportRegion], or the legacy edge when it has none. */
-    @Deprecated("The workspace has no size; read exportRegion", ReplaceWith("exportRegion"))
-    val documentWidth: Int get() = exportRegion.legacyWidth
-
-    /** Deprecated shim: the user-defined height of [exportRegion], or the legacy edge when it has none. */
-    @Deprecated("The workspace has no size; read exportRegion", ReplaceWith("exportRegion"))
-    val documentHeight: Int get() = exportRegion.legacyHeight
-}
+)
 
 
 /** The canvas surround colour a new document starts with, until the user sets their own. */

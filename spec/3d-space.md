@@ -226,35 +226,12 @@ to the art instead of the screen:
 
 Built (the appearance only; the document boundary is a later slice).
 
-- **Fill:** the canvas background colour: the project's own pick, else the default
-  `SettingsRepository.backgroundColor` (`EditorViewModel.setDefaultCanvasBackground` writes it; the Settings control that calls it is wired in the app module),
-  mirrored into `EditorUiState.canvasBackground` (the fill a 3D surface and an export use); the screen
-  background is the separate fixed `Workspace` colour (`SurfaceLook.fill(canvas, workspace)`; if the two
-  are equal the edge is outlined in the grid colour). The canvas and the screen background were already
-  different colours in 2D, so the surface's edge stays visible without an outline.
-  - *Where it sits:* a top-level surface group's fill (`SurfaceFill`) is emitted in one of two places.
-    If the GPU depth pass paints that group's surface layers (`SurfaceMath.passFillGroups`: paint on a
-    surface joins the pass even with the identity camera), the fill is emitted immediately before the pass
-    at its anchor slot, in stack order with the other such fills, so it is under the paint the pass draws and
-    above whatever is stacked below the anchor. A group with no visible painted layer in the pass (no paint, or only hidden or empty paint) is filled by `LayerStackNode` just before its own box, at its own place in the stack. Either
-    way the page never overpaints it. The split inactive-layer render only applies when there is no pass, so
-    only the second kind of fill occurs there. Known limits: a fill emitted at the anchor slot is under layers
-    stacked between the anchor and its group, the same way that group's paint is; and with two surface groups
-    both painted, the later group's opaque fill is emitted before the pass, so it is under the earlier group's
-    paint where they overlap. `fillKey` copies a few small arrays per recomposition (cheap, unmeasured).
-  - *Opacity:* the group's own opacity (times its animation frame alpha); the enclosing groups' opacity
-    applies because the fill is inside their box. A hidden or zero-opacity group draws nothing (the mesh's gate:
-    a valid surface, visible, not at zero opacity).
-  - *Geometry:* `SurfaceMath.fillTriangles`, the sheet's triangles over the mesh's extent (a relief
-    surface by its displaced mesh), clipped to the near plane exactly as the mesh lines are, and oriented
-    alike so folds in perspective fill as a union. The triangles are recomputed only when
-    `SurfaceMath.fillKey` (profile, model, camera frame) changes.
-  - *Centre tile only,* like the mesh, in wrap-around mode.
-  - *Not filled:* a multi-view group (a solid); a group nested inside another group (its canvas-space
-    triangles would need the parent's placement; it keeps its mesh).
-  - **Assumption for the owner to confirm:** a canvas colour that is not fully opaque gives no surface fill
-    (a translucent colour would blend twice over the page; a transparent canvas has nothing to fill with). The
-    owner said only "the canvas background colour".
+- **Fill: removed.** There is no bounded canvas (`spec/infinite-workspace.md`), so a 3D surface is no longer
+  painted as an opaque canvas-coloured box (`SurfaceFill`, the `LocalSurfaceFill` context and the per-group
+  fill emission are gone from `EditorScreen`). A box the size of the surface sat in the way of the artwork with
+  3D on. `EditorUiState.canvasBackground` stays as the workspace colour setting and an export's background;
+  nothing on screen reads it for paint. `SurfaceLook.fill`, `SurfaceMath.fillGroupIds/passFillGroups/
+  fillTriangles/fillKey` have no caller left and are dead code for the VM lane to delete.
 - **Mesh:** the grid colour, drawn only if a grid is on. It replaces the cyan wire mesh (no dark
   under-line either). There is no user-chosen grid colour and no on/off setting for the 2D reference grid: it
   (`InfiniteGrid`) is always on in one fixed colour, `SurfaceLook.GRID_ARGB`, the one source for both. So the mesh
@@ -275,7 +252,7 @@ Built (the appearance only; the document boundary is a later slice).
   **Export frame** (`ExportFramePreview.kt`, `EditorViewModel.requestExport*`): in a project with a 3D group, a
   document export first shows the rectangle it keeps, with everything outside it dimmed, and Export / Cancel.
   Nothing is exported until Export.
-  - *The rectangle* is `exportFrameRect`: the artboard, or, with a non-identity Crop-tab crop, the crop's
+  - *The rectangle* is `exportRegionRect`: the export region, or, with a non-identity Crop-tab crop, the crop's
     rectangle of it (the one `DocumentCropRender.render` and `VectorScene.documentPage` cut). It is computed in
     the exporter's world (the display's pixel size, which is what the exporters composite in), not from the
     on-screen box, and has no viewport input: the exporter ignores pan, zoom and rotation. Assumption: the
