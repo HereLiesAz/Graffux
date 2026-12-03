@@ -13,9 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -100,5 +104,55 @@ class FrontDoorUiTest {
         assertTrue(main.contains("FrontDoor("))
         assertTrue("the form is still composed (File > New)", main.contains("} else ProjectGateDialog("))
         assertTrue(main.contains("vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight)"))
+    }
+
+    @Test fun `a failed create is shown on the door, above it, and Draw stays usable`() {
+        val alerts = MessageController()
+        draws = 0
+        rule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                Box(Modifier.fillMaxSize()) {
+                    FrontDoor(
+                        busy = false,
+                        onDraw = {
+                            draws++
+                            alerts.show(kind = MessageKind.WARNING, title = "Could not create", message = "Disk is full")
+                        },
+                        onPhoto = {},
+                        alerts = alerts,
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag(FrontDoorTags.DRAW).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("chrome.message").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Could not create Disk is full").assertExists()
+        // On the door, not under it: the message sits inside the door's own bounds.
+        val door = rule.onNodeWithTag(FrontDoorTags.PAGE).fetchSemanticsNode().boundsInRoot
+        val message = rule.onNodeWithTag("chrome.message").fetchSemanticsNode().boundsInRoot
+        assertTrue("message $message is on the door $door", door.contains(message.center))
+        rule.onNodeWithTag(FrontDoorTags.DRAW).assertIsEnabled()
+        // Read it, and it goes.
+        rule.onNodeWithTag("chrome.message.ok").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("chrome.message").assertCountEquals(0)
+    }
+
+    @Test fun `the door names itself for accessibility`() {
+        show()
+        val node = rule.onNodeWithTag(FrontDoorTags.PAGE).fetchSemanticsNode()
+        assertTrue(node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.PaneTitle))
+    }
+
+    @Test fun `photos picked before the door is up are kept, then used once it is`() {
+        val uri = android.net.Uri.parse("content://x/1")
+        val door = ProjectGateState("Untitled 1", cancellable = false)
+        assertFalse("no gate yet: kept", frontDoorPhotosReady(listOf(uri), null))
+        assertFalse("a form over a project is not the door", frontDoorPhotosReady(listOf(uri), door.copy(cancellable = true)))
+        assertFalse("nothing picked", frontDoorPhotosReady(emptyList(), door))
+        assertFalse("already making the project", frontDoorPhotosReady(listOf(uri), door.copy(busyLabel = "Creating")))
+        assertTrue(frontDoorPhotosReady(listOf(uri), door))
     }
 }

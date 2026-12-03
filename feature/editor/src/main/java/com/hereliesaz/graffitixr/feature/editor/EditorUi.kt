@@ -134,10 +134,7 @@ fun EditorUi(
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
-                        .openSurface(
-                            OpenSurfaceKind.LightDismiss, { actions.onDismissPanel() },
-                            trigger = extensionsTrigger, backCloses = false,
-                        )
+                        .dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), Gx.Corner.Panel)
                         .padding(16.dp)
                 ) {

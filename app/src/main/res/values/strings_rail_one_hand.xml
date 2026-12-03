@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one-hand layout preset in the rail designer (RailPresets.kt). -->
+    <string name="rail_designer_one_hand">One-hand layout</string>
+    <string name="rail_designer_one_hand_hint">Six tools on one rail down the edge of the hand that holds the phone, at the bottom, in thumb reach. Everything else stays in the menu. It replaces your layout; Restore previous layout brings it back, and Reset puts the usual layout back.</string>
+    <string name="rail_designer_restore_previous">Restore previous layout</string>
+</resources>

@@ -189,14 +189,30 @@ class SurfaceBackUiTest {
         assertFalse("and does not hold the surface Back layer", surfaceBackLayer(host).open)
         val layers = listOf(
             surfaceBackLayer(host),
-            BackLayer(
-                toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to expanded)).isNotEmpty(),
-            ) { expanded = false },
+            toolboxBackLayer(toolboxIdsOpen(listOf("area.model" to true), mapOf("area.model" to expanded))) {
+                expanded = false
+            },
         )
         layers.topmost()!!.close()
         rule.waitForIdle()
         assertFalse("Back folded the toolbox", expanded)
         assertEquals("the panel left the registry", 0, host.size)
+    }
+
+    @Test
+    fun `one Back folds one toolbox, and a popover over a toolbox panel closes first`() {
+        val folded = mutableListOf<String>()
+        val open = listOf("area.model", "area.figma")
+        val toolbox = toolboxBackLayer(open) { folded += it }
+        // MainActivity's order: the surface layer, then the toolbox layer.
+        show(OpenSurfaceKind.LightDismiss, backCloses = true)
+        rule.waitForIdle()
+        val list = listOf(surfaceBackLayer(host), toolbox)
+        list.topmost()!!.close()
+        assertEquals("the popover answered first", 1, surfaceClosed)
+        assertEquals(emptyList<String>(), folded)
+        listOf(toolbox).topmost()!!.close()
+        assertEquals("one toolbox per Back", listOf("area.figma"), folded)
     }
 
     @Test

@@ -38,15 +38,22 @@ class BackWiringTest {
         if (!main.contains("scrollState = settingsScroll")) add("Settings keeps its scroll position across the round trip")
         if (!main.contains("EditorBackHandler(backLayers, backTop)")) add("the list answers Back through the one owner")
         if (!main.contains("LocalBackOwner provides backTop")) add("the screens are told who owns Back")
-        if (!main.contains("longOperationOrHiddenUi = modeBackState.aboveChrome,")) add("a running operation or hidden UI owns Back")
-        if (!main.contains("frontDoor = projectGate?.let { frontDoorApplies(it) } == true,")) add("the first-run front door lets Back leave")
-        if (!main.contains("cancellableProjectGate = projectGate?.cancellable == true,")) add("the cancellable project dialog is an owner")
+        if (!main.contains("val backTop = backOwnersFor(")) add("MainActivity computes the owner through backOwnersFor")
+        if (!main.contains("modes = modeBackState,")) add("a running operation or hidden UI owns Back")
+        if (!main.contains("gate = projectGate,")) add("the project gate (front door or dialog) owns Back")
+        if (!main.contains("railDesigner = showRailDesigner,") || !main.contains("settings = showSettings,")) add("the Rail designer and Settings own Back")
         if (!main.contains("backEnabled = backTop == BackOwner.PROJECT_GATE")) add("the project dialog answers Back only as the owner")
-        if (!main.contains("BackLayer(openToolboxes.isNotEmpty())")) add("Back folds an open toolbox")
+        if (!Regex("""FrontDoor\(\s*busy = [^\n]*\n\s*alerts = alerts,""").containsMatchIn(main)) add("a failed create is shown on the front door (its message host)")
+        if (!main.contains("toolboxBackLayer(openToolboxes)")) add("Back folds an open toolbox")
     }
 
     @Test fun `the real MainActivity wires Back and the Settings round trip`() {
         assertEquals(emptyList<String>(), mainProblems(source("MainActivity.kt")))
+    }
+
+    @Test fun `without its message host a failed create is invisible under the opaque door`() {
+        val main = source("MainActivity.kt")
+        assertTrue(mainProblems(main.replace("                    alerts = alerts,\n", "")).isNotEmpty())
     }
 
     @Test fun `without the mode layers the app closes from them`() {
@@ -83,5 +90,31 @@ class BackWiringTest {
         assertTrue(policyProblems(settings.replace("PrivacyPolicyRow()", ""), update).isNotEmpty())
         assertTrue(policyProblems(settings, update.replace("PrivacyConsent.shouldCheckForUpdateOnLaunch(", "true || (")).isNotEmpty())
         assertTrue(policyProblems(settings, update.replace("PrivacyConsent.snoozeUpdatePrompt(", "unused(")).isNotEmpty())
+    }
+
+    /** EditorUi's two docked panels (Transform, Extensions) must each register through dockedPanelSurface. */
+    private fun editorUiProblems(editorUi: String): List<String> = buildList {
+        val uses = Regex("""\.dockedPanelSurface\(\w+Trigger\)""").findAll(editorUi).count()
+        if (uses != 2) add("both docked panels register as press-away surfaces (found $uses)")
+        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(transformTrigger\)""").containsMatchIn(editorUi)) add("the Transform panel registers")
+        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(extensionsTrigger\)""").containsMatchIn(editorUi)) add("the Extensions panel registers")
+    }
+
+    private fun editorUi(): String =
+        listOf(
+            File("../feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorUi.kt"),
+            File("feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorUi.kt"),
+        ).first { it.exists() }.readText()
+            .replace(Regex("(?ms)^\\s*/\\*.*?\\*/"), "")
+            .replace(Regex("(?m)(?<!:)//.*$"), "")
+
+    @Test fun `the real EditorUi registers both docked panels (SurfaceBackUiTest pins what registering does)`() {
+        assertEquals(emptyList<String>(), editorUiProblems(editorUi()))
+    }
+
+    @Test fun `without the registration a docked panel is not a surface`() {
+        val ui = editorUi()
+        assertTrue(editorUiProblems(ui.replace(".dockedPanelSurface(transformTrigger) { actions.onDismissPanel() }", "")).isNotEmpty())
+        assertTrue(editorUiProblems(ui.replace(".dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }", "")).isNotEmpty())
     }
 }

@@ -226,7 +226,10 @@ Topmost first:
    the screens below is up.
 2. `FRONT_DOOR`: the first-run front door (no project open). No handler is enabled, so Back leaves the app: there is
    nothing to go back to. (The door, like the project dialog, is a modal surface, which on its own holds the surface Back
-   layer up and swallows Back; the owner turns the list off so Back is the Activity's.)
+   layer up and swallows Back; the owner turns the list off so Back is the Activity's.) The door takes pointer input
+   only (a press never reaches the editor under it); it is not a focus trap. It names itself for accessibility
+   (`paneTitle`, and its line is a heading), and it hosts its own message line: a failed create warns through the
+   message host, which would otherwise sit under the opaque door, so the warning is drawn on the door.
    `PROJECT_GATE`: the project dialog while it is cancellable (File > New over an open project): Back cancels.
 3. `RAIL_DESIGNER`, then `SETTINGS` (a page opened from Settings parks it, so only one is up).
 4. `HERO_CARD`: an expanded hero card collapses, leaving the sheet.
