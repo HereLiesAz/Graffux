@@ -1,5 +1,6 @@
 package com.hereliesaz.graffux
 
+import com.hereliesaz.graffitixr.design.components.selectedBar
 import com.hereliesaz.graffitixr.design.theme.Gx
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -507,6 +508,7 @@ private fun BrushSwipeLibrary(
                             onClick = { expansion.collapse(); onUiChange(ui.withSet(group)) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .semantics { selected = group.key == selectedTab }
+                                .selectedBar(group.key == selectedTab)
                                 .testTag("carousel.set.${group.key}"),
                             contentPadding = PaddingValues(horizontal = SetLabelPadding),
                             colors = ButtonDefaults.textButtonColors(
@@ -547,6 +549,7 @@ private fun BrushSwipeLibrary(
                                 .background(
                                     if (entry.selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceVariant,
                                 )
+                                .selectedBar(entry.selected)
                                 .combinedClickable(
                                     role = entry.clickRole(),
                                     onLongClick = content.onLongClick?.let { handle -> { handle(entry) } },

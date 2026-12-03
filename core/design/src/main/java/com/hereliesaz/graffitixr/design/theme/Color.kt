@@ -15,8 +15,8 @@ val White = Color(0xFFFFFFFF)
 /** The one ink: every glyph, label and selection ring that is not secondary. */
 val Ink = Color(0xFFEDEDED)
 
-/** Secondary text and inactive glyphs. 5.6:1 on Black. */
-val Ash = Color(0xFF8E8E8E)
+/** Secondary text and inactive glyphs. 7.1:1 on Black, 4.85:1 on [Graphite700], 5.76:1 on [Graphite800]. */
+val Ash = Color(0xFF969696)
 
 /** Secondary text that has to out-rank [Ash]: values, captions on a field. */
 val AshLight = Color(0xFFB4B4B4)

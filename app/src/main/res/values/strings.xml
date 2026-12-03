@@ -40,15 +40,15 @@
     <string name="settings_version">Graffux %1$s</string>
     <string name="settings_reports_title">Prediction reports</string>
     <string name="settings_reports_connected">Filing rankings as GitHub issues on HereLiesAz/Graffux.</string>
-    <string name="settings_reports_connect_hint">A fine-grained token for HereLiesAz/Graffux, Issues read and write only. Reports are public issues under your account. Stored encrypted here, never backed up.</string>
+    <string name="settings_reports_connect_hint">Paste your own fine-grained GitHub token, limited to HereLiesAz/Graffux with Issues: read and write only. Reports are posted as public issues under your GitHub account. The token is stored encrypted on this device, never in backups; Disconnect forgets it.</string>
     <string name="settings_reports_disconnect">Disconnect</string>
     <string name="settings_reports_token">GitHub token</string>
     <string name="settings_reports_connect">Connect</string>
-    <string name="settings_stroke_data">Share my strokes for training</string>
-    <string name="settings_stroke_data_hint">Touch path, pressure, contact size, motion sensors, device model, screen size. No names, location or images. 16+. Off until you say so. %1$s</string>
+    <string name="settings_stroke_data">Contribute strokes to model training</string>
+    <string name="settings_stroke_data_hint">Off by default, and only for people 16 or older. When enabled, Graffux records raw stroke input (touch path, pressure, contact size) and motion-sensor readings, plus your device model and screen size, but no names, location or image content. Finished sessions are uploaded to a private store used for training; they are not published. A stroke is a path of points, so leave this off while writing or signing something. Turn it off to stop collection and uploads. To ask for uploaded data to be removed, email the developer contact address on the app\'s Google Play listing (Developer contact / Email); do not post your device model or dates in a public issue. %1$s Applies next time the canvas opens.</string>
     <string name="settings_stroke_data_switched_off">Stroke contribution was switched off. Turn it on again in Settings to confirm you are 16 or older.</string>
     <string name="settings_stroke_age_title">Are you 16 or older?</string>
-    <string name="settings_stroke_age_body">Only for people 16 or older. By continuing you say you are. Graffux doesn\'t check. Switch it off any time.</string>
+    <string name="settings_stroke_age_body">Contributing stroke data is only for people who are 16 or older. By continuing you confirm that you are. This is your own statement; Graffux does not check it. You can switch contribution off at any time.</string>
     <string name="settings_stroke_age_confirm">I am 16 or older</string>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
@@ -72,9 +72,9 @@
     <string name="gesture_action_quick_menu">Quick Menu</string>
     <string name="gesture_action_clear_layer">Clear Layer</string>
     <string name="settings_analytics">Usage analytics</string>
-    <string name="settings_analytics_hint">Anonymous Firebase events: screens, app version, device model, country. No drawings, names or location.</string>
+    <string name="settings_analytics_hint">Off by default. When on, Google Firebase Analytics records anonymous app usage events (screens opened, app version, device model, country). No drawings, names or location are included.</string>
     <string name="settings_crash_reports">Send crash reports</string>
-    <string name="settings_crash_reports_hint">Public GitHub issue under your account, sent with your token. Emails, paths, tokens and coordinates are removed first.</string>
+    <string name="settings_crash_reports_hint">Off by default. When on, crashes and freezes after this point are posted as public GitHub issues on HereLiesAz/Graffux, under your own GitHub account and with your own token (set under About → Developer); anyone can read them, and you can delete your own issue on GitHub. The report holds the error, device model, Android and app version, and recent app log lines, with tokens, emails, file paths and coordinates removed. Without your token nothing is sent.</string>
     <string name="settings_gpu_recalibrate">Re-run calibration</string>
     <string name="settings_gpu_tier_measuring">Detected tier: %1$s. Measuring now…</string>
     <string name="settings_gpu_tier_failed">Detected tier: %1$s. Calibration didn\'t finish; the default is in use.</string>
@@ -87,10 +87,10 @@
     <string name="settings_heatmap_no_answer">Root didn\'t answer in 30 s</string>
     <string name="settings_heatmap_turned_off">Turned off. %1$s</string>
     <string name="settings_update_check">Check for updates at launch</string>
-    <string name="settings_update_check_hint">Asks Google Play or GitHub, which shows them your IP.</string>
+    <string name="settings_update_check_hint">On by default. At launch, Graffux asks Google Play or GitHub whether a newer build exists, which shows them your IP address. Turn it off and nothing is asked; the Check for updates row under About still works when you tap it.</string>
     <string name="update_later">Later</string>
     <string name="settings_privacy_policy">Privacy policy</string>
-    <string name="settings_privacy_policy_hint">In your browser.</string>
+    <string name="settings_privacy_policy_hint">What Graffux collects, what it never does, and how to delete it. Opens in your browser.</string>
     <!-- The policy is served by the Cloudflare worker that deploys docs/ (see README, Privacy policy and Terms). -->
     <string name="privacy_policy_url" translatable="false">https://graffux.hereliesaz.workers.dev/PRIVACY_POLICY.md</string>
     <string name="privacy_policy_no_browser">No app on this device can open web pages. The policy is at %1$s</string>

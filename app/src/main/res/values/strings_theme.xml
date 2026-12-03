@@ -4,7 +4,7 @@
     <string name="settings_high_contrast">High contrast</string>
     <string name="settings_high_contrast_hint">Pure black and white, thick lines.</string>
     <plurals name="settings_stroke_data_waiting">
-        <item quantity="one">%1$d file waiting here.</item>
-        <item quantity="other">%1$d files waiting here.</item>
+        <item quantity="one">%1$d file currently waiting on this device.</item>
+        <item quantity="other">%1$d files currently waiting on this device.</item>
     </plurals>
 </resources>

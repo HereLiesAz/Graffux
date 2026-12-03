@@ -62,13 +62,13 @@ sound finished — see each claim's own verification note.
   set, then the canvas actions). AzNavRail (`aznavrail-cmp`) now supplies only the About page; the
   rail, its menus and the floating windows are not AzNavRail's.
 - **Real color scheme.** `desktop/.../Theme.kt`'s `GraffuxColors`/`GraffuxDarkColorScheme` are the
-  values copied from `core:design`'s `Color.kt`/`Theme.kt` as they stood before Android went monochrome
-  (`HotPink = 0xFFFF3EA5`, `Cyan = 0xFF00FFFF`, `NeonGreen = 0xFF39FF14`, black background, dark-grey surface).
-  The Android theme is now near-black, graded greys and one off-white ink, with no theme colour but the paint, so
-  the desktop palette has drifted from it until it is brought across — copied by hand, since `core:design` is an `com.android.library` module (Google-Fonts-provider + non-CMP
-  Android-only dependencies) and can't be depended on directly from `:desktop`. The rail and the
-  whole window's `MaterialTheme` both use it; the content pane is wrapped in a `Surface(color = MaterialTheme.colorScheme.background)`
-  so the window background is actually black instead of Compose's plain-white default.
+  values copied from `core:design`'s `Color.kt`/`Theme.kt`: near-black, graded greys and one off-white ink,
+  with no theme colour but the paint. They are copied by hand, since `core:design` is an
+  `com.android.library` module (Google-Fonts-provider + non-CMP Android-only dependencies) and can't be
+  depended on directly from `:desktop`; `ThemeColorSyncTest` pins every token and every `DarkColorScheme`
+  argument, so change both together. The rail and the whole window's `MaterialTheme` both use it; the
+  content pane is wrapped in a `Surface(color = MaterialTheme.colorScheme.background)` so the window
+  background is actually black instead of Compose's plain-white default.
 - **Real icons.** `desktop/.../Icons.kt` (`GraffuxDesktopIcons`) loads the same portable master
   SVGs Android's `GraffuxIcons.kt` generates its `@DrawableRes` set from
   (`branding/icons/masters/*.svg` — undo, redo, clear-history, document-save, brush), copied into

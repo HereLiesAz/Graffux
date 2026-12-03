@@ -1,6 +1,7 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/FigmaWindow.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.components.selectedBar
 import androidx.compose.ui.res.stringResource
 import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.background
@@ -206,6 +207,7 @@ private fun FrameRow(frame: FigmaFrame, isSelected: Boolean, onToggle: () -> Uni
                 },
                 shape = Gx.Corner.Control,
             )
+            .selectedBar(isSelected)
             .clickable(onClick = onToggle)
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {

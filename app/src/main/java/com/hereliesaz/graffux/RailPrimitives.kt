@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
- * The rails' building blocks: a content-height rounded pill, its 34dp button faces and the hairline
+ * The rails' building blocks: a content-height square panel, its 34dp button faces and the hairline
  * between groups of them. Both rails, the floating toolboxes and the desktop build draw with these,
  * so a rail looks the same wherever it is.
  */
@@ -132,7 +132,7 @@ private val ButtonShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Contr
 
 /**
  * A vertical rail: as tall as its buttons, never taller than the space it is given (it scrolls
- * then), rounded at both ends.
+ * then), square at both ends.
  */
 @Suppress("FunctionNaming")
 @Composable
@@ -141,11 +141,15 @@ internal fun RailPill(
     scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // A thicker high-contrast border grows the rail by its extra thickness, so the inner width the
+    // 48dp targets sit in stays what it is at rest.
+    val borderGrowth = (com.hereliesaz.graffitixr.design.theme.LocalStrokes.current.hair -
+        com.hereliesaz.graffitixr.design.theme.Gx.Strokes.hair) * 2
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RailItemGap),
         modifier = modifier
-            .width(RailWidth)
+            .width(RailWidth + borderGrowth)
             .chromeObstacle()
             .railPillSurface()
             .verticalScroll(scrollState)
@@ -157,7 +161,7 @@ internal fun RailPill(
 
 /**
  * A horizontal rail (the rail designer's top and bottom edges): as wide as its buttons, never wider than the space
- * it is given (it scrolls then), [RailWidth] tall, rounded at both ends; the same surface as [RailPill], and a
+ * it is given (it scrolls then), [RailWidth] tall, square at both ends; the same surface as [RailPill], and a
  * registered chrome obstacle likewise.
  */
 @Suppress("FunctionNaming")
