@@ -151,4 +151,41 @@ class RailAccessibilitySizingUiTest {
             railSurroundings(true, true, false, 0.dp, railGrowth = 16.dp).railGrowth, 16.dp,
         )
     }
+
+    /** The call-site sums MainActivity and RailHost use, at 1.5x text (growth 16dp) against normal text. */
+    @Test fun `the call-site room grows by the rail growth at 1_5x`() {
+        val g = railGrowthFor(1.5f)
+        assertEquals(16.dp, g)
+        assertEquals(railBottomInset(0.dp) + g, railBottomInset(g))
+        assertEquals(layersRailTopInset(0.dp) + g, layersRailTopInset(g))
+        assertEquals(besideRailRoom(0.dp) + g, besideRailRoom(g))
+        assertEquals(layersBesideToolsInset(0.dp) + g, layersBesideToolsInset(g))
+        assertEquals(toolboxStartDp(0.dp) + g, toolboxStartDp(g))
+        assertEquals(toolboxStepDp(0.dp) + g, toolboxStepDp(g))
+        assertEquals(logoClearanceFor(0.dp) + g, logoClearanceFor(g))
+        // The layers rail stands clear of the grown tool rail beside it.
+        assertTrue(layersBesideToolsInset(g) >= RailSideInset + RailWidth + g)
+        assertEquals(RailWidth + g + RailEdgeGap * 2, besideRailRoom(g))
+    }
+
+    /** ConfiguredRails' side-rail padding is built from the same helpers, so it grows too. */
+    @Test fun `the side rails' padding in the rail host grows with the rails`() {
+        val g = railGrowthFor(1.5f)
+        val around = RailSurroundings(railGrowth = g)
+        assertEquals(layersRailTopInset(g), LayersRailTopInset + around.railGrowth)
+        assertEquals(railBottomInset(g), RailWidth + around.railGrowth + RailEdgeGap * 2)
+        val src = java.io.File("src/main/java/com/hereliesaz/graffux/RailHost.kt").readText()
+        assertTrue(src.contains("railBottomInset(around.railGrowth)"))
+        assertTrue(src.contains("layersRailTopInset(around.railGrowth)"))
+        assertTrue(!src.contains("LayersRailTopInset + around.railGrowth"))
+    }
+
+    @Test fun `MainActivity takes its rail room from the helpers`() {
+        val src = java.io.File("src/main/java/com/hereliesaz/graffux/MainActivity.kt").readText()
+        for (call in listOf(
+            "railBottomInset(railGrowth)", "layersRailTopInset(railGrowth)", "besideRailRoom(railGrowth)",
+            "layersBesideToolsInset(railGrowth)", "toolboxStartDp(railGrowth)", "toolboxStepDp(railGrowth)",
+            "logoClearanceFor(railGrowth)",
+        )) assertTrue("MainActivity should call $call", src.contains(call))
+    }
 }

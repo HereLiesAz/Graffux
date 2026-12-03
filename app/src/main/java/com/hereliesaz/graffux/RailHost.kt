@@ -197,7 +197,7 @@ internal fun ConfiguredRails(
                     val atStart = slot == RailSlot.START
                     val inner = railInnerInset(slot, around)
                     val bottom = maxOf(
-                        RailWidth + around.railGrowth + RailEdgeGap * 2,
+                        railBottomInset(around.railGrowth),
                         if (slot == around.gizmoSlot) around.gizmoClearance else 0.dp,
                     )
                     Box(
@@ -205,7 +205,7 @@ internal fun ConfiguredRails(
                             .padding(
                                 start = RailSideInset + if (atStart) inner else 0.dp,
                                 end = RailSideInset + if (atStart) 0.dp else inner,
-                                top = LayersRailTopInset + around.railGrowth,
+                                top = layersRailTopInset(around.railGrowth),
                                 bottom = bottom,
                             ),
                     ) {
@@ -236,7 +236,7 @@ internal fun ConfiguredRails(
                             .padding(
                                 start = railRowClearance(RailSlot.START, around),
                                 end = railRowClearance(RailSlot.END, around),
-                                top = if (top) LayersRailTopInset + around.railGrowth else 0.dp,
+                                top = if (top) layersRailTopInset(around.railGrowth) else 0.dp,
                                 bottom = if (top) 0.dp else railBottomLift(around),
                             ),
                     ) {

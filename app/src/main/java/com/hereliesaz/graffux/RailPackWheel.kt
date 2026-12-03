@@ -73,6 +73,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -110,7 +111,10 @@ internal val PackWheelRimPad = Gx.Space.s12
 internal val PackWheelEdgeGap = Gx.Space.s8
 
 /** What the wheel keeps clear of on the far side: the layers rail, its side inset and a gap. */
-internal val PackWheelFarReserve = RailSideInset + RailWidth + PackWheelEdgeGap
+internal val PackWheelFarReserve = packWheelFarReserve(0.dp)
+
+/** [PackWheelFarReserve] with the rails [railGrowth] wider, as at large text. */
+internal fun packWheelFarReserve(railGrowth: Dp): Dp = RailSideInset + RailWidth + railGrowth + PackWheelEdgeGap
 
 /** Degrees between neighbouring spokes: seven names show across the half circle. */
 internal const val PACK_WEDGE_DEGREES = 24f
@@ -358,12 +362,13 @@ internal fun RailPackWheel(
         val at = origin ?: return@BoxWithConstraints
         val density = LocalDensity.current
         val anchor = state.eraser?.let { (brush.center.y + it.center.y) / 2 } ?: brush.center.y
-        val railHalf = with(density) { RailWidth.toPx() / 2 }
+        val railGrowth = LocalRailGrowth.current
+        val railHalf = with(density) { (RailWidth + railGrowth).toPx() / 2 }
         val edge = if (opensRight) brush.center.x + railHalf else brush.center.x - railHalf
         val layout = with(density) {
             packWheelLayout(
                 Size(maxWidth.toPx(), maxHeight.toPx()), edge - at.x, anchor - at.y, opensRight,
-                PackWheelMaxRadius.toPx(), PackWheelMinRadius.toPx(), PackWheelFarReserve.toPx(),
+                PackWheelMaxRadius.toPx(), PackWheelMinRadius.toPx(), packWheelFarReserve(railGrowth).toPx(),
                 PackWheelEdgeGap.toPx(),
             )
         }

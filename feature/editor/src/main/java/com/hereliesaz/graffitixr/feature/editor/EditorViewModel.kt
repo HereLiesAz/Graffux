@@ -2765,8 +2765,9 @@ class EditorViewModel @Inject constructor(
             settingsRepository.recentColors.take(1).collect { stored -> recentColorStore.onLoaded(stored) }
         }
         viewModelScope.launch(dispatchers.io) { recentColorStore.runWriter() }
-        // The Settings colour is only the default for a project that has not chosen its own: it is
-        // re-emitted whenever any setting changes, so it must never overwrite a project's saved colour.
+        // The Settings colour is the default for new projects and for every project that has not chosen its own
+        // colour: changing it re-applies it to all of those (a colourless project follows the default). It must
+        // never overwrite a project's saved colour, and it is re-emitted whenever any setting changes.
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
                 defaultCanvasBackground = Color(argb.toLong() and 0xFFFFFFFFL)

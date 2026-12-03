@@ -153,7 +153,15 @@ class SettingsRepositoryImplTest {
         // These keys are not touched by any other test in this file, so on first access in this
         // run they still reflect the implementation's default fallback rather than a stored value.
         assertFalse(repo.isImperialUnits.first())
-        assertEquals(DEFAULT_CANVAS_BACKGROUND.toArgb(), repo.backgroundColor.first())
+    }
+
+    @Test
+    fun `setBackgroundColor persists and reads back`() = runTest {
+        // The default is only observable before any write, which other tests in this file may already have made.
+        repo.setBackgroundColor(0xFF123456.toInt())
+        assertEquals(0xFF123456.toInt(), repo.backgroundColor.first())
+        repo.setBackgroundColor(0xFFABCDEF.toInt())
+        assertEquals(0xFFABCDEF.toInt(), repo.backgroundColor.first())
     }
 
     @Test

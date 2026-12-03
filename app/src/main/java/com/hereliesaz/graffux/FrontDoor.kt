@@ -76,6 +76,11 @@ internal class FrontDoorPhotoState(
      * What to do for [gate] now: the photos to send with the create (and they are marked sent), or null. Once the
      * gate has gone with photos sent, the project exists and they are dropped; with the gate not yet up and nothing
      * sent they wait (the picker can answer before the gate state exists).
+     *
+     * Deliberately marked sent when handed out, not when the create succeeds: the create is asynchronous and its
+     * result does not reach this state, and a mark that waited for it would resend in a loop (or into a later
+     * project after process death). The cost is that a failed create keeps the photos but does not resend them on
+     * its own; the door stays up with its message, and picking again ([pick]) sends them afresh.
      */
     fun settle(gate: ProjectGateState?): List<android.net.Uri>? {
         if (gate == null && sent) discard()
