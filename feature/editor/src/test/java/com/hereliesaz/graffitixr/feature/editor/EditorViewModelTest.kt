@@ -5335,6 +5335,8 @@ class EditorViewModelTest {
     fun `a raster that throws is reported, pays the owed save and does not crash`() = runTest {
         rasterizeByTextAndSize()
         val id = newTextLayerId()
+        val before = textLayer(id).textParams!!
+        val undoBefore = viewModel.uiState.value.undoCount
         val saved = captureSaves()
         val seen = mutableListOf<EditorNotice>()
         val watcher = launch(testDispatcher) { viewModel.notices.collect { seen += it } }
@@ -5347,12 +5349,128 @@ class EditorViewModelTest {
 
         assertFalse(viewModel.textRasterPendingForTest(id))
         assertTrue("the owed save is paid for the state as it is", saved.isNotEmpty())
+        assertEquals(
+            "the save holds the old text, not the edit that failed",
+            before.text, saved.last().layers.single { it.id == id }.textParams!!.text,
+        )
+        assertEquals("the failed edit is not left as an undo step", undoBefore, viewModel.uiState.value.undoCount)
+        io.mockk.verify { opEmitter.emit(Op.TextContentChange(id, before.text)) }
         assertTrue("the user is told", seen.any { it.kind == NoticeKind.WARNING })
         saved.clear()
         viewModel.onLayerEditEnd()
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue("later commits still save", saved.isNotEmpty())
         watcher.cancel()
+    }
+
+    @Test
+    fun `a size edit made while a content raster is in flight keeps the new text`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        slowFonts()
+
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceTimeBy(10) // the content raster has not landed
+        viewModel.onTextSizeChanged(id, 120f)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val params = textLayer(id).textParams!!
+        assertEquals("abcdefghij", params.text)
+        assertEquals(120f, params.fontSizeDp, 0.01f)
+    }
+
+    @Test
+    fun `a content edit made while a kerning raster is in flight keeps the new spacing`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        slowFonts()
+
+        viewModel.onTextKerningChanged(id, 0.5f)
+        testDispatcher.scheduler.advanceTimeBy(10)
+        viewModel.onTextContentChanged(id, "xyz")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val params = textLayer(id).textParams!!
+        assertEquals("xyz", params.text)
+        assertEquals(0.5f, params.letterSpacingEm, 0.001f)
+    }
+
+    @Test
+    fun `box width and alignment edits build on an edit still in flight`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val saved = captureSaves()
+        slowFonts()
+
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceTimeBy(10)
+        viewModel.onTextBoxWidthChanged(id, 200f)
+        testDispatcher.scheduler.advanceTimeBy(10)
+        viewModel.onTextAlignChanged(id, com.hereliesaz.graffitixr.common.model.TextBoxAlign.RIGHT)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val params = textLayer(id).textParams!!
+        assertEquals("abcdefghij", params.text)
+        assertEquals(200f, params.boxWidthDp!!, 0.01f)
+        assertEquals(com.hereliesaz.graffitixr.common.model.TextBoxAlign.RIGHT, params.align)
+        assertLastSaveMatchesLive(saved, id)
+    }
+
+    @Test
+    fun `box width is clamped and null returns to auto width`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+
+        viewModel.onTextBoxWidthChanged(id, 5f)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(16f, textLayer(id).textParams!!.boxWidthDp!!, 0.01f)
+
+        viewModel.onTextBoxWidthChanged(id, null)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(textLayer(id).textParams!!.boxWidthDp)
+    }
+
+    @Test
+    fun `a text raster whose layer has no file path still lands and pays its owed save`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val noPath = mockk<android.net.Uri>(relaxed = true)
+        every { noPath.path } returns null
+        every { noPath.toString() } returns "content://nowhere"
+        viewModel.setLayers(listOf(textLayer(id).copy(uri = noPath)))
+        testDispatcher.scheduler.advanceUntilIdle()
+        val saved = captureSaves()
+
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("abcdefghij", textLayer(id).textParams!!.text)
+        assertFalse(viewModel.textRasterPendingForTest(id))
+        assertTrue("the owed save is paid", saved.isNotEmpty())
+        assertEquals("abcdefghij", saved.last().layers.single { it.id == id }.textParams!!.text)
+    }
+
+    @Test
+    fun `undo while a text raster is in flight supersedes it`() = runTest {
+        rasterizeByTextAndSize()
+        val id = newTextLayerId()
+        val before = textLayer(id).textParams!!
+        slowFonts()
+
+        viewModel.onTextContentChanged(id, "abcdefghij")
+        testDispatcher.scheduler.advanceTimeBy(10)
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("the in-flight edit must not land over the undo", before, textLayer(id).textParams)
+    }
+
+    @Test
+    fun `the default page colour is written to settings`() = runTest {
+        viewModel.setDefaultCanvasBackground(androidx.compose.ui.graphics.Color(0xFF123456))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        io.mockk.coVerify { settingsRepository.setBackgroundColor(0xFF123456.toInt()) }
     }
 
     @Test

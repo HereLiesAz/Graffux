@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Editor view-model notices and HUD pills for failures and caveats. Dry and specific: what happened, then
+         what to do about it. No "may be", no reassurance. -->
+    <plurals name="editor_notice_mixes_dropped_backed_up">
+        <item quantity="one">%d saved mix could not be read and was dropped. The original is kept as a backup.</item>
+        <item quantity="other">%d saved mixes could not be read and were dropped. The original is kept as a backup.</item>
+    </plurals>
+    <plurals name="editor_notice_mixes_dropped_no_backup">
+        <item quantity="one">%d saved mix could not be read and was dropped. The original could not be backed up.</item>
+        <item quantity="other">%d saved mixes could not be read and were dropped. The original could not be backed up.</item>
+    </plurals>
+    <string name="editor_notice_mixes_unreadable">Saved mixes could not be read. They are unchanged.</string>
+    <string name="editor_notice_restore_failed">Purchase restore failed. Try again.</string>
+    <string name="editor_notice_purchase_code_check_failed">Purchase code check failed. Try again.</string>
+    <string name="editor_notice_palette_not_saved">Palette not saved.</string>
+    <string name="editor_notice_palette_unreadable">This project\'s palette could not be read. The original file is kept as a backup.</string>
+    <string name="editor_notice_strokes_unreadable_backed_up">Some saved strokes could not be read. The original file is kept as a backup.</string>
+    <string name="editor_notice_strokes_unreadable_no_backup">Some saved strokes could not be read and the original could not be backed up. New strokes will not save to this project until it is reopened.</string>
+    <string name="editor_hud_undo_failed">Undo failed</string>
+    <string name="editor_hud_redo_failed">Redo failed</string>
+    <string name="editor_notice_timelapse_not_started">Time-lapse recording did not start.</string>
+    <string name="editor_notice_changes_not_saved">Changes not saved. Free up storage and try again.</string>
+    <string name="editor_notice_material_not_saved">Material state not saved. Free up storage and try again.</string>
+    <string name="editor_notice_image_unreadable">That image could not be read.</string>
+    <string name="editor_notice_file_unreadable">That file could not be read. Check its size and format.</string>
+    <string name="editor_notice_pdf_render_failed">That PDF or Illustrator file could not be rendered.</string>
+    <string name="editor_notice_procreate_no_preview">That Procreate file has no embedded preview.</string>
+    <string name="editor_notice_brush_library_failed">That Procreate brush library could not be imported.</string>
+    <string name="editor_notice_brush_set_failed">That Procreate brush set could not be imported.</string>
+    <string name="editor_notice_brush_failed">That Procreate brush could not be imported.</string>
+    <string name="editor_notice_brush_import_caveat">Pressure curves, texture orientation and rendering modes can differ from Procreate.</string>
+    <string name="editor_notice_new_layer_unsaved_yet">New layer not saved yet. It saves on the first stroke.</string>
+    <string name="editor_notice_new_layer_not_saved">New layer not saved. Free up storage and try again.</string>
+    <string name="editor_notice_project_unopenable">That project could not be opened. Its file is damaged or incomplete.</string>
+    <string name="editor_notice_filter_unloadable">That filter could not be loaded. Its file is missing or corrupt.</string>
+    <string name="editor_notice_merge_failed">Merge failed.</string>
+    <string name="editor_notice_cut_copy_failed">Nothing was cut. The copy step failed.</string>
+    <string name="editor_notice_palette_not_changed">Palette not changed. Check that it has room and the colour still exists.</string>
+    <string name="editor_notice_swatches_retry">Some saved colours were not added to your mixes. The migration will retry.</string>
+    <string name="editor_notice_procreate_exported">Procreate brush subset exported. Dynamics, grain scale and material behaviour can differ in Procreate.</string>
+    <string name="editor_notice_procreate_export_failed">Procreate export failed. Check that every brush exists and the archive is under the size limit.</string>
+    <string name="editor_notice_gallery_save_failed">Could not save the image to your gallery. Check free storage.</string>
+</resources>

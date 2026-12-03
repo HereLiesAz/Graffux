@@ -1,7 +1,8 @@
 # Text box model (project format 16)
 
 Slice 1 of on-canvas text editing: a text layer is a real box. No UI, handles or editor overlay
-here; those are later slices and read the geometry defined below.
+here; those are later slices and read the geometry defined below. The view model has the writers
+(`onTextBoxWidthChanged`, `onTextAlignChanged`); nothing in the UI calls them yet.
 
 ## Fields
 
@@ -57,6 +58,16 @@ commit (once per drag, not per move; a commit that arrives while a raster is in 
 and an undo or redo that moves a text layer's params saves after the redraw. The save is owed by the layer, so a
 raster superseded by a newer edit hands it to the newer one. A new raster waits for the one it supersedes to
 finish, so two never write the same PNG at once.
+
+Edits build on the newest params, landed or not. While a raster is in flight the state still holds the previous
+params, so each edit (content, font, size, kerning, colour, style, box width, align, a peer's content op) starts
+from the layer's pending params (`textParamsFor`), not from the state. Editing size while a content raster is in
+flight keeps the new text. An undo or redo supersedes a raster still in flight.
+
+A raster that fails leaves the layer as it last landed. The undo entries that edit pushed come off again, as
+long as nothing else was pushed above them, and a corrective `TextContentChange` with the landed text goes to
+peers. The save the edit owed is paid for that old state, and the user is told. A layer whose uri has no file path
+skips the disk write but still lands and saves.
 
 Limits. A slider drag re-rasters on every move and each raster rewrites the PNG, but the manifest is written only
 on commit, so a process kill mid-drag leaves the new pixels beside the previous params and frame until the
