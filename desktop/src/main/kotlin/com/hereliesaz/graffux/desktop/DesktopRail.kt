@@ -98,7 +98,7 @@ internal fun RailButton(
     enabled: Boolean = true,
     shortcut: String? = null,
 ) {
-    val accent = GraffuxColors.HotPink
+    val accent = GraffuxColors.Ink
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

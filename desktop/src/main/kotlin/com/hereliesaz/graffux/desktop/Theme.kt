@@ -27,19 +27,17 @@ import androidx.compose.ui.graphics.Color
  */
 @Suppress("MagicNumber") // a palette is literal colours
 object GraffuxColors {
-    val HotPink = Color(0xFFFF3EA5)
-    val Cyan = Color(0xFF00FFFF)
-    val NeonGreen = Color(0xFF39FF14)
     val Black = Color(0xFF000000)
     val White = Color(0xFFFFFFFF)
-    val Gray = Color(0xFF5D5D5D)
-
-    // Desktop-only names for literals core:design's DarkColorScheme inlines (kept in sync by the test).
-    val SurfaceVariant = Color(0xFF2A2A30)
-    val OnSurfaceVariant = Color(0xFFC6C6CE)
-    val Outline = Color(0xFF4A4A54)
-    val OutlineVariant = Color(0xFF3A3A42)
-    val Amber = Color(0xFFFFB300)
+    val Ink = Color(0xFFEDEDED)
+    val Ash = Color(0xFF969696)
+    val AshLight = Color(0xFFB4B4B4)
+    val Ground = Color(0xFF0E0E0E)
+    val Graphite900 = Color(0xFF121212)
+    val Graphite800 = Color(0xFF1C1C1C)
+    val Graphite700 = Color(0xFF2A2A2A)
+    val Graphite600 = Color(0xFF3A3A3A)
+    val Graphite500 = Color(0xFF5E5E5E)
     val Workspace = Color(0xFF2B2B2B)
     val CheckerLight = Color(0xFFCFCFCF)
     val CheckerDark = Color(0xFF9E9E9E)
@@ -48,21 +46,57 @@ object GraffuxColors {
 // Mirrors core:design's DarkColorScheme (Theme.kt) entry for entry; ThemeColorSyncTest compares the
 // two schemes' named arguments, so keep the argument names and values identical.
 private val GraffuxDarkColorScheme = darkColorScheme(
-    primary = GraffuxColors.HotPink,
-    secondary = GraffuxColors.Cyan,
-    tertiary = GraffuxColors.NeonGreen,
-    background = GraffuxColors.Black,
-    surface = GraffuxColors.Black,
-    surfaceVariant = GraffuxColors.SurfaceVariant,
+    primary = GraffuxColors.Ink,
     onPrimary = GraffuxColors.Black,
+    primaryContainer = GraffuxColors.Graphite800,
+    onPrimaryContainer = GraffuxColors.Ink,
+    inversePrimary = GraffuxColors.Black,
+    secondary = GraffuxColors.Ink,
     onSecondary = GraffuxColors.Black,
+    secondaryContainer = GraffuxColors.Graphite800,
+    onSecondaryContainer = GraffuxColors.Ink,
+    tertiary = GraffuxColors.Ink,
     onTertiary = GraffuxColors.Black,
-    onBackground = GraffuxColors.White,
-    onSurface = GraffuxColors.White,
-    onSurfaceVariant = GraffuxColors.OnSurfaceVariant,
-    outline = GraffuxColors.Outline,
-    outlineVariant = GraffuxColors.OutlineVariant,
-    surfaceTint = Color(0x00000000), // transparent
+    tertiaryContainer = GraffuxColors.Graphite800,
+    onTertiaryContainer = GraffuxColors.Ink,
+    background = GraffuxColors.Black,
+    onBackground = GraffuxColors.Ink,
+    surface = GraffuxColors.Black,
+    onSurface = GraffuxColors.Ink,
+    // Several call sites draw this at 40% over black, so it has to be light enough to survive that.
+    surfaceVariant = GraffuxColors.Graphite700,
+    onSurfaceVariant = GraffuxColors.Ash,
+    // No tonal tint: elevated surfaces stay black.
+    surfaceTint = GraffuxColors.Black,
+    inverseSurface = GraffuxColors.Ink,
+    inverseOnSurface = GraffuxColors.Black,
+    // No red either. An error is said in words and drawn in ink.
+    error = GraffuxColors.Ink,
+    onError = GraffuxColors.Black,
+    errorContainer = GraffuxColors.Graphite800,
+    onErrorContainer = GraffuxColors.Ink,
+    outline = GraffuxColors.Graphite500,
+    outlineVariant = GraffuxColors.Graphite600,
+    scrim = GraffuxColors.Black,
+    surfaceBright = GraffuxColors.Graphite800,
+    surfaceDim = GraffuxColors.Black,
+    surfaceContainerLowest = GraffuxColors.Black,
+    surfaceContainerLow = GraffuxColors.Black,
+    surfaceContainer = GraffuxColors.Graphite900,
+    surfaceContainerHigh = GraffuxColors.Graphite800,
+    surfaceContainerHighest = GraffuxColors.Graphite700,
+    primaryFixed = GraffuxColors.Ink,
+    primaryFixedDim = GraffuxColors.AshLight,
+    onPrimaryFixed = GraffuxColors.Black,
+    onPrimaryFixedVariant = GraffuxColors.Graphite800,
+    secondaryFixed = GraffuxColors.Ink,
+    secondaryFixedDim = GraffuxColors.AshLight,
+    onSecondaryFixed = GraffuxColors.Black,
+    onSecondaryFixedVariant = GraffuxColors.Graphite800,
+    tertiaryFixed = GraffuxColors.Ink,
+    tertiaryFixedDim = GraffuxColors.AshLight,
+    onTertiaryFixed = GraffuxColors.Black,
+    onTertiaryFixedVariant = GraffuxColors.Graphite800,
 )
 
 /**

@@ -218,7 +218,7 @@ private fun GraffuxDesktopApp(
                                     .background(color)
                                     .border(
                                         width = if (color == selectedColor) 3.dp else 1.dp,
-                                        color = if (color == selectedColor) GraffuxColors.HotPink else GraffuxColors.Gray,
+                                        color = if (color == selectedColor) GraffuxColors.Ink else GraffuxColors.Graphite500,
                                         shape = CircleShape,
                                     )
                                     .clickable {
@@ -239,7 +239,7 @@ private fun GraffuxDesktopApp(
                                 .background(selectedColor)
                                 .border(
                                     width = if (showColorWheel) 3.dp else 1.dp,
-                                    color = if (showColorWheel) GraffuxColors.HotPink else GraffuxColors.Gray,
+                                    color = if (showColorWheel) GraffuxColors.Ink else GraffuxColors.Graphite500,
                                     shape = CircleShape,
                                 )
                                 .clickable { showColorWheel = !showColorWheel },
@@ -389,7 +389,7 @@ private fun SaveResultToast(savedPath: String?, error: String?, modifier: Modifi
     if (shown && text != null) {
         Text(
             text = text,
-            color = if (error != null) GraffuxColors.Amber else GraffuxColors.White,
+            color = if (error != null) GraffuxColors.Ink else GraffuxColors.Ash,
             modifier = modifier
                 .background(Color(0xE6161618), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
