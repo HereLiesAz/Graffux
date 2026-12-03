@@ -238,7 +238,7 @@ class UndoRaceRegressionTest {
         }
 
         io.mockk.verify(exactly = 2) {
-            exportManager.compositeToDocument(any(), any(), any(), any(), any(), any(), any())
+            exportManager.compositeToDocument(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
