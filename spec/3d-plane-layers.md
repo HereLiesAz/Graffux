@@ -1,0 +1,280 @@
+# Plane layers: selection by layer, duplicate, 3D Move and Transform
+
+Status: design only. No code changes in this PR. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
+depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
+
+## Owner design (verbatim intent)
+
+- Selections work via layers. A layer is created automatically for each drawing plane drawn on; the user can still
+  create more layers.
+- To duplicate, the user selects the layers to duplicate. Duplicating more than one layer at once creates a layer
+  group that every duplicated layer is added to automatically.
+- Add MOVE and TRANSFORM tools that work in 3D: move, rotate and scale a layer or group, including moving the copy onto a
+  different plane.
+- Camera-facing strokes are always on, with no toggle. Removing the `cameraFacingStrokes` flag and `onToggleCameraFacing`
+  (introduced in #948), always true, is a follow-up item (stage 8 below).
+
+## 1. How it is modelled today
+
+A plane is not a separate object. A layer's pose is its plane: `Layer.offset`, `positionZ`, `rotationX/Y/Z`, `scale`
+(`core/common/.../model/EditorModels.kt:129-140`), read as a `PlanePose` through `Layer.planePose`
+(`core/common/.../scene/SceneLayers.kt:23`; `PlanePose` at `scene/SceneMath.kt:16`). Placed in 3D means
+`positionZ != 0 || rotationX != 0 || rotationY != 0` (`EditorModels.kt:256`). Groups compose: `planeChain`
+(`SceneLayers.kt:29`) returns poses outermost group first, and `SceneMath.chainModel` (`SceneMath.kt:186`) multiplies them
+(spec/3d-space.md "Data model": a child's plane is its parent's model times its own). The box a pose is relative to is a
+`LayerExtent` (`scene/LayerExtent.kt:9`), the layer's world size, not a canvas.
+
+Groups are `Layer`s of `LayerType.GROUP` linked by `parentId` in a flat list (`EditorModels.kt:70`). They are made one
+pair at a time: `onGroupWithLayerAbove` (`EditorViewModel.kt:11891`) calls `LayerListOps.group(a, b)`
+(`LayerListOps.kt:117`), which refuses two siblings already in one group. `onUngroupLayer` (`EditorViewModel.kt:11919`)
+dissolves.
+
+Selection is a single id: `EditorUiState.activeLayerId` (`EditorModels.kt:518`), set by `EditorIntent.ActivateLayer`
+(`EditorReducer.kt:158`) from the rail (`onLayerActivated`, `EditorViewModel.kt:6208`) or a canvas tap
+(`onCanvasTap`, `EditorViewModel.kt:6465`, `CanvasHitTest.topHit`). There is no multi-select of layers. The only
+multi-select is `FigmaWindow`'s `selectedIds` for imported frames (`EditorViewModel.kt:18210`), unrelated.
+
+Drawing on a plane today (`adoptViewPlaneForStroke` -> `adoptViewPlaneNow`, `EditorViewModel.kt:14768-14789`), in order:
+`adoptDrawDepthPlane` (`:15373`), then, with `cameraFacingStrokes` (`EditorModels.kt:579`, default true), `adoptFacingPlane`
+(`:14826`), else the legacy `adoptEmptyLayerViewPlane`. A plane that faces the camera within `FACE_ON_DEGREES` keeps taking
+paint. Otherwise an empty layer is moved onto the view plane, or a layer with art keeps its pose and `createPlaneLayer`
+(`:15396`) adds a new layer, named `"Sketch N"` (`:15409`), `isSketch = true`, placed above its predecessor, made active.
+Paint on a group surface goes to a new layer outside the group (`adoptPlaneBesideSurface`, `:14866`). The change rides the
+stroke's undo entry as a `PlaneSwap` (`EditHistory.kt:441`, `EditCommand.Draw.plane`); `revertPlaneAdoption` (`:15463`)
+removes the made layer on undo and `reinsertPlaneLayer` brings it back on redo.
+
+So the owner's "a layer per plane drawn on" is already mostly true by construction: each new plane the user draws on is
+a new `Sketch N` layer. The gaps are: reuse of the same plane is by facing-test only; the name is generic and untranslated;
+and nothing surfaces planes as the unit of selection.
+
+Duplicate today is single-layer only: `onLayerDuplicated` (`EditorViewModel.kt:7198`) from `LayerMenu.kt:87`. It copies the
+bitmap, height, wetness and impasto state, makes `"<name> Copy"` with the same pose and `parentId`, copies multi-view
+images (`duplicateViewImages`, `:7283`), pushes one history entry (`:7243`, inside the NonCancellable main step) and
+`AddLayer`. It ignores any group the layer is in beyond keeping `parentId`.
+
+Content bounds ignore nested group transforms: `artSheetOf` (`EditorViewModel.kt:16176-16185`) builds the art box with
+`ArtSheet.boxOf` in the layer's own box and `ArtSheet.plan(box, layer.planePoseOf(), extent)` (`ArtSheet.kt:79`), passing
+only the layer's own pose, not `planeChain`. Likewise `LayerExtent` is the canvas-derived box, so a group has no extent of
+its own. Move and Transform on a group need a group bounds that does apply the chain (stage 3).
+
+Today's nearest "move" and "transform": `Tool.FRAME` drag moves a layer (UiState.kt:25-30), `onTransformGesture`
+(`EditorViewModel.kt:6478`, pan, zoom, one rotation about `activeRotationAxis`, with `applyMoveSnap`) and the rotation
+triangle (spec/3d-space.md "Rotation triangle"). These edit the active layer in screen space; none moves in depth or
+re-parents.
+
+## 2. Plane to layer auto-creation
+
+Rule: every plane that receives a stroke is a layer, and drawing again on a plane reuses its layer.
+
+- **Creation.** Keep the existing three adoption paths as the only creators. Each already yields a `Layer` (reused empty
+  one, or `createPlaneLayer`). The stage changes only naming and metadata, not geometry.
+- **Naming.** `Plane N`, N = one more than the count of layers whose `planeAuto` flag is set, localized
+  (`values/strings.xml`, THEME-free). Replaces the hardcoded `"Sketch ${n}"` (`:15409`). A user rename keeps the new name.
+  Open question Q1 on whether to keep `Sketch`.
+- **Marker.** `Layer.autoPlane: Boolean = false` (serialized, default false, old files unaffected;
+  `JsonIgnoreUnknownKeys` already tolerates it in older builds). Set on layers made by `createPlaneLayer` and on an empty
+  layer that adoption moves. Used for naming, for an optional rail badge, and to let an empty auto layer be swept (Q2).
+- **Reuse.** Unchanged rule, stated: a stroke whose active layer faces the camera (`facesCamera`, `:14902`) stays on it.
+  Selecting an existing plane layer on the rail and orbiting back to face it reuses it (spec/3d-space.md line 1455).
+  Additionally, if the stroke's start hits an existing auto plane that faces the camera, prefer it over the active layer
+  (Q3; off by default in stage 1).
+- **User-made layers.** Unchanged: `onAddLayer` and the rail still create layers; a user layer that is empty and
+  not facing the camera still adopts the plane.
+- **Undo.** Unchanged: creation is part of the stroke's undo entry (`PlaneSwap.created`), so one undo removes the stroke
+  and the auto layer together; redo restores both.
+- **Co-op.** `emitMembership(Op.LayerAdd)` (`:15439`) already carries it; `autoPlane` must ride `toLayerProps` so peers
+  match.
+
+## 3. Multi-layer selection and duplicate
+
+### State
+
+Add `EditorUiState.selectedLayerIds: Set<String>` (session only, never saved), with `activeLayerId` kept as the primary
+(last touched) member. Invariant: `activeLayerId in selectedLayerIds` whenever the set is non-empty; plain tap or
+`ActivateLayer` resets the set to that one id, so every existing single-select path is unchanged.
+
+New intents: `ToggleLayerSelect(id)`, `SelectLayerRange(fromId, toId)` (rail), `ClearLayerSelection`. Reducer cases in
+`EditorReducer.kt` next to `ActivateLayer` (`:158`). Selecting a group selects it and, for operations, its subtree once
+(descendants are not added to the set; verbs expand them, see below). Locked or hidden layers may be selected; the verbs
+that edit refuse them with the existing gate. Deleting a layer removes it from the set.
+
+UI (APP): a rail multi-select mode entered by long-press on a layer tile (today's long-press opens the menu,
+`LayersRail.kt`, blocked-item row in chrome-restructure "tap on an already selected object": keep it untouched, so the
+entry is a checkbox affordance in the layers sheet at stage 11 and a "Select" item in `LayerMenu` before it). Selected
+tiles use `Gx.Mark.Selection`; a count chip shows `N selected`. On canvas, shift-free: a two-finger tap on a layer toggles
+it (Q4).
+
+### Duplicate semantics
+
+`onDuplicateSelected()` replaces the menu's `onLayerDuplicated` entry point, which becomes the N=1 case.
+
+- **N = 1, a plain layer:** exactly today's behaviour (one `"<name> Copy"`, same parent, one history entry). Not grouped.
+- **N = 1, a group:** copy the group and its subtree (new ids, parents remapped), one history entry. No wrapper group.
+- **N > 1:** copy each selected layer (subtrees for groups, de-duplicated so a layer selected together with its ancestor
+  is copied once), then create ONE new `LayerType.GROUP` named `"<first name> group"` (localized `Group copy`), parented
+  where the topmost selected layer's parent is, containing all copies in their original relative stack order. The copies
+  are not parented under the source groups. Selection becomes the copies (the new group is active, its members selected).
+- **Poses are cloned.** Each copy keeps its own `PlanePose` (`offset`, `positionZ`, `rotationX/Y/Z`, `scale`) from the
+  source, expressed in the new parent's space. If the copy's parent changes, convert so the world pose is unchanged:
+  `world = chainModel(oldChain)`, `local = inverse(chainModel(newParentChain)) * world`, re-decomposed to a `PlanePose`
+  (stage 3 adds `SceneMath.decompose`/`PlanePose.inParent`; where decomposition is ill-conditioned the copy keeps the
+  group's identity pose and the layers keep theirs, since the new group has the identity pose, no conversion is needed in
+  the common case). The new group's own pose is identity.
+- **Undo is one step.** One `pushHistory()` before the single `SetLayers` that adds copies and group, as
+  `onDeleteGroup` does (`:11940`). The async bitmap work happens first for all copies (same cancellable spinner as
+  `:7203`), then the main-thread step adopts all of them together, so a failure or cancel part-way adds nothing. Peers:
+  `Op.LayerAdd` per copy then the group, mirroring `onUngroupLayer`'s ordering in reverse.
+- **Not duplicable:** the layer kinds `onLayerDuplicated` already refuses stay refused; a mixed selection duplicates the
+  rest and reports the skipped count in one notice.
+
+## 4. Move and Transform tools (3D)
+
+Two new tools, `Tool.MOVE` and `Tool.TRANSFORM`, appended after `FRAME` in `Tool` (`UiState.kt:30`; order is persisted by
+`BrushStroke.blendModeOrdinal`, so new entries go last). They act on `selectedLayerIds` (a group acts on its subtree
+through its own pose; see composition). With nothing selected they act on the active layer. Neither paints: they sit in
+the `activeTool` switch beside `FRAME` so every raster tool path ignores them. `Tool.FRAME`'s drag-moves-a-layer behaviour
+is untouched and stays the 2D quick move.
+
+### Gestures and handles
+
+Handles are drawn by the canvas scene overlay (APP lane) on the selection's pivot (selection bounds centre, from stage 3
+bounds), in screen-constant size (`Gx.Hit`).
+
+MOVE:
+- One-finger drag on the handle's centre: move in the selection's current plane (the layer's own x/y, perspective-correct,
+  so the pixel under the finger follows it). 
+- Drag an axis arrow: constrain to that axis. Axes follow the Gx.Axis glyphs (stage 1 THEME: X solid, Y dashed, Z dotted):
+  X and Y along the plane's own right and down, Z along the plane's normal (changes `positionZ`).
+- Drag a plane square (between two arrows): constrain to that plane. Default frame: the selection's own plane axes; a
+  toggle flips to world axes (Q5).
+- Two-finger vertical pinch while holding the handle: move along Z (depth) without hitting the small arrow.
+- Numeric entry: a field row for X, Y, Z (scene px, the units of `PlanePose`). Typing commits on done.
+
+TRANSFORM:
+- Corner handles: uniform scale about the pivot. Edge handles: no non-uniform scale (the model has one `scale`; Q6).
+- Rotate ring (screen-facing) turns about the plane normal (`rotationZ`); the three arcs (reuse the Rotation triangle's
+  axis colouring, spec/3d-space.md "Rotation triangle") turn about X or Y. Body-fixed axes, as the sliders (spec "Body-fixed
+  axes"), via `turnedAboutPivot` (`EditorViewModel.kt`).
+- Numeric entry: rotation X, Y, Z in degrees and scale as a number, same row as MOVE.
+
+All gestures apply a delta in scene space then write poses with `LayerListOps.mapLayer` + `applyPlane`-style updates; the
+camera, not the layers, is never changed by these tools.
+
+### The corner triangle (owner addition)
+
+Owner rule: the triangle in the corner is used ONLY for the Move and Transform tools, and is visible ONLY while one of them
+is active. Hidden otherwise.
+
+What it is today: the rotation triangle (`RotationGizmo`, `app/.../graffux/RotationGizmo.kt:159`, docked by
+`RotationGizmoDock` at `:306`, composed in `MainActivity.kt:1531-1536`; maths in `core/common/.../scene/RotationTriangle.kt`;
+spec/3d-space.md "Rotation triangle"). Its visibility gate is `EditorViewModel.rotationGizmoVisible` (`EditorViewModel.kt:6935`):
+the active layer is, or is paint on, an unlocked group with a surface. Its three legs (X bottom, Y side, Z hypotenuse)
+call `onRotationGizmoTurn` (`:6954`), `onRotationGizmoEnd` (`:6990`) and `onRotationGizmoStep` (`:7011`), which turn the
+VIEW (camera orbit about the pivot, never history), not a layer. `gizmoTurning` (`:6940`) and `cancelGizmoTurn` (`:7000`)
+cancel a live drag when the gate drops (`:7540`).
+
+Spec:
+- **Gate changes.** `rotationGizmoVisible` becomes `activeTool in {MOVE, TRANSFORM}` with a selection that is not locked.
+  The surface-group condition goes: it shows for any layer or group. It is hidden for every other tool, including with a
+  surface group active (this removes today's always-on-with-surface behaviour).
+- **What must go or move.** The view-orbit meaning of the legs leaves the triangle. Orbit stays on the two-finger drag
+  ("One orbit, two inputs") and the non-gesture alternatives in spec/3d-space.md; nothing is lost, only the triangle
+  entry point. Today's step actions ("Rotate X +15") move to the tool's nudge buttons.
+- **New meaning, per tool.** MOVE: the three legs are the X, Y and Z axis handles for the selection (drag along a leg moves
+  along that axis, Z leg is depth); the plane constraint is a two-leg touch near a vertex. TRANSFORM: the legs rotate the
+  selection about X, Y, Z (body-fixed, degrees = projected drag over leg length times 180, as `RotationTriangle.angle`);
+  scale is the corner handles on canvas. Colours and the no-letters rule stay (Gx.Axis, stage 1). The readout shows the
+  tool's own value ("X +12 px" or "X 37 deg"). Edits are one undo step per drag, unlike the view turn.
+- **Cancel rule** stays: switching tool, losing the selection or locking it ends a live drag and saves nothing.
+- **Layout rules** of the dock (corner by handedness, insets, 48dp bands, layers-rail clearance, Colour-sheet hiding)
+  are unchanged. On-canvas handles in section 4 are then optional extras; the triangle is the primary control (Q12).
+
+### Snap
+
+- Existing `applyMoveSnap` (artboard and layer edges, 2D) stays for in-plane moves.
+- **Snap to plane, for re-parenting a copy onto another plane.** While dragging a MOVE handle, planes under the
+  finger (`strokedPlanes`, `EditorViewModel`, spec/3d-space.md "Snap to stroked planes", the `snapToPlanes` setting
+  applies) highlight when the drag point is within a capture radius of a plane's surface. Releasing there places the
+  selection on that plane: its pose becomes the target plane's pose (same normal, rotation, depth), its x/y chosen so the
+  selection's centre lands at the release point projected into the plane; the layers are NOT re-parented in the tree (a
+  plane is a layer, not a container, Q7). Size: preserved (scene size unchanged) or fitted to the target plane's art box.
+  Q8.
+- Rotation snaps: 5 degree steps near 0 and 90 on the ring, with a haptic tick, off by a held modifier or the numeric row.
+
+### Undo and composition
+
+- **One step per gesture:** `onGestureStart` already pushes history (`:6601`); a MOVE or TRANSFORM drag is one entry like
+  `onTransformGesture`'s. A numeric entry commit is one entry. A move-the-copy sequence (duplicate then move) is two
+  entries, by design (Q9 on a single combined "duplicate and move").
+- **Groups.** Acting on a group edits only the group layer's own pose; children follow through `planeChain`. Acting on N
+  selected layers that are not in one group edits each layer's pose by the same rigid delta about the shared pivot,
+  in the world frame, each re-expressed in its own parent's space (needs `PlanePose.inParent`, stage 3). Selected layers
+  that are children of different groups are moved in world space, not by the groups.
+- **Content bounds caveat (see section 1):** the pivot and the bounds box for a group come from a new
+  `SceneBounds.of(layers, ids)` that applies the full chain per descendant. Until stage 3 lands, `artSheetOf`'s own-pose
+  bounds are wrong for nested layers and must not be reused for handles.
+- **Co-op:** emit `emitGeometryChanges(before, after)` (`:11923` pattern) at gesture end, not per frame.
+- **Accessibility:** every handle has a button equivalent (nudge steps, as the triangle's `Non-gesture alternatives`).
+
+## 5. Lane split into PR-sized stages
+
+Lane rule from `spec/chrome-restructure.md` (one open stage per lane; VM = `EditorViewModel.kt`/`EditorReducer.kt`/UiState,
+APP = `app/.../graffux/*`, THEME = tokens). ENGINE here is `core/common` pure code (`scene/*`, `model/*`), which the
+restructure does not lane-limit but which these stages keep file-disjoint from VM. Stage numbers below are this spec's own
+(`P1`...); the restructure's stages are cited as `R9`, `R11`.
+
+| # | Stage | Lane | Depends on |
+|---|---|---|---|
+| P1 | `autoPlane` flag, `Plane N` naming, strings; `toLayerProps` carries it | VM + ENGINE (model) | none |
+| P2 | `selectedLayerIds` state, intents, reducer, tests (pure) | VM | R9 for the context value (see below); can precede it |
+| P3 | `SceneBounds.of`, `PlanePose.inParent` and decomposition, `SceneMath` tests; group-aware art bounds | ENGINE | none |
+| P4 | Multi-select UI in the layers rail ("Select" item, tile ring, count chip) | APP | P2 |
+| P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
+| P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
+| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, numeric entry intents, undo, co-op emit | VM | P2, P3 |
+| P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed) | VM | P7 |
+| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, readouts, a11y names | APP | P7b |
+| P8 | Handles overlay and gestures for MOVE and TRANSFORM; numeric row | APP (+ THEME if a token is missing, one-line PR first) | P7 |
+| P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
+| P10 | Remove `cameraFacingStrokes` and `onToggleCameraFacing`, always true (follow-up) | VM | none; land after P1 to avoid a conflict in `adoptViewPlaneNow` |
+
+Parallelism the lane rule allows: P3 (ENGINE) with P1 or P2 (VM); P4 (APP) with P5 (VM) once P2 is in. Two VM stages never
+overlap. Each stage ships off by default behind no new setting except P8/P9, which hide the new tools behind a stored
+setting until P9 lands (matching restructure ground rule 1).
+
+### P10, the always-on flag (follow-up, specified here)
+
+Delete `EditorUiState.cameraFacingStrokes` (`EditorModels.kt:579`) and `EditorViewModel.onToggleCameraFacing`
+(`:16246`). In `adoptViewPlaneNow` (`:14788-14790`) the branch becomes unconditional `wantsViewPlane(...) &&
+adoptFacingPlane(...)`; `adoptEmptyLayerViewPlane` (`:14797`) and its eligibility test become dead and are removed. Tests
+that call `onToggleCameraFacing` to reach the off path (`NearestEdgePlaneTest.kt:264,291,635,650,713`,
+`DrawPlaneDepthTest.kt:583-601,682-685`, `EditorViewModelInkUtensilTest.kt:530,565,581`) are rewritten or deleted: the
+off-path assertions go, the on-path ones stay. Specs to update: `spec/smart-stroke.md` (lines 47, 49, 52, 66, 445: the
+"grid off = smart stroke" mode loses its flag, so smart stroke needs a new owner decision, Q10),
+`spec/3d-thickness.md:245`, `spec/3d-space.md:1455` and `spec/infinite-workspace-vm.md:67`.
+
+### Interplay with the chrome restructure
+
+- **R9 (Selection context model, VM, `SelectionContext`):** today it is a pure derivation with one selected layer
+  (`SelectionContext.Layer(id, kind, verbs)`). Multi-select needs a `Layers(ids, verbs)` case. P2 should add its state
+  with R9's shape in mind: if R9 lands first, P2 extends `SelectionContext` (add `Layers`, verbs `DUPLICATE`, `MOVE`,
+  `TRANSFORM`, `GROUP`); if P2 lands first, R9 is told to read `selectedLayerIds`. R9's rule that the context "adds no stored
+  state" holds: `selectedLayerIds` is `UiState`, the context is derived. Both are VM lane, so they serialize.
+- **R11 (Layers sheet, APP):** the multi-select checkboxes and the `N selected` bar belong in the sheet, not only the
+  rail; P4 builds them in the shared row model (`LayerRailPlan.kt`, as R11 prescribes) so the sheet inherits them. R10's
+  contextual bar gets `Duplicate` as the multi-aware verb. P4 and R11 are both APP: one at a time.
+
+## 6. Open questions for the owner
+
+- Q1: Name of auto planes: `Plane N`, keep `Sketch N`, or name by facing (`Front`, `Left`)?
+- Q2: Should an auto plane layer that ends up empty (stroke undone elsewhere, erased) be swept, or kept?
+- Q3: Drawing where an existing plane faces the camera: reuse that plane, or only the active layer?
+- Q4: How is a layer multi-selected on the canvas (two-finger tap, long-press-drag marquee), or rail only?
+- Q5: Default MOVE frame: the selection's own plane axes, or world axes?
+- Q6: Non-uniform scale (one axis) in TRANSFORM: not supported by the model (single `scale`); add per-axis scale, or no?
+- Q7: Moving a copy onto another plane: change its pose only, or also make it a child group of that plane's layer?
+- Q8: On snap to another plane: keep the copy's size, or fit it to the plane's art?
+- Q9: Offer a single combined "duplicate and move" step, or two undo entries?
+- Q10: With camera-facing strokes always on, what happens to the smart-stroke mode that used the flag as its off state?
+- Q12: Is the triangle the only 3D control for the tools, or do canvas handles (section 4) also ship?
+- Q11: Duplicate group naming and placement: above the topmost source, or on top of the stack?
