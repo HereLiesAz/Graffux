@@ -246,9 +246,9 @@ internal object EditorReducer {
         is EditorIntent.SetCanvasSubstrate -> state.copy(
             canvasSubstrateId = SubstratePreset.fromId(intent.substrateId).id,
         )
+        is EditorIntent.SetExportRegion -> state.copy(exportRegion = intent.region)
         is EditorIntent.SetDocumentSize -> state.copy(
-            documentWidth = intent.width.coerceIn(1, 8192),
-            documentHeight = intent.height.coerceIn(1, 8192),
+            exportRegion = com.hereliesaz.graffitixr.common.model.ExportRegion.explicit(intent.width, intent.height),
         )
         is EditorIntent.SetViewport -> state.copy(
             viewportOffset = intent.offset,

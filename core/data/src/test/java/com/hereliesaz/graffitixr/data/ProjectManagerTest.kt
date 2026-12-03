@@ -26,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION
+import com.hereliesaz.graffitixr.common.model.ExportRegion
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -116,6 +117,41 @@ class ProjectManagerTest {
         assertFalse(rewritten.contains("wallFeatureMap"))
         assertFalse(rewritten.contains("mapPath"))
         assertEquals("Old AR wall", manager.loadProjectMetadata(mockContext, "legacy_ar")?.name)
+    }
+
+    @Test
+    fun `a format 16 file becomes an explicit export region of its document size`() = runTest {
+        val dir = File(tempFilesDir, "projects/legacy_doc").also { it.mkdirs() }
+        File(dir, "project.json").writeText(
+            """{"formatVersion":16,"id":"legacy_doc","name":"Poster","documentWidth":2480,"documentHeight":3508,
+               "canvasBackground":-16777216}""",
+        )
+        val loaded = manager.loadProjectMetadata(mockContext, "legacy_doc")!!
+        assertEquals(ExportRegion.Explicit(2480, 3508), loaded.exportRegion)
+        assertEquals(CURRENT_FORMAT_VERSION, loaded.formatVersion)
+        assertEquals(-16777216, loaded.canvasBackground)
+        // The legacy keys are still written for one release, mirroring the explicit size.
+        manager.saveProject(mockContext, loaded)
+        val rewritten = File(dir, "project.json").readText()
+        assertTrue(rewritten.contains("\"documentWidth\": 2480") || rewritten.contains("\"documentWidth\":2480"))
+    }
+
+    @Test
+    fun `a file with no document keys at all migrates to the legacy default size`() = runTest {
+        val dir = File(tempFilesDir, "projects/ancient").also { it.mkdirs() }
+        File(dir, "project.json").writeText("""{"id":"ancient","name":"Ancient"}""")
+        val loaded = manager.loadProjectMetadata(mockContext, "ancient")!!
+        assertEquals(ExportRegion.Explicit(ExportRegion.LEGACY_EDGE, ExportRegion.LEGACY_EDGE), loaded.exportRegion)
+    }
+
+    @Test
+    fun `a format 17 file keeps its region and ignores the legacy mirror`() = runTest {
+        val dir = File(tempFilesDir, "projects/fresh").also { it.mkdirs() }
+        File(dir, "project.json").writeText(
+            """{"formatVersion":17,"id":"fresh","name":"Fresh","documentWidth":999,"documentHeight":999,
+               "exportRegion":{"type":"content"}}""",
+        )
+        assertEquals(ExportRegion.ContentBounds, manager.loadProjectMetadata(mockContext, "fresh")!!.exportRegion)
     }
 
     @Test
@@ -656,11 +692,15 @@ class ProjectManagerTest {
     }
 
     @Test
-    fun `a version 13 project becomes version 16 and nothing else changes`() {
+    fun `a version 13 project becomes the current version and only gains its legacy export region`() {
         val v13 = GraffitiProject(id = "p", name = "Wall", formatVersion = 13)
         val migrated = manager.migrateFormat(v13, 13)
         assertEquals(com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION, migrated.formatVersion)
-        assertEquals(v13.copy(formatVersion = com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION), migrated)
+        val expected = v13.copy(
+            formatVersion = com.hereliesaz.graffitixr.common.model.CURRENT_FORMAT_VERSION,
+            exportRegion = ExportRegion.explicit(v13.documentWidth, v13.documentHeight),
+        )
+        assertEquals(expected, migrated)
     }
 
     @Test

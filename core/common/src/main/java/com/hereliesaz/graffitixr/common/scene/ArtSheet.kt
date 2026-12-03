@@ -43,6 +43,10 @@ object ArtSheet {
      * at its origin, and the frame fits the [canvasWidth] x [canvasHeight] canvas uniformly, centred (LayerFrame).
      * Returns left, top, right, bottom, or null for an unusable frame or canvas.
      */
+    fun boxOf(bounds: ArtBounds, frame: LayerFrame, extent: LayerExtent): FloatArray? =
+        boxOf(bounds, frame, extent.width, extent.height)
+
+    /** [boxOf] against a box given as bare sides; the box is the layer's extent, not a canvas. */
     fun boxOf(bounds: ArtBounds, frame: LayerFrame, canvasWidth: Float, canvasHeight: Float): FloatArray? {
         val usable = frame.width > 0 && frame.height > 0 && canvasWidth > 0f && canvasHeight > 0f &&
             canvasWidth.isFinite() && canvasHeight.isFinite() && bounds.right > bounds.left &&
@@ -72,6 +76,10 @@ object ArtSheet {
      * sheet. Null for a pose placed in 3D, a box or pose that is not finite, or an
      * unusable canvas.
      */
+    fun plan(box: FloatArray, pose: PlanePose, extent: LayerExtent): ArtSheetPlan? =
+        plan(box, pose, extent.width, extent.height)
+
+    /** [plan] against a box given as bare sides; the box is the layer's extent, not a canvas. */
     fun plan(box: FloatArray, pose: PlanePose, canvasWidth: Float, canvasHeight: Float): ArtSheetPlan? {
         val ok = box.size == 4 && box.all { it.isFinite() } && !pose.isPlacedIn3D &&
             canvasWidth > 0f && canvasHeight > 0f &&

@@ -162,6 +162,9 @@ object SceneMath {
      * Box-local to scene: `P = C + O + R * scale * (L - C)`, C the canvas centre. A pose that is not
      * placed in 3D gives exactly the layer's 2D transform.
      */
+    fun model(pose: PlanePose, extent: LayerExtent): Affine3 = model(pose, extent.width, extent.height)
+
+    /** [model] for a box given as bare sides. */
     fun model(pose: PlanePose, width: Float, height: Float): Affine3 {
         val r = rotation(pose.rotationX, pose.rotationY, pose.rotationZ)
         val s = pose.scale
@@ -180,6 +183,10 @@ object SceneMath {
     }
 
     /** A chain of poses, root (outermost group) first: the leaf's box-local to scene. */
+    fun chainModel(chain: List<PlanePose>, extent: LayerExtent): Affine3 =
+        chainModel(chain, extent.width, extent.height)
+
+    /** [chainModel] for a box given as bare sides. */
     fun chainModel(chain: List<PlanePose>, width: Float, height: Float): Affine3 =
         chain.fold(Affine3.IDENTITY) { acc, pose -> acc * model(pose, width, height) }
 

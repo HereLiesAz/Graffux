@@ -108,7 +108,9 @@ internal sealed interface EditorIntent {
 
     // ── Settings / tool / brush / color ───────────────────────────────────────
     data class SetCanvasBackground(val color: Color) : EditorIntent
-    /** Sets the artboard / document pixel dimensions. */
+    /** Sets the export region, the only bounded size in a project (spec/infinite-workspace.md). */
+    data class SetExportRegion(val region: com.hereliesaz.graffitixr.common.model.ExportRegion) : EditorIntent
+    /** Deprecated shim for [SetExportRegion]: a user-defined document size is an explicit export region. */
     data class SetDocumentSize(val width: Int, val height: Int) : EditorIntent
     /** The project's canvas surface, by [com.hereliesaz.graffitixr.common.azphalt.SubstratePreset.id]. */
     data class SetCanvasSubstrate(val substrateId: String) : EditorIntent

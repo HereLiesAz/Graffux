@@ -82,3 +82,5 @@ which rectangle that is, and never refuses to paint outside it.
 VM state (`EditorReducer`, `EditorViewModel`), app chrome, and removing the artboard from the UI.
 Substrate grain stays anchored to local space until the host adjusts `substrate_offset` by
 `origin()`.
+
+VM, persistence, export region and selection: see `spec/infinite-workspace-vm.md`.

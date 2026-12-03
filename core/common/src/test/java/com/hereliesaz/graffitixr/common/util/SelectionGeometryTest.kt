@@ -64,8 +64,8 @@ class SelectionGeometryTest {
     }
 
     @Test
-    fun `a zero-sized canvas selects nothing`() {
-        assertFalse(square().copy(canvasSize = IntSize.Zero).isUsable)
+    fun `a selection needs no canvas size`() {
+        assertTrue(square().copy(canvasSize = IntSize.Zero).isUsable)
     }
 
     @Test
@@ -335,13 +335,11 @@ class SelectionGeometryTest {
     }
 
     @Test
-    fun `a canvas size change forces a replace`() {
-        // The rings are screen-space; folding into a different canvas would put the old region
-        // somewhere it was never drawn.
+    fun `a canvas size change does not make the selection foreign`() {
+        // The rings are world-space: a resized window or a rotation moves nothing already drawn.
         val one = SelectionGeometry.compose(null, poly, canvas, SelectionOp.NEW)!!
         val rotated = SelectionGeometry.compose(one, other, IntSize(200, 50), SelectionOp.ADD)!!
-        assertEquals(1, rotated.rings.size)
-        assertEquals(IntSize(200, 50), rotated.canvasSize)
+        assertEquals(2, rotated.rings.size)
     }
 
     @Test
