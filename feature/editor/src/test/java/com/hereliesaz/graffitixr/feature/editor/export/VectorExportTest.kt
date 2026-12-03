@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
+import com.hereliesaz.graffitixr.common.model.ExportRegion
+import com.hereliesaz.graffitixr.common.model.ExportRegions
+import com.hereliesaz.graffitixr.common.model.ExportSources
 import com.hereliesaz.graffitixr.common.model.FrameOps
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.Rect
@@ -102,7 +105,7 @@ class VectorExportTest {
         val second = FrameOps.create("g", "Done", Rect(300f, 0f, 100f, 100f))
         val pages = VectorScene.allFramePages(listOf(frame, card, second), cw, ch)
         assertEquals(listOf("Pay", "Done"), pages.map { it.name })
-        val doc = VectorScene.documentPage("Wall", listOf(card.copy(parentId = null)), cw, ch, 1000, 1000)
+        val doc = VectorScene.documentPage("Wall", listOf(card.copy(parentId = null)), cw, ch, ExportRegions.resolve(ExportRegion.Explicit(1000, 1000), ExportSources(cw.toInt(), ch.toInt())))
         assertEquals(1000f, doc.width)
         // The square artboard fitted to the 400 x 800 canvas is 400 wide: its scale is 2.5.
         assertEquals(2.5f, doc.root.a, 0.001f)
@@ -122,5 +125,19 @@ class VectorExportTest {
         assertEquals(0, wide.getPixel(210, 50))
         // Inside the frame the spilled card still draws, so the 0 above is the clip, not a blank page.
         assertEquals(0xFFFF0000.toInt(), wide.getPixel(195, 50))
+    }
+
+    @Test
+    fun `a region away from the origin places the page where the region lies`() {
+        val rect = ExportRegions.resolve(
+            ExportRegion.ContentBounds,
+            ExportSources(cw.toInt(), ch.toInt(), content = androidx.compose.ui.geometry.Rect(-300f, 900f, -100f, 1100f)),
+        )
+        val doc = VectorScene.documentPage("Far", listOf(card.copy(parentId = null)), cw, ch, rect)
+        assertEquals(200f, doc.width)
+        assertEquals(1f, doc.root.a, 0.001f)
+        // The region's corner is the page's origin: world (-300, 900) lands at (0, 0).
+        assertEquals(0f, doc.root.e + doc.root.a * -300f, 0.001f)
+        assertEquals(0f, doc.root.f + doc.root.d * 900f, 0.001f)
     }
 }

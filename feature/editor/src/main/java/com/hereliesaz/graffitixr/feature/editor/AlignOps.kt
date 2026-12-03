@@ -13,7 +13,7 @@ object AlignOps {
 
     /**
      * @param box the layer's current bounding box as `[left, top, right, bottom]`.
-     * @param artboard the artboard rect as `[left, top, width, height]` (as [artboardRect] returns).
+     * @param artboard the artboard rect as `[left, top, width, height]` (as `ExportRegions.fitCentred` returns).
      * @return the `(dx, dy)` to add to the layer's offset for the requested [mode].
      */
     fun delta(mode: AlignMode, box: FloatArray, artboard: FloatArray): Pair<Float, Float> {

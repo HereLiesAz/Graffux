@@ -19,6 +19,10 @@ import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.model.PathEditing
 import com.hereliesaz.graffitixr.common.model.ShapeKind
 import com.hereliesaz.graffitixr.common.model.VectorShape
+import com.hereliesaz.graffitixr.common.model.ExportRect
+import com.hereliesaz.graffitixr.common.model.ExportRegion
+import com.hereliesaz.graffitixr.common.model.ExportRegions
+import com.hereliesaz.graffitixr.common.model.ExportSources
 import com.hereliesaz.graffitixr.common.model.buildLayerTree
 import com.hereliesaz.graffitixr.feature.editor.createColorMatrix
 import com.hereliesaz.graffitixr.feature.editor.threed.DepthCompositor
@@ -26,15 +30,6 @@ import com.hereliesaz.graffitixr.feature.editor.threed.OffscreenDepthRender
 import com.hereliesaz.graffitixr.feature.editor.DocumentCropRender
 import javax.inject.Inject
 import kotlin.math.roundToInt
-
-/**
- * The artboard (document) rectangle within a [canvasW]×[canvasH] world container — the document's
- * aspect ratio fit and centred, exactly as the on-screen `ArtboardFrame` draws it. Returns
- * `[left, top, width, height]` in canvas pixels. Pure (no Android), so it's unit-testable and shared
- * by the exact-pixel export. Degenerate inputs fall back to the whole canvas.
- */
-fun artboardRect(canvasW: Int, canvasH: Int, docW: Int, docH: Int): FloatArray =
-    com.hereliesaz.graffitixr.common.model.ExportRegions.fitCentred(canvasW, canvasH, docW, docH)
 
 /**
  * Handles compositing and exporting of project layers.
@@ -288,7 +283,7 @@ class ExportManager @Inject constructor() {
         camera: com.hereliesaz.graffitixr.common.scene.SceneCamera? = null,
         // The export region (see ExportRegion). Null, or the fitted rectangle of an explicit size, is the
         // centred artboard exactly as before; any other region is cut out of the world wherever it lies.
-        region: com.hereliesaz.graffitixr.common.model.ExportRect? = null,
+        region: ExportRect? = null,
     ): Bitmap {
         if (region != null && !region.fitsWorld) {
             return compositeRegion(layers, canvasW, canvasH, region, backgroundColor, crop, camera)
@@ -296,16 +291,17 @@ class ExportManager @Inject constructor() {
         val full = compositeLayers(layers, canvasW, canvasH, backgroundBitmap, backgroundColor, camera = camera)
         val cropToApply = crop?.takeIf { !it.isIdentity && docW > 0 && docH > 0 }
         if (cropToApply != null) {
-            val out = com.hereliesaz.graffitixr.feature.editor.DocumentCropRender.render(full, cropToApply, docW, docH)
+            val art = artboard(region, canvasW, canvasH, docW, docH)
+            val out = DocumentCropRender.render(full, cropToApply, art, docW, docH)
             full.recycle()
             return out
         }
         if (docW <= 0 || docH <= 0) return full
-        val rect = artboardRect(canvasW, canvasH, docW, docH)
-        val left = rect[0].roundToInt().coerceIn(0, (full.width - 1).coerceAtLeast(0))
-        val top = rect[1].roundToInt().coerceIn(0, (full.height - 1).coerceAtLeast(0))
-        val cw = rect[2].roundToInt().coerceIn(1, full.width - left)
-        val ch = rect[3].roundToInt().coerceIn(1, full.height - top)
+        val rect = region ?: explicitRect(canvasW, canvasH, docW, docH)
+        val left = rect.left.roundToInt().coerceIn(0, (full.width - 1).coerceAtLeast(0))
+        val top = rect.top.roundToInt().coerceIn(0, (full.height - 1).coerceAtLeast(0))
+        val cw = rect.width.roundToInt().coerceIn(1, full.width - left)
+        val ch = rect.height.roundToInt().coerceIn(1, full.height - top)
         val cropped = Bitmap.createBitmap(full, left, top, cw, ch)
         // createBitmap(source, ...) can return `source` itself when the requested subset covers it
         // exactly, so only recycle `full` when a distinct bitmap was actually allocated for the crop
@@ -321,12 +317,28 @@ class ExportManager @Inject constructor() {
         }
     }
 
+    /** The resolved rectangle of a [docW] x [docH] document centred and fitted in a [canvasW] x [canvasH] world. */
+    private fun explicitRect(canvasW: Int, canvasH: Int, docW: Int, docH: Int): ExportRect =
+        ExportRegions.resolve(ExportRegion.Explicit(docW, docH), ExportSources(canvasW, canvasH))
+
+    /** The rectangle the crop's fractions are of: [region], or the centred artboard of a [docW] x [docH] document. */
+    private fun artboard(
+        region: ExportRect?,
+        canvasW: Int,
+        canvasH: Int,
+        docW: Int,
+        docH: Int,
+    ): android.graphics.RectF {
+        val r = region ?: explicitRect(canvasW, canvasH, docW, docH)
+        return android.graphics.RectF(r.left, r.top, r.left + r.width, r.top + r.height)
+    }
+
     /** [region] rendered at its own place in the world, then scaled to its output size (or cropped by [crop]). */
     private fun compositeRegion(
         layers: List<Layer>,
         worldW: Int,
         worldH: Int,
-        region: com.hereliesaz.graffitixr.common.model.ExportRect,
+        region: ExportRect,
         backgroundColor: Int,
         crop: com.hereliesaz.graffitixr.common.photo.DocumentCrop?,
         camera: com.hereliesaz.graffitixr.common.scene.SceneCamera?,
@@ -339,7 +351,10 @@ class ExportManager @Inject constructor() {
         )
         val cropToApply = crop?.takeIf { !it.isIdentity }
         val out = if (cropToApply != null) {
-            DocumentCropRender.render(full, cropToApply, full.width, full.height)
+            DocumentCropRender.render(
+                full, cropToApply, android.graphics.RectF(0f, 0f, full.width.toFloat(), full.height.toFloat()),
+                full.width, full.height,
+            )
         } else if (full.width != region.outWidth || full.height != region.outHeight) {
             Bitmap.createScaledBitmap(full, region.outWidth, region.outHeight, true)
         } else {

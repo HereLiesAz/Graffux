@@ -17946,11 +17946,8 @@ class EditorViewModel @Inject constructor(
         }
             ?.let { return it }
         val metrics = context.resources.displayMetrics
-        // The vector page is the region's aspect, centred; placing it elsewhere in the world is follow-up work.
-        val rect = exportRect(st)
         return scene.documentPage(
-            name, st.layers, metrics.widthPixels.toFloat(), metrics.heightPixels.toFloat(),
-            rect.outWidth, rect.outHeight,
+            name, st.layers, metrics.widthPixels.toFloat(), metrics.heightPixels.toFloat(), exportRect(st),
             crop = st.documentCrop,
             backgroundArgb = exportBackgroundArgb(st.canvasBackground),
             raster = DesignRasterizer(designCanvas = false).also(rasters::add),
@@ -18381,7 +18378,7 @@ class EditorViewModel @Inject constructor(
 
                 withContext(dispatchers.main) { dispatch(EditorIntent.SetLoading(false)) }
                 copyToDownloads(file, "application/json", "Figma bundle saved to Downloads", "Figma export failed")
-                if (inkStrokes.isNotEmpty()) writeInkSvg(File(dir, "$safeName-ink.svg"), inkStrokes, docW, docH)
+                if (inkStrokes.isNotEmpty()) writeInkSvg(File(dir, "$safeName-ink.svg"), inkStrokes, state, docW, docH)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 dispatch(EditorIntent.SetLoading(false))
                 throw e
@@ -18398,12 +18395,14 @@ class EditorViewModel @Inject constructor(
      * Outlines are Ink's mesh boundary, so a soft-edged stroke exports as its hard particle discs:
      * SVG paths here carry fill and opacity only, not the texture falloff.
      */
-    private fun inkStrokesSvg(commands: List<StrokeCommand>, docW: Int, docH: Int): String {
+    private fun inkStrokesSvg(commands: List<StrokeCommand>, state: EditorUiState, docW: Int, docH: Int): String {
+        val regions = HashMap<androidx.compose.ui.unit.IntSize, ExportRect>()
         val strokes = commands.mapNotNull { command ->
             val ink = command.inkStroke ?: return@mapNotNull null
-            val toDoc = com.hereliesaz.graffitixr.feature.editor.ink.InkAffine.worldToDocument(
-                command.canvasSize.width, command.canvasSize.height, docW, docH,
-            )
+            val region = regions.getOrPut(command.canvasSize) {
+                exportRectIn(state, command.canvasSize.width, command.canvasSize.height)
+            }
+            val toDoc = com.hereliesaz.graffitixr.feature.editor.ink.InkAffine.worldToDocument(region)
             com.hereliesaz.graffitixr.feature.editor.ink.InkSvg.StrokeOutlines(
                 com.hereliesaz.graffitixr.feature.editor.ink.InkStrokes.outlines(ink, toDoc),
                 // The command's colour and opacity, not the Ink brush's: a soft brush keeps opacity
@@ -18415,8 +18414,14 @@ class EditorViewModel @Inject constructor(
     }
 
     /** Writes [inkStrokesSvg] to [file] and copies it to Downloads, as the Figma bundle is. */
-    private suspend fun writeInkSvg(file: File, commands: List<StrokeCommand>, docW: Int, docH: Int) {
-        file.writeText(inkStrokesSvg(commands, docW, docH))
+    private suspend fun writeInkSvg(
+        file: File,
+        commands: List<StrokeCommand>,
+        state: EditorUiState,
+        docW: Int,
+        docH: Int,
+    ) {
+        file.writeText(inkStrokesSvg(commands, state, docW, docH))
         copyToDownloads(file, "image/svg+xml", "Ink strokes (SVG) saved to Downloads", "Ink SVG export failed")
     }
 

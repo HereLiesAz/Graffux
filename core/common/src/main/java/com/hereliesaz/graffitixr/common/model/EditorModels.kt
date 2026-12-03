@@ -567,8 +567,10 @@ data class EditorUiState(
     /**
      * The surface guide grid toggle (spec/3d-space.md, "Guide grid"). Every visible group's
      * surface shows its mesh ([com.hereliesaz.graffitixr.common.scene.SurfaceMath.gridGroupIds]).
+     * Off by default: the guide is explicit, so no wire-mesh box sits in the way of 3D work until the
+     * rail's "#" asks for it. View state, never saved, so there is nothing to migrate.
      */
-    val surfaceGridVisible: Boolean = true,
+    val surfaceGridVisible: Boolean = false,
     /**
      * The canvas's own reference grid (`InfiniteGrid`), the rail's "#" in a project with no 3D group. View
      * state, never saved, like [surfaceGridVisible]. Separate from it on purpose: it only hides or shows the

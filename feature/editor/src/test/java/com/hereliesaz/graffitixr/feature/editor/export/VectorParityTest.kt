@@ -2,6 +2,9 @@
 
 package com.hereliesaz.graffitixr.feature.editor.export
 
+import com.hereliesaz.graffitixr.common.model.ExportRegion
+import com.hereliesaz.graffitixr.common.model.ExportRegions
+import com.hereliesaz.graffitixr.common.model.ExportSources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
@@ -57,9 +60,12 @@ class VectorParityTest {
             Layer(id = "d", name = "d", bitmap = manager.compositeToDocument(layers, size, size, size, size, backgroundColor = bg, crop = crop))
     }
 
+    private fun square(side: Int) =
+        ExportRegions.resolve(ExportRegion.Explicit(side, side), ExportSources(side, side))
+
     private fun assertParity(layers: List<Layer>, crop: DocumentCrop? = null, bg: Int = 0, points: List<Pair<Int, Int>>) {
         val png = manager.compositeToDocument(layers, size, size, size, size, backgroundColor = bg, crop = crop)
-        val page = VectorScene.documentPage("Doc", layers, size.toFloat(), size.toFloat(), size, size, crop, bg, raster(layers, crop, bg))
+        val page = VectorScene.documentPage("Doc", layers, size.toFloat(), size.toFloat(), square(size), crop, bg, raster(layers, crop, bg))
         assertEquals(png.width.toFloat(), page.width)
         assertEquals(png.height.toFloat(), page.height)
         val vec = Bitmap.createBitmap(png.width, png.height, Bitmap.Config.ARGB_8888)
@@ -78,7 +84,7 @@ class VectorParityTest {
     @Test
     fun `layers above an adjustment stay vectors`() {
         val layers = listOf(rect("red", 0xFFFF0000L), Layer(id = "adj", name = "Invert", adjustment = PhotoAdjustment(PhotoTool.LIGHT)), rect("blue", 0xFF0000FFL, 20f, 20f))
-        val page = VectorScene.documentPage("Doc", layers, 100f, 100f, 100, 100, raster = raster(layers, null, 0))
+        val page = VectorScene.documentPage("Doc", layers, 100f, 100f, square(100), raster = raster(layers, null, 0))
         assertEquals(2, page.nodes.size)
         assert(page.nodes[0] is VectorNode.Image)
         assert(page.nodes[1] is VectorNode.Group)
@@ -108,7 +114,7 @@ class VectorParityTest {
         val layers = listOf(rect("left", 0xFFFF0000L, 50f, 100f, Offset(-25f, 0f)), rect("right", 0xFF0000FFL, 50f, 100f, Offset(25f, 0f)))
         val crop = DocumentCrop(left = 0.5f, flipH = true, quarterTurns = 1)
         assertParity(layers, crop = crop, points = listOf(10 to 10, 40 to 90, 25 to 50))
-        val page = VectorScene.documentPage("Doc", layers, 100f, 100f, 100, 100, crop)
+        val page = VectorScene.documentPage("Doc", layers, 100f, 100f, square(100), crop)
         assertNotEquals(100f, page.width)
     }
 
@@ -153,7 +159,7 @@ class VectorParityTest {
     @Test
     fun `PDF pages are released one at a time as they are written`() {
         val events = mutableListOf<String>()
-        val page = VectorScene.documentPage("Doc", listOf(rect("r", 0xFFFF0000L)), 100f, 100f, 100, 100)
+        val page = VectorScene.documentPage("Doc", listOf(rect("r", 0xFFFF0000L)), 100f, 100f, square(100))
         PdfExport.forEachPage(listOf(1, 2, 3), { events += "build $it"; page }, { events += "release $it" }) { _, n -> events += "page $n" }
         assertEquals(listOf("build 1", "page 1", "release 1", "build 2", "page 2", "release 2", "build 3", "page 3", "release 3"), events)
     }

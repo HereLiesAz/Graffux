@@ -1319,6 +1319,7 @@ class EditorViewModelTest {
         viewModel.setLayers(listOf(lyr("a")))
         viewModel.onLayerActivated("a")
         viewModel.onCanvasSizeChanged(androidx.compose.ui.unit.IntSize(1000, 1600))
+        viewModel.onToggleSurfaceGrid() // off by default; the camera-facing rule is the grid's
         // Default view: nothing changes, the 2D fast path stays.
         assertFalse(viewModel.adoptViewPlaneForStroke())
         assertFalse(viewModel.uiState.value.layers.single().isPlacedIn3D)
@@ -2172,9 +2173,8 @@ class EditorViewModelTest {
             com.hereliesaz.graffitixr.common.scene.SurfaceMath
                 .gridGroupIds(it.layers, it.surfaceGridVisible).firstOrNull()
         }
-        // On by default: the wire mesh shows without being asked for.
-        assertEquals("g", grid())
-        viewModel.onToggleSurfaceGrid()
+        // Off by default: no wire-mesh box until the guide is asked for.
+        assertFalse(viewModel.uiState.value.surfaceGridVisible)
         assertEquals(null, grid())
         viewModel.onToggleSurfaceGrid()
         assertEquals("g", grid())

@@ -117,6 +117,8 @@ class DrawPlaneDepthTest {
             figmaRepository = figma,
             projectFileScanner = mockk(relaxed = true),
         )
+        // The surface guide is off by default; these tests are about the camera-facing rule, which the guide turns on.
+        vm.onToggleSurfaceGrid()
     }
 
     @After

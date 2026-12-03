@@ -13,19 +13,14 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import com.hereliesaz.graffitixr.common.photo.CropGeometry
 import com.hereliesaz.graffitixr.common.photo.DocumentCrop
-import com.hereliesaz.graffitixr.feature.editor.export.artboardRect
 import kotlin.math.roundToInt
 
 /**
  * The document crop on Android: the same [CropGeometry.matrix] for the canvas ([documentCrop])
  * and the export ([render]), so what is cropped on screen is what is exported. Everything is in
- * world pixels: the canvas the layers are drawn into, with the artboard centred in it.
+ * world pixels: the canvas the layers are drawn into, with the export region at its place in it.
  */
 object DocumentCropRender {
-
-    /** The artboard's rectangle in a [w] x [h] world. */
-    fun artboard(w: Int, h: Int, docW: Int, docH: Int): RectF =
-        artboardRect(w, h, docW, docH).let { RectF(it[0], it[1], it[0] + it[2], it[1] + it[3]) }
 
     fun matrix(crop: DocumentCrop, artboard: RectF): Matrix = Matrix().apply {
         setValues(CropGeometry.matrix(crop, artboard.centerX(), artboard.centerY(), artboard.width(), artboard.height()))
@@ -40,12 +35,11 @@ object DocumentCropRender {
     )
 
     /**
-     * The export: [full] (the layers composited into the whole world) drawn through [crop]'s
-     * transform, cut to its rectangle, at the document's resolution — [docW] x [docH] scaled by the
-     * crop's share of the artboard.
+     * The export: [full] (the layers composited into the world) drawn through [crop]'s transform, cut to
+     * its rectangle, at the document's resolution — [docW] x [docH] scaled by the crop's share of [art], the
+     * export region's rectangle in [full]'s pixels.
      */
-    fun render(full: Bitmap, crop: DocumentCrop, docW: Int, docH: Int): Bitmap {
-        val art = artboard(full.width, full.height, docW, docH)
+    fun render(full: Bitmap, crop: DocumentCrop, art: RectF, docW: Int, docH: Int): Bitmap {
         val rect = cropRect(crop, art)
         val outW = (docW * (crop.right - crop.left)).roundToInt().coerceAtLeast(1)
         val outH = (docH * (crop.bottom - crop.top)).roundToInt().coerceAtLeast(1)

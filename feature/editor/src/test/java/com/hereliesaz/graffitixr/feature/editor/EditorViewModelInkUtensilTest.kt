@@ -148,7 +148,8 @@ class EditorViewModelInkUtensilTest {
         liquifyEngine, testDispatcherProvider, opEmitter, extensionRepository,
         mockk(relaxed = true), customBrushRepository,
         figmaRepository, projectFileScanner,
-    )
+        // The surface guide is off by default; the Ink tests that follow the camera-facing rule need it on.
+    ).also { it.onToggleSurfaceGrid() }
 
     @After
     fun tearDown() {
