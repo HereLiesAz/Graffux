@@ -205,11 +205,11 @@ internal fun railAutoscrollStep(fingerY: Float, top: Float, bottom: Float, edge:
 /**
  * A layer tile's outline (spec/3d-space.md, "2D and 3D layers"): the active 2D layer wears the
  * rail's selected-tool [accent], the active 3D layer the X-axis cyan, any other 3D layer white, and
- * any other 2D layer none. A secondary (multi-selected) tile keeps its amber ring. Null: no outline.
+ * any other 2D layer none. A secondary (linked or multi-selected) tile takes the selection ring width in ink (`Gx.Mark.Selection`). Null: no outline.
  */
 internal fun layerOutline(is3D: Boolean, light: RailLight, accent: Color): Pair<Dp, Color>? = when {
     light.active -> Gx.Space.s2 to (if (is3D) Ink else accent)
-    light.secondary -> Gx.Strokes.hair to Ash
+    light.secondary -> Gx.Mark.Selection.width to Ink
     is3D -> Gx.Strokes.hair to White
     else -> null
 }

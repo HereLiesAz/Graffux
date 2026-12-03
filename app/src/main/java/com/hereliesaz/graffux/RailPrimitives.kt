@@ -17,6 +17,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import com.hereliesaz.graffitixr.design.theme.Ground
+import com.hereliesaz.graffitixr.design.theme.Ink
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -244,7 +254,7 @@ internal data class RailLight(val active: Boolean = false, val secondary: Boolea
 /**
  * One rail button. [label] is what TalkBack reads and what the long-press menu is titled; the
  * button draws only [content]. Active takes the filled container and the accent ring; secondary
- * (a linked layer, a live selection) takes an amber ring. [badge] sits at the top-right corner.
+ * (a linked layer, a live selection) takes the selection ring (`Gx.Mark.Selection`, `onSurface` ink). [badge] sits at the top-right corner.
  * [onClick] null leaves the touch to the caller.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -308,20 +318,19 @@ private fun RailButtonFace(
     faceSize: Dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val ringInk = MaterialTheme.colorScheme.onSurface
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(faceSize)
             .testTag("rail.button.face")
+            // The selection ring sits outside the face, so it is drawn before the clip.
+            .then(if (light.secondary && !light.active) Modifier.selectionRing(ringInk) else Modifier)
             .clip(ButtonShape)
             .background(if (light.active) accent.copy(alpha = ACTIVE_FILL_ALPHA) else Color.Transparent)
             .border(
-                width = if (light.active || light.secondary) 1.5.dp else 0.dp,
-                color = when {
-                    light.active -> accent
-                    light.secondary -> com.hereliesaz.graffitixr.design.theme.Ash
-                    else -> Color.Transparent
-                },
+                width = if (light.active) 1.5.dp else 0.dp,
+                color = if (light.active) accent else Color.Transparent,
                 shape = ButtonShape,
             ),
     ) {
@@ -330,15 +339,18 @@ private fun RailButtonFace(
             if (badge != null) {
                 Text(
                     badge,
-                    color = Color.White,
+                    color = Ink,
                     fontSize = Gx.Type.Label,
                     maxLines = 1,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = Gx.Strokes.hair, end = Gx.Strokes.hair)
-                        .clip(Gx.Corner.Control)
-                        .background(Color.Black.copy(alpha = 0.7f))
-                        .padding(horizontal = Gx.Space.s4),
+                        .testTag("rail.badge")
+                        .sizeIn(minWidth = Gx.Mark.Badge.size, minHeight = Gx.Mark.Badge.size)
+                        .background(Ground, CircleShape)
+                        .border(Gx.Strokes.hair, Ink, CircleShape)
+                        .wrapContentSize(Alignment.Center)
+                        .padding(horizontal = Gx.Space.s2),
                 )
         }
         }
@@ -398,3 +410,23 @@ internal val RailGlyphSize = 22.dp
 
 private const val ACTIVE_FILL_ALPHA = 0.22f
 private const val DISABLED_ALPHA = 0.3f
+
+/** The count a rail badge shows: nothing for none, the number up to [Gx.Mark.Badge.MAX_COUNT], then `99+`. */
+internal fun railBadgeLabel(count: Int): String? = when {
+    count <= 0 -> null
+    count > Gx.Mark.Badge.MAX_COUNT -> "${Gx.Mark.Badge.MAX_COUNT}+"
+    else -> count.toString()
+}
+
+/** Draws the selection ring ([Gx.Mark.Selection]) just outside this face, in [ink]. */
+private fun Modifier.selectionRing(ink: Color): Modifier = drawBehind {
+    val out = Gx.Mark.Selection.offset.toPx()
+    val w = Gx.Mark.Selection.width.toPx()
+    drawRoundRect(
+        color = ink,
+        topLeft = Offset(-out - w / 2f, -out - w / 2f),
+        size = Size(size.width + 2 * (out + w / 2f), size.height + 2 * (out + w / 2f)),
+        cornerRadius = CornerRadius(Gx.Radius.r2.toPx() + out),
+        style = Stroke(width = w),
+    )
+}
