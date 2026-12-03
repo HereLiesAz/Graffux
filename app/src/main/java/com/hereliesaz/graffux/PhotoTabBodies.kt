@@ -159,7 +159,7 @@ private fun ChannelChip(channel: CurveChannel, picked: Boolean, onPick: () -> Un
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = Gx.Hit.Min)
             .clip(Gx.Corner.Panel)
             .background(if (picked) PhotoSheetStyle.Ink else Color.Transparent)
             .then(if (picked) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))
@@ -323,7 +323,7 @@ private fun LevelsRow(adjustment: PhotoAdjustment?, actions: PhotoActions) {
         }
         if (narrow) {
             Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Min), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     title()
                     value(Modifier)
                 }

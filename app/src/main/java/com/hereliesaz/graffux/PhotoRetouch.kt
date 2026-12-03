@@ -187,7 +187,7 @@ internal fun RetouchChip(label: String, on: Boolean, tag: String, onClick: () ->
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = Gx.Hit.Min)
             .clip(Gx.Corner.Panel)
             .background(if (on) PhotoSheetStyle.Ink else Color.Transparent)
             .then(if (on) Modifier else Modifier.border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel))

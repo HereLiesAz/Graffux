@@ -245,7 +245,8 @@ hidden UI. `SurfaceBackUiTest` composes the real Transform and Extensions panels
 one definition `EditorUi` uses) and a floating toolbox under the list.
 
 - Above all other chrome, topmost first: a running long operation (its scrim covers everything). Back on a cancellable one
-  (an export, a merge) asks "Stop this?" and stops it on Stop; on one that cannot stop (flatten, duplicate) it says so.
+  (an export, a merge, a duplicate) asks "Stop this?" and stops it on Stop (a duplicate stopped before it lands leaves the
+  document as it was); on one that cannot stop (flatten) it says so.
   Then hidden UI (four-finger tap, full-screen art): Back brings the interface back.
 - Under the menus, sheets and windows (they close first, one level at a time): Animation Assist closes; a Warp or Distort
   session asks Apply, Discard or keep editing (tap outside), since the deformation is already in the layer's pixels.

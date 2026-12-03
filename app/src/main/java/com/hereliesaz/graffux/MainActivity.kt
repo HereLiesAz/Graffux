@@ -2012,6 +2012,8 @@ private fun GraffuxApp(
                             initialItalic = params.isItalic,
                             initialHasOutline = params.hasOutline,
                             initialHasDropShadow = params.hasDropShadow,
+                            initialBoxWidthDp = params.boxWidthDp,
+                            initialTextAlign = params.align,
                             onTextChange = { vm.onTextContentChanged(editTextId, it) },
                             onFontChange = { vm.onTextFontChanged(editTextId, it) },
                             onSizeChange = { vm.onTextSizeChanged(editTextId, it) },
@@ -2025,6 +2027,8 @@ private fun GraffuxApp(
                                 vm.onTextStyleChanged(editTextId, b, i, o, s)
                             },
                             onAlign = { mode -> vm.alignActiveLayer(mode) },
+                            onBoxWidthChange = { vm.onTextBoxWidthChanged(editTextId, it) },
+                            onTextAlignChange = { vm.onTextAlignChanged(editTextId, it) },
                             onDismiss = {
                                 vm.consumeAutoEditTextLayer()
                                 manualEditTextId = null

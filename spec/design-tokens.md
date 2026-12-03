@@ -28,7 +28,7 @@ Left as numbers on purpose, because they are geometry and not chrome:
   content colours, not theme colours;
 - typography scale entries in `SettingsTypography` whose line heights are not in `Gx.Type` (20 and 17sp lines), and display
   sizes of 20sp and above (axis glyph, headline);
-- `FullWidthButtonHeight` (32dp): a minimum for inline card actions that `GraffuxButtonUiTest` pins at large font scale.
+- `FullWidthButtonHeight` (48dp, `Gx.Hit.Min`): a minimum for inline card actions that `GraffuxButtonUiTest` pins at large font scale.
   The card action rows are the one place a target is below 48dp; it is listed as open work.
 
 ## Selected state is never colour alone

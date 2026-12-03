@@ -107,9 +107,10 @@ abstract class ToolSurfaceContainersTest(private val phone: Boolean) {
                 initialText = "Hi", initialFontName = "Roboto", initialSizeDp = 24f, initialKerningEm = 0f,
                 initialColorArgb = 0xFFFFFFFF.toInt(), initialBold = false, initialItalic = false,
                 initialHasOutline = false, initialHasDropShadow = false,
+                initialBoxWidthDp = null, initialTextAlign = com.hereliesaz.graffitixr.common.model.TextBoxAlign.LEFT,
                 onTextChange = {}, onFontChange = {}, onSizeChange = {}, onSizeStart = {}, onSizeCommit = {},
                 onKerningChange = {}, onKerningStart = {}, onKerningCommit = {}, onColorChange = {},
-                onStyleChange = { _, _, _, _ -> }, onAlign = {}, onDismiss = dismiss,
+                onStyleChange = { _, _, _, _ -> }, onAlign = {}, onBoxWidthChange = {}, onTextAlignChange = {}, onDismiss = dismiss,
             )
         }
         assertOpensInThenBackCloses("surface.sheet")
