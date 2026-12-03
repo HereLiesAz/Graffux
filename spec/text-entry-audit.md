@@ -125,8 +125,7 @@ Path prefixes: `app/` is `app/src/main/java/com/hereliesaz/graffux/`; `ed/` is
 - `app/DesignControls.kt:250` (`DesignNumberField`, `BasicTextField`); callers `app/DesignSheet.kt:330-338` (X, Y, W, H, rotation, radius, opacity) and `:402` (`PanelGrid`, same fields in the side panel).
 - Flow: Design / Properties sheet and tablet side panel, Frame section.
 - Edits: selected layer box, rotation, corner radius, opacity percent.
-- Already settable elsewhere: yes. Handles and gestures for position, size and rotation; a slider-style
-  control exists elsewhere for opacity.
+- Already settable elsewhere: yes. Handles and gestures for position, size and rotation. (Opacity slider elsewhere not verified.)
 - Proposal: turn each field into a scrub value (drag the label horizontally to change, tap for +/- 1,
   long-press to reset). Same layout, no IME. Opacity and radius become sliders.
 
@@ -284,9 +283,9 @@ Genuine exceptions, in order of strength:
    button (or OAuth for Figma) so no keyboard is shown. If the owner refuses that, they are the next
    exceptions, but they are one-time connect flows, not editing surfaces.
 
-Everything else (22 of 25 call sites, counting the three credential ones as removable) can go with
+Everything else (23 of 25 call sites, counting the three credential ones as convertible to paste buttons) can go with
 sliders, scrub values, steppers, pickers, presets or auto-generated names, and in most cases the same value is
-already settable another way. Doing items 1 to 8 first removes 21 runtime inputs and five wrapper
+already settable another way. Doing items 1 to 8 first removes about 21 runtime inputs and several wrapper
 composables with no loss of capability. Items 11 to 17 (names) become auto-generated; if the owner
 later wants renaming, a single long-press "rename" using the system's own text UI is the least
 invasive thing to reintroduce.
