@@ -49,6 +49,18 @@ internal sealed interface EditorIntent {
     data class ToggleVisibility(val id: String) : EditorIntent
     data class ActivateLayer(val id: String) : EditorIntent
 
+    /** Adds [id] to the layer selection, or takes it out if it is in; the layer touched last becomes active. */
+    data class ToggleLayerSelect(val id: String) : EditorIntent
+
+    /** Selects every layer from [fromId] to [toId] in stack order, inclusive; [toId] becomes active. */
+    data class SelectLayerRange(val fromId: String, val toId: String) : EditorIntent
+
+    /** Replaces the layer selection with [ids] (those in the stack) and makes [activeId] active; it joins the set. */
+    data class SetLayerSelection(val ids: Set<String>, val activeId: String) : EditorIntent
+
+    /** Back to single selection: only the active layer. */
+    data object ClearLayerSelection : EditorIntent
+
     /** Appends [layer], makes it active, and clears the tool. [resetActivePanel] mirrors the
      *  two call patterns: adds dismiss the panel, duplicate leaves it as-is. [activeToolOverride]
      *  keeps that tool active instead of clearing it — used when the layer exists only because a

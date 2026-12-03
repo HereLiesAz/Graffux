@@ -7195,85 +7195,163 @@ class EditorViewModel @Inject constructor(
         saveProject()
     }
 
-    override fun onLayerDuplicated(id: String) {
-        val layer = _uiState.value.layers.find { it.id == id } ?: return
-        val projectId = _uiState.value.projectId ?: return
-        // The undo entry is pushed when the copy lands (below), so a failed duplicate leaves none behind.
-        // Cancellable: Back during the copy offers to stop it instead of saying it cannot. A stop before the
-        // copy lands leaves the document as it was; once the layer is built, the one main-thread step that adopts
-        // it runs to the end (NonCancellable), so a late Cancel never strands the spinner or half a duplicate.
-        dispatch(EditorIntent.SetLoading(true, "Duplicating layer…", cancellable = true))
+    /** The single-layer entry point, kept for the layer menu: the N = 1 case of [onDuplicateSelected]. */
+    override fun onLayerDuplicated(id: String) = duplicateLayers(listOf(id))
 
+    /**
+     * Duplicates the selected layers (spec/3d-plane-layers.md, section 3). One layer: a plain copy named "<name> Copy"
+     * beside the same parent (a group is copied with its subtree). More than one: the copies, poses cloned and sizes
+     * kept, go into ONE new group placed immediately below the bottom-most source layer. One undo entry either way.
+     */
+    fun onDuplicateSelected() = duplicateLayers(_uiState.value.effectiveSelectedLayerIds.toList())
+
+    /** A layer copy built off the main thread, not yet in the document. */
+    private class LayerCopy(val layer: Layer, val bitmap: Bitmap?, val uri: Uri?, val viewCopies: List<Layer>)
+
+    /** [ids] without any layer whose ancestor is also in [ids]: it is copied once, with that ancestor's subtree. */
+    private fun duplicateRoots(layers: List<Layer>, ids: Set<String>): List<Layer> =
+        layers.filter { l -> l.id in ids && ancestorsOf(layers, l).none { it.id in ids } }
+
+    private fun ancestorsOf(layers: List<Layer>, layer: Layer): Sequence<Layer> =
+        generateSequence(layer) { c -> layers.firstOrNull { it.id == c.parentId } }.drop(1)
+
+    private fun duplicateLayers(ids: List<String>) {
+        val layers = _uiState.value.layers
+        val projectId = _uiState.value.projectId ?: return
+        val roots = duplicateRoots(layers, ids.toSet())
+        if (roots.isEmpty()) return
+        val rootIds = roots.map { it.id }.toSet()
+        val sources = layers.filter { l -> l.id in rootIds || ancestorsOf(layers, l).any { it.id in rootIds } }
+        dispatch(EditorIntent.SetLoading(true, "Duplicating layer…", cancellable = true))
         viewModelScope.launch(dispatchers.io) {
             trackCancellable(coroutineContext[Job])
-            // A failed copy or write (OOM, disk full) must neither crash the app nor leave the spinner up for
-            // good. Nothing was added yet (the layer lands in the one main-thread step at the end), so the
-            // document is as it was.
-            var copy: Bitmap? = null
+            val made = ArrayList<LayerCopy>()
             try {
-                val currentBitmap = layer.bitmap
-                val copiedHeight = layer.heightMap?.copyOf()
-                    ?: layerStore.heightBaseCopyOrNull(id)
-                val copiedWetness = layerStore.wetnessStateCopyOrNull(id)
-                val copiedImpasto = layerStore.impastoMaterialStateCopyOrNull(id)
-                val newBitmap = currentBitmap?.copy(currentBitmap.config ?: Bitmap.Config.ARGB_8888, true)
-                    .also { copy = it }
-                val newUri = newBitmap?.let { bmp ->
-                    val filename = "layer_dup_${UUID.randomUUID()}.png"
-                    val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bmp))
-                    "file://$path".toUri()
-                } ?: layer.uri
-
-                val duplicated = layer.copy(
-                    id = UUID.randomUUID().toString(),
-                    name = "${layer.name} Copy",
-                    bitmap = newBitmap,
-                    uri = newUri,
-                    heightMap = copiedHeight?.copyOf(),
-                )
-                val viewCopies = duplicateViewImages(layer, duplicated, projectId)
-
-                newBitmap?.let { bmp ->
-                    putLayerBase(duplicated.id, bmp)
-                    layerStore.initStrokes(duplicated.id)
-                    copiedHeight?.let { layerStore.putHeightBase(duplicated.id, it.copyOf()) }
-                    copiedWetness?.let {
-                        layerStore.putWetnessBase(duplicated.id, it)
-                        layerStore.putLiveWetness(duplicated.id, it)
-                    }
-                    copiedImpasto?.let {
-                        layerStore.putImpastoMaterialBase(duplicated.id, it)
-                        layerStore.putLiveImpastoMaterial(duplicated.id, it)
-                    }
-                }
-
-                copy = null // from here the layer owns it
+                val groupId = copyAll(sources, rootIds, roots.size > 1, projectId, made)
                 withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
-                    pushHistory()
-                    dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
-                    emitMembership(Op.LayerAdd(duplicated))
-                    addViewImages(viewCopies)
-                    // Queue the duplicate's material sidecar through the same retryable persistence
-                    // unit as ordinary painting; a duplicate must survive reopen with identical relief.
-                    if (newBitmap != null) scheduleDiskSave(duplicated.id, newBitmap, newUri)
-                    saveProject()
+                    adoptDuplicates(roots, groupId, made)
                     dispatch(EditorIntent.SetLoading(false))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
-                copy?.recycle() // copied but never adopted by a layer
+                made.forEach { it.bitmap?.recycle() }
                 withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                     dispatch(EditorIntent.SetLoading(false))
                 }
                 throw e
             } catch (e: Throwable) {
                 android.util.Log.e("EditorViewModel", "Duplicate layer failed", e)
-                copy?.recycle() // copied but never adopted by a layer
+                made.forEach { it.bitmap?.recycle() }
                 withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                     dispatch(EditorIntent.SetLoading(false))
                     notify(context.getString(DesignR.string.notice_duplicate_failed), NoticeKind.WARNING)
                 }
             }
         }
+    }
+
+    /**
+     * Copies [sources] into [out], new ids, parents remapped; with [grouped] the roots' parent is a new group, whose
+     * id is returned.
+     */
+    private suspend fun copyAll(
+        sources: List<Layer>,
+        rootIds: Set<String>,
+        grouped: Boolean,
+        projectId: String,
+        out: MutableList<LayerCopy>,
+    ): String? {
+        val idMap = sources.associate { it.id to UUID.randomUUID().toString() }
+        val groupId = if (grouped) UUID.randomUUID().toString() else null
+        for (source in sources) {
+            val isRoot = source.id in rootIds
+            val parent = when {
+                !isRoot -> idMap[source.parentId]
+                groupId != null -> groupId
+                else -> source.parentId
+            }
+            out += copyLayerForDuplicate(source, idMap.getValue(source.id), parent, projectId, isRoot)
+        }
+        return groupId
+    }
+
+    /** Copies [layer]'s pixels, relief and material state under [newId]; the pose is cloned as it is. */
+    private suspend fun copyLayerForDuplicate(
+        layer: Layer,
+        newId: String,
+        parentId: String?,
+        projectId: String,
+        isRoot: Boolean,
+    ): LayerCopy {
+        val copiedHeight = layer.heightMap?.copyOf() ?: layerStore.heightBaseCopyOrNull(layer.id)
+        val copiedWetness = layerStore.wetnessStateCopyOrNull(layer.id)
+        val copiedImpasto = layerStore.impastoMaterialStateCopyOrNull(layer.id)
+        val source = layer.bitmap
+        val newBitmap = source?.copy(source.config ?: Bitmap.Config.ARGB_8888, true)
+        val newUri = newBitmap?.let { bmp ->
+            val filename = "layer_dup_${UUID.randomUUID()}.png"
+            val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bmp))
+            "file://$path".toUri()
+        } ?: layer.uri
+        val duplicated = layer.copy(
+            id = newId,
+            name = if (isRoot) "${layer.name} Copy" else layer.name,
+            parentId = parentId,
+            bitmap = newBitmap,
+            uri = newUri,
+            heightMap = copiedHeight?.copyOf(),
+        )
+        val viewCopies = duplicateViewImages(layer, duplicated, projectId)
+        newBitmap?.let { bmp ->
+            putLayerBase(newId, bmp)
+            layerStore.initStrokes(newId)
+            copiedHeight?.let { layerStore.putHeightBase(newId, it.copyOf()) }
+            copiedWetness?.let {
+                layerStore.putWetnessBase(newId, it)
+                layerStore.putLiveWetness(newId, it)
+            }
+            copiedImpasto?.let {
+                layerStore.putImpastoMaterialBase(newId, it)
+                layerStore.putLiveImpastoMaterial(newId, it)
+            }
+        }
+        return LayerCopy(duplicated, newBitmap, newUri, viewCopies)
+    }
+
+    /** The one main-thread step that lands every copy (and the group): one history entry, one `SetLayers`. */
+    private fun adoptDuplicates(roots: List<Layer>, groupId: String?, made: List<LayerCopy>) {
+        val layers = _uiState.value.layers
+        val copies = made.map { it.layer }
+        pushHistory()
+        if (groupId == null) {
+            val keepPanel = roots.size == 1 && copies.size == 1
+            if (keepPanel) {
+                dispatch(EditorIntent.AddLayer(copies.single(), resetActivePanel = false))
+            } else {
+                dispatch(EditorIntent.SetLayers(layers + copies))
+                dispatch(EditorIntent.ActivateLayer(copies.first().id))
+            }
+        } else {
+            // The group sits at the bottom-most source's slot, so it and its members are directly below it.
+            val at = layers.indexOfFirst { it.id in roots.map { r -> r.id } }.coerceAtLeast(0)
+            val bottom = roots.first()
+            val group = Layer(
+                id = groupId,
+                name = context.getString(DesignR.string.layer_group_copy_name, bottom.name),
+                type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP,
+                parentId = bottom.parentId,
+            )
+            dispatch(EditorIntent.SetLayers(layers.take(at) + group + copies + layers.drop(at)))
+            val members = copies.filter { it.parentId == groupId }.map { it.id }.toSet()
+            dispatch(EditorIntent.SetLayerSelection(members + groupId, groupId))
+        }
+        copies.forEach { emitMembership(Op.LayerAdd(it)) }
+        _uiState.value.layers.firstOrNull { it.id == groupId }?.let { emitMembership(Op.LayerAdd(it)) }
+        made.forEach { m ->
+            addViewImages(m.viewCopies)
+            // The duplicate's material sidecar goes through the same retryable persistence as ordinary painting.
+            if (m.bitmap != null) scheduleDiskSave(m.layer.id, m.bitmap, m.uri)
+        }
+        saveProject()
     }
 
     /**
@@ -14757,12 +14835,11 @@ class EditorViewModel @Inject constructor(
      * View-plane adoption (spec/3d-space.md, "Adopting the view plane"), called as a stroke starts,
      * before its first point is mapped onto the layer. With the rule on ([EditorUiState.cameraFacingStrokes]; the rail
      * is hidden while a stroke is down, so it cannot change mid-stroke): under a moved camera, or on a layer placed in
-     * 3D, a plane
-     * that does not face the view is not drawn on (it would be edge-on or refused): an empty layer takes the plane
-     * facing the camera through its orbit target, a layer with art keeps its pose and a new layer takes the stroke
-     * (the owner's rule: the plane that now faces the camera is the one drawn on, the earlier one keeps its pose).
-     * At the default view with nothing placed in 3D the 2D fast path stays. With the grid off none of this happens:
-     * an empty layer alone may take the view plane, as before. The change rides on the stroke's own undo entry.
+     * 3D, a plane that does not face the view is not drawn on (it would be edge-on or refused): a new layer named
+     * "Plane N" takes the stroke on the plane facing the camera, and later strokes go into it until the next adoption.
+     * An existing layer is never reused or repositioned for a plane (spec/3d-plane-layers.md, section 2); the earlier
+     * layer keeps its pose. At the default view with nothing placed in 3D the 2D fast path stays. With the rule off
+     * none of this happens. The change rides on the stroke's own undo entry.
      * Returns whether the plane changed.
      */
     fun adoptViewPlaneForStroke(): Boolean {
@@ -14783,31 +14860,10 @@ class EditorViewModel @Inject constructor(
             pendingPlaneAdoption?.first == id -> false
             adoptDrawDepthPlane(state, id) -> true
             layer == null -> false
-            // The grid decides, at the stroke's start: on, the stroke goes on the plane facing the camera; off, strokes
-            // are attributed as they were before that rule (an empty layer may still take the view plane).
-            state.cameraFacingStrokes -> wantsViewPlane(state, layer) && adoptFacingPlane(state, layer)
-            else -> adoptEmptyLayerViewPlane(state, layer)
+            // On, the stroke goes on the plane facing the camera (a new layer, never a moved one); off, strokes are
+            // attributed as they were: no plane is taken (spec/3d-plane-layers.md, P10 removes the flag).
+            else -> state.cameraFacingStrokes && wantsViewPlane(state, layer) && adoptFacingPlane(state, layer)
         }
-    }
-
-    /**
-     * The grid-off path, as it was before the camera-facing rule: an empty paint layer under a moved camera that is not
-     * placed in 3D and not on a surface takes the plane facing the camera through the orbit target.
-     */
-    @Suppress("ReturnCount")
-    private fun adoptEmptyLayerViewPlane(state: EditorUiState, layer: Layer): Boolean {
-        val size = state.canvasSize
-        val eligible = !state.sceneCamera.isDefault && size.width > 0 && size.height > 0 && !layer.isPlacedIn3D &&
-            !com.hereliesaz.graffitixr.common.scene.SurfaceMath.isOnSurface(state.layers, layer.id) &&
-            layer.isEmptyPaintLayer()
-        if (!eligible) return false
-        val parents = planeChain(state.layers, layer.id).dropLast(1)
-        val pose = SceneMath.viewPlanePose(
-            state.sceneCamera, size.width.toFloat(), size.height.toFloat(), parents, orbitPivot(state),
-        ) ?: return false
-        pendingPlaneAdoption = layer.id to PlaneSwap(layer.planePoseOf(), pose)
-        applyPlane(layer.id, pose)
-        return true
     }
 
     /** A moved camera or a layer placed in 3D, on a canvas that has a size (the 2D fast path otherwise). */
@@ -14835,11 +14891,6 @@ class EditorViewModel @Inject constructor(
             state.sceneCamera, w, h, parents, orbitPivot(state), nearestEdgeDepth(state),
         )
         if (pose == null || facesCamera(state, layer)) return false
-        if (layer.isEmptyPaintLayer()) {
-            pendingPlaneAdoption = layer.id to PlaneSwap(layer.planePoseOf(), pose)
-            applyPlane(layer.id, pose)
-            return true
-        }
         // Checked BEFORE a layer is made: a layer type that takes no paint keeps its stroke as before, and nothing is
         // created for it.
         if (!takesPaintPlane(layer)) return false
@@ -15379,12 +15430,6 @@ class EditorViewModel @Inject constructor(
         val parents = planeChain(state.layers, id).dropLast(1)
         val pose = DrawPlane.pose(cam, parents, drawPlaneReference(state), orbitPivot(state), depth) ?: return false
         drawGuideJob?.cancel()
-        if (layer.isEmptyPaintLayer()) {
-            pendingPlaneAdoption = id to PlaneSwap(layer.planePoseOf(), pose)
-            applyPlane(id, pose)
-            updateUi { it.copy(drawPlane = null, drawPlaneGuideShown = false) }
-            return true
-        }
         val made = createPlaneLayer(layer, pose) ?: return false
         pendingPlaneAdoption = made.layer.id to PlaneSwap(
             com.hereliesaz.graffitixr.common.scene.PlanePose(), pose, made,
@@ -15406,7 +15451,7 @@ class EditorViewModel @Inject constructor(
         val uri = projectId?.let { "file://${java.io.File(context.filesDir, "projects/$it/$filename").path}".toUri() }
         val layer = Layer(
             id = UUID.randomUUID().toString(),
-            name = "Sketch ${state.layers.count { it.isSketch } + 1}",
+            name = context.getString(DesignR.string.plane_layer_name, state.layers.count { it.isSketch } + 1),
             isSketch = true,
             parentId = parentId,
             bitmap = blank,

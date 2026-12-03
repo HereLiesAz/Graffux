@@ -1314,8 +1314,10 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `an empty layer adopts the view plane on its first stroke, only under a moved camera`() = runTest {
+    fun `an empty layer is not reused for the view plane, a new layer takes the first stroke under a moved camera`() =
+        runTest {
         testDispatcher.scheduler.advanceUntilIdle()
+        every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         viewModel.setLayers(listOf(lyr("a")))
         viewModel.onLayerActivated("a")
         viewModel.onCanvasSizeChanged(androidx.compose.ui.unit.IntSize(1000, 1600))
@@ -1324,16 +1326,19 @@ class EditorViewModelTest {
         assertFalse(viewModel.uiState.value.layers.single().isPlacedIn3D)
         viewModel.onSceneOrbit((Math.PI / 2).toFloat(), 0f)
         assertTrue(viewModel.adoptViewPlaneForStroke())
-        val adopted = viewModel.uiState.value.layers.single()
+        assertEquals(2, viewModel.uiState.value.layers.size)
+        assertFalse("the empty layer stays where it was", viewModel.uiState.value.layers.first { it.id == "a" }.isPlacedIn3D)
+        val adopted = viewModel.uiState.value.layers.first { it.id == viewModel.uiState.value.activeLayerId }
         assertEquals(90f, kotlin.math.abs(adopted.rotationY), 0.5f)
-        // A cancelled first stroke leaves no paint, so the plane goes back.
+        // A cancelled first stroke leaves no paint, so the layer goes with it.
         viewModel.onStrokeCancel()
-        assertFalse(viewModel.uiState.value.layers.single().isPlacedIn3D)
-        // An empty layer placed in 3D by hand that does not face the view is moved onto the view's plane too: a
-        // stroke is never taken on a plane the earlier turn left edge-on.
+        assertEquals(listOf("a"), viewModel.uiState.value.layers.map { it.id })
+        // A layer placed in 3D by hand that does not face the view is not moved either: a new layer takes the stroke.
         viewModel.setLayers(listOf(lyr("a").copy(positionZ = 30f)))
         assertTrue(viewModel.adoptViewPlaneForStroke())
-        assertEquals(90f, kotlin.math.abs(viewModel.uiState.value.layers.single().rotationY), 0.5f)
+        assertEquals(30f, viewModel.uiState.value.layers.first { it.id == "a" }.positionZ, 0f)
+        val made = viewModel.uiState.value.layers.first { it.id == viewModel.uiState.value.activeLayerId }
+        assertEquals(90f, kotlin.math.abs(made.rotationY), 0.5f)
     }
 
     @Test
@@ -1354,6 +1359,7 @@ class EditorViewModelTest {
     @Test
     fun `the canvas grid never changes how a stroke is attributed, in a plain 2D document or under a moved camera`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
+        every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         viewModel.setLayers(listOf(lyr("a")))
         viewModel.onLayerActivated("a")
         viewModel.onCanvasSizeChanged(androidx.compose.ui.unit.IntSize(1000, 1600))
@@ -1507,12 +1513,13 @@ class EditorViewModelTest {
     @Test
     fun `a view plane adopted under an orbited camera passes through the pivot`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
+        every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         pivotSetup(lyr("a"))
         // Layer 1 alone: the pivot is 800 (half its longer side) behind its centre.
         val pivot = floatArrayOf(500f, 800f, 800f)
         viewModel.onSceneOrbit((Math.PI / 2).toFloat(), 0f)
         assertTrue(viewModel.adoptViewPlaneForStroke())
-        val centre = boxPoint("a", 500f, 800f, 0f)
+        val centre = boxPoint(viewModel.uiState.value.activeLayerId!!, 500f, 800f, 0f)
         for (i in 0..2) assertEquals(pivot[i], centre[i], 0.5f)
     }
 

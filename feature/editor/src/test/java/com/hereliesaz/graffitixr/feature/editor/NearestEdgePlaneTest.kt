@@ -170,11 +170,14 @@ class NearestEdgePlaneTest {
     private fun expectedEdgeOrNull(counted: Set<String>): Float? =
         NearestEdge.depth(NearestEdge.outlines(ui().layers, 48f, 48f) { l -> l.id in counted }, cam())
 
+    private var firstId = "L"
+
     private fun drawFirst() {
         vm.onSceneOrbit(0.5f, 0.1f)
         assertTrue(vm.adoptViewPlaneForStroke())
+        firstId = ui().activeLayerId!!
         stroke()
-        assertTrue("the stroke is on record", vm.recordedStrokesForTest("L").isNotEmpty())
+        assertTrue("the stroke is on record", vm.recordedStrokesForTest(firstId).isNotEmpty())
     }
 
     @Test
@@ -182,7 +185,7 @@ class NearestEdgePlaneTest {
         setup()
         vm.onSceneOrbit(0.5f, 0.1f)
         assertTrue(vm.adoptViewPlaneForStroke())
-        assertEquals(pivotDepth(), centreDepth(ui().layers.first { it.id == "L" }), 0.5f)
+        assertEquals(pivotDepth(), centreDepth(ui().layers.first { it.id == ui().activeLayerId }), 0.5f)
     }
 
     @Test
@@ -190,11 +193,11 @@ class NearestEdgePlaneTest {
         setup()
         drawFirst()
         vm.onSceneOrbit(0.9f, 0.3f)
-        val edge = expectedEdge(setOf("L"))
+        val edge = expectedEdge(setOf(firstId))
         assertTrue("the edge and the pivot differ here", kotlin.math.abs(edge - pivotDepth()) > 1f)
         assertTrue(vm.adoptViewPlaneForStroke())
         val made = ui().layers.first { it.id == ui().activeLayerId }
-        assertTrue(made.id != "L")
+        assertTrue(made.id != firstId)
         assertEquals(edge, centreDepth(made), 0.5f)
         assertTrue(kotlin.math.abs(centreDepth(made) - pivotDepth()) > 1f)
     }
@@ -211,7 +214,7 @@ class NearestEdgePlaneTest {
         assertTrue(vm.adoptViewPlaneForStroke())
         stroke()
         val second = ui().activeLayerId!!
-        assertTrue(second != "L")
+        assertTrue(second != firstId)
         assertTrue(vm.recordedStrokesForTest(second).isNotEmpty())
         return second
     }
@@ -220,24 +223,24 @@ class NearestEdgePlaneTest {
     private fun viewWhereNearest(owner: String, second: String): SceneCamera {
         val found = views.map { (yaw, pitch) -> SceneCamera(yaw = yaw, pitch = pitch) }.firstOrNull { camera ->
             vm.setSceneCameraForTest(camera)
-            val first = expectedEdgeOrNull(setOf("L"))
+            val first = expectedEdgeOrNull(setOf(firstId))
             val last = expectedEdgeOrNull(setOf(second))
             first != null && last != null && kotlin.math.abs(first - last) >= 1f &&
-                (if (first < last) "L" else second) == owner
+                (if (first < last) firstId else second) == owner
         }
         return found ?: error("no view where $owner is nearest")
     }
 
     private fun assertThirdMeetsUnion(owner: String) {
         val second = twoPlanes()
-        vm.setSceneCameraForTest(viewWhereNearest(if (owner == "first") "L" else second, second))
-        val both = expectedEdge(setOf("L", second))
-        val firstOnly = expectedEdge(setOf("L"))
+        vm.setSceneCameraForTest(viewWhereNearest(if (owner == "first") firstId else second, second))
+        val both = expectedEdge(setOf(firstId, second))
+        val firstOnly = expectedEdge(setOf(firstId))
         val lastOnly = expectedEdge(setOf(second))
         assertEquals(minOf(firstOnly, lastOnly), both, 0.01f)
         assertTrue(vm.adoptViewPlaneForStroke())
         val third = ui().layers.first { it.id == ui().activeLayerId }
-        assertTrue(third.id != "L" && third.id != second)
+        assertTrue(third.id != firstId && third.id != second)
         assertEquals("the union of both planes", both, centreDepth(third), 0.5f)
         val other = if (owner == "first") lastOnly else firstOnly
         assertTrue("not the other plane's edge alone", kotlin.math.abs(centreDepth(third) - other) > 0.5f)
@@ -254,7 +257,7 @@ class NearestEdgePlaneTest {
     }
 
     @Test
-    fun `with the grid off an empty layer still takes the view plane through the pivot`() = runTest(dispatcher) {
+    fun `with the grid off an empty layer takes no plane`() = runTest(dispatcher) {
         setup()
         drawFirst()
         val blank = RenderTestBase.filled(canvasSize.width, canvasSize.height, Color.TRANSPARENT)
@@ -264,9 +267,9 @@ class NearestEdgePlaneTest {
         vm.onToggleCameraFacing()
         dispatcher.scheduler.advanceUntilIdle() // E's scan lands: without it E is unknown, not known empty
         vm.onSceneOrbit(0.9f, 0.3f)
-        assertTrue("the planes have an edge that is not the pivot's depth", kotlin.math.abs(expectedEdge(setOf("L")) - pivotDepth()) > 1f)
-        assertTrue(vm.adoptViewPlaneForStroke())
-        assertEquals(pivotDepth(), centreDepth(ui().layers.first { it.id == "E" }), 0.5f)
+        val before = ui().layers
+        assertFalse(vm.adoptViewPlaneForStroke())
+        assertEquals(before, ui().layers)
     }
 
     @Test
@@ -274,7 +277,7 @@ class NearestEdgePlaneTest {
         setup()
         drawFirst()
         vm.onSceneOrbit(0.9f, 0.3f)
-        val edge = expectedEdge(setOf("L"))
+        val edge = expectedEdge(setOf(firstId))
         assertEquals(edge, vm.automaticDrawDepth()!!.first, 0.01f)
         vm.onDrawDepthStep(nearer = false)
         assertEquals(edge * DrawPlane.STEP_FACTOR, vm.effectiveDrawDepth()!!, 0.05f)
@@ -629,7 +632,7 @@ class NearestEdgePlaneTest {
     }
 
     @Test
-    fun `with the grid off a blank sketch layer with its uri moves onto the view plane`() = runTest(dispatcher) {
+    fun `with the grid off a blank sketch layer with its uri takes no plane`() = runTest(dispatcher) {
         setup()
         drawFirst()
         vm.onToggleCameraFacing()
@@ -638,8 +641,8 @@ class NearestEdgePlaneTest {
         dispatcher.scheduler.advanceUntilIdle() // E's scan lands
         vm.onSceneOrbit(0.9f, 0.3f)
         val before = ui().layers.size
-        assertTrue(vm.adoptViewPlaneForStroke())
-        assertEquals("moved, not a new layer", before, ui().layers.size)
+        assertFalse(vm.adoptViewPlaneForStroke())
+        assertEquals("not moved, no new layer", before, ui().layers.size)
         assertEquals("E", ui().activeLayerId)
     }
 
@@ -657,12 +660,13 @@ class NearestEdgePlaneTest {
     }
 
     @Test
-    fun `an empty sketch layer is moved onto the plane, not duplicated by a new layer`() = runTest(dispatcher) {
+    fun `an empty sketch layer is not reused for a plane, a new layer takes it`() = runTest(dispatcher) {
         setup()
         vm.onSceneOrbit(0.5f, 0.1f)
         val before = ui().layers.size
         assertTrue(vm.adoptViewPlaneForStroke())
-        assertEquals("the first stroke moved L onto the plane", before, ui().layers.size)
+        assertEquals("the first stroke made a layer, L is not moved", before + 1, ui().layers.size)
+        assertFalse(ui().layers.first { it.id == "L" }.isPlacedIn3D)
     }
 
     // ── A saved sketch layer whose bitmap is not decoded yet is unknown, not empty ──

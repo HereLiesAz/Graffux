@@ -516,6 +516,12 @@ data class EditorUiState(
     val layers: List<Layer> = emptyList(),
     val backgroundBitmap: Bitmap? = null,
     val activeLayerId: String? = null,
+    /**
+     * Layers selected together (spec/3d-plane-layers.md, section 3). Session only, never saved. Empty means plain
+     * single selection by [activeLayerId]; when not empty, [activeLayerId] is a member (the one touched last). Read it
+     * through [effectiveSelectedLayerIds], which also drops ids that are gone.
+     */
+    val selectedLayerIds: Set<String> = emptySet(),
     val activePanel: EditorPanel = EditorPanel.NONE,
     // FIX: Default to NONE so transform gestures are always the baseline
     val activeTool: Tool = Tool.NONE,
@@ -851,3 +857,14 @@ data class DrawPlaneDepth(
         )
     }
 }
+
+/**
+ * The layers an operation acts on: [EditorUiState.selectedLayerIds] without ids no longer in the stack, or, when
+ * that is empty or lacks the active layer (a write that bypassed the reducer), just the active layer.
+ */
+val EditorUiState.effectiveSelectedLayerIds: Set<String>
+    get() {
+        val live = selectedLayerIds.filterTo(LinkedHashSet()) { id -> layers.any { it.id == id } }
+        val active = activeLayerId
+        return if (live.isNotEmpty() && (active == null || active in live)) live else setOfNotNull(active)
+    }

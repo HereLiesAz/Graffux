@@ -1,6 +1,6 @@
 # Plane layers: selection by layer, duplicate, 3D Move and Transform
 
-Status: design only. No code changes in this PR. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
+Status: P1 and P2 (with the duplicate of P5, view-model only) are implemented; the rest is design. Implemented: every plane adoption makes a new layer `Plane N` (`plane_layer_name`), `EditorUiState.selectedLayerIds` with `ToggleLayerSelect`, `SelectLayerRange`, `ClearLayerSelection`, `SetLayerSelection`, and `EditorViewModel.onDuplicateSelected` (`onLayerDuplicated` is its N = 1 case). No text entry anywhere: naming is automatic. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
 depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
 
 ## Constraint: numeric entry is a ScrubField
