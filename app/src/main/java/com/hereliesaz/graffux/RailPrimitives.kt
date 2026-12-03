@@ -162,8 +162,11 @@ internal fun logoClearanceFor(railGrowth: Dp): Dp =
  */
 private val RailItemGap = Gx.Space.s2
 
-/** The rails' and the top bar's outline: square, like every other panel (Gx.Corner.Panel). */
-internal val RailPillShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Panel
+/**
+ * The rails' and the top bar's outline: a pill, fully round at both ends (Gx.Corner.Pill, a 50% radius, so it
+ * stays round as the rail widens with font scale). Every other panel and menu stays square.
+ */
+internal val RailPillShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Pill
 
 /** The pill's inner padding along its length (a vertical rail's top and bottom; the top bar's ends). */
 internal val RailPillPadding = 5.dp
@@ -182,7 +185,7 @@ private val ButtonShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Contr
 
 /**
  * A vertical rail: as tall as its buttons, never taller than the space it is given (it scrolls
- * then), square at both ends.
+ * then), round at both ends.
  */
 @Suppress("FunctionNaming")
 @Composable
@@ -211,7 +214,7 @@ internal fun RailPill(
 
 /**
  * A horizontal rail (the rail designer's top and bottom edges): as wide as its buttons, never wider than the space
- * it is given (it scrolls then), [RailWidth] tall, square at both ends; the same surface as [RailPill], and a
+ * it is given (it scrolls then), [RailWidth] tall, round at both ends; the same surface as [RailPill], and a
  * registered chrome obstacle likewise.
  */
 @Suppress("FunctionNaming")

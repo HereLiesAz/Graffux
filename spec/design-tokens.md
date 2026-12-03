@@ -8,7 +8,7 @@ draws with. A new number belongs there first.
 | `Gx.Space` | `s2 s4 s8 s12 s16 s24` | padding, gaps, `Spacer`, stroke-like widths of 2dp |
 | `Gx.Hit` | `Min` 48dp, `Large` 64dp | every touch target; `forScale` picks the larger at font scale 1.5 or with big controls |
 | `Gx.Type` | `Label` 12sp, `Body` 14sp, `Title` 16sp (+ line heights) | every `fontSize` in chrome |
-| `Gx.Corner` | `Panel` (square), `Control` (2dp) | every rounded shape; discs and knobs stay `CircleShape` |
+| `Gx.Corner` | `Panel` (square), `Control` (2dp), `Pill` (50%, fully round) | every rounded shape; `Pill` is for the rails and the top bar only, every other panel and menu is `Panel`; discs and knobs stay `CircleShape` |
 | `Gx.Icon` | `Small` 18dp, `Medium` 20dp | inline glyphs |
 | `Gx.Strokes` | `hair` 1dp, `heavy` 2dp (3 and 4 in high contrast via `LocalStrokes`) | borders and rules |
 | `Gx.Mark.Selection` | ring `width` 2dp, `offset` `Gx.Space.s2`, drawn in `onSurface` ink | live selection and linked layer ring |

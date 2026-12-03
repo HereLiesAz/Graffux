@@ -37,6 +37,9 @@ object Gx {
     object Corner {
         val Panel: Shape = RectangleShape
         val Control: Shape = RoundedCornerShape(Radius.r2)
+
+        /** Fully round ends whatever the length or the width (it grows with font scale): the rails' and the top bar's pill. */
+        val Pill: Shape = RoundedCornerShape(percent = 50)
     }
 
     /** Three text sizes carry the whole hierarchy. */
