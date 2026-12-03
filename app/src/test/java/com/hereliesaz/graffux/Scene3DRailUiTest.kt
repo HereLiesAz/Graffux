@@ -180,11 +180,11 @@ class Scene3DRailUiTest {
         }
         val toggle = rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID")
         toggle.assertExists()
-        // On by default (a saved choice is not kept: the toggle is view state, never stored).
-        assertEquals(true, vm.uiState.value.surfaceGridVisible)
+        // Off by default (the guide is explicit; a saved choice is not kept: the toggle is view state, never stored).
+        assertEquals(false, vm.uiState.value.surfaceGridVisible)
         toggle.performClick()
         rule.waitForIdle()
-        assertEquals(false, vm.uiState.value.surfaceGridVisible)
+        assertEquals(true, vm.uiState.value.surfaceGridVisible)
         rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").assertExists()
         // In a project with a 3D group the button is there on any layer: its drag sets the draw distance.
         rule.runOnIdle { vm.onLayerActivated("x") }
@@ -247,7 +247,7 @@ class Scene3DRailUiTest {
         rule.onNodeWithTag("rail.$CANVAS_GRID_RAIL_ID").assertDoesNotExist()
         rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").performClick()
         rule.waitForIdle()
-        assertEquals(false, vm.uiState.value.surfaceGridVisible)
+        assertEquals(true, vm.uiState.value.surfaceGridVisible)
         assertEquals(true, vm.uiState.value.canvasGridVisible)
     }
 
@@ -299,7 +299,7 @@ class Scene3DRailUiTest {
         showRail(vm) { menus++ }
         rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").performClick()
         rule.waitForIdle()
-        assertEquals(false, vm.uiState.value.surfaceGridVisible)
+        assertEquals(true, vm.uiState.value.surfaceGridVisible)
         assertEquals(null, vm.uiState.value.drawPlane)
         rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").performTouchInput { longClick() }
         rule.waitForIdle()

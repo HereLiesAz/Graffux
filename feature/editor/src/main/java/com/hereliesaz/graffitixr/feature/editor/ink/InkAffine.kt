@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor.ink
 
+import com.hereliesaz.graffitixr.common.model.ExportRect
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -124,25 +125,17 @@ internal data class InkAffine(
         }
 
         /**
-         * World → exported document pixels: the artboard (the document's aspect fit and centred in
-         * the [canvasWidth]×[canvasHeight] world, exactly as
-         * [com.hereliesaz.graffitixr.feature.editor.export.artboardRect] and the on-screen frame
-         * place it) stretched onto [docWidth]×[docHeight]. What the Ink SVG export draws through,
-         * so its paths land where the same stroke sits in the exported PNGs.
+         * World → exported document pixels: the export region [rect] (its place in the world, as
+         * [com.hereliesaz.graffitixr.common.model.ExportRegions.resolve] gives it) stretched onto the
+         * [ExportRect.outWidth] x [ExportRect.outHeight] pixels it writes. What the Ink SVG export draws
+         * through, so its paths land where the same stroke sits in the exported PNGs.
          */
-        fun worldToDocument(canvasWidth: Int, canvasHeight: Int, docWidth: Int, docHeight: Int): InkAffine {
-            val rect = com.hereliesaz.graffitixr.feature.editor.export.artboardRect(
-                canvasWidth, canvasHeight, docWidth, docHeight,
-            )
-            val left = rect.first()
-            val top = rect.component2()
-            val w = rect.component3()
-            val h = rect.last()
-            val degenerate = minOf(w, h) <= 0f || minOf(docWidth, docHeight) <= 0
+        fun worldToDocument(rect: ExportRect): InkAffine {
+            val degenerate = minOf(rect.width, rect.height) <= 0f || minOf(rect.outWidth, rect.outHeight) <= 0
             if (degenerate) return IDENTITY
-            val sx = docWidth / w
-            val sy = docHeight / h
-            return InkAffine(sx, 0f, -left * sx, 0f, sy, -top * sy)
+            val sx = rect.outWidth / rect.width
+            val sy = rect.outHeight / rect.height
+            return InkAffine(sx, 0f, -rect.left * sx, 0f, sy, -rect.top * sy)
         }
 
         private const val MIN_SCALE = 1e-4f

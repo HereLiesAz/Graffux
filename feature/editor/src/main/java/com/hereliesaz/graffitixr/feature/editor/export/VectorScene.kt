@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor.export
 
+import com.hereliesaz.graffitixr.common.model.ExportRect
 import com.hereliesaz.graffitixr.common.model.FrameOps
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.LayerNode
@@ -187,25 +188,25 @@ object VectorScene {
         layers.filter { it.isFrame && it.parentId == null && it.isVisible }.map { it.id }
 
     /**
-     * The page for the document's artboard: [docW] x [docH], the artboard cut from the canvas the
-     * way ExportManager.compositeToDocument cuts it, with every layer over [backgroundArgb] (the
-     * canvas background the PNG export composites over; transparent adds nothing). A [crop] is
-     * applied as the PNG export applies it: its rotation, flips and rectangle as the page's
-     * transform and size; a perspective crop, which no affine map can express, makes the page one
-     * image of the PNG render (from [raster]).
+     * The page for the document: the export region [rect] (its place in the canvas, and the [ExportRect.outWidth] x
+     * [ExportRect.outHeight] pixels it writes), cut from the canvas the way ExportManager.compositeToDocument cuts it,
+     * with every layer over [backgroundArgb] (the workspace colour the PNG export composites over; transparent adds
+     * nothing). A region outside the canvas is placed where it lies. A [crop] is applied as the PNG export applies it:
+     * its rotation, flips and rectangle as the page's transform and size; a perspective crop, which no affine map can
+     * express, makes the page one image of the PNG render (from [raster]).
      */
     fun documentPage(
         name: String,
         layers: List<Layer>,
         canvasW: Float,
         canvasH: Float,
-        docW: Int,
-        docH: Int,
+        rect: ExportRect,
         crop: DocumentCrop? = null,
         backgroundArgb: Int = 0,
         raster: VectorRasterizer? = null,
     ): VectorPage {
-        val rect = artboardRect(canvasW.toInt(), canvasH.toInt(), docW, docH)
+        val docW = rect.outWidth
+        val docH = rect.outHeight
         val activeCrop = crop?.takeIf { !it.isIdentity && docW > 0 && docH > 0 }
         if (activeCrop != null && (activeCrop.vertical != 0f || activeCrop.horizontal != 0f)) {
             raster?.document()?.let { img ->
@@ -213,36 +214,49 @@ object VectorScene {
                 return VectorPage(name, b.width.toFloat(), b.height.toFloat(), Affine.IDENTITY, listOf(image(img, b.width, b.height)))
             }
         }
+        val nodes = documentNodes(layers, canvasW, canvasH, rect, raster, backgroundArgb)
         if (activeCrop == null) {
-            val s = if (rect[2] > 0f) docW / rect[2] else 1f
-            val root = Affine.translate(-rect[0], -rect[1]).then(Affine.scale(s))
-            return VectorPage(name, docW.toFloat(), docH.toFloat(), root, documentNodes(layers, canvasW, canvasH, raster, backgroundArgb))
+            val sx = if (rect.width > 0f) docW / rect.width else 1f
+            val sy = if (rect.height > 0f) docH / rect.height else 1f
+            val root = Affine.translate(-rect.left, -rect.top).then(Affine.scale(sx, sy))
+            return VectorPage(name, docW.toFloat(), docH.toFloat(), root, nodes)
         }
         // DocumentCropRender.render: through the crop's matrix, cut to its rectangle, scaled to its
         // share of the document's resolution.
-        val left = rect[0] + activeCrop.left * rect[2]
-        val top = rect[1] + activeCrop.top * rect[3]
-        val cropW = (activeCrop.right - activeCrop.left) * rect[2]
-        val cropH = (activeCrop.bottom - activeCrop.top) * rect[3]
+        val left = rect.left + activeCrop.left * rect.width
+        val top = rect.top + activeCrop.top * rect.height
+        val cropW = (activeCrop.right - activeCrop.left) * rect.width
+        val cropH = (activeCrop.bottom - activeCrop.top) * rect.height
         val outW = (docW * (activeCrop.right - activeCrop.left)).roundToInt().coerceAtLeast(1)
         val outH = (docH * (activeCrop.bottom - activeCrop.top)).roundToInt().coerceAtLeast(1)
-        val m = CropGeometry.matrix(activeCrop, rect[0] + rect[2] / 2f, rect[1] + rect[3] / 2f, rect[2], rect[3])
+        val m = CropGeometry.matrix(activeCrop, rect.left + rect.width / 2f, rect.top + rect.height / 2f, rect.width, rect.height)
         val root = Affine(m[0], m[3], m[1], m[4], m[2], m[5])
             .then(Affine.translate(-left, -top))
             .then(Affine.scale(if (cropW > 0f) outW / cropW else 1f, if (cropH > 0f) outH / cropH else 1f))
-        return VectorPage(name, outW.toFloat(), outH.toFloat(), root, documentNodes(layers, canvasW, canvasH, raster, backgroundArgb))
+        return VectorPage(name, outW.toFloat(), outH.toFloat(), root, nodes)
     }
 
     /**
-     * The document's top level, over its background. The artboard is cut from the canvas
-     * (ExportManager.compositeToDocument renders the canvas, then crops), so a raster fallback here
-     * renders the canvas, like the PNG.
+     * The document's top level, over its background, in the area the canvas and the export region [rect] cover
+     * together. The region is cut from the canvas (ExportManager.compositeToDocument renders it, then crops), so a
+     * raster fallback here renders that area, like the PNG, and the background fills it.
      */
-    private fun documentNodes(layers: List<Layer>, canvasW: Float, canvasH: Float, raster: VectorRasterizer?, backgroundArgb: Int): List<VectorNode> {
-        val region = RasterRegion.covering(0f, 0f, canvasW, canvasH)
+    private fun documentNodes(
+        layers: List<Layer>,
+        canvasW: Float,
+        canvasH: Float,
+        rect: ExportRect,
+        raster: VectorRasterizer?,
+        backgroundArgb: Int,
+    ): List<VectorNode> {
+        val l = minOf(0f, rect.left)
+        val t = minOf(0f, rect.top)
+        val r = maxOf(canvasW, rect.left + rect.width)
+        val b = maxOf(canvasH, rect.top + rect.height)
+        val region = RasterRegion.covering(l, t, r, b)
         val nodes = buildSiblings(buildLayerTree(layers), canvasW, canvasH, raster, backgroundArgb, null, region)
         val background = backgroundArgb.takeIf { it != 0 && !nodes.flattenedBackground }
-            ?.let { listOf(backgroundRect(it, canvasW, canvasH)) }.orEmpty()
+            ?.let { listOf(backgroundRect(it, l, t, r, b)) }.orEmpty()
         return background + nodes.nodes
     }
 
@@ -262,9 +276,9 @@ object VectorScene {
         return RasterRegion.covering(b[0], b[1], b[2], b[3])
     }
 
-    private fun backgroundRect(argb: Int, w: Float, h: Float) = VectorNode.Shape(
+    private fun backgroundRect(argb: Int, l: Float, t: Float, r: Float, b: Float) = VectorNode.Shape(
         Affine.IDENTITY, 1f, androidx.compose.ui.graphics.BlendMode.SrcOver, "Background",
-        listOf(PathCmd.Move(0f, 0f), PathCmd.Line(w, 0f), PathCmd.Line(w, h), PathCmd.Line(0f, h), PathCmd.Close),
+        listOf(PathCmd.Move(l, t), PathCmd.Line(r, t), PathCmd.Line(r, b), PathCmd.Line(l, b), PathCmd.Close),
         argb.toLong() and 0xFFFFFFFFL, null, 0f,
     )
 

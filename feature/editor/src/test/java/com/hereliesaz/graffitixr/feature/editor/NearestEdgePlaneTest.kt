@@ -261,7 +261,7 @@ class NearestEdgePlaneTest {
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + sketch("E", blank)))
         vm.putLayerBaseForTest("E", blank)
         vm.onLayerActivated("E")
-        vm.onToggleSurfaceGrid()
+        vm.onToggleCameraFacing()
         dispatcher.scheduler.advanceUntilIdle() // E's scan lands: without it E is unknown, not known empty
         vm.onSceneOrbit(0.9f, 0.3f)
         assertTrue("the planes have an edge that is not the pivot's depth", kotlin.math.abs(expectedEdge(setOf("L")) - pivotDepth()) > 1f)
@@ -288,7 +288,7 @@ class NearestEdgePlaneTest {
         runTest(dispatcher) {
             setup()
             drawFirst()
-            vm.onToggleSurfaceGrid()
+            vm.onToggleCameraFacing()
             vm.onSceneOrbit(0.9f, 0.3f)
             val count = ui().layers.size
             assertFalse("a layer with art, grid off: no new plane", vm.adoptViewPlaneForStroke())
@@ -632,7 +632,7 @@ class NearestEdgePlaneTest {
     fun `with the grid off a blank sketch layer with its uri moves onto the view plane`() = runTest(dispatcher) {
         setup()
         drawFirst()
-        vm.onToggleSurfaceGrid()
+        vm.onToggleCameraFacing()
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + sketch("E", blank())))
         vm.onLayerActivated("E")
         dispatcher.scheduler.advanceUntilIdle() // E's scan lands
@@ -647,7 +647,7 @@ class NearestEdgePlaneTest {
     fun `with the grid off an unknown blank sketch layer is left alone until its scan lands`() = runTest(dispatcher) {
         setup()
         drawFirst()
-        vm.onToggleSurfaceGrid()
+        vm.onToggleCameraFacing()
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + sketch("E", blank())))
         vm.onLayerActivated("E")
         vm.onSceneOrbit(0.9f, 0.3f)
@@ -710,7 +710,7 @@ class NearestEdgePlaneTest {
     @Test
     fun `with the grid off a reopened layer not yet decoded is not moved onto the view plane`() = runTest(dispatcher) {
         reopenedUndecoded()
-        vm.onToggleSurfaceGrid()
+        vm.onToggleCameraFacing()
         val before = poseOf("E")
         val count = ui().layers.size
         assertFalse("unknown: nothing happens with the grid off", vm.adoptViewPlaneForStroke())

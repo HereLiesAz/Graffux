@@ -727,7 +727,7 @@ Full design: `spec/3d-space.md`. Puppetry (joints, rigidity, soft bodies, keyfra
   stored profile is where the sheet was seen and paint on it is placed (through `flatSurfaceModel`) as before; declined
   for a group that holds another surface, a chain that cannot be inverted, or a rebuild off by more than 0.25 px. Nothing is stored: the hand-placed
   point (`manualPivot`, saved as `GraffitiProject.orbitPivot` in format 13) was removed; the key is still read, ignored
-  and no longer written. The wire mesh (`surfaceGridVisible`) is on by default; it was never persisted. See spec/3d-space.md.
+  and no longer written. The wire mesh (`surfaceGridVisible`) is off by default (an explicit guide); it was never persisted. See spec/3d-space.md.
 - **Ready-made surfaces (add-on packs).** A `type: "surface"` asset of an installed azphalt pack is profile-only JSON
   (front/side/top outlines in the unit box). `SurfacePayload` (`:core:common`, scene) is the strict parser and
   `toProfile` the mapping into a group's `SurfaceProfile`; `ExtensionRepository.installedSurfaceAssets()` and

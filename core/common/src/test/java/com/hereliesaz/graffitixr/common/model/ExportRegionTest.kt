@@ -2,6 +2,7 @@ package com.hereliesaz.graffitixr.common.model
 
 import androidx.compose.ui.geometry.Rect
 import kotlinx.serialization.json.Json
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,5 +79,25 @@ class ExportRegionTest {
             val text = json.encodeToString(ExportRegion.serializer(), it)
             assertEquals(it, json.decodeFromString(ExportRegion.serializer(), text))
         }
+    }
+
+    @Test
+    fun `fitCentred pillarboxes a square document in a landscape world`() {
+        assertArrayEquals(floatArrayOf(500f, 0f, 1000f, 1000f), ExportRegions.fitCentred(2000, 1000, 1000, 1000), 1e-3f)
+    }
+
+    @Test
+    fun `fitCentred letterboxes a wide document in a tall world`() {
+        assertArrayEquals(floatArrayOf(0f, 750f, 1000f, 500f), ExportRegions.fitCentred(1000, 2000, 1000, 500), 1e-3f)
+    }
+
+    @Test
+    fun `fitCentred of a matching aspect fills the world`() {
+        assertArrayEquals(floatArrayOf(0f, 0f, 1000f, 1000f), ExportRegions.fitCentred(1000, 1000, 500, 500), 1e-3f)
+    }
+
+    @Test
+    fun `fitCentred of a degenerate document falls back to the world`() {
+        assertArrayEquals(floatArrayOf(0f, 0f, 800f, 600f), ExportRegions.fitCentred(800, 600, 0, 600), 1e-3f)
     }
 }

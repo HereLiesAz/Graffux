@@ -242,7 +242,7 @@ Order: level 2, then level 1 (vertex texture fetch is core in GLES 3), then flat
 
 ### 10.1 Requirement
 
-**R1 (owner rule, absolute while the grid is on).** R1 applies only with the grid on (the rail's "#" toggle, `EditorUiState.surfaceGridVisible`, on by default); with the grid off nothing is adopted and attribution is `spec/smart-stroke.md`'s. The rail is hidden while a stroke is down, so the grid cannot change between a stroke's start and its lift. With the grid on the user always draws on the surface that faces the camera, for any rotation. After the view is rotated, the next brush stroke is drawn on a **new plane that faces the camera**. The earlier plane keeps its pose unchanged. Drawing is never refused because something was rotated.
+**R1 (owner rule, absolute while the grid is on).** R1 applies only with the grid on (the rail's "#" toggle, `EditorUiState.cameraFacingStrokes`, on by default); with the grid off nothing is adopted and attribution is `spec/smart-stroke.md`'s. The rail is hidden while a stroke is down, so the grid cannot change between a stroke's start and its lift. With the grid on the user always draws on the surface that faces the camera, for any rotation. After the view is rotated, the next brush stroke is drawn on a **new plane that faces the camera**. The earlier plane keeps its pose unchanged. Drawing is never refused because something was rotated.
 
 Precisely:
 

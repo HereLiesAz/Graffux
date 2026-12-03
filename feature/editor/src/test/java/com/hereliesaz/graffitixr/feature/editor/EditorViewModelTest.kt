@@ -2172,9 +2172,8 @@ class EditorViewModelTest {
             com.hereliesaz.graffitixr.common.scene.SurfaceMath
                 .gridGroupIds(it.layers, it.surfaceGridVisible).firstOrNull()
         }
-        // On by default: the wire mesh shows without being asked for.
-        assertEquals("g", grid())
-        viewModel.onToggleSurfaceGrid()
+        // Off by default: no wire-mesh box until the guide is asked for.
+        assertFalse(viewModel.uiState.value.surfaceGridVisible)
         assertEquals(null, grid())
         viewModel.onToggleSurfaceGrid()
         assertEquals("g", grid())

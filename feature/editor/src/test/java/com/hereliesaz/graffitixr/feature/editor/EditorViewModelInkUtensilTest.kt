@@ -527,7 +527,7 @@ class EditorViewModelInkUtensilTest {
         every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         val paintId = hullLayer()
         // Grid off: strokes keep to the surface they touch, a hull painting per view image as before.
-        viewModel.onToggleSurfaceGrid()
+        viewModel.onToggleCameraFacing()
         val plane = ActivePlaneMapping.of(viewModel.uiState.value)
         assertTrue(plane.onHull)
         val row = (0..200).map { Offset(300f + it * 3f, 400f) }
@@ -562,7 +562,7 @@ class EditorViewModelInkUtensilTest {
     fun `with the grid on a hull follows the rule too, a view not facing the camera sends the stroke away`() {
         every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         val paintId = hullLayer()
-        assertTrue(viewModel.uiState.value.surfaceGridVisible)
+        assertTrue(viewModel.uiState.value.cameraFacingStrokes)
         // Even with its side face head-on (front edge-on): the grid-on rule has no hull exception.
         viewModel.setSceneCameraForTest(cameraAt(85f, 0f))
         val before = viewModel.uiState.value.layers.map { it.id }
@@ -578,7 +578,7 @@ class EditorViewModelInkUtensilTest {
     fun `with the grid off a hull keeps per-view paint at any camera, no new plane`() {
         every { context.filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
         hullLayer()
-        viewModel.onToggleSurfaceGrid()
+        viewModel.onToggleCameraFacing()
         viewModel.setSceneCameraForTest(cameraAt(85f, 0f))
         val before = viewModel.uiState.value.layers.map { it.id }
         assertFalse(viewModel.adoptViewPlaneForStroke())

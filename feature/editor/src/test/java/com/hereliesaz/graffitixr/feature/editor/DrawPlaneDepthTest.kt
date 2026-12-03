@@ -580,8 +580,8 @@ class DrawPlaneDepthTest {
     fun `with the grid off nothing is attributed to a camera-facing plane, surface art and placed layers stay as they are`() =
         runTest(dispatcher) {
             val seen = surfaceNotices()
-            vm.onToggleSurfaceGrid()
-            assertFalse(ui().surfaceGridVisible)
+            vm.onToggleCameraFacing()
+            assertFalse(ui().cameraFacingStrokes)
             assertFalse("surface paint", vm.adoptViewPlaneForStroke())
             vm.onLayerActivated("L")
             assertFalse("a layer with art", vm.adoptViewPlaneForStroke())
@@ -598,7 +598,7 @@ class DrawPlaneDepthTest {
     @Test
     fun `with the grid off an empty layer still takes the view plane, as it always did`() = runTest(dispatcher) {
         setup()
-        vm.onToggleSurfaceGrid()
+        vm.onToggleCameraFacing()
         val empty = Layer(id = "E", name = "E")
         vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + empty))
         vm.onLayerActivated("E")
@@ -679,10 +679,10 @@ class DrawPlaneDepthTest {
             setup(withSurfacePaint = true)
             vm.onLayerActivated("W")
             vm.onSceneOrbit(0.4f, 0f)
-            vm.onToggleSurfaceGrid()
+            vm.onToggleCameraFacing()
             assertFalse("grid off", vm.adoptViewPlaneForStroke())
             assertEquals(3, ui().layers.size)
-            vm.onToggleSurfaceGrid()
+            vm.onToggleCameraFacing()
             assertTrue("grid on", vm.adoptViewPlaneForStroke())
             val made = ui().layers.first { it.id == ui().activeLayerId }
             assertNull(made.parentId)

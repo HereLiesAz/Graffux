@@ -72,7 +72,7 @@ data class ExportRect(
     val outHeight: Int,
     val fitsWorld: Boolean,
 ) {
-    /** `[left, top, width, height]`, the array shape `artboardRect` returns. */
+    /** `[left, top, width, height]`, the array shape [ExportRegions.fitCentred] returns. */
     fun toArray(): FloatArray = floatArrayOf(left, top, width, height)
 }
 

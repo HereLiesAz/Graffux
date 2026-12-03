@@ -1,5 +1,9 @@
 package com.hereliesaz.graffitixr.feature.editor.ink
 
+import com.hereliesaz.graffitixr.common.model.ExportRect
+import com.hereliesaz.graffitixr.common.model.ExportRegion
+import com.hereliesaz.graffitixr.common.model.ExportRegions
+import com.hereliesaz.graffitixr.common.model.ExportSources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +15,9 @@ class InkSvgExportTest {
     @Test
     fun worldToDocumentMapsTheArtboardCornersOntoTheDocument() {
         // A 1000x2000 world with a square document: the artboard is 1000x1000, centred vertically.
-        val t = InkAffine.worldToDocument(1000, 2000, 500, 500)
+        val t = InkAffine.worldToDocument(
+            ExportRegions.resolve(ExportRegion.Explicit(500, 500), ExportSources(1000, 2000)),
+        )
         assertEquals(0f, t.mapX(0f, 500f), 1e-4f)
         assertEquals(0f, t.mapY(0f, 500f), 1e-4f)
         assertEquals(500f, t.mapX(1000f, 1500f), 1e-4f)
@@ -20,7 +26,19 @@ class InkSvgExportTest {
 
     @Test
     fun worldToDocumentDegradesToIdentity() {
-        assertEquals(InkAffine.IDENTITY, InkAffine.worldToDocument(1000, 1000, 0, 0))
+        assertEquals(InkAffine.IDENTITY, InkAffine.worldToDocument(ExportRect(0f, 0f, 0f, 0f, 0, 0, fitsWorld = false)))
+    }
+
+    @Test
+    fun worldToDocumentPlacesARegionAwayFromTheOrigin() {
+        val rect = ExportRegions.resolve(
+            ExportRegion.ContentBounds,
+            ExportSources(1000, 1000, content = androidx.compose.ui.geometry.Rect(-200f, 300f, 0f, 400f)),
+        )
+        val t = InkAffine.worldToDocument(rect)
+        assertEquals(0f, t.mapX(-200f, 300f), 1e-4f)
+        assertEquals(200f, t.mapX(0f, 400f), 1e-4f)
+        assertEquals(100f, t.mapY(0f, 400f), 1e-4f)
     }
 
     @Test

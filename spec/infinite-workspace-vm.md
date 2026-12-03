@@ -51,22 +51,38 @@ reference box the mask rasteriser fits a layer's frame into. `isUsable` and `blo
 overloads remain). The default sheet fits the layer content when there is any and only falls back to a
 share of the view in an empty project, so the surface box no longer fits a canvas.
 
+## Vector and ink export
+
+`VectorScene.documentPage` takes the resolved `ExportRect`, so the SVG/PDF page sits at the region's own place in the
+world (a content, frame or selection region outside the display-sized world included); its raster area and background
+cover the world and the region together. `InkAffine.worldToDocument(ExportRect)` maps ink strokes the same way, per
+stroke canvas size. `artboardRect` is gone: `DocumentCropRender.render` takes the region's rectangle, and
+`ExportManager.compositeToDocument` with no region resolves an `Explicit` one itself.
+
+## Surface guide default
+
+`EditorUiState.surfaceGridVisible` defaults to false. It is session state, never persisted, so there is no saved
+value to migrate and a project that turned it on starts the next session with it off like every other. The rail's
+"#" and the long-press menu still toggle it, and only it. The camera-facing stroke rule (R1) is the separate
+`cameraFacingStrokes` flag, default true, so users who never toggle see no change in how strokes land. The mesh helpers `SurfaceLook.fill` and `SurfaceMath.fillGroupIds/passFillGroups/
+fillTriangles/fillKey` are deleted.
+
 ## Not yet done
 
 - Shims removed by the APP follow-up: `vm.setDocumentSize`, `EditorIntent.SetDocumentSize`,
   `EditorUiState.documentWidth/documentHeight`, `exportFrameRect`, and every app/feature reader of them. The
   Crop tab, the Crop-tab canvas modifier (`documentCrop`), the poster size and the layer menu's frame-size
   fallback read the region (`cropBoundsRect/cropBoundsSize`, `legacyWidth/legacyHeight`).
-- The 3D canvas-coloured surface fill (`SurfaceFill`) is gone from the screen. Its pure helpers
-  (`SurfaceLook.fill`, `SurfaceMath.fillGroupIds/passFillGroups/fillTriangles/fillKey`) have no caller left.
-- `EditorUiState.surfaceGridVisible` still defaults to true, so every surface group shows its wire mesh until
-  the user turns it off. Only an explicit guide should show by default: flip the default (VM lane).
-- Vector (SVG/PDF) export places the page by the region's aspect, centred, not at the region's place
-  (`VectorScene.documentPage`, `artboardRect`, outside this lane).
-- `artboardRect` and `compositeToDocument(docW, docH)` remain for `Explicit` (ExportManager, VectorScene,
-  `DocumentCropRender.render`, `InkAffine`); delete them with the export path that uses them.
+- `compositeToDocument(docW, docH)` still takes the size beside the region: a null region means the
+  centred fit of an explicit size, which `ExportRegions.resolve` computes. Fold it into the region.
 - `resolveSession` no longer clamps the restored view (no artboard or canvas parameters).
-- `Selection.canvasSize`, `SelectionMask` and the wand-surface staleness guards still use a reference box.
+- `Selection.canvasSize` stays, on purpose. It is not a bound (nothing gates on it) but the coordinate frame of
+  the stored rings: they are in the on-screen canvas's pixels (`EditorUiState.canvasSize`, the view), and
+  `SelectionMask` / `SelectionGeometry` fit a layer's frame into that box to rasterise them. The wand and
+  surface-selection staleness guards (`selection.canvasSize == st.canvasSize`, `tracedOn`) compare it to the live
+  view so a traced mask from another viewport size is dropped, not mis-placed. Removing it means storing rings
+  in world pixels and changing every ring producer (lasso, wand, surface footprints, `traceMaskRings`) and the
+  rasteriser together, which changes stored selections and needs the engine and app lanes. Not safe here.
 - 3D poses are still stored relative to the view-sized box (`LayerExtent` carries it); making that box a
   true per-layer extent changes stored poses and the renderers, which need the engine and app lanes.
 - Content bounds ignore nested group transforms; the 3D scene export clips to the display-sized world.
