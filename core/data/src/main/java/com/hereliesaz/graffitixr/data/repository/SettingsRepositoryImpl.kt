@@ -155,6 +155,20 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
+    private fun sessionKey(projectId: String) = stringPreferencesKey("project_session_$projectId")
+
+    override suspend fun projectSession(projectId: String): String? = try {
+        context.dataStore.data.first()[sessionKey(projectId)]
+    } catch (e: IOException) {
+        null
+    } catch (e: CorruptionException) {
+        null
+    }
+
+    override suspend fun setProjectSession(projectId: String, encoded: String) {
+        update { preferences -> preferences[sessionKey(projectId)] = encoded }
+    }
+
     override val shapeToolMode: Flow<String?> = context.dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { preferences -> preferences[shapeToolModeKey] }

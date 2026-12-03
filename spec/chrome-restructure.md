@@ -237,6 +237,14 @@ core/common/.../UiState.kt                 no new persisted fields; reuse existi
 app/.../SettingsRepositoryImpl.kt (or data layer)   per-project session snapshot store
 ~~~
 
+Status: implemented. The snapshot is `ProjectSession` (`core/common/.../model/ProjectSession.kt`: text codec, plus
+`resolveSession` for the tool fallback and view clamp), stored by `SettingsRepository.projectSession/setProjectSession`
+under `project_session_<id>`. The view model applies it in the project-load path (`applyStoredSession`; a project with
+nothing usable stored gets the defaults, so it never inherits the previous one's) and saves it debounced (750 ms) while
+the project is open, which covers backgrounding without a host hook. `RestoreSession` is the reducer action;
+`ClearProject` resets brush size and view as well as the tool. Not yet wired: deleting a project does not remove its
+stored entry.
+
 Note audit finding 10 (`ClearProject` does not reset `projectHasBackground` or `canvasBackground`): this stage must not
 add a second field with the same flaw. `ClearProject` resets the session snapshot, and the stage's test asserts it.
 

@@ -203,6 +203,15 @@ interface SettingsRepository {
     suspend fun setSwatchesMigrated() {}
 
     /**
+     * The stored session of project [projectId] (tool, brush size, canvas view; see `ProjectSessionCodec`), or null
+     * when none is stored. App-private, never in the `.fux`. Null by default (fakes).
+     */
+    suspend fun projectSession(projectId: String): String? = null
+
+    /** Stores [encoded] as project [projectId]'s session. No-op by default (fakes). */
+    suspend fun setProjectSession(projectId: String, encoded: String) {}
+
+    /**
      * Renames carousel keys ([renames]: old key to new key) in the favourites (keeping order, dropping a duplicate)
      * and in the per-item settings (an existing entry of the new key wins), as one atomic edit. No-op by default.
      */
