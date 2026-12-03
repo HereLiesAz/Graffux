@@ -20,4 +20,14 @@
     <string name="text_placeholder">Say something.</string>
     <string name="text_size">Size %1$d</string>
     <string name="text_tracking">Tracking %1$s em</string>
+    <string name="text_box_width_auto">Box width: auto</string>
+    <string name="text_box_width">Box width %1$d</string>
+    <string name="text_box_auto">Auto width</string>
+    <string name="text_box_auto_on">Auto width ✓</string>
+    <string name="text_box_align_left">Text left</string>
+    <string name="text_box_align_left_on">Text left ✓</string>
+    <string name="text_box_align_center">Text center</string>
+    <string name="text_box_align_center_on">Text center ✓</string>
+    <string name="text_box_align_right">Text right</string>
+    <string name="text_box_align_right_on">Text right ✓</string>
 </resources>

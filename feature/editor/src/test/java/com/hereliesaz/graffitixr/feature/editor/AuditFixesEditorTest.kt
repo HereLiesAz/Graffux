@@ -11,6 +11,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.hereliesaz.graffitixr.data.azphalt.purchase.BuyPrice
 import java.util.Locale
 
 /** The editor-side pieces behind the UI/UX audit fixes. */
@@ -72,8 +73,8 @@ class AuditFixesEditorTest {
 
     @Test
     fun `buy shows the price when the repository sends one`() {
-        assertEquals("Buy", buyLabel(null))
-        assertEquals("Buy · $4.99", buyLabel(PackagePrice(499, "usd")).replace(' ', ' ').let {
+        assertEquals("Buy", buyLabel(null, BuyPrice.Repository, "Buy", "Buy · %1\$s"))
+        assertEquals("Buy · $4.99", buyLabel(PackagePrice(499, "usd"), BuyPrice.Repository, "Buy", "Buy · %1\$s").replace(' ', ' ').let {
             if (Locale.getDefault() == Locale.US) it else "Buy · " + formatPrice(PackagePrice(499, "usd"), Locale.US)
         })
         assertEquals("$4.99", formatPrice(PackagePrice(499, "USD"), Locale.US))

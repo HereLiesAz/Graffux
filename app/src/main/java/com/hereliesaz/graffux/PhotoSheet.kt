@@ -263,7 +263,7 @@ internal object PhotoSheetStyle {
     val Ink = com.hereliesaz.graffitixr.design.theme.Ink
     val Muted = com.hereliesaz.graffitixr.design.theme.AshLight
     val Track = com.hereliesaz.graffitixr.design.theme.Graphite600
-    val HeaderHeight = 44.dp
+    val HeaderHeight = Gx.Hit.Min
 
     /** A slider row narrower than this stacks its track under its label and value. */
     val StackedRow = 200.dp
@@ -274,8 +274,8 @@ internal object PhotoSheetStyle {
     val BodyHeight = 240.dp
 
     /** Curves is taller: on the menu's narrow pane its chips wrap and Levels stacks, and the graph keeps its room. */
-    val CurvesBodyHeight = 352.dp
-    val RowHeight = 44.dp
+    val CurvesBodyHeight = 408.dp
+    val RowHeight = Gx.Hit.Min
 
     /** A slider row narrower than this (the photo pane on a small screen) gives its label less of the width. */
     val NarrowRow = 280.dp
@@ -420,7 +420,7 @@ private fun PhotoHeaderActions(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = Gx.Hit.Min)
             .clip(Gx.Corner.Panel)
             .semantics {
                 role = Role.Button
@@ -448,7 +448,7 @@ private fun EyedropperButton(state: PhotoSheetState, actions: PhotoActions) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(44.dp)
+            .size(Gx.Hit.Min)
             .clip(CircleShape)
             .background(if (on) PhotoSheetStyle.Ink else Color.Transparent)
             .clickable(onClickLabel = pickLabel) {
@@ -473,7 +473,7 @@ private fun CompareButton(actions: PhotoActions) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(44.dp)
+            .size(Gx.Hit.Min)
             .clip(CircleShape)
             .semantics { contentDescription = compareDescription }
             .pointerInput(Unit) {

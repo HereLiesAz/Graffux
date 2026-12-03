@@ -7093,12 +7093,16 @@ class EditorViewModel @Inject constructor(
         val layer = _uiState.value.layers.find { it.id == id } ?: return
         val projectId = _uiState.value.projectId ?: return
         // The undo entry is pushed when the copy lands (below), so a failed duplicate leaves none behind.
-        dispatch(EditorIntent.SetLoading(true, "Duplicating layer…"))
+        // Cancellable: Back during the copy offers to stop it instead of saying it cannot. A stop before the
+        // copy lands leaves the document as it was; once the layer is built, the one main-thread step that adopts
+        // it runs to the end (NonCancellable), so a late Cancel never strands the spinner or half a duplicate.
+        dispatch(EditorIntent.SetLoading(true, "Duplicating layer…", cancellable = true))
 
         viewModelScope.launch(dispatchers.io) {
+            trackCancellable(coroutineContext[Job])
             // A failed copy or write (OOM, disk full) must neither crash the app nor leave the spinner up for
-            // good: the overlay has no Cancel here, so its scrim would swallow every touch. Nothing was added
-            // yet (the layer lands in the one main-thread step at the end), so the document is as it was.
+            // good. Nothing was added yet (the layer lands in the one main-thread step at the end), so the
+            // document is as it was.
             var copy: Bitmap? = null
             try {
                 val currentBitmap = layer.bitmap
@@ -7138,7 +7142,7 @@ class EditorViewModel @Inject constructor(
                 }
 
                 copy = null // from here the layer owns it
-                withContext(dispatchers.main) {
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                     pushHistory()
                     dispatch(EditorIntent.AddLayer(duplicated, resetActivePanel = false))
                     emitMembership(Op.LayerAdd(duplicated))
@@ -7150,6 +7154,7 @@ class EditorViewModel @Inject constructor(
                     dispatch(EditorIntent.SetLoading(false))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
+                copy?.recycle() // copied but never adopted by a layer
                 withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
                     dispatch(EditorIntent.SetLoading(false))
                 }

@@ -149,6 +149,9 @@ class PhotoCropUiTest {
         assertEquals("1:1", crop.aspect)
         val w = (crop.right - crop.left) * docW
         assertEquals(w, (crop.bottom - crop.top) * docH, 1f)
+        // The 48dp rows push the rotate and flip buttons below the pane's visible part: scroll them into view.
+        rule.onNodeWithTag("carousel.sheet").performTouchInput { swipeUp(startY = bottom - 2f, endY = top + 2f) }
+        rule.waitForIdle()
         rule.onNodeWithTag("photo.crop.rotate").performClick()
         rule.onNodeWithTag("photo.crop.fliph").performClick()
         rule.onNodeWithTag("photo.crop.flipv").performClick()

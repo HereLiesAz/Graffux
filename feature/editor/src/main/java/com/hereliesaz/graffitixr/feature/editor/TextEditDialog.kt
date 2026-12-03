@@ -26,7 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.model.TextBoxAlign
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.AppBottomSheet
@@ -38,6 +42,10 @@ private val TEXT_COLORS = listOf(
     Color.White, Color.Black, Color.Red, Color(0xFFFF9800),
     Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta,
 )
+
+/** The width a box starts at when "Auto width" is switched off, and the slider's range (the view model clamps to 16..2000). */
+internal const val TEXT_BOX_DEFAULT_DP = 240f
+internal val TEXT_BOX_SLIDER_RANGE = 16f..1000f
 
 /**
  * Edits a text layer's content, font, size, kerning, colour, and bold/italic/outline/drop-shadow
@@ -55,6 +63,10 @@ fun TextEditDialog(
     initialItalic: Boolean,
     initialHasOutline: Boolean,
     initialHasDropShadow: Boolean,
+    /** The box width in dp, null for auto (no wrap); see spec/text-box.md. */
+    initialBoxWidthDp: Float?,
+    /** Where lines sit inside the box; not the layer's place on the artboard ([onAlign]). */
+    initialTextAlign: TextBoxAlign,
     onTextChange: (String) -> Unit,
     onFontChange: (String) -> Unit,
     onSizeChange: (Float) -> Unit,
@@ -70,6 +82,9 @@ fun TextEditDialog(
     onColorChange: (Int) -> Unit,
     onStyleChange: (bold: Boolean, italic: Boolean, hasOutline: Boolean, hasDropShadow: Boolean) -> Unit,
     onAlign: (AlignMode) -> Unit,
+    /** One call per change (a slider drag reports when it ends), since each is an undo step. */
+    onBoxWidthChange: (Float?) -> Unit,
+    onTextAlignChange: (TextBoxAlign) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initialText) }
@@ -83,6 +98,8 @@ fun TextEditDialog(
     var hasDropShadow by remember { mutableStateOf(initialHasDropShadow) }
     // True from the first onValueChange of a drag until onValueChangeFinished — see
     // LayerOptionsDialog's identical isDraggingOpacity for why a stock Slider needs this.
+    var boxWidth by remember { mutableStateOf(initialBoxWidthDp) }
+    var textAlign by remember { mutableStateOf(initialTextAlign) }
     var isDraggingSize by remember { mutableStateOf(false) }
     var isDraggingKerning by remember { mutableStateOf(false) }
 
@@ -133,6 +150,48 @@ fun TextEditDialog(
                     onValueChangeFinished = { isDraggingKerning = false; onKerningCommit() },
                     valueRange = -0.2f..1f,
                 )
+
+                // Box width: auto (as wide as the widest line, no wrap) or a width the text wraps at. The slider
+                // reports once, when the drag ends, so a drag is one undo step.
+                val autoWidth = boxWidth == null
+                Text(
+                    if (autoWidth) stringResource(R.string.text_box_width_auto)
+                    else stringResource(R.string.text_box_width, boxWidth!!.roundToInt()),
+                )
+                GraffuxButton(
+                    text = if (autoWidth) stringResource(R.string.text_box_auto_on) else stringResource(R.string.text_box_auto),
+                    onClick = {
+                        boxWidth = if (autoWidth) TEXT_BOX_DEFAULT_DP else null
+                        onBoxWidthChange(boxWidth)
+                    },
+                    shape = GraffuxButtonShape.RECTANGLE,
+                    modifier = Modifier.testTag("text.box.auto").semantics { selected = autoWidth },
+                )
+                Slider(
+                    value = (boxWidth ?: TEXT_BOX_DEFAULT_DP).coerceIn(TEXT_BOX_SLIDER_RANGE),
+                    onValueChange = { boxWidth = it },
+                    onValueChangeFinished = { boxWidth?.let { onBoxWidthChange(it) } },
+                    valueRange = TEXT_BOX_SLIDER_RANGE,
+                    enabled = !autoWidth,
+                    modifier = Modifier.testTag("text.box.width"),
+                )
+
+                // How the lines sit inside the box (the buttons further down place the whole layer on the artboard).
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
+                    listOf(
+                        Triple(TextBoxAlign.LEFT, R.string.text_box_align_left, R.string.text_box_align_left_on),
+                        Triple(TextBoxAlign.CENTER, R.string.text_box_align_center, R.string.text_box_align_center_on),
+                        Triple(TextBoxAlign.RIGHT, R.string.text_box_align_right, R.string.text_box_align_right_on),
+                    ).forEach { (value, label, labelOn) ->
+                        val on = textAlign == value
+                        GraffuxButton(
+                            text = stringResource(if (on) labelOn else label),
+                            onClick = { textAlign = value; onTextAlignChange(value) },
+                            shape = GraffuxButtonShape.RECTANGLE,
+                            modifier = Modifier.testTag("text.align.${value.name.lowercase()}").semantics { selected = on },
+                        )
+                    }
+                }
 
                 // Colour swatches.
                 Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
@@ -186,7 +245,7 @@ fun TextEditDialog(
                     )
                 }
 
-                // Layer alignment on the artboard.
+                // The layer's place on the artboard (not the lines inside its box, above).
                 Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     GraffuxButton(
                         text = stringResource(R.string.text_left),

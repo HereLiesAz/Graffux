@@ -26,12 +26,14 @@ enum class GraffuxButtonShape { RECTANGLE, SQUARE, NONE, NONE_SQUARE }
 /**
  * Minimum height for a full-width [GraffuxButton] in a card action row, so a row of them lines up with
  * the card's own text rather than standing taller than it. A minimum, never a fixed height: at a large
- * font scale the label needs more room, and a fixed 32dp cut it off (use `heightIn(min = ...)`).
+ * font scale the label needs more room, and a fixed 32dp cut it off (use `heightIn(min = ...)`). It is the 48dp
+ * touch target ([Gx.Hit.Min]); at a large font scale or with big controls the callers' `heightIn` lets it grow.
  */
-val FullWidthButtonHeight = 32.dp
+val FullWidthButtonHeight = Gx.Hit.Min
 
 private val ButtonShape = Gx.Corner.Control
-// 14 x 6dp is what lets a label sit in the 32dp full-width button (GraffuxButtonUiTest pins it): not on the grid on purpose.
+// 14 x 6dp is what lets a label sit in the 48dp full-width button (GraffuxButtonUiTest pins it): not on the grid
+// on purpose.
 private val DefaultPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
 
 /**
