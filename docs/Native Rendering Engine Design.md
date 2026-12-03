@@ -445,7 +445,7 @@ the only place tier values live) and stores the tier keyed by GPU+driver and app
 
 When it runs is tied to the **mandatory project dialog** (`ProjectGateDialog`), shown whenever
 there is no project to work in (first launch with no projects, and File > New). With no project open the app draws the
-gate's state as the first-run front door (`FrontDoor`: "Draw. Or pull in a photo.", Draw or Pull in a photo) instead of
+gate's state as the first-run front door (`FrontDoor`: "Draw. Or pull in a photo.", Photo or Blank) instead of
 the form; the gate state, its calibration and its Save path are the same, and File > New over an open project still
 shows the form. The form has a name
 field, Load… (system picker) and Save. With no project open (the first-run door, or the form

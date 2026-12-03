@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The New project sheet (NewProjectSheet.kt): three presets and the Recent strip. -->
+    <string name="new_sheet_title">New</string>
+    <string name="new_sheet_recent">Recent</string>
+    <string name="new_sheet_preset_screen">Screen</string>
+    <string name="new_sheet_preset_square">Square</string>
+    <string name="new_sheet_preset_wall">Wall or poster</string>
+    <string name="new_sheet_more">More options</string>
+    <string name="new_sheet_open_recent">Open %1$s</string>
+</resources>

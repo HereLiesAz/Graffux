@@ -231,6 +231,9 @@ Topmost first:
    (`paneTitle`, and its line is a heading), and it hosts its own message line: a failed create warns through the
    message host, which would otherwise sit under the opaque door, so the warning is drawn on the door.
    `PROJECT_GATE`: the project dialog while it is cancellable (File > New over an open project): Back cancels.
+   `NEW_SHEET`: the New project sheet (the logo's New, `NewProjectSheet`): Back closes the sheet only, whatever is open
+   behind it (Settings, the Rail designer, a menu). It is a `LightDismiss` open surface that does not answer Back itself
+   (`backCloses = false`); `OwnedBackHandler(NEW_SHEET)` does.
 3. `RAIL_DESIGNER`, then `SETTINGS` (a page opened from Settings parks it, so only one is up).
 4. `HERO_CARD`: an expanded hero card collapses, leaving the sheet.
 5. `EDITOR`: the list: the open surfaces that answer Back, menus, About and Gestures, the workspace toolboxes (an open

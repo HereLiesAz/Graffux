@@ -90,6 +90,7 @@ class BackOrderUiTest {
     private var gateUp by mutableStateOf(false)
     private var gateCancellable by mutableStateOf(true)
     private var surfaceUp by mutableStateOf(false)
+    private var newSheetUp by mutableStateOf(false)
     private var heroCarousel by mutableStateOf(false)
     private val expansion = HeroExpansion()
 
@@ -170,7 +171,7 @@ class BackOrderUiTest {
                         railDesigner = designerOpen,
                         settings = settingsOpen,
                         expandedHeroCard = heroCarousel && expansion.expandedKey != null,
-                    ).top
+                    ).copy(newSheet = newSheetUp).top
                     val layers = modeBackLayersAbove(modes, actions) + listOf(
                         BackLayer(menuOpen) { log += "menu"; menuOpen = false },
                     ) + surfaceBackLayer(surfaceHost) + modeBackLayersBelow(modes, actions)
@@ -201,6 +202,15 @@ class BackOrderUiTest {
                                 )
                             }
                             if (gateUp && !gateCancellable) FrontDoor(busy = false, onDraw = {}, onPhoto = {})
+                            if (newSheetUp) {
+                                NewProjectSheet(
+                                    recent = emptyList(),
+                                    actions = NewProjectActions(
+                                        onPreset = {}, onOpenRecent = {}, onMoreOptions = {},
+                                        onDismiss = { log += "sheet"; newSheetUp = false },
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -333,6 +343,39 @@ class BackOrderUiTest {
         assertEquals(listOf("stop?"), log)
     }
 
+    // ---- New project sheet ----
+
+    @Test fun `the New sheet over Settings closes alone on Back, then Settings closes`() {
+        settingsOpen = true
+        newSheetUp = true
+        compose()
+        back()
+        assertEquals(listOf("sheet"), log)
+        assertTrue("Settings is still up for the next Back", settingsOpen)
+        back()
+        assertEquals(listOf("sheet", "settings"), log)
+    }
+
+    @Test fun `the New sheet over the Rail designer and a menu closes first`() {
+        designerOpen = true
+        menuOpen = true
+        newSheetUp = true
+        compose()
+        back()
+        assertEquals(listOf("sheet"), log)
+        assertTrue(designerOpen)
+        assertTrue(menuOpen)
+    }
+
+    @Test fun `a running operation is still asked about over the New sheet`() {
+        loading = true
+        newSheetUp = true
+        compose()
+        back()
+        assertEquals(listOf("stop?"), log)
+        assertTrue("the sheet stays under the question", newSheetUp)
+    }
+
     // ---- Surface open, mode layers ----
 
     @Test fun `an open surface that answers Back closes on Back, after a menu and before the layers under it`() {
@@ -401,6 +444,8 @@ class BackOrderUiTest {
         assertEquals(BackOwner.SETTINGS, BackOwners(settings = true, expandedHeroCard = true).top)
         assertEquals(BackOwner.RAIL_DESIGNER, BackOwners(railDesigner = true, settings = true).top)
         assertEquals(BackOwner.PROJECT_GATE, BackOwners(cancellableProjectGate = true, railDesigner = true).top)
+        assertEquals(BackOwner.NEW_SHEET, BackOwners(newSheet = true, railDesigner = true, settings = true).top)
+        assertEquals(BackOwner.PROJECT_GATE, BackOwners(newSheet = true, cancellableProjectGate = true).top)
         assertEquals(BackOwner.FRONT_DOOR, BackOwners(frontDoor = true, settings = true).top)
         assertEquals(BackOwner.MODE, BackOwners(longOperationOrHiddenUi = true, cancellableProjectGate = true).top)
     }
