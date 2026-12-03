@@ -174,8 +174,8 @@ internal enum class BackOwner {
 }
 
 /**
- * The Back layer of the open workspace toolboxes ([toolboxIdsOpen]): one Back folds one toolbox (the last open), not all
- * of them, so Back unwinds one thing at a time.
+ * The Back layer of the open workspace toolboxes ([toolboxIdsOpen]): one Back folds one toolbox (the last open),
+ * not all of them, so Back unwinds one thing at a time.
  */
 internal fun toolboxBackLayer(open: List<String>, fold: (String) -> Unit): BackLayer =
     BackLayer(open.isNotEmpty()) { open.lastOrNull()?.let(fold) }

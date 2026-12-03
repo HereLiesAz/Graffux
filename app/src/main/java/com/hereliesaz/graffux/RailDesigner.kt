@@ -245,7 +245,10 @@ internal fun RailDesigner(
                     onChange(RailPresets.oneHand())
                 },
                 enabled = ready,
-                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = 48.dp).testTag(RailDesignerTags.ONE_HAND),
+                modifier = Modifier
+                    .padding(top = Gx.Space.s12)
+                    .heightIn(min = 48.dp)
+                    .testTag(RailDesignerTags.ONE_HAND),
             )
             previousLayout?.let { previous ->
                 GraffuxButton(
@@ -255,7 +258,10 @@ internal fun RailDesigner(
                         previousLayout = null
                     },
                     enabled = ready,
-                    modifier = Modifier.padding(top = Gx.Space.s8).heightIn(min = 48.dp).testTag(RailDesignerTags.RESTORE),
+                    modifier = Modifier
+                        .padding(top = Gx.Space.s8)
+                        .heightIn(min = 48.dp)
+                        .testTag(RailDesignerTags.RESTORE),
                 )
             }
             Text(

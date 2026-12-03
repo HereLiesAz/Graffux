@@ -50,6 +50,7 @@ class PanelClickAwayWiringTest {
     fun `a registration that takes Back or loses its bounds is noticed`() {
         assertTrue(!definitionOk(source().replace("backCloses = false)", "backCloses = true)")))
         assertTrue(!definitionOk(source().replace("trigger = trigger, ", "")))
-        assertTrue(!definitionOk(source().replace("OpenSurfaceKind.LightDismiss, dismiss", "OpenSurfaceKind.Persistent, dismiss")))
+        val persistent = source().replace("OpenSurfaceKind.LightDismiss, dismiss", "OpenSurfaceKind.Persistent, dismiss")
+        assertTrue(!definitionOk(persistent))
     }
 }
