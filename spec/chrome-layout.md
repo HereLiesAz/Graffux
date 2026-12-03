@@ -324,3 +324,25 @@ an offset of its own (a bare number of dp, or the app's bar height copied into a
 below the bar through `belowTopChrome()` (or, for a surface that also avoids the rails, `ChromeRunLayer`, which reads
 the same `LocalTopChromeBottom`). `BelowTopChromeConsumersTest` composes the three overlays under a provided bar bottom
 and checks each sits below it; `ReferenceWindowTest` does the same for the pinned reference thumbnail.
+
+## Touch targets and font scale
+
+The floor is `Gx.Hit.Min` (48dp); `Gx.Hit.forScale(fontScale, bigControls)` answers `Gx.Hit.Large` (64dp) from a font
+scale of `Gx.Hit.LARGE_FONT_SCALE` (1.5) or whenever big controls are on. What is guaranteed, at every font scale:
+
+| Primitive | Guarantee |
+|---|---|
+| `RailButton`, the brush chip, a layer tile and the trash | the touch target is `railTouchFor(fontScale)`: at least 48dp square, 64dp from 1.5x. The drawn face stays `RailButtonSize` (34dp) |
+| `RailPill` / `RailPillRow` | one rail wider (or, for a row, taller) by `railGrowthFor(fontScale)`, so the larger target fits inside the pill |
+| `EditorTopBar`, `SheetMenuButton`, the logo's target | the bar is taller by the same growth; the buttons take the target |
+| `MenuPanel` rows (action, page, check, toggle) | `heightIn(min = menuRowHeight())`: 48dp, 64dp from 1.5x; the row grows past it with its text |
+
+The editor provides the growth once (`LocalRailGrowth`, from `rememberRailGrowth()`) and the room around the rails follows
+it: `RailSurroundings.railGrowth` widens `railInnerInset`, `railRowClearance` and the rail host's edge padding, and
+`MainActivity` adds it to the layers rail's top and bottom insets, the toolboxes' start, the docked panel's logo
+clearance and `LocalTopChromeBottom`. A rail never overlaps what it was placed beside at large text.
+
+Text follows the system font scale everywhere except inside a rail chip, which is held at `MAX_CHIP_FONT_SCALE` (1.3):
+the chip is a fixed face, and its content description carries the full value. `RailAccessibilitySizingUiTest` composes
+each primitive above at 1.0, 1.3, 1.5 and 2.0 and fails if a target is under the minimum, if a pill does not grow with
+its targets, or if the room around the rails does not.

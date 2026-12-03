@@ -41,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,11 +105,20 @@ fun SettingsScreen(
     val renderScale by vm.canvasRenderScale.collectAsStateWithLifecycle()
     val gestureMapping by vm.gestureMapping.collectAsStateWithLifecycle()
     var showNotices by remember { mutableStateOf(false) }
+    var showDefaultBackground by remember { mutableStateOf(false) }
+    val defaultBackground by vm.defaultBackground.collectAsStateWithLifecycle()
     var showDeveloper by remember { mutableStateOf(false) }
     var gpuTestRunning by remember { mutableStateOf(false) }
     var gpuTestResult by remember { mutableStateOf<GpuStampEngineSelfTest.Result?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
+    if (showDefaultBackground) {
+        com.hereliesaz.graffitixr.feature.editor.BackgroundColorDialog(
+            current = androidx.compose.ui.graphics.Color(defaultBackground.toLong() and 0xFFFFFFFFL),
+            onSelect = { vm.setDefaultBackground(it.toArgb()) },
+            onDismiss = { showDefaultBackground = false },
+        )
+    }
     if (showNotices) {
         OpenSourceNotices(onDismiss = { showNotices = false })
     }
@@ -128,6 +138,12 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_background),
             subtitle = stringResource(R.string.settings_background_hint),
             onClick = onBackground,
+        )
+        HorizontalDivider()
+        ActionRow(
+            title = stringResource(R.string.settings_default_background),
+            subtitle = stringResource(R.string.settings_default_background_hint),
+            onClick = { showDefaultBackground = true },
         )
         HorizontalDivider()
         SectionHeader(stringResource(R.string.settings_section_interface), top = Gx.Space.s8)

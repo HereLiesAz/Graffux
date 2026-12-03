@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,6 +45,66 @@ internal fun frontDoorApplies(gate: ProjectGateState): Boolean = !gate.cancellab
  */
 internal fun frontDoorPhotosReady(pending: List<android.net.Uri>, gate: ProjectGateState?): Boolean =
     pending.isNotEmpty() && gate != null && frontDoorApplies(gate) && gate.busyLabel == null
+
+/**
+ * The photos picked at the front door and whether they have been sent to create the project. Both are saved across
+ * process death and move together: a recreated process after the create went out must not send the same photos
+ * again into a later new project, and one that never got to send them still holds them for the door.
+ */
+internal class FrontDoorPhotoState(
+    photos: List<android.net.Uri> = emptyList(),
+    sent: Boolean = false,
+) {
+    var photos: List<android.net.Uri> by mutableStateOf(photos)
+        private set
+    var sent: Boolean by mutableStateOf(sent)
+        private set
+
+    /** A fresh pick replaces the last and is due to be sent. */
+    fun pick(uris: List<android.net.Uri>) {
+        photos = uris
+        sent = false
+    }
+
+    /** Draw was chosen instead: nothing is kept for the project. */
+    fun discard() {
+        photos = emptyList()
+        sent = false
+    }
+
+    /**
+     * What to do for [gate] now: the photos to send with the create (and they are marked sent), or null. Once the
+     * gate has gone with photos sent, the project exists and they are dropped; with the gate not yet up and nothing
+     * sent they wait (the picker can answer before the gate state exists).
+     */
+    fun settle(gate: ProjectGateState?): List<android.net.Uri>? {
+        if (gate == null) {
+            if (sent) discard()
+            return null
+        }
+        if (sent || !frontDoorPhotosReady(photos, gate)) return null
+        sent = true
+        return photos
+    }
+
+    companion object {
+        val Saver: androidx.compose.runtime.saveable.Saver<FrontDoorPhotoState, Any> =
+            androidx.compose.runtime.saveable.listSaver(
+                save = { listOf(it.sent) + it.photos },
+                restore = { saved ->
+                    FrontDoorPhotoState(
+                        photos = saved.drop(1).map { it as android.net.Uri },
+                        sent = saved.first() as Boolean,
+                    )
+                },
+            )
+    }
+}
+
+/** A [FrontDoorPhotoState] kept across recreation and process death. */
+@Composable
+internal fun rememberFrontDoorPhotoState(): FrontDoorPhotoState =
+    androidx.compose.runtime.saveable.rememberSaveable(saver = FrontDoorPhotoState.Saver) { FrontDoorPhotoState() }
 
 /** Test tags of [FrontDoor]. */
 internal object FrontDoorTags {
