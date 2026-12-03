@@ -1017,8 +1017,8 @@ private fun GraffuxApp(
     // The rails' growth at large text: bigger targets need a wider pill and taller top bar,
     // and the room around them follows.
     val railGrowth = rememberRailGrowth()
-    val railBottom = RailWidth + railGrowth + RailEdgeGap * 2
-    val layersTop = LayersRailTopInset + railGrowth
+    val railBottom = railBottomInset(railGrowth)
+    val layersTop = layersRailTopInset(railGrowth)
     // Where the side rails are on screen: the menus that open from one are placed from these (and clear of
     // every other rail), never from a hard-coded side or width.
     val railAnchors = remember { SideRailAnchors() }
@@ -1042,9 +1042,9 @@ private fun GraffuxApp(
     )
     // What can be drawn on this screen: a top or bottom row with no room left goes to the menu's control rows.
     val shownRailLayout = visibleRailLayout(railLayout, railAround)
-    val besideRail = RailWidth + railGrowth + RailEdgeGap * 2
+    val besideRail = besideRailRoom(railGrowth)
     val layersRailBesideTools = Modifier
-        .padding(horizontal = RailSideInset + RailWidth + railGrowth + RailSideInset)
+        .padding(horizontal = layersBesideToolsInset(railGrowth))
         .padding(top = layersTop, bottom = railBottom)
     CompositionLocalProvider(
         LocalRailGrowth provides railGrowth,
@@ -1685,8 +1685,8 @@ private fun GraffuxApp(
                         ),
                     ).takeIf { showExtensionsRail },
                 )
-                val toolboxStart = with(LocalDensity.current) { (RailWidth + railGrowth + RailEdgeGap * 3).roundToPx() }
-                val toolboxStep = with(LocalDensity.current) { (RailWidth + railGrowth + RailEdgeGap).roundToPx() }
+                val toolboxStart = with(LocalDensity.current) { toolboxStartDp(railGrowth).roundToPx() }
+                val toolboxStep = with(LocalDensity.current) { toolboxStepDp(railGrowth).roundToPx() }
                 toolboxes.forEachIndexed { index, spec ->
                     FloatingToolbox(
                         spec = spec,
@@ -1708,7 +1708,7 @@ private fun GraffuxApp(
                         libraryActions = designLibraryActions,
                         export = designExport,
                         shapeMode = uiState.shapeToolMode,
-                        logoClearance = RailSideInset + RailPillPadding + RailTouchSize + railGrowth + RailEdgeGap,
+                        logoClearance = logoClearanceFor(railGrowth),
                         modifier = Modifier.align(layerCorner).fillMaxHeight(),
                     )
                 }

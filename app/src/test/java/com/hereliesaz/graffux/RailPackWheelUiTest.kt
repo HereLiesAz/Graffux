@@ -456,6 +456,20 @@ class RailPackWheelUiTest {
         assertTrue(abs(packTextRotation(packSpokeDegrees(1, 0f, false), false)) < 90f)
     }
 
+    /** At 1.5x text the rails are 16dp wider: the wheel's far reserve grows with them and clears the layers rail. */
+    @Test
+    fun `far reserve clears the grown rail`() {
+        val g = railGrowthFor(1.5f)
+        assertEquals(PackWheelFarReserve, packWheelFarReserve(0.dp))
+        assertEquals(PackWheelFarReserve + g, packWheelFarReserve(g))
+        val area = androidx.compose.ui.geometry.Size(1000f, 2000f)
+        val d = 2f
+        val plain = packWheelLayout(area, 100f, 1000f, true, 4000f, 300f, packWheelFarReserve(0.dp).value * d, 20f)
+        val grown = packWheelLayout(area, 100f, 1000f, true, 4000f, 300f, packWheelFarReserve(g).value * d, 20f)
+        assertEquals(plain.radius - g.value * d, grown.radius, 0.1f)
+        assertTrue(100f + grown.radius <= 1000f - (RailSideInset + RailWidth + g).value * d)
+    }
+
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(800)
         rule.waitForIdle()

@@ -83,8 +83,8 @@ interface SettingsRepository {
      */
     val backgroundColor: Flow<Int>
 
-    /** Stores [argb] as the default page colour for projects that have none of their own. */
-    suspend fun setBackgroundColor(argb: Int) {}
+    /** Stores [argb] as the default page colour: it applies to new projects and to any project that has no colour of its own. */
+    suspend fun setBackgroundColor(argb: Int)
 
     /**
      * The user's saved colour swatches, as ARGB ints, in the order they arranged them. Ordered, so

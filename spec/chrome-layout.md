@@ -340,9 +340,14 @@ scale of `Gx.Hit.LARGE_FONT_SCALE` (1.5) or whenever big controls are on. What i
 The editor provides the growth once (`LocalRailGrowth`, from `rememberRailGrowth()`) and the room around the rails follows
 it: `RailSurroundings.railGrowth` widens `railInnerInset`, `railRowClearance` and the rail host's edge padding, and
 `MainActivity` adds it to the layers rail's top and bottom insets, the toolboxes' start, the docked panel's logo
-clearance and `LocalTopChromeBottom`. A rail never overlaps what it was placed beside at large text.
+clearance and `LocalTopChromeBottom`, through the pure helpers `railBottomInset`, `layersRailTopInset`, `besideRailRoom`,
+`layersBesideToolsInset`, `toolboxStartDp`, `toolboxStepDp` and `logoClearanceFor` (shared with `RailHost`'s padding), and the
+pack wheel's far reserve grows the same way (`packWheelFarReserve`). A rail never overlaps what it was placed beside at
+large text.
 
 Text follows the system font scale everywhere except inside a rail chip, which is held at `MAX_CHIP_FONT_SCALE` (1.3):
 the chip is a fixed face, and its content description carries the full value. `RailAccessibilitySizingUiTest` composes
 each primitive above at 1.0, 1.3, 1.5 and 2.0 and fails if a target is under the minimum, if a pill does not grow with
-its targets, or if the room around the rails does not.
+its targets, or if the room around the rails does not. It also checks each of those helpers at 1.5x (16dp growth), that `MainActivity` and `RailHost` call them
+(`MainActivity` is not composed in tests, so that part is a source check), and `RailPackWheelUiTest` checks the wheel
+clears the grown layers rail.

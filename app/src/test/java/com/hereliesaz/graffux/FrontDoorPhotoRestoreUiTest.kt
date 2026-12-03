@@ -100,9 +100,15 @@ class FrontDoorPhotoRestoreUiTest {
         host(tester)
         state.pick(listOf(uri))
         rule.waitForIdle()
-        gate = door.copy(busyLabel = null) // the create failed: the door is still up
+        // The create is under way (the gate goes busy), then it failed and the door is up again, as
+        // onProjectGateSave leaves it. The gate really changes twice; the photos must not be sent again.
+        gate = door.copy(busyLabel = "Saving…")
         rule.waitForIdle()
-        assertEquals(1, sends.size)
+        assertEquals("busy: nothing more sent", 1, sends.size)
+        gate = door.copy(busyLabel = null)
+        rule.waitForIdle()
+        assertEquals("door back after a failed create: no resend loop", 1, sends.size)
+        assertTrue("the send mark stays set", state.sent)
         assertEquals(listOf(uri), state.photos)
         val second = android.net.Uri.parse("content://x/2")
         state.pick(listOf(second))

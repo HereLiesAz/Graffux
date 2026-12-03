@@ -125,6 +125,28 @@ internal val TopBarButtonTop = TopBarGap + (TopBarHeight - RailTouchSize) / 2
 /** The vertical rails' distance from the top: below the top bar, with the rails' edge gap between. */
 internal val LayersRailTopInset = TopBarGap + TopBarHeight + RailEdgeGap
 
+/** The room the editor leaves around its rails at a given [railGrowth]; MainActivity and RailHost both use these. */
+internal fun railBottomInset(railGrowth: Dp): Dp = RailWidth + railGrowth + RailEdgeGap * 2
+
+/** The layers rail's distance from the top at [railGrowth]. */
+internal fun layersRailTopInset(railGrowth: Dp): Dp = LayersRailTopInset + railGrowth
+
+/** The room a rail and its gaps take beside the tool rail at [railGrowth]. */
+internal fun besideRailRoom(railGrowth: Dp): Dp = RailWidth + railGrowth + RailEdgeGap * 2
+
+/** The side padding that puts the layers rail beside the tool rail at [railGrowth]. */
+internal fun layersBesideToolsInset(railGrowth: Dp): Dp = RailSideInset + RailWidth + railGrowth + RailSideInset
+
+/** Where the first floating toolbox starts, from the edge, at [railGrowth]. */
+internal fun toolboxStartDp(railGrowth: Dp): Dp = RailWidth + railGrowth + RailEdgeGap * 3
+
+/** The step between floating toolboxes at [railGrowth]. */
+internal fun toolboxStepDp(railGrowth: Dp): Dp = RailWidth + railGrowth + RailEdgeGap
+
+/** The docked panel's header clearance for the logo at [railGrowth]. */
+internal fun logoClearanceFor(railGrowth: Dp): Dp =
+    RailSideInset + RailPillPadding + RailTouchSize + railGrowth + RailEdgeGap
+
 /**
  * Space between neighbouring 48dp touch targets; the visual faces sit farther apart.
  */
