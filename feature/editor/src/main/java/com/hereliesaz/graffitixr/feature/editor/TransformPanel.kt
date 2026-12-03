@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.isPlacedIn3D
 import kotlin.math.roundToInt
@@ -47,8 +46,8 @@ fun TransformPanel(
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), Gx.Corner.Panel)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(Gx.Space.s16),
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
     ) {
         Row(
             Modifier.fillMaxWidth(),
@@ -60,7 +59,7 @@ fun TransformPanel(
         // No per-layer 3D switch: a layer is in 3D once it is placed there (spec/3d-space.md), and
         // these fields show then, or while 3D mode is on and it can be placed.
         if (activeLayer.isPlacedIn3D || cameraMoved) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 NumberField(
                     label = "Rotate X°",
                     initial = remember(id) { activeLayer.rotationX.roundToInt().toString() },
@@ -85,7 +84,7 @@ fun TransformPanel(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             NumberField(
                 label = "X",
                 initial = remember(id) { activeLayer.offset.x.roundToInt().toString() },
@@ -111,7 +110,7 @@ fun TransformPanel(
                 modifier = Modifier.weight(1f),
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             NumberField(
                 label = "Scale %",
                 initial = remember(id) { (activeLayer.scale * 100f).roundToInt().toString() },

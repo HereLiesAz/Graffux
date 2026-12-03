@@ -5,6 +5,7 @@ package com.hereliesaz.graffitixr.feature.editor
 import com.hereliesaz.graffitixr.design.R as DesignR
 import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import com.hereliesaz.graffitixr.common.azphalt.MaskedBrushConfig
 import com.hereliesaz.graffitixr.design.components.ConfirmDialog
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -117,7 +119,7 @@ fun BrushStudioWindow(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             OutlinedTextField(
                 value = draft.name,
@@ -238,7 +240,7 @@ fun BrushStudioWindow(
                     brush = draft,
                     defaultBinding = BrushSensorBinding(BrushSensor.TILT, BrushParameter.ROTATION, inputMin = 0f, inputMax = HALF_PI_F, outputMin = 0f, outputMax = 180f),
                     inputRange = 0f..HALF_PI_F,
-                    inputUnit = " rad",
+                    inputUnit = stringResource(R.string.studio_unit_rad),
                     outputRange = -360f..360f,
                     outputUnit = "°",
                     onEdit = onEdit,
@@ -255,6 +257,7 @@ fun BrushStudioWindow(
                     stringResource(R.string.studio_source),
                     BrushColorSource.entries,
                     draft.colorSource,
+                    ::colourSourceLabel,
                 ) { value ->
                     onEdit { it.copy(colorSource = value) }
                 }
@@ -301,11 +304,13 @@ fun BrushStudioWindow(
                         stringResource(R.string.studio_movement),
                         GrainBehavior.entries,
                         draft.grainBehavior,
+                        ::grainMovementLabel,
                     ) { value -> onEdit { it.copy(grainBehavior = value) } }
                     EnumButtons(
                         stringResource(R.string.studio_mode),
                         GrainBlendMode.entries,
                         draft.grainBlendMode,
+                        ::grainBlendLabel,
                     ) { value -> onEdit { it.copy(grainBlendMode = value) } }
                     GraffuxButton(
                         text = stringResource(
@@ -388,6 +393,7 @@ fun BrushStudioWindow(
                         stringResource(R.string.studio_combine),
                         MaskedBrushBlendMode.entries,
                         mask.blendMode,
+                        ::maskBlendLabel,
                     ) { value -> onEdit { it.copy(maskedBrush = mask.copy(blendMode = value)) } }
                     GraffuxButton(
                         text = if (mask.invert) stringResource(R.string.studio_invert_mask)
@@ -533,18 +539,51 @@ fun BrushStudioWindow(
 }
 
 @Composable
-private fun <T> EnumButtons(label: String, values: List<T>, selected: T, onSelected: (T) -> Unit) {
+private fun <T> EnumButtons(
+    label: String,
+    values: List<T>,
+    selected: T,
+    @StringRes labelOf: (T) -> Int,
+    onSelected: (T) -> Unit,
+) {
     Text(label, style = MaterialTheme.typography.bodySmall)
     values.forEach { value ->
+        val name = stringResource(labelOf(value))
         GraffuxButton(
-            text = if (value == selected) "${prettyEnum(value.toString())} ✓" else prettyEnum(value.toString()),
+            text = if (value == selected) stringResource(R.string.studio_choice_selected, name) else name,
             onClick = { onSelected(value) },
             shape = GraffuxButtonShape.RECTANGLE,
         )
     }
 }
 
-private fun prettyEnum(value: String): String = value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+/** Plain-language names for the engine's enum values, so no identifier (`CANVAS_LOCKED`) reaches the screen. */
+@StringRes
+private fun colourSourceLabel(v: BrushColorSource): Int = when (v) {
+    BrushColorSource.PLAIN -> R.string.studio_source_plain
+    BrushColorSource.GRADIENT -> R.string.studio_source_gradient
+    BrushColorSource.UNIFORM_RANDOM -> R.string.studio_source_random
+}
+
+@StringRes
+private fun grainMovementLabel(v: GrainBehavior): Int = when (v) {
+    GrainBehavior.MOVING -> R.string.studio_movement_moving
+    GrainBehavior.CANVAS_LOCKED -> R.string.studio_movement_canvas
+}
+
+@StringRes
+private fun grainBlendLabel(v: GrainBlendMode): Int = when (v) {
+    GrainBlendMode.MULTIPLY -> R.string.studio_blend_multiply
+    GrainBlendMode.SUBTRACT -> R.string.studio_blend_subtract
+    GrainBlendMode.DARKEN -> R.string.studio_blend_darken
+    GrainBlendMode.OVERLAY -> R.string.studio_blend_overlay
+}
+
+@StringRes
+private fun maskBlendLabel(v: MaskedBrushBlendMode): Int = when (v) {
+    MaskedBrushBlendMode.MULTIPLY -> R.string.studio_blend_multiply
+    MaskedBrushBlendMode.SUBTRACT -> R.string.studio_blend_subtract
+}
 
 @Composable
 private fun DynamicsMappingControl(
@@ -559,7 +598,7 @@ private fun DynamicsMappingControl(
 ) {
     val binding = brush.route(defaultBinding.sensor, defaultBinding.parameter)
     GraffuxButton(
-        text = if (binding != null) "✓ $label" else label,
+        text = if (binding != null) stringResource(R.string.studio_choice_on, label) else label,
         onClick = {
             onEdit { current ->
                 if (binding == null) current.upsertRoute(defaultBinding)

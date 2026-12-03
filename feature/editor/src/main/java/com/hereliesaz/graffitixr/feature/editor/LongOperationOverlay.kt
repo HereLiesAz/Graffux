@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Graphite900
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.components.RegisterModalSurface
 import androidx.compose.foundation.background
@@ -53,10 +54,10 @@ fun LongOperationOverlay(label: String?, onCancel: (() -> Unit)?, modifier: Modi
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s12),
             modifier = Modifier
-                .background(Color(0xF0161618), Gx.Corner.Panel)
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .background(Graphite900.copy(alpha = 0.94f), Gx.Corner.Panel)
+                .padding(horizontal = Gx.Space.s24, vertical = Gx.Space.s16),
         ) {
             CircularProgressIndicator(modifier = Modifier.size(36.dp))
             Text(
@@ -67,7 +68,7 @@ fun LongOperationOverlay(label: String?, onCancel: (() -> Unit)?, modifier: Modi
             if (onCancel != null) {
                 TextButton(
                     onClick = onCancel,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("editor.progress.cancel"),
+                    modifier = Modifier.heightIn(min = Gx.Hit.Min).testTag("editor.progress.cancel"),
                 ) {
                     Text(strings.cancel)
                 }

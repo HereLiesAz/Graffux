@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.LocalStrokes
 
 /**
@@ -85,7 +86,7 @@ private const val DISABLED_ALPHA = 0.38f
 @Suppress("FunctionNaming", "MagicNumber") // Glyph geometry, as fractions of the box.
 @Composable
 private fun CheckMark(tint: Color) {
-    Canvas(Modifier.size(18.dp)) {
+    Canvas(Modifier.size(Gx.Icon.Small)) {
         val w = size.width
         val h = size.height
         val path = Path().apply {

@@ -78,4 +78,16 @@
     <string name="studio_delete_message">\"%1$s\" will be gone for good.</string>
     <string name="studio_discard_message">\"%1$s\" has unsaved edits.</string>
     <string name="studio_input_mappings">Input mappings (%1$d)</string>
+    <string name="studio_choice_selected">%1$s ✓</string>
+    <string name="studio_choice_on">✓ %1$s</string>
+    <string name="studio_unit_rad"> rad</string>
+    <string name="studio_source_plain">Plain colour</string>
+    <string name="studio_source_gradient">Gradient</string>
+    <string name="studio_source_random">Random colour</string>
+    <string name="studio_movement_moving">Moves with the brush</string>
+    <string name="studio_movement_canvas">Fixed to the canvas</string>
+    <string name="studio_blend_multiply">Multiply</string>
+    <string name="studio_blend_subtract">Subtract</string>
+    <string name="studio_blend_darken">Darken</string>
+    <string name="studio_blend_overlay">Overlay</string>
 </resources>

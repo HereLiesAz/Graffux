@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.data.figma.FigmaFrame
@@ -77,7 +76,7 @@ fun FigmaWindow(
                 keyboardActions = KeyboardActions(onGo = { onLoadFile() }),
                 modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Gx.Space.s8))
             GraffuxButton(
                 text = stringResource(R.string.figma_open),
                 onClick = onLoadFile,
@@ -85,11 +84,11 @@ fun FigmaWindow(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
 
         when {
             state.isLoading -> Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s24),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -112,7 +111,7 @@ fun FigmaWindow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(Gx.Space.s8))
                 }
                 // Plain Column, not LazyColumn: this window's content already sits inside
                 // ToolSurface's own scrollable Column, and a lazy list nested there is built
@@ -120,7 +119,7 @@ fun FigmaWindow(
                 // measurement, which Compose refuses to do across a SubcomposeLayout boundary,
                 // crashing the instant this window opened. One Figma file's frame list is short
                 // enough that virtualization was never buying anything here.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     state.frames.forEach { frame ->
                         FrameRow(
                             frame = frame,
@@ -129,7 +128,7 @@ fun FigmaWindow(
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Gx.Space.s8))
                 GraffuxButton(
                     text = if (state.selectedIds.isEmpty()) {
                         stringResource(R.string.figma_select_frames_to_import)
@@ -146,7 +145,7 @@ fun FigmaWindow(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
         GraffuxButton(
             text = stringResource(R.string.figma_disconnect),
             onClick = onDisconnect,
@@ -164,7 +163,7 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(Gx.Space.s8))
     OutlinedTextField(
         value = token,
         onValueChange = { token = it },
@@ -176,9 +175,9 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
         keyboardActions = KeyboardActions(onGo = { onTokenSubmit(token) }),
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Gx.Space.s8))
     if (isLoading) {
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s12), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
     } else {
@@ -189,7 +188,7 @@ private fun ConnectSection(isLoading: Boolean, error: String?, onTokenSubmit: (S
         )
     }
     error?.let {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
         Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -209,7 +208,7 @@ private fun FrameRow(frame: FigmaFrame, isSelected: Boolean, onToggle: () -> Uni
             )
             .selectedBar(isSelected)
             .clickable(onClick = onToggle)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s8),
     ) {
         Column {
             Text(

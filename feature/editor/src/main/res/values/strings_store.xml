@@ -35,4 +35,5 @@
     <string name="store_catalog_unreachable">Add-on catalog unreachable: %1$s.</string>
     <string name="store_update_to">Update to %1$s</string>
     <string name="store_not_supported">(%1$s not supported)</string>
+    <string name="store_buy_on_web">or buy on azphalt.store</string>
 </resources>

@@ -2,6 +2,7 @@ package com.hereliesaz.graffux
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /*
  * The rail's colour item while the Colour sheet is open: it grows, so the eye goes from the sheet to the
@@ -19,4 +20,4 @@ internal val ColourItemOpenFace = 46.dp
 internal fun colourItemFace(sheetOpen: Boolean): Dp = if (sheetOpen) ColourItemOpenFace else RailButtonSize
 
 /** A button's touch target for its drawn [face]: the 4dp ring around it, never under the 48dp minimum. */
-internal fun railTouchSize(face: Dp): Dp = maxOf(RailTouchSize, face + 4.dp)
+internal fun railTouchSize(face: Dp): Dp = maxOf(RailTouchSize, face + Gx.Space.s4)

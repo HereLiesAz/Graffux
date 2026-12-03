@@ -139,7 +139,7 @@ fun CustomBrushesWindow(
     ToolSurface(kind = SurfaceKind.EDITOR, title = "My Brushes", onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
             GraffuxButton(
                 text = "New Brush",
@@ -168,7 +168,7 @@ fun CustomBrushesWindow(
                 val set = custom.importedSet
                 if (set != null && brushes.getOrNull(index - 1)?.importedSet?.id != set.id) {
                     Text(set.name, style = MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
                         if (onRenameSet != null) {
                             TextButton(onClick = { setName = set.name; renameSetId = set.id }) { Text("Rename") }
                         }
@@ -232,7 +232,7 @@ private fun BrushCard(
             )
             .selectedBar(isActive)
             .clickable(onClick = onSelect)
-            .padding(10.dp),
+            .padding(Gx.Space.s8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -244,16 +244,16 @@ private fun BrushCard(
                 Text("In use", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Gx.Space.s4))
         if (texturedPreview != null) {
             Image(texturedPreview.asImageBitmap(), contentDescription = null,
                 colorFilter = ColorFilter.tint(brushColor), modifier = Modifier.fillMaxWidth().height(40.dp))
         } else if (custom.brush.shapePath == null && custom.brush.grainPath == null) {
             BrushPreview(custom.brush, brushColor, secondaryColor, height = 40.dp)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Gx.Space.s8))
         // Equal heights: a label that wraps makes its button taller, and the other stretches to match.
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             GraffuxButton(
                 text = "Edit",
                 onClick = onEdit,
@@ -270,7 +270,7 @@ private fun BrushCard(
             )
         }
         if (onDuplicate != null || onMove != null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                 if (onDuplicate != null) TextButton(onClick = onDuplicate, modifier = Modifier.weight(1f)) {
                     Text("Duplicate")
                 }
@@ -280,7 +280,7 @@ private fun BrushCard(
             }
         }
         if (onExport != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
             GraffuxButton(
                 text = "Export .brush",
                 onClick = onExport,
@@ -294,4 +294,4 @@ private fun BrushCard(
 /** Matches StoreWindow's own [CardActionPadding] — a repeated per-card action button reads as
  *  oversized at AzButton's default padding. Kept as its own copy rather than exporting StoreWindow's:
  *  the two files' cards aren't otherwise coupled, and this one is free to diverge later. */
-private val CardActionPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+private val CardActionPadding = PaddingValues(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)

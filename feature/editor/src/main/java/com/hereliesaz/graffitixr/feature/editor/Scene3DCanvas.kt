@@ -4,6 +4,8 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.Ash
+import com.hereliesaz.graffitixr.design.theme.Graphite900
 import com.hereliesaz.graffitixr.design.theme.Gx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -356,8 +358,8 @@ internal fun Scene3DToolbar(uiState: EditorUiState, actions: Scene3DActions, mod
     if (content == null || uiState.spatialStrokeTool != SpatialStrokeTool.DRAW) return
     Column(
         modifier
-            .background(Color(0xE6101015), Gx.Corner.Panel)
-            .padding(horizontal = 4.dp)
+            .background(Graphite900.copy(alpha = 0.9f), Gx.Corner.Panel)
+            .padding(horizontal = Gx.Space.s4)
             .testTag("scene3d.guide"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -393,7 +395,7 @@ private fun GuideControls(guide: SpatialGuide, onChange: (SpatialGuide) -> Unit)
     var parameter by remember(guide.kind) {
         mutableStateOf(if (guide.kind == SpatialGuideKind.VIEW_PLANE) GuideParameter.DEPTH else GuideParameter.RADIUS)
     }
-    val dim = Color(0xFF9A9AA2)
+    val dim = Ash
     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             for (kind in SpatialGuideKind.entries) {

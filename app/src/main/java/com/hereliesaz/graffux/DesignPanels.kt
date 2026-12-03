@@ -32,6 +32,7 @@ import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.LayoutDirection
 import com.hereliesaz.graffitixr.common.model.TextStyle
 import com.hereliesaz.graffitixr.design.RailIcons
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.RobotoCondensedFamily
 import com.hereliesaz.graffitixr.design.theme.RobotoMonoFamily
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
@@ -152,7 +153,7 @@ private fun DesignNote(text: String, density: DesignDensity, tag: String) {
         color = DesignInk.Muted,
         fontSize = density.fontSize.sp,
         fontFamily = RobotoCondensedFamily,
-        modifier = Modifier.padding(horizontal = if (density == DesignDensity.SHEET) 20.dp else 0.dp, vertical = 8.dp).testTag(tag),
+        modifier = Modifier.padding(horizontal = if (density == DesignDensity.SHEET) Gx.Space.s16 else 0.dp, vertical = Gx.Space.s8).testTag(tag),
     )
 }
 
@@ -187,11 +188,11 @@ internal fun ConstraintsSection(links: DesignLinks, actions: DesignLibraryAction
 private fun ColorStyleRow(style: ColorStyle, linked: Boolean, density: DesignDensity, onApply: () -> Unit, onUpdate: () -> Unit, onDelete: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (density == DesignDensity.SHEET) 44.dp else 32.dp)
-            .padding(horizontal = if (density == DesignDensity.SHEET) 20.dp else 0.dp)
+            .height(if (density == DesignDensity.SHEET) Gx.Hit.Min else 32.dp)
+            .padding(horizontal = if (density == DesignDensity.SHEET) Gx.Space.s16 else 0.dp)
             .testTag("design.style.${style.name}"),
     ) {
         DesignSwatch(style.argb, if (density == DesignDensity.SHEET) 28.dp else 20.dp)
@@ -233,10 +234,10 @@ internal fun ColorStylesSection(
                     fontSize = density.fontSize.sp,
                     fontFamily = RobotoCondensedFamily,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).padding(start = 10.dp).testTag("design.${title.lowercase()}.value"),
+                    modifier = Modifier.weight(1f).padding(start = Gx.Space.s8).testTag("design.${title.lowercase()}.value"),
                 )
                 if (bound != null) {
-                    Text(stringResource(R.string.design_style_tag), color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoMonoFamily)
+                    Text(stringResource(R.string.design_style_tag), color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoMonoFamily)
                 }
             }
             library.colorStyles.forEach { style ->
@@ -249,7 +250,7 @@ internal fun ColorStylesSection(
                 )
             }
             if (density == DesignDensity.SHEET) {
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                Row(Modifier.padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)) {
                     DesignChip("New style from fill", on = false, toggle = false, tag = "design.${title.lowercase()}.newStyle", onClick = newStyle)
                 }
             }
@@ -280,18 +281,18 @@ internal fun TextStylesSection(links: DesignLinks, library: DesignLibrary, actio
                 val linked = style.id == links.textStyleId
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (density == DesignDensity.SHEET) 44.dp else 32.dp)
-                        .padding(horizontal = if (density == DesignDensity.SHEET) 20.dp else 0.dp)
+                        .height(if (density == DesignDensity.SHEET) Gx.Hit.Min else 32.dp)
+                        .padding(horizontal = if (density == DesignDensity.SHEET) Gx.Space.s16 else 0.dp)
                         .testTag("design.textStyle.${style.name}"),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(style.name, color = DesignInk.Ink, fontSize = density.fontSize.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1)
                         Text(
                             "${style.fontName} · ${designNumber(style.fontSizeDp)}" + if (style.isBold) " · Bold" else "",
-                            color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoMonoFamily, maxLines = 1,
+                            color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoMonoFamily, maxLines = 1,
                         )
                     }
                     DesignChip(if (linked) "Linked" else "Apply", on = linked, tag = "design.textStyle.${style.name}.apply") {
@@ -302,7 +303,7 @@ internal fun TextStylesSection(links: DesignLinks, library: DesignLibrary, actio
                 }
             }
             if (density == DesignDensity.SHEET) {
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                Row(Modifier.padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)) {
                     DesignChip("New text style", on = false, toggle = false, tag = "design.text.newStyle", onClick = newStyle)
                 }
             }
@@ -327,7 +328,7 @@ internal fun TextStylesSection(links: DesignLinks, library: DesignLibrary, actio
 internal fun ComponentsSection(links: DesignLinks, library: DesignLibrary, actions: DesignLibraryActions, density: DesignDensity) {
     val pad = if (density == DesignDensity.SHEET) 20.dp else 0.dp
     val body: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = pad, vertical = 6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), modifier = Modifier.padding(horizontal = pad, vertical = Gx.Space.s8)) {
             when {
                 links.componentId != null -> DesignChip("Release component", on = false, toggle = false, tag = "design.component.release", onClick = actions::releaseComponent)
                 links.instanceOf != null -> {
@@ -344,14 +345,14 @@ internal fun ComponentsSection(links: DesignLinks, library: DesignLibrary, actio
         library.components.forEach { entry ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (density == DesignDensity.SHEET) 44.dp else 32.dp)
+                    .height(if (density == DesignDensity.SHEET) Gx.Hit.Min else 32.dp)
                     .padding(horizontal = pad)
                     .testTag("design.component.${entry.name}"),
             ) {
-                Icon(RailIcons.Component, contentDescription = null, tint = DesignInk.Ink, modifier = Modifier.size(18.dp))
+                Icon(RailIcons.Component, contentDescription = null, tint = DesignInk.Ink, modifier = Modifier.size(Gx.Icon.Small))
                 Text(
                     entry.name,
                     color = DesignInk.Ink,
@@ -362,7 +363,7 @@ internal fun ComponentsSection(links: DesignLinks, library: DesignLibrary, actio
                 )
                 Text(
                     if (entry.instances == 1) "1 instance" else "${entry.instances} instances",
-                    color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoMonoFamily,
+                    color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoMonoFamily,
                 )
                 DesignChip("Place", on = false, toggle = false, tag = "design.component.${entry.name}.place") { actions.placeInstance(entry.componentId) }
             }
@@ -387,19 +388,19 @@ internal fun PaintSummary(links: DesignLinks, library: DesignLibrary) {
         DesignSwatch(links.fillArgb, 28.dp)
         Text(
             fillStyle?.name ?: links.fillArgb?.let(::designHex).orEmpty(),
-            color = DesignInk.Ink, fontSize = 14.sp, fontFamily = RobotoCondensedFamily, maxLines = 1,
-            modifier = Modifier.weight(1f).padding(start = 10.dp).testTag("design.summary.fill"),
+            color = DesignInk.Ink, fontSize = Gx.Type.Body, fontFamily = RobotoCondensedFamily, maxLines = 1,
+            modifier = Modifier.weight(1f).padding(start = Gx.Space.s8).testTag("design.summary.fill"),
         )
-        if (fillStyle != null) Text(stringResource(R.string.design_style_tag), color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoMonoFamily)
+        if (fillStyle != null) Text(stringResource(R.string.design_style_tag), color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoMonoFamily)
     }
     DesignRow("Stroke", density) {
         val none = links.strokeWidth <= 0f
         Text(
             if (none) "\u2013" else "${designNumber(links.strokeWidth)} \u00b7 ${links.strokeArgb?.let(::designHex).orEmpty()}",
-            color = DesignInk.Ink, fontSize = 13.sp, fontFamily = RobotoMonoFamily, maxLines = 1,
+            color = DesignInk.Ink, fontSize = Gx.Type.Body, fontFamily = RobotoMonoFamily, maxLines = 1,
             modifier = Modifier.weight(1f).testTag("design.summary.stroke"),
         )
-        if (none) Text(stringResource(R.string.design_none), color = DesignInk.Faint, fontSize = 13.sp, fontFamily = RobotoCondensedFamily)
+        if (none) Text(stringResource(R.string.design_none), color = DesignInk.Faint, fontSize = Gx.Type.Body, fontFamily = RobotoCondensedFamily)
     }
 }
 
@@ -432,8 +433,8 @@ internal fun ExportSection(targetName: String, hasFrames: Boolean, actions: Desi
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = if (density == DesignDensity.SHEET) 20.dp else 0.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (density == DesignDensity.SHEET) Gx.Space.s16 else 0.dp, vertical = Gx.Space.s8),
         ) {
             Text(
                 if (allFrames && format == com.hereliesaz.graffitixr.common.model.DesignExportFormat.PDF) "Every frame" else targetName,

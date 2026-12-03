@@ -146,9 +146,9 @@ internal fun MenuPanel(
             .heightIn(max = maxHeight)
             .clip(MenuShape)
             .background(RailFill.copy(alpha = 0.97f))
-            .border(1.dp, RailBorder, MenuShape)
+            .border(Gx.Strokes.hair, RailBorder, MenuShape)
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 6.dp)
+            .padding(vertical = Gx.Space.s8)
             // Announced as it opens, named by its title (else just "Menu"), and read as one group.
             .semantics { paneTitle = paneName; isTraversalGroup = true }
             .testTag("chrome.menu"),
@@ -159,7 +159,7 @@ internal fun MenuPanel(
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurface.copy(alpha = 0.6f),
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = Gx.Space.s16, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
             )
         }
         rows.forEach { row ->
@@ -185,7 +185,7 @@ internal fun MenuPanel(
                     Modifier
                         .padding(vertical = Gx.Space.s4)
                         .fillMaxWidth()
-                        .height(1.dp)
+                        .height(Gx.Strokes.hair)
                         .background(RailBorder),
                 )
             }
@@ -276,14 +276,14 @@ private fun MenuCheck(row: MenuRow.Check, onClick: () -> Unit) {
     }
 }
 
-private val MenuRowHeight = 48.dp
+private val MenuRowHeight = Gx.Hit.Min
 
 @Suppress("FunctionNaming")
 @Composable
 private fun MenuInput(row: MenuRow.Input, onDone: () -> Unit) {
     var value by remember(row.initialValue) { mutableStateOf(row.initialValue) }
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = Gx.Space.s16, vertical = 6.dp)) {
+    Column(Modifier.padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8)) {
         Text(row.hint, style = MaterialTheme.typography.labelSmall, color = colors.onSurface.copy(alpha = 0.6f))
         BasicTextField(
             value = value,
@@ -296,9 +296,9 @@ private fun MenuInput(row: MenuRow.Input, onDone: () -> Unit) {
             modifier = Modifier
                 .padding(top = Gx.Space.s4)
                 .width(240.dp)
-                .border(1.dp, RailBorder, Gx.Corner.Control)
+                .border(Gx.Strokes.hair, RailBorder, Gx.Corner.Control)
                 .background(Color.Black.copy(alpha = 0.3f))
-                .padding(horizontal = Gx.Space.s8, vertical = 6.dp),
+                .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s8),
         )
     }
 }

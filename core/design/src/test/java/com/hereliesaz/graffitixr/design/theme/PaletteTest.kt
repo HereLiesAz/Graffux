@@ -103,6 +103,39 @@ class PaletteTest {
         assertTrue(Gx.StrokesHighContrast.hair > Gx.Strokes.hair && Gx.StrokesHighContrast.heavy > Gx.Strokes.heavy)
     }
 
+    /** [top] drawn over [bottom] at [alpha]: what a translucent fill actually puts on screen. */
+    private fun over(top: Color, alpha: Float, bottom: Color): Color = Color(
+        red = top.red * alpha + bottom.red * (1f - alpha),
+        green = top.green * alpha + bottom.green * (1f - alpha),
+        blue = top.blue * alpha + bottom.blue * (1f - alpha),
+    )
+
+    /** Every `primary.copy(alpha)` selected-state fill the chrome draws, with the ink that sits on it. */
+    @Test fun `text on every translucent selected fill reads at 4_5 to 1`() {
+        val alphas = listOf(0.16f, 0.18f, 0.22f, 0.26f, 0.28f)
+        for ((name, s) in mapOf("studio" to DarkColorScheme, "contrast" to HighContrastColorScheme)) {
+            val grounds = mapOf(
+                "surface" to s.surface, "surfaceVariant" to s.surfaceVariant, "background" to s.background,
+                "container" to s.surfaceContainer, "containerHigh" to s.surfaceContainerHigh,
+            )
+            for (alpha in alphas) for ((gn, ground) in grounds) {
+                val fill = over(s.primary, alpha, ground)
+                for ((tn, ink) in mapOf("onSurface" to s.onSurface, "primary" to s.primary)) {
+                    val ratio = contrast(ink, fill)
+                    assertTrue("$name $tn on primary@$alpha over $gn = $ratio", ratio >= 4.5f)
+                }
+            }
+        }
+    }
+
+    /** Selection also carries a shape (bar or check), but the fill must still be told apart from the unselected row. */
+    @Test fun `a selected fill is visibly lighter than the row it sits on`() {
+        for (s in listOf(DarkColorScheme, HighContrastColorScheme)) {
+            val fill = over(s.primary, 0.16f, s.surfaceVariant)
+            assertTrue(contrast(fill, s.surfaceVariant) >= 1.1f)
+        }
+    }
+
     private fun lum(c: Color): Float {
         val l = c.convert(ColorSpaces.LinearSrgb)
         return 0.2126f * l.red + 0.7152f * l.green + 0.0722f * l.blue

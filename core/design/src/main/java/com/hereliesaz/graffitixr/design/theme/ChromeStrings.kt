@@ -77,6 +77,10 @@ data class LayerMenuStrings(
     val detachInstance: String,
     val releaseComponent: String,
     val placeCopy: String,
+    /** Default name for a new colour style, formatted with its ordinal. */
+    val defaultColourStyleName: String,
+    /** Default name for a new text style, formatted with its ordinal. */
+    val defaultTextStyleName: String,
 )
 
 @Suppress("LongMethod")
@@ -147,6 +151,8 @@ fun rememberLayerMenuStrings(): LayerMenuStrings = LayerMenuStrings(
     detachInstance = stringResource(R.string.layer_menu_detach_instance),
     releaseComponent = stringResource(R.string.layer_menu_release_component),
     placeCopy = stringResource(R.string.layer_menu_place_copy),
+    defaultColourStyleName = stringResource(R.string.layer_menu_default_colour_style),
+    defaultTextStyleName = stringResource(R.string.layer_menu_default_text_style),
 )
 
 /** MainMenuStrings: see strings_chrome.xml. Fields with %s/%d are format patterns. */

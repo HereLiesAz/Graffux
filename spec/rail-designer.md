@@ -43,9 +43,17 @@ white and `LocalStrokes.hair` thick.
 
 ## Designer UI
 
-Preview of the screen, rail count, per-rail cards (edge chips, position chips, controls with earlier / later / take-off
-buttons), a location chip row per control (Menu or Rail n), Add rail (disabled at the cap), One-hand layout and Reset. Every target is
-at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at once and then stored, in order; if the store refuses it, the layout goes back to the stored one and a line says the change could not be saved. Until the store has answered, every control is disabled and a line says so (an edit on the default shown while loading would overwrite the saved layout). A failed first read is tried three times, half a second and then a second apart; if none answers, the line changes to say the layout could not be read and that closing and reopening the app tries again, and the controls stay off. When several edits are queued, a failed write only takes the screen back (and raises the line) if no newer edit exists, since a newer edit is built on it and may still be stored. The schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
+Preview of the screen, per-rail cards (edge chips, position chips, controls with earlier / later buttons), a location chip row
+per control (Menu or Rail n), Add rail (disabled at the cap, with a line that says so), One-hand layout and Reset. Every target
+is at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at once and then stored, in order; if the store refuses it, the layout goes back to the stored one and a line says the change could not be saved. Until the store has answered, every control is disabled and a line says so (an edit on the default shown while loading would overwrite the saved layout). A failed first read is tried three times, half a second and then a second apart; if none answers, the line changes to say the layout could not be read and that closing and reopening the app tries again, and the controls stay off. When several edits are queued, a failed write only takes the screen back (and raises the line) if no newer edit exists, since a newer edit is built on it and may still be stored. The schematic preview redraws; the designer is a full-screen page, so the real rails (already updated) are seen when it is closed. It is not a live preview over the real screen.
+
+Reduced from the first design without removing a capability: a control had three buttons on its rail row (earlier, later and a
+take-off cross) and a chip row in the Controls list, and the take-off cross did exactly what the Controls list's "Menu" chip
+does. The cross is gone, so each control has one way to leave a rail (the Menu choice) and the rail row keeps only ordering. The
+"n of 4 rails" line is gone too: the preview's spoken summary carries the count and the Add rail line says when the cap is
+reached. Edge, position and location are `GraffuxChoiceChip`s, so the chosen one carries a check mark and a heavier border as well
+as its fill. Every width, gap and type size comes from `Gx` (spacing, `Gx.Hit.Min`, `Gx.Corner`); the preview's 150 x 260dp
+screen and its bars are drawing geometry, not chrome, and stay as numbers.
 
 ## One-hand layout
 

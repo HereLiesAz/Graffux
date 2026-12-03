@@ -436,7 +436,7 @@ private fun PhotoHeaderActions(
             .padding(horizontal = 10.dp)
             .testTag("photo.reset"),
     ) {
-        Text(resetLabel, color = PhotoSheetStyle.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false)
+        Text(resetLabel, color = PhotoSheetStyle.Muted, fontSize = Gx.Type.Body, fontWeight = FontWeight.SemiBold, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false)
     }
 }
 
@@ -461,7 +461,7 @@ private fun EyedropperButton(state: PhotoSheetState, actions: PhotoActions) {
             RailIcons.Eyedropper,
             contentDescription = pickLabel,
             tint = if (on) com.hereliesaz.graffitixr.design.theme.Ground else PhotoSheetStyle.Muted,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(Gx.Icon.Medium),
         )
     }
 }
@@ -489,7 +489,7 @@ private fun CompareButton(actions: PhotoActions) {
             }
             .testTag("photo.compare"),
     ) {
-        Icon(RailIcons.Compare, contentDescription = null, tint = PhotoSheetStyle.Muted, modifier = Modifier.size(20.dp))
+        Icon(RailIcons.Compare, contentDescription = null, tint = PhotoSheetStyle.Muted, modifier = Modifier.size(Gx.Icon.Medium))
     }
 }
 
@@ -659,7 +659,7 @@ internal fun PhotoSliderRow(
                     .requiredHeight(56.dp)
                     .clip(Gx.Corner.Panel)
                     .background(RailFill)
-                    .border(1.dp, RailBorder, Gx.Corner.Panel),
+                    .border(Gx.Strokes.hair, RailBorder, Gx.Corner.Panel),
             )
         }
         // A pane too narrow for label, track and value in a line (the menu's card between two rails) stacks them: the
@@ -732,7 +732,7 @@ internal fun PhotoSliderRow(
             ) {
                 trackWidth = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                 val thumb = 20.dp
-                Box(Modifier.fillMaxWidth().height(2.dp).clip(Gx.Corner.Control).background(PhotoSheetStyle.Track))
+                Box(Modifier.fillMaxWidth().height(Gx.Space.s2).clip(Gx.Corner.Control).background(PhotoSheetStyle.Track))
                 Box(
                     Modifier
                         .offset(x = (maxWidth - thumb) * slider.fraction(value))
@@ -752,7 +752,7 @@ internal fun PhotoSliderRow(
             Text(
                 slider.label,
                 color = PhotoSheetStyle.Ink,
-                fontSize = 14.sp,
+                fontSize = Gx.Type.Body,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = RobotoCondensedFamily,
                 maxLines = 1,
@@ -763,7 +763,7 @@ internal fun PhotoSliderRow(
             Text(
                 slider.display(value),
                 color = if (dragging) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,
-                fontSize = if (dragging) 13.sp else 12.sp,
+                fontSize = if (dragging) Gx.Type.Body else Gx.Type.Label,
                 fontFamily = RobotoMonoFamily,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.End,
@@ -786,7 +786,7 @@ internal fun PhotoSliderRow(
             Text(
                 slider.label,
                 color = PhotoSheetStyle.Ink,
-                fontSize = 14.sp,
+                fontSize = Gx.Type.Body,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = RobotoCondensedFamily,
                 maxLines = 1,
@@ -799,7 +799,7 @@ internal fun PhotoSliderRow(
             Text(
                 slider.display(value),
                 color = if (dragging) PhotoSheetStyle.Ink else PhotoSheetStyle.Muted,
-                fontSize = if (dragging) 13.sp else 12.sp,
+                fontSize = if (dragging) Gx.Type.Body else Gx.Type.Label,
                 fontFamily = RobotoMonoFamily,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.End,

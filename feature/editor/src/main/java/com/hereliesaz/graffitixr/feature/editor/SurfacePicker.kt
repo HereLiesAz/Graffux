@@ -29,6 +29,7 @@ import com.hereliesaz.graffitixr.data.azphalt.ExtensionRepository
 import com.hereliesaz.graffitixr.data.azphalt.ExtensionRepository.InstalledSurfaceAsset
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
 import com.hereliesaz.graffitixr.design.components.ToolSurface
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,14 +47,14 @@ fun SurfacePicker(vm: EditorViewModel, onDismiss: () -> Unit) {
             Text(
                 "Looking for installed surfaces\u2026",
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 12.dp).testTag("surface.picker.scanning"),
+                modifier = Modifier.padding(vertical = Gx.Space.s12).testTag("surface.picker.scanning"),
             )
         } else if (items.isEmpty()) {
             Text(
                 "No surfaces installed. Open the drop-down menu, choose Add-ons, install a pack of surfaces, " +
                     "then insert one here.",
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 12.dp).testTag("surface.picker.empty"),
+                modifier = Modifier.padding(vertical = Gx.Space.s12).testTag("surface.picker.empty"),
             )
         } else {
             Column {
@@ -80,7 +81,7 @@ private fun SurfaceRow(vm: EditorViewModel, item: InstalledSurfaceAsset, onPick:
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onPick)
-            .padding(vertical = 8.dp)
+            .padding(vertical = Gx.Space.s8)
             .testTag("surface.picker.item"),
     ) {
         val line = MaterialTheme.colorScheme.primary
@@ -94,9 +95,9 @@ private fun SurfaceRow(vm: EditorViewModel, item: InstalledSurfaceAsset, onPick:
                 if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
             }
             if (SurfacePayload.isClosedOutline(pts)) path.close()
-            drawPath(path, line, style = Stroke(width = 2.dp.toPx()))
+            drawPath(path, line, style = Stroke(width = Gx.Space.s2.toPx()))
         }
-        Column(Modifier.padding(start = 12.dp)) {
+        Column(Modifier.padding(start = Gx.Space.s12)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             Text(
                 if (parsed is SurfaceParse.Rejected) "Can't be used" else item.packName,

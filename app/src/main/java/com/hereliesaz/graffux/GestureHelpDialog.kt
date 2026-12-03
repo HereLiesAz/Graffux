@@ -80,7 +80,7 @@ internal fun GestureHelpDialog(
                 Text(
                     strings.others,
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                    modifier = Modifier.padding(top = Gx.Space.s12).semantics { heading() },
                 )
                 val others = listOf(
                     strings.sizeChip, strings.drawDistance, strings.layerTap, strings.sliderReset, strings.edgeSwipe,

@@ -24,6 +24,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Graphite800
+import com.hereliesaz.graffitixr.design.theme.Ground
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * How a [CurvesAdjustment] graph is drawn. [Default] is the Curves dialog's plain white curve; the
@@ -45,14 +48,14 @@ data class CurvesStyle(
         val Default = CurvesStyle()
         val Photo = CurvesStyle(
             frame = com.hereliesaz.graffitixr.design.theme.Graphite700,
-            frameFill = Color(0x990E0E0F),
-            grid = Color(0xFF1E1E21),
+            frameFill = Ground.copy(alpha = 0.6f),
+            grid = Graphite800,
             diagonal = com.hereliesaz.graffitixr.design.theme.Graphite600,
-            histogram = Color(0xB33A3A3F),
+            histogram = com.hereliesaz.graffitixr.design.theme.Graphite600.copy(alpha = 0.7f),
             line = com.hereliesaz.graffitixr.design.theme.Ink,
             lineWidthDp = 2f,
             pointRadiusDp = 6f,
-            cornerDp = 6f,
+            cornerDp = 2f,
         )
     }
 }
@@ -224,8 +227,8 @@ private fun DrawScope.drawGraph(style: CurvesStyle, histogram: FloatArray?) {
         for (q in 1..3) {
             val x = size.width * q / 4f
             val y = size.height * q / 4f
-            drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-            drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = Gx.Strokes.hair.toPx())
+            drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = Gx.Strokes.hair.toPx())
         }
     }
     val bins = histogram
@@ -243,9 +246,9 @@ private fun DrawScope.drawGraph(style: CurvesStyle, histogram: FloatArray?) {
     style.diagonal?.let {
         drawLine(
             it, Offset(0f, size.height), Offset(size.width, 0f),
-            strokeWidth = 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+            strokeWidth = Gx.Strokes.hair.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(Gx.Space.s4.toPx(), Gx.Space.s4.toPx())),
         )
     }
-    style.frame?.let { drawRoundRect(it, cornerRadius = corner, style = Stroke(1.dp.toPx())) }
+    style.frame?.let { drawRoundRect(it, cornerRadius = corner, style = Stroke(Gx.Strokes.hair.toPx())) }
 }

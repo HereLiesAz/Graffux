@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -40,6 +39,7 @@ import com.hereliesaz.graffitixr.design.components.InOverlay
 import com.hereliesaz.graffitixr.design.components.OpenSurfaceKind
 import com.hereliesaz.graffitixr.design.components.openSurface
 import com.hereliesaz.graffitixr.design.components.screenBounds
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The non-gesture twins of the 3D-group view gestures: Reset view (the double-tap) and four fixed orbit
@@ -119,7 +119,7 @@ private fun ViewPad(
         modifier = modifier
             .clip(PadShape)
             .background(RailFill)
-            .border(1.dp, RailBorder, PadShape)
+            .border(Gx.Strokes.hair, RailBorder, PadShape)
             .padding(RailEdgeGap / 2)
             // A tap in the pad's gaps is the pad's, not an outside tap.
             .pointerInput(Unit) { detectTapGestures { } }
@@ -173,5 +173,4 @@ private const val RIGHT_DEGREES = 90f
 private const val DOWN_DEGREES = 180f
 private const val LEFT_DEGREES = 270f
 
-private val PadShape = RoundedCornerShape(PAD_CORNER_DP.dp)
-private const val PAD_CORNER_DP = 16
+private val PadShape = Gx.Corner.Control

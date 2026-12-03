@@ -54,7 +54,7 @@ internal fun NamedPalettePanel(book: NamedPaletteBook?, current: Color, onPick: 
         legacy()
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
         FilterChip(selected = !cards, onClick = { cards = false }, label = { Text("Compact") })
         FilterChip(selected = cards, onClick = { cards = true }, label = { Text("Cards") })
     }
@@ -67,7 +67,7 @@ internal fun NamedPalettePanel(book: NamedPaletteBook?, current: Color, onPick: 
         Text("New palette")
     }
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(8.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(Gx.Space.s8),
     ) {
         TextButton(onClick = { onEdit(PaletteEdit.Select(null)) }, enabled = book.activeId != null,
             modifier = Modifier.testTag("touchColor.palette.legacy.active")) {
@@ -97,7 +97,7 @@ private fun NamedPaletteCard(palette: NamedPalette, active: Boolean, canDuplicat
         onDismiss = { confirming = false },
     )
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(8.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, Gx.Corner.Panel).padding(Gx.Space.s8),
     ) {
         Text(palette.name, style = MaterialTheme.typography.titleSmall)
         if (active) Text("Active palette", style = MaterialTheme.typography.labelSmall)
@@ -133,8 +133,8 @@ private fun PaletteNameField(name: String, onName: (String) -> Unit, action: Str
 @Composable
 internal fun NamedPaletteSlots(palette: NamedPalette, current: Color, onPick: (Color) -> Unit,
     onEdit: (PaletteEdit) -> Unit, cards: Boolean) {
-    val touch = if (cards) 80.dp else 48.dp
-    val face = if (cards) 64.dp else 36.dp
+    val touch = if (cards) 80.dp else Gx.Hit.Min
+    val face = if (cards) Gx.Hit.Large else 36.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = recentGridColumns(maxWidth, touch)
         Column {
@@ -158,7 +158,7 @@ internal fun NamedPaletteSlots(palette: NamedPalette, current: Color, onPick: (C
                                 Modifier.size(face)
                                     .background(color ?: MaterialTheme.colorScheme.surface, Gx.Corner.Control)
                                 .border(
-                                    1.dp,
+                                    Gx.Strokes.hair,
                                     MaterialTheme.colorScheme.outline,
                                     Gx.Corner.Control,
                                 ), contentAlignment = Alignment.Center) {

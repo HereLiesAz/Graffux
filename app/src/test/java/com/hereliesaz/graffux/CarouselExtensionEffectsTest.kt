@@ -109,7 +109,7 @@ class CarouselExtensionEffectsTest {
         val entries = installedEntries().drop(EFFECT_TOOLS.size)
         assertEquals(listOf("Name fx · Filter"), carouselHeroDetails(entries[0]))
         assertEquals(listOf("Name fx · Tool"), carouselHeroDetails(entries[2]))
-        assertEquals(listOf("Name grade · LUT", "Teal and orange"), carouselHeroDetails(entries[3]))
+        assertEquals(listOf("Name grade · Colour look", "Teal and orange"), carouselHeroDetails(entries[3]))
         assertEquals("fx", (carouselTip(entries[0]) as CarouselTip.Preview).extensionId)
         assertEquals("grade", (carouselTip(entries[3]) as CarouselTip.Preview).extensionId)
     }

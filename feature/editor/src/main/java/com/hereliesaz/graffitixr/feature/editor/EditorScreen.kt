@@ -1,6 +1,8 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorScreen.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.design.theme.AshLight
+import com.hereliesaz.graffitixr.design.theme.Graphite800
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.showsDocumentBoundary
@@ -1158,7 +1160,7 @@ fun EditorScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .background(Color.Black.copy(alpha = 0.6f), Gx.Corner.Panel)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s8),
                 )
             }
         }
@@ -1455,7 +1457,7 @@ private fun SelectionOverlay(
         val corners = CanvasHitTest.layerScreenCorners(
             activeLayer, size.width, size.height, viewportOffset, viewportZoom, viewportRotation,
         ) ?: return@Canvas
-        val stroke = 2.dp.toPx()
+        val stroke = Gx.Space.s2.toPx()
         val color = Ink // the selection accent: ink, the theme's only non-paint colour
         for (i in corners.indices) {
             drawLine(color, corners[i], corners[(i + 1) % corners.size], strokeWidth = stroke)
@@ -1499,7 +1501,7 @@ internal fun SelectionHandles(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val handleRadiusPx = with(density) { 24.dp.toPx() }
+    val handleRadiusPx = with(density) { Gx.Space.s24.toPx() }
     // Narrower than a corner handle on purpose: the edges run the whole length of the box, so a
     // 24dp band around all four of them would reach a long way into the artwork and claim drags
     // meant for the layer's interior.
@@ -1577,7 +1579,7 @@ internal fun SelectionHandles(
         drawRect(accent, topLeft = Offset(br.x - r, br.y - r), size = Size(2 * r, 2 * r))
         // Rotate handle (top-right): a ring.
         val tr = corners[1]
-        drawCircle(accent, radius = r, center = tr, style = Stroke(width = 2.dp.toPx()))
+        drawCircle(accent, radius = r, center = tr, style = Stroke(width = Gx.Space.s2.toPx()))
         drawCircle(accent, radius = r * 0.35f, center = tr)
     }
 }
@@ -1686,7 +1688,7 @@ private fun PenCanvas(
 private fun SnapGuides(guidesX: List<Float>, guidesY: List<Float>, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val color = Ink // the theme's primary
-        val stroke = 1.dp.toPx()
+        val stroke = Gx.Strokes.hair.toPx()
         guidesX.forEach { x -> drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke) }
         guidesY.forEach { y -> drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke) }
     }
@@ -1766,8 +1768,8 @@ private fun BoxScope.Rulers(
         }
     }
     Canvas(Modifier.fillMaxSize()) {
-        val barColor = Color(0xCC1A1A1A)
-        val tickColor = Color(0xFFB0B0B0)
+        val barColor = Graphite800.copy(alpha = 0.8f)
+        val tickColor = AshLight
         val z = zoom.coerceAtLeast(1e-4f)
         val rad = (rotationDeg * PI / 180f).toFloat()
         val cosT = cos(rad); val sinT = sin(rad)

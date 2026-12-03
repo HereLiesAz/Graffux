@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,7 +83,6 @@ internal object RailDesignerTags {
     fun align(railId: String, align: RailAlign) = "rail.designer.rail.$railId.align.${align.key}"
     fun earlier(control: String) = "rail.designer.control.$control.earlier"
     fun later(control: String) = "rail.designer.control.$control.later"
-    fun takeOff(control: String) = "rail.designer.control.$control.off"
     const val LOADING = "rail.designer.loading"
     const val SAVE_FAILED = "rail.designer.save.failed"
     const val TO_MENU = "menu"
@@ -189,7 +187,7 @@ internal fun RailDesigner(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                IconButton(onClick = onClose, modifier = Modifier.size(48.dp).testTag(RailDesignerTags.CLOSE)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(Gx.Hit.Min).testTag(RailDesignerTags.CLOSE)) {
                     Icon(
                         painterResource(GraffuxIcons.Close),
                         contentDescription = stringResource(R.string.rail_designer_close),
@@ -212,12 +210,7 @@ internal fun RailDesigner(
             }
             RailDesignerPreview(layout, rightHanded, Modifier.align(Alignment.CenterHorizontally))
 
-            SectionHeader(stringResource(R.string.rail_designer_rails_header), top = 20.dp)
-            Text(
-                stringResource(R.string.rail_designer_rail_count, layout.rails.size, RailLayout.MAX_RAILS),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SectionHeader(stringResource(R.string.rail_designer_rails_header), top = Gx.Space.s24)
             if (layout.rails.isEmpty()) {
                 Text(
                     stringResource(R.string.rail_designer_no_rails),
@@ -233,7 +226,7 @@ internal fun RailDesigner(
                 text = stringResource(R.string.rail_designer_add_rail),
                 onClick = { onChange(layout.addRail()) },
                 enabled = ready && !full,
-                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = 48.dp).testTag(RailDesignerTags.ADD),
+                modifier = Modifier.padding(top = Gx.Space.s12).heightIn(min = Gx.Hit.Min).testTag(RailDesignerTags.ADD),
             )
             if (full) {
                 Text(
@@ -254,7 +247,7 @@ internal fun RailDesigner(
                 enabled = ready,
                 modifier = Modifier
                     .padding(top = Gx.Space.s12)
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = Gx.Hit.Min)
                     .testTag(RailDesignerTags.ONE_HAND),
             )
             previousLayout?.let { previous ->
@@ -267,7 +260,7 @@ internal fun RailDesigner(
                     enabled = ready,
                     modifier = Modifier
                         .padding(top = Gx.Space.s8)
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = Gx.Hit.Min)
                         .testTag(RailDesignerTags.RESTORE),
                 )
             }
@@ -293,7 +286,7 @@ internal fun RailDesigner(
                     onReset()
                 },
                 enabled = ready,
-                modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.RESET),
+                modifier = Modifier.heightIn(min = Gx.Hit.Min).testTag(RailDesignerTags.RESET),
             )
             Text(
                 stringResource(R.string.rail_designer_reset_hint),
@@ -305,7 +298,10 @@ internal fun RailDesigner(
     }
 }
 
-/** One rail's card: its name, Remove, edge, place along the edge, and its controls in order with their arrows. */
+/**
+ * One rail's card: its name, Remove, edge, place along the edge, and its controls in order with their arrows. Taking a
+ * control off the rail is the "Menu" choice in the Controls list below, not a third button on every row.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (RailLayout) -> Unit, enabled: Boolean) {
@@ -314,7 +310,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
             .fillMaxWidth()
             .padding(top = Gx.Space.s12)
             .clip(Gx.Corner.Panel)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, Gx.Corner.Panel)
+            .border(Gx.Strokes.hair, MaterialTheme.colorScheme.outlineVariant, Gx.Corner.Panel)
             .padding(Gx.Space.s12),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,7 +323,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
             IconButton(
                 onClick = { onChange(layout.removeRail(rail.id)) },
                 enabled = enabled,
-                modifier = Modifier.size(48.dp).testTag(RailDesignerTags.remove(rail.id)),
+                modifier = Modifier.size(Gx.Hit.Min).testTag(RailDesignerTags.remove(rail.id)),
             ) {
                 Icon(painterResource(GraffuxIcons.LayerDelete), contentDescription = removeLabel)
             }
@@ -344,7 +340,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                     onClick = { onChange(layout.withEdge(rail.id, edge)) },
                     enabled = enabled,
                     label = stringResource(edgeName(edge)),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.edge(rail.id, edge)),
+                    modifier = Modifier.heightIn(min = Gx.Hit.Min).testTag(RailDesignerTags.edge(rail.id, edge)),
                 )
             }
         }
@@ -361,7 +357,7 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                     onClick = { onChange(layout.withAlign(rail.id, align)) },
                     enabled = enabled,
                     label = stringResource(alignName(align, rail.edge.vertical)),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.align(rail.id, align)),
+                    modifier = Modifier.heightIn(min = Gx.Hit.Min).testTag(RailDesignerTags.align(rail.id, align)),
                 )
             }
         }
@@ -389,12 +385,6 @@ private fun RailCard(rail: Rail, number: Int, layout: RailLayout, onChange: (Rai
                     enabled = enabled && index < rail.controls.lastIndex,
                     tag = RailDesignerTags.later(control),
                 ) { onChange(layout.nudge(control, 1)) }
-                GlyphButton(
-                    glyph = "✕",
-                    description = stringResource(R.string.rail_designer_take_off, name, number),
-                    enabled = enabled,
-                    tag = RailDesignerTags.takeOff(control),
-                ) { onChange(layout.unplace(control)) }
             }
         }
     }
@@ -418,7 +408,7 @@ private fun GlyphButton(glyph: String, description: String, enabled: Boolean, ta
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(48.dp)
+            .size(Gx.Hit.Min)
             .alpha(if (enabled) 1f else 0.3f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
@@ -454,7 +444,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
                 label = menu,
                 // Each choice names its control too: read alone, "Rail 2" would not say what it is a place for.
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = Gx.Hit.Min)
                     .semantics { contentDescription = locationDescription(name, menu) }
                     .testTag(RailDesignerTags.location(control, RailDesignerTags.TO_MENU)),
             )
@@ -466,7 +456,7 @@ private fun ControlLocation(control: String, layout: RailLayout, onChange: (Rail
                     enabled = enabled,
                     label = place,
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = Gx.Hit.Min)
                         .semantics { contentDescription = locationDescription(name, place) }
                         .testTag(RailDesignerTags.location(control, rail.id)),
                 )
@@ -491,7 +481,7 @@ internal fun RailDesignerPreview(layout: RailLayout, rightHanded: Boolean, modif
         modifier
             .size(width = 150.dp, height = 260.dp)
             .clip(Gx.Corner.Panel)
-            .border(2.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
+            .border(Gx.Space.s2, MaterialTheme.colorScheme.outline, Gx.Corner.Panel)
             .semantics { contentDescription = summary }
             .testTag(RailDesignerTags.PREVIEW),
     ) {
@@ -531,7 +521,7 @@ internal fun RailDesignerPreview(layout: RailLayout, rightHanded: Boolean, modif
 
 @Composable
 private fun PreviewPill(rail: Rail, vertical: Boolean, ink: androidx.compose.ui.graphics.Color) {
-    val shape = RoundedCornerShape(50)
+    val shape = Gx.Corner.Control
     val dots: @Composable () -> Unit = {
         repeat(rail.controls.size.coerceAtLeast(1)) {
             Box(
@@ -540,18 +530,18 @@ private fun PreviewPill(rail: Rail, vertical: Boolean, ink: androidx.compose.ui.
             )
         }
     }
-    val base = Modifier.border(1.5.dp, ink, shape).padding(Gx.Space.s4).widthIn(min = 14.dp)
+    val base = Modifier.border(1.5.dp, ink, shape).padding(Gx.Space.s4).widthIn(min = Gx.Space.s16)
         .testTag(RailDesignerTags.preview(rail.id))
     if (vertical) {
         Column(
             base,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { dots() }
     } else {
         Row(
             base,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) { dots() }
     }

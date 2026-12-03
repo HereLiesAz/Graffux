@@ -35,6 +35,7 @@ import com.hereliesaz.graffitixr.design.components.AnchoredDropDown
 import com.hereliesaz.graffitixr.design.components.DropRect
 import com.hereliesaz.graffitixr.design.components.DropSide
 import com.hereliesaz.graffitixr.design.components.screenBounds
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The logo menu: the Graffux mark at the top-right of the editor. Its drop-down is placed by
@@ -96,7 +97,7 @@ internal fun LogoMenu(
                 if (open) {
                     Box(
                         Modifier.size(RailButtonSize).clip(CircleShape).background(LogoOpenFill)
-                            .border(1.dp, RailInk, CircleShape),
+                            .border(Gx.Strokes.hair, RailInk, CircleShape),
                     )
                 }
                 Image(RailIcons.LogoMark, contentDescription = null, modifier = Modifier.size(26.dp))
@@ -111,5 +112,5 @@ internal fun LogoMenu(
 }
 
 private val LogoShutEndInset = 18.dp
-private val LogoTouchPad = 2.dp
+private val LogoTouchPad = Gx.Space.s2
 private val LogoOpenFill = com.hereliesaz.graffitixr.design.theme.Graphite900

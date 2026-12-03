@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.roundToInt
 
 /**
@@ -238,9 +239,9 @@ private fun ExpandedHeroCard(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s8)
                 .testTag("carousel.expanded.scroll"),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s2),
         ) {
             Box(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = StarTouchSize)) {
@@ -251,7 +252,7 @@ private fun ExpandedHeroCard(
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = Gx.Space.s8),
                     )
                 }
                 FavoriteToggle(entry, tint, onToggleFavorite, Modifier.align(Alignment.TopEnd))
@@ -268,7 +269,7 @@ private fun ExpandedHeroCard(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 TextButton(
                     onClick = { expansion.collapse() },
-                    contentPadding = PaddingValues(horizontal = 6.dp),
+                    contentPadding = PaddingValues(horizontal = Gx.Space.s8),
                     modifier = Modifier.height(MORE_ROW_DP.dp).testTag("carousel.expanded.less"),
                 ) {
                     Text(stringResource(R.string.hero_less), color = tint, style = MaterialTheme.typography.labelLarge)

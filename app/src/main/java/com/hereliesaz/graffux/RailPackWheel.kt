@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,10 +104,10 @@ internal val PackWheelHubRadius = 22.dp
 internal val PackWheelTextInner = 46.dp
 
 /** Air between a name's far end and the rim. */
-internal val PackWheelRimPad = 12.dp
+internal val PackWheelRimPad = Gx.Space.s12
 
 /** The wheel keeps this far from the safe area's edges and from the layers rail. */
-internal val PackWheelEdgeGap = 8.dp
+internal val PackWheelEdgeGap = Gx.Space.s8
 
 /** What the wheel keeps clear of on the far side: the layers rail, its side inset and a gap. */
 internal val PackWheelFarReserve = RailSideInset + RailWidth + PackWheelEdgeGap
@@ -581,12 +582,15 @@ private fun PackWheelDisc(
                 arcTo(Rect(hub, radius), pointer - PACK_WEDGE_DEGREES / 2, PACK_WEDGE_DEGREES, forceMoveTo = false)
                 close()
             }
+            // Committed is fill plus a heavy outline, provisional a hairline outline alone, so the two
+            // differ in shape and not only in how much colour sits behind the name.
             if (committed) {
                 drawPath(wedge, colors.primary.copy(alpha = 0.26f))
+                drawPath(wedge, colors.primary, style = Stroke(Gx.Strokes.heavy.toPx()))
             } else {
-                drawPath(wedge, colors.primary, style = Stroke(1.5.dp.toPx()))
+                drawPath(wedge, colors.primary, style = Stroke(Gx.Strokes.hair.toPx()))
             }
-            val hair = 1.dp.toPx()
+            val hair = Gx.Strokes.hair.toPx()
             // The spokes between names, turning with them.
             for (k in -5..4) {
                 val a = packSlotDegrees(pos.roundToInt(), pos, opensRight) + (k + 0.5f) * PACK_WEDGE_DEGREES
@@ -606,7 +610,7 @@ private fun PackWheelDisc(
             drawCircle(colors.surfaceVariant, capPx, hub)
             drawCircle(colors.outline, capPx, hub, style = Stroke(hair))
             // The pointer: a notch on the rim, pointing in along the active spoke.
-            val tip = 8.dp.toPx()
+            val tip = Gx.Space.s8.toPx()
             val out = if (opensRight) 1f else -1f
             val rimX = hub.x + out * radius
             drawPath(

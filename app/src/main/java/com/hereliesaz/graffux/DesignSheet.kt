@@ -168,7 +168,7 @@ internal fun EditorViewModel.designActions(): DesignActions = object : DesignAct
 }
 
 /** The sheet's sizes, the same as the menu's (PhotoSheetStyle). */
-private val SheetHeaderHeight = 44.dp
+private val SheetHeaderHeight = Gx.Hit.Min
 private val SheetBodyHeight = 240.dp
 private val SheetBodyFade = 28.dp
 
@@ -202,7 +202,7 @@ internal fun DesignSheetBody(
                     Text(
                         target?.name ?: "Frames",
                         color = DesignInk.Ink,
-                        fontSize = 15.sp,
+                        fontSize = Gx.Type.Body,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = RobotoCondensedFamily,
                         maxLines = 1,
@@ -214,7 +214,7 @@ internal fun DesignSheetBody(
                 Spacer(Modifier.height(Gx.Space.s4))
                 Box(Modifier.fillMaxWidth().height(SheetBodyHeight).fadeBottom()) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        if (tab == DesignTab.FRAME) ShapeModeRow(shapeMode, actions, Modifier.padding(horizontal = 20.dp))
+                        if (tab == DesignTab.FRAME) ShapeModeRow(shapeMode, actions, Modifier.padding(horizontal = Gx.Space.s16))
                         if (tab == DesignTab.EXPORT && export != null) {
                             ExportSection(export.targetName, export.hasFrames, export.actions, DesignDensity.SHEET)
                         } else if (target == null) {
@@ -258,7 +258,7 @@ internal fun DesignSheetBody(
 internal fun ShapeModeRow(mode: ShapeToolMode, actions: DesignActions, modifier: Modifier = Modifier) {
     val group = stringResource(com.hereliesaz.graffitixr.design.R.string.shape_mode_group)
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .horizontalScroll(rememberScrollState())
@@ -292,9 +292,9 @@ private fun DesignEmpty() {
     Text(
         stringResource(R.string.design_nothing_selected),
         color = DesignInk.Muted,
-        fontSize = 14.sp,
+        fontSize = Gx.Type.Body,
         fontFamily = RobotoCondensedFamily,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = Gx.Space.s12).testTag("design.empty"),
+        modifier = Modifier.padding(horizontal = Gx.Space.s16, vertical = Gx.Space.s12).testTag("design.empty"),
     )
 }
 
@@ -382,9 +382,9 @@ private fun FrameFillRow(target: DesignTarget, actions: DesignActions) {
 @Composable
 private fun FieldRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Min).padding(horizontal = Gx.Space.s16),
         content = content,
     )
 }
@@ -415,7 +415,7 @@ private fun FillControls(target: DesignTarget, actions: DesignActions, density: 
             color = DesignInk.Ink,
             fontSize = density.fontSize.sp,
             fontFamily = RobotoCondensedFamily,
-            modifier = Modifier.widthIn(min = 64.dp).testTag("design.fill.value"),
+            modifier = Modifier.widthIn(min = Gx.Hit.Large).testTag("design.fill.value"),
         )
         if (density == DesignDensity.SHEET) {
             DesignChip("Colour", on = false, toggle = false, tag = "design.fill.color", onClick = actions::fillWithColorInHand)
@@ -464,7 +464,7 @@ internal fun PropertiesPanel(
     placement: PropertiesPlacement,
     onPlacement: (PropertiesPlacement) -> Unit,
     modifier: Modifier = Modifier,
-    logoClearance: androidx.compose.ui.unit.Dp = 64.dp,
+    logoClearance: androidx.compose.ui.unit.Dp = Gx.Hit.Large,
     library: DesignLibrary = DesignLibrary(),
     libraryActions: DesignLibraryActions? = null,
     export: DesignExportContext? = null,
@@ -485,21 +485,21 @@ internal fun PropertiesPanel(
             Text(
                 target?.kind ?: "DESIGN",
                 color = DesignInk.Faint,
-                fontSize = 12.sp,
+                fontSize = Gx.Type.Label,
                 letterSpacing = 0.88.sp,
                 fontFamily = com.hereliesaz.graffitixr.design.theme.RobotoMonoFamily,
             )
             Text(
                 target?.name ?: "Nothing selected",
                 color = DesignInk.Ink,
-                fontSize = 16.sp,
+                fontSize = Gx.Type.Title,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = RobotoCondensedFamily,
                 maxLines = 1,
                 modifier = Modifier.testTag("design.sidePanel.name"),
             )
         }
-        Row(Modifier.padding(start = Gx.Space.s16, end = Gx.Space.s16, bottom = Gx.Space.s12), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(start = Gx.Space.s16, end = Gx.Space.s16, bottom = Gx.Space.s12), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             DesignChip("Design", on = true, tag = "design.sidePanel.tab.design", onClick = {}, height = 36.dp)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -510,7 +510,7 @@ internal fun PropertiesPanel(
                     Text(
                         stringResource(R.string.design_nothing_selected),
                         color = DesignInk.Muted,
-                        fontSize = 13.sp,
+                        fontSize = Gx.Type.Body,
                         fontFamily = RobotoCondensedFamily,
                     )
                 }
@@ -539,9 +539,9 @@ internal fun PlacementSetting(placement: PropertiesPlacement, onPlacement: (Prop
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4),
-        modifier = modifier.fillMaxWidth().drawTopRuleFull().padding(start = Gx.Space.s16, end = Gx.Space.s12, top = 10.dp, bottom = 10.dp).testTag("design.placement"),
+        modifier = modifier.fillMaxWidth().drawTopRuleFull().padding(start = Gx.Space.s16, end = Gx.Space.s12, top = Gx.Space.s8, bottom = Gx.Space.s8).testTag("design.placement"),
     ) {
-        Text(stringResource(R.string.design_show_properties_in), color = DesignInk.Faint, fontSize = 12.sp, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.design_show_properties_in), color = DesignInk.Faint, fontSize = Gx.Type.Label, fontFamily = RobotoCondensedFamily, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
         PropertiesPlacement.entries.forEach { p ->
             DesignChip(p.label, on = p == placement, tag = "design.placement.${p.key}", onClick = { onPlacement(p) })
         }
@@ -549,11 +549,11 @@ internal fun PlacementSetting(placement: PropertiesPlacement, onPlacement: (Prop
 }
 
 private fun Modifier.drawStartRule(): Modifier = drawBehind {
-    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
+    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(0f, size.height), Gx.Strokes.hair.toPx())
 }
 
 private fun Modifier.drawTopRuleFull(): Modifier = drawBehind {
-    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+    drawLine(DesignInk.Line, Offset(0f, 0f), Offset(size.width, 0f), Gx.Strokes.hair.toPx())
 }
 
 /** What the Export tab exports: the frame's (or document's) name, whether there are frames, and the call. */

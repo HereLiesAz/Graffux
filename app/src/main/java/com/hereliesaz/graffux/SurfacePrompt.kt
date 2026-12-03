@@ -145,7 +145,7 @@ internal fun SurfacePromptChip(
             .widthIn(max = 420.dp)
             .clip(shape)
             .background(RailFill)
-            .border(if (content.warning) 2.dp else 1.dp, if (content.warning) Ink else colors.primary, shape)
+            .border(if (content.warning) Gx.Space.s2 else Gx.Strokes.hair, if (content.warning) Ink else colors.primary, shape)
             .testTag("surface.prompt")
             .padding(start = Gx.Space.s16, top = Gx.Space.s12, end = Gx.Space.s4, bottom = 0.dp),
     ) {
@@ -176,9 +176,9 @@ internal fun SurfacePromptChip(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
                             .clickable(role = Role.Button) { onDrawView(v) }
-                            .padding(end = 14.dp)
+                            .padding(end = Gx.Space.s16)
                             .testTag("surface.prompt.draw.${v.name.lowercase()}"),
                     ) { Text(label, style = MaterialTheme.typography.labelLarge, color = colors.primary) }
                 }
@@ -188,9 +188,9 @@ internal fun SurfacePromptChip(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .sizeIn(minHeight = 48.dp)
+                    .sizeIn(minHeight = Gx.Hit.Min)
                     .clickable(role = Role.Button, onClick = onBuildFromImage)
-                    .padding(end = 14.dp)
+                    .padding(end = Gx.Space.s16)
                     .testTag("surface.prompt.buildRelief"),
             ) { Text(rememberAppStrings().relief.rail, style = MaterialTheme.typography.labelLarge, color = colors.primary) }
         }
@@ -199,18 +199,18 @@ internal fun SurfacePromptChip(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
                         .clickable(role = Role.Button, onClick = onSkip)
-                        .padding(horizontal = 14.dp)
+                        .padding(horizontal = Gx.Space.s16)
                         .testTag("surface.prompt.skip"),
                 ) { Text(strings.skip, style = MaterialTheme.typography.labelLarge, color = colors.primary) }
             }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
                     .clickable(role = Role.Button, onClick = onCancel)
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = Gx.Space.s16)
                     .testTag("surface.prompt.cancel"),
             ) {
                 Text(if (armed) strings.cancel else strings.ok, style = MaterialTheme.typography.labelLarge, color = colors.primary)
@@ -321,7 +321,7 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
             .widthIn(max = 420.dp)
             .clip(shape)
             .background(RailFill)
-            .border(1.dp, colors.primary, shape)
+            .border(Gx.Strokes.hair, colors.primary, shape)
             .testTag("relief.chip")
             .padding(start = Gx.Space.s16, top = Gx.Space.s12, end = Gx.Space.s12, bottom = Gx.Space.s4),
     ) {
@@ -339,9 +339,9 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .sizeIn(minWidth = Gx.Hit.Min, minHeight = Gx.Hit.Min)
                     .clickable(role = Role.Button, onClick = actions.onCancel)
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = Gx.Space.s16)
                     .testTag("relief.chip.cancel"),
             ) { Text(strings.cancel, style = MaterialTheme.typography.labelLarge, color = colors.primary) }
         } else if (relief != null) {
@@ -353,11 +353,11 @@ internal fun ReliefChip(build: ReliefBuildState?, relief: ReliefSurface?, action
                 onValueChangeFinished = actions.onStrengthDone,
                 valueRange = 0f..ReliefSurface.MAX_STRENGTH,
                 modifier = Modifier
-                    .sizeIn(minHeight = 48.dp)
+                    .sizeIn(minHeight = Gx.Hit.Min)
                     .semantics { contentDescription = label }
                     .testTag("relief.chip.strength"),
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.sizeIn(minHeight = Gx.Hit.Min)) {
                 Text(strings.invert, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
                 Switch(
                     checked = relief.inverted,

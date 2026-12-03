@@ -184,7 +184,7 @@ private fun effectSections(input: CarouselInputs): List<CarouselTabSection> {
                     effects.filter { it.action is CarouselAction.ExtensionContribution },
                 ),
                 CarouselTabGroup(
-                    "fx.luts", "LUTs", CarouselCategory.EFFECTS,
+                    "fx.luts", "Colour looks", CarouselCategory.EFFECTS,
                     effects.filter { it.action is CarouselAction.ExtensionLut },
                 ),
             ),
@@ -299,9 +299,9 @@ internal fun CarouselTabList(
             // Fixed space outside scrolling content keeps the sheet's stage buttons off the set rows.
             .padding(top = topClearance)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s4)
             .testTag("carousel.tabs"),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Gx.Space.s2),
     ) {
         sections.forEach { section ->
             Text(
@@ -309,11 +309,11 @@ internal fun CarouselTabList(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp),
+                modifier = Modifier.padding(start = Gx.Space.s12, top = Gx.Space.s8, bottom = Gx.Space.s2),
             )
             section.groups.forEach { group ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Min),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(
@@ -323,7 +323,7 @@ internal fun CarouselTabList(
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         ),
-                        modifier = Modifier.widthIn(min = 94.dp, max = 152.dp).heightIn(min = 48.dp)
+                        modifier = Modifier.widthIn(min = 94.dp, max = 152.dp).heightIn(min = Gx.Hit.Min)
                             .semantics { role = Role.Tab; selected = group.key == selectedKey }
                             .selectedBar(group.key == selectedKey)
                             .testTag("carousel.set.${group.key}"),
@@ -339,7 +339,7 @@ internal fun CarouselTabList(
                     if (onEntryClick != null && group.entries.isNotEmpty()) {
                         Row(
                             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s2),
                         ) {
                             group.entries.forEach { entry ->
                                 TextButton(

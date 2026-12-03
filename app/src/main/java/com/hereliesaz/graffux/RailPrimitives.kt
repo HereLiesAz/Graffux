@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
 
 /*
@@ -110,7 +109,7 @@ internal val LayersRailTopInset = TopBarGap + TopBarHeight + RailEdgeGap
 /**
  * Space between neighbouring 48dp touch targets; the visual faces sit farther apart.
  */
-private val RailItemGap = 2.dp
+private val RailItemGap = Gx.Space.s2
 
 /** The rails' and the top bar's outline: square, like every other panel (Gx.Corner.Panel). */
 internal val RailPillShape = com.hereliesaz.graffitixr.design.theme.Gx.Corner.Panel
@@ -121,7 +120,7 @@ internal val RailPillPadding = 5.dp
 /** The rail surface every rail and the top bar share: clipped, filled and outlined (thicker in high contrast). */
 internal fun Modifier.railPillSurface(): Modifier = composed {
     val line = com.hereliesaz.graffitixr.design.theme.LocalStrokes.current.hair
-    val edge = if (line > 1.dp) com.hereliesaz.graffitixr.design.theme.White else RailBorder
+    val edge = if (line > Gx.Strokes.hair) com.hereliesaz.graffitixr.design.theme.White else RailBorder
     this
         .clip(RailPillShape)
         .background(RailFill)
@@ -191,9 +190,9 @@ internal fun RailDivider() {
     Box(
         Modifier
             // 6, not 4: the 48dp targets either side took 2dp each out of the item gap.
-            .padding(vertical = 6.dp)
+            .padding(vertical = Gx.Space.s8)
             .width(28.dp)
-            .height(1.dp)
+            .height(Gx.Strokes.hair)
             .background(RailBorder),
     )
 }
@@ -291,14 +290,14 @@ private fun RailButtonFace(
                 Text(
                     badge,
                     color = Color.White,
-                    fontSize = 12.sp,
+                    fontSize = Gx.Type.Label,
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 1.dp, end = 1.dp)
+                        .padding(top = Gx.Strokes.hair, end = Gx.Strokes.hair)
                         .clip(Gx.Corner.Control)
                         .background(Color.Black.copy(alpha = 0.7f))
-                        .padding(horizontal = 3.dp),
+                        .padding(horizontal = Gx.Space.s4),
                 )
         }
         }

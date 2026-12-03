@@ -63,7 +63,7 @@ fun ExtensionParamsPanel(
                     "‹",
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.clickable { onBack() }.padding(end = 8.dp),
+                    modifier = Modifier.clickable { onBack() }.padding(end = Gx.Space.s8),
                 )
                 Text(
                     contributionName,
@@ -74,7 +74,7 @@ fun ExtensionParamsPanel(
             Text(
                 "Close",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable { onClose() }.padding(8.dp),
+                modifier = Modifier.clickable { onClose() }.padding(Gx.Space.s8),
             )
         }
 
@@ -82,7 +82,7 @@ fun ExtensionParamsPanel(
             modifier = Modifier
                 .heightIn(max = controlsMaxHeight)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s4),
         ) {
             ControlList(schema.controls, params, onParamChanged, onRun)
         }
@@ -90,7 +90,7 @@ fun ExtensionParamsPanel(
         // A schema with no button control of its own still needs a way to actually invoke the
         // contribution — this is that fallback, not a duplicate of one already declared.
         if (schema.controls.none { it.hasButton() }) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Gx.Space.s8))
             GraffuxButton(
                 text = "Run",
                 onClick = onRun,
@@ -130,7 +130,7 @@ private fun ControlRow(
             val max = (control.max ?: 1.0).toFloat()
             val step = control.step?.toFloat()?.takeIf { it > 0f }
             val steps = step?.let { ((max - min) / it).toInt() - 1 }?.coerceAtLeast(0) ?: 0
-            Column(Modifier.padding(vertical = 4.dp)) {
+            Column(Modifier.padding(vertical = Gx.Space.s4)) {
                 Text(
                     "${control.label}  ${formatParam(current)}",
                     style = MaterialTheme.typography.labelMedium,
@@ -157,7 +157,7 @@ private fun ControlRow(
                 label = { Text(control.label) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s4),
             )
         }
 
@@ -167,7 +167,7 @@ private fun ControlRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onParamChanged(control.key, ParamValue.Bool(!current)) }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = Gx.Space.s8),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -190,14 +190,14 @@ private fun ControlRow(
 
         "select" -> {
             val current = (params[control.key] as? ParamValue.Str)?.value
-            Column(Modifier.padding(vertical = 4.dp)) {
+            Column(Modifier.padding(vertical = Gx.Space.s4)) {
                 Text(
                     control.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.height(Gx.Space.s4))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     control.options.forEach { option ->
                         val selected = option.value == current
                         Box(
@@ -211,7 +211,7 @@ private fun ControlRow(
                                     Gx.Corner.Panel,
                                 )
                                 .clickable { onParamChanged(control.key, ParamValue.Str(option.value)) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s8),
                         ) {
                             Text(
                                 option.label,
@@ -239,7 +239,7 @@ private fun ControlRow(
                 onValueChange = { onParamChanged(control.key, ParamValue.Str(it)) },
                 label = { Text(control.label) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s4),
             )
         }
 
@@ -251,7 +251,7 @@ private fun ControlRow(
                 label = { Text(control.label) },
                 placeholder = control.placeholder?.let { { Text(it) } },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Gx.Space.s4),
             )
         }
 
@@ -260,12 +260,12 @@ private fun ControlRow(
                 text = control.label.ifBlank { "Run" },
                 onClick = onRun,
                 shape = GraffuxButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth().heightIn(min = FullWidthButtonHeight).padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = FullWidthButtonHeight).padding(vertical = Gx.Space.s4),
             )
         }
 
         "group" -> {
-            Column(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(top = Gx.Space.s8)) {
                 if (control.label.isNotBlank()) {
                     Text(
                         control.label,
@@ -273,7 +273,7 @@ private fun ControlRow(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(Gx.Space.s4))
                 }
                 ControlList(control.controls, params, onParamChanged, onRun)
             }

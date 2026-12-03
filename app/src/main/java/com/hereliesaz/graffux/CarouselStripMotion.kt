@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffux.carousel.CarouselState
 import com.hereliesaz.graffux.carousel.KeylineList
 import androidx.compose.runtime.remember
@@ -22,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 
 /**
@@ -98,7 +98,7 @@ internal fun BoxScope.ActiveHighlight(active: Boolean) {
     )
 }
 
-private val HighlightWidth = 2.dp
+private val HighlightWidth = Gx.Space.s2
 private const val HIGHLIGHT_TINT_ALPHA = 0.14f
 
 /**

@@ -92,13 +92,13 @@ internal fun SavedMixesStrip(
     var deleting by remember { mutableStateOf<SavedMix?>(null) }
     val selected = mixes.firstOrNull { it.recipe.id == selectedId }
 
-    Column(modifier.testTag("mixer.mixes"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.testTag("mixer.mixes"), verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         Text(
             "Saved mixes",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             for ((label, scope) in listOf("Save mix: this project" to RecipeLibrary.Scope.PROJECT,
                 "Save mix: all projects" to RecipeLibrary.Scope.APP)) {
                 GraffuxButton(
@@ -128,8 +128,8 @@ internal fun SavedMixesStrip(
             )
         }
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
             modifier = Modifier.testTag("mixer.mixList"),
         ) {
             mixes.forEach { mix -> MixChip(board, mix, mix.recipe.id == selectedId) { selectedId = mix.recipe.id } }
@@ -137,8 +137,8 @@ internal fun SavedMixesStrip(
         if (selected != null) {
             val name = selected.recipe.name
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+                verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
             ) {
                 for (hand in 0..1) {
                     GraffuxButton(
@@ -212,20 +212,20 @@ private fun MixChip(board: PaletteBoard, mix: SavedMix, selected: Boolean, onSel
     val original = r.originalArgb?.let { ", from colour " + swatchHex(Color(it)) }.orEmpty()
     Row(
         Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = Gx.Hit.Min)
             .border(
-                if (selected) 2.dp else 1.dp,
+                if (selected) Gx.Space.s2 else Gx.Strokes.hair,
                 MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 1f else 0.4f),
                 Gx.Corner.Control,
             )
             .clickable(role = Role.Button, onClick = onSelect)
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = Gx.Space.s8)
             .semantics { contentDescription = "${r.name}, saved in $where$approx$original. Select for actions" }
             .testTag("mixer.mix.${r.id}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
     ) {
-        Box(Modifier.size(18.dp).background(Color(argb), CircleShape))
+        Box(Modifier.size(Gx.Icon.Small).background(Color(argb), CircleShape))
         // the colour it was saved from
         r.originalArgb?.let { Box(Modifier.size(10.dp).background(Color(it), CircleShape)) }
         Text(r.name + if (r.approximate) " ≈" else "", style = MaterialTheme.typography.labelSmall)
@@ -239,7 +239,7 @@ private fun RenameRow(mix: SavedMix, onCancel: () -> Unit, onRename: (String) ->
     val ok = text.isNotBlank() && text.length <= PaletteRecipe.MAX_NAME
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         modifier = Modifier.testTag("mixer.renameRow"),
     ) {
         OutlinedTextField(
@@ -261,9 +261,9 @@ private fun RenameRow(mix: SavedMix, onCancel: () -> Unit, onRename: (String) ->
 @Composable
 private fun DeleteRow(mix: SavedMix, onKeep: () -> Unit, onDelete: () -> Unit) {
     val where = if (mix.scope == RecipeLibrary.Scope.PROJECT) "this project" else "all projects"
-    Column(Modifier.testTag("mixer.deleteRow"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.testTag("mixer.deleteRow"), verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
         Text("Delete ${mix.recipe.name}? It will be removed from $where.", style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             GraffuxButton(
                 text = "Delete it", onClick = onDelete, shape = GraffuxButtonShape.RECTANGLE,
                 modifier = Modifier.testTag("mixer.confirmDelete"),

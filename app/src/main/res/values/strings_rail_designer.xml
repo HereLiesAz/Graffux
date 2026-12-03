@@ -11,7 +11,6 @@
     <string name="rail_designer_preview_title">Preview</string>
     <string name="rail_designer_preview_description">Preview of the screen: %1$d of %2$d rails</string>
     <string name="rail_designer_rails_header">Rails</string>
-    <string name="rail_designer_rail_count">%1$d of %2$d rails</string>
     <string name="rail_designer_add_rail">Add a rail</string>
     <string name="rail_designer_add_rail_full">The most rails is %1$d. Remove one to add another.</string>
     <string name="rail_designer_no_rails">No rails. Everything is in the menu.</string>
@@ -32,7 +31,6 @@
     <string name="rail_designer_rail_empty">Empty. Pick this rail for a control below.</string>
     <string name="rail_designer_move_earlier">Move %1$s earlier on rail %2$d</string>
     <string name="rail_designer_move_later">Move %1$s later on rail %2$d</string>
-    <string name="rail_designer_take_off">Take %1$s off rail %2$d, back to the menu</string>
     <string name="rail_designer_controls_header">Where each control lives</string>
     <string name="rail_designer_location_menu">Menu</string>
     <string name="rail_designer_reset">Reset to the default layout</string>

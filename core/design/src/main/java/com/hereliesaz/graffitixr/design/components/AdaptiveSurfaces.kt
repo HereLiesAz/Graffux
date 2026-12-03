@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -219,15 +218,15 @@ private fun Modifier.trackAnchorOnly(anchor: SurfaceAnchor): Modifier = this
 // ---- Containers ---------------------------------------------------------------------------------
 
 private val ScrimColor = Color.Black.copy(alpha = 0.32f)
-private val HeaderHeight = 48.dp
-private val CloseTargetSize = 48.dp
+private val HeaderHeight = Gx.Hit.Min
+private val CloseTargetSize = Gx.Hit.Min
 private val PopoverMinWidth = 240.dp
 
 /** How far inside the safe area a popover stays on every side. */
 private val PopoverEdgeMargin = Gx.Space.s16
 private val PopoverWidth = 320.dp
 private val WidePopoverWidth = 360.dp
-private val SheetShape = RoundedCornerShape(topStart = Gx.Space.s16, topEnd = Gx.Space.s16)
+private val SheetShape = Gx.Corner.Panel
 
 /**
  * A full-size layer that only darkens the canvas: it handles no touch, so a press outside the surface goes on to
@@ -279,7 +278,7 @@ private fun SurfaceHeader(title: String, onDismiss: () -> Unit, back: Boolean = 
                     painterResource(if (back) GraffuxIcons.Back else GraffuxIcons.Close),
                     contentDescription = null,
                     tint = colors.onSurface,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(Gx.Icon.Medium),
                 )
             }
         }
@@ -348,7 +347,7 @@ fun AnchoredValuePopover(
                 modifier = modifier
                     .widthIn(min = PopoverMinWidth, max = if (wide) WidePopoverWidth else PopoverWidth)
                     .background(colors.surface, Gx.Corner.Panel)
-                    .border(1.dp, colors.outlineVariant, Gx.Corner.Panel)
+                    .border(Gx.Strokes.hair, colors.outlineVariant, Gx.Corner.Panel)
                     .openSurface(OpenSurfaceKind.LightDismiss, onDismiss, trigger = triggerBounds)
                     .blockTouchThrough()
                     .surfacePane(title)
@@ -524,7 +523,7 @@ fun DockedPanel(
                 modifier = panel
                     .then(modifier)
                     .background(colors.surface)
-                    .border(1.dp, colors.outlineVariant)
+                    .border(Gx.Strokes.hair, colors.outlineVariant)
                     .openSurface(OpenSurfaceKind.Persistent, onDismiss)
                     .blockTouchThrough()
                     .surfacePane(title)

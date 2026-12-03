@@ -111,7 +111,7 @@ private val SmallItemMaxWidth = 56.dp
 private val AnchorWidth = 10.dp
 private val ItemSpacing = 6.dp
 private val TipSize = 36.dp
-private val HeroTipSize = 44.dp
+private val HeroTipSize = Gx.Hit.Min
 internal val StarTouchSize = 32.dp
 internal val StarSize = 18.dp
 internal val MaxCarouselWidth = 560.dp
@@ -123,7 +123,7 @@ private const val EXPANDED_WIDTH_FACTOR = 1.5f
  * Clear space between the stroke preview and the top of the hero card — at rest, while the card
  * grows, and grown (ExpandedHeroLayer keeps the lifted preview exactly this far above the card).
  */
-internal val PreviewGap = 48.dp
+internal val PreviewGap = Gx.Hit.Min
 
 /** The carousel column's spacing between its children (see [BottomCarousel]). */
 private val ColumnSpacing = Gx.Space.s4
@@ -489,7 +489,7 @@ private fun BrushSwipeLibrary(
                         .background(colors.surfaceVariant.copy(alpha = 0.45f))
                         .testTag("$prefix.sets"),
                     contentPadding = PaddingValues(Gx.Space.s4),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(Gx.Space.s2),
                 ) {
                     items(rows, key = { if (it is CarouselTabGroup) it.key else "section.$it" }) { row ->
                         if (row !is CarouselTabGroup) {
@@ -498,7 +498,7 @@ private fun BrushSwipeLibrary(
                                 color = colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                modifier = Modifier.padding(start = Gx.Space.s8, top = 6.dp, bottom = 2.dp)
+                                modifier = Modifier.padding(start = Gx.Space.s8, top = Gx.Space.s8, bottom = Gx.Space.s2)
                                     .testTag("carousel.section.$row"),
                             )
                             return@items
@@ -506,7 +506,7 @@ private fun BrushSwipeLibrary(
                         val group = row
                         TextButton(
                             onClick = { expansion.collapse(); onUiChange(ui.withSet(group)) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Min)
                                 .semantics { selected = group.key == selectedTab }
                                 .selectedBar(group.key == selectedTab)
                                 .testTag("carousel.set.${group.key}"),
@@ -853,7 +853,7 @@ private fun CarouselStrip(
                     if (entry.selected) {
                         Modifier
                     } else {
-                        Modifier.maskBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), CardShape)
+                        Modifier.maskBorder(BorderStroke(Gx.Strokes.hair, MaterialTheme.colorScheme.outline), CardShape)
                     },
                 )
                 .testTag("carousel.card.${tier.name}"),
@@ -928,7 +928,7 @@ private fun CarouselItem(
                                     },
                                     onDragEnd = {
                                         when {
-                                            travel <= -48.dp.toPx() -> onSwipeUp(entry)
+                                            travel <= -Gx.Hit.Min.toPx() -> onSwipeUp(entry)
                                             travel > 0f -> {
                                                 // A quick downward flick should close the sheet even
                                                 // before the halfway detent; don't discard velocity.
@@ -1022,7 +1022,7 @@ private fun CompactHero(
                 .fillMaxWidth()
                 .clickable(role = entry.clickRole()) { onEntryClick(entry) }
                 .padding(horizontal = maskInset)
-                .padding(top = 6.dp)
+                .padding(top = Gx.Space.s8)
                 .testTag("carousel.hero.identity"),
         ) {
             Column(Modifier.padding(start = Gx.Space.s8, end = Gx.Space.s8)) {
@@ -1037,7 +1037,7 @@ private fun CompactHero(
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 6.dp),
+                        modifier = Modifier.padding(start = Gx.Space.s8),
                     )
                 }
                 details.forEach {
@@ -1052,10 +1052,10 @@ private fun CompactHero(
             }
             if (!entry.isControlRow) FavoriteToggle(entry, tint, onToggleFavorite, Modifier.align(Alignment.TopEnd))
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = maskInset).padding(bottom = 2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = maskInset).padding(bottom = Gx.Space.s2)) {
             // All adjustments live in the swipe-up expanded card, never in the compact card.
             if (onMore != null) {
-                Box(Modifier.fillMaxWidth().padding(end = 2.dp), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.fillMaxWidth().padding(end = Gx.Space.s2), contentAlignment = Alignment.CenterEnd) {
                     HeroMoreButton(entry, onMore, tint)
                 }
             }

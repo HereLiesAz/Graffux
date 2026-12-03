@@ -21,6 +21,7 @@ import com.hereliesaz.graffitixr.common.model.PathEditing
 import com.hereliesaz.graffitixr.common.model.ShapeKind
 import com.hereliesaz.graffitixr.common.model.VectorShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * Figma's vector node editor, on canvas: anchors, bezier handles, and the drags that move them.
@@ -185,7 +186,7 @@ private fun localScale(layer: Layer, uiState: EditorUiState): Float =
 
 private val TOUCH_RADIUS = 22.dp
 private val ANCHOR_RADIUS = 5.dp
-private val HANDLE_RADIUS = 4.dp
+private val HANDLE_RADIUS = Gx.Space.s4
 private val ANCHOR_COLOR = com.hereliesaz.graffitixr.design.theme.Ash
 private val SELECTED_COLOR = com.hereliesaz.graffitixr.design.theme.Ink
 private val HANDLE_COLOR = com.hereliesaz.graffitixr.design.theme.Ash

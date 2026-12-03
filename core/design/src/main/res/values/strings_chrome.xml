@@ -58,6 +58,8 @@
     <string name="layer_menu_detach_instance">Detach from component</string>
     <string name="layer_menu_release_component">Stop being a component</string>
     <string name="layer_menu_place_copy">Place a copy of %s</string>
+    <string name="layer_menu_default_colour_style">Colour %d</string>
+    <string name="layer_menu_default_text_style">Text %d</string>
     <!-- MainMenuStrings -->
     <string name="main_menu_view">View…</string>
     <string name="main_menu_back">Back</string>

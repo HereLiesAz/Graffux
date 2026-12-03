@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.GraffuxIcons
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The sheet's stages as [SheetStages], from one place: MainActivity and the tests build them with this,
@@ -132,12 +133,12 @@ private fun StageButton(
             painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0f),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(Gx.Icon.Medium),
         )
     }
 }
 
-private val StageButtonSize = 48.dp
+private val StageButtonSize = Gx.Hit.Min
 
 /** The strip along the top of a grid stage that the stage controls own: nothing interactive is laid in it. */
 internal val StageControlClearance = StageButtonSize
@@ -147,4 +148,4 @@ internal val StageControlClearance = StageButtonSize
  * it (the design panel's header; its end side is free because that sheet has no "Show more"
  * above its carousel).
  */
-internal val StageHeaderStart = StageButtonSize + 4.dp
+internal val StageHeaderStart = StageButtonSize + Gx.Space.s4

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The expanded card's grouped settings ([heroSections]): a small header per group, then its
@@ -44,7 +45,7 @@ internal fun HeroSectionsView(
                 color = tint.copy(alpha = DETAIL_ALPHA),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = HEADER_SP.sp, letterSpacing = 1.sp),
                 modifier = Modifier
-                    .padding(start = 8.dp, top = 8.dp, bottom = 2.dp)
+                    .padding(start = Gx.Space.s8, top = Gx.Space.s8, bottom = Gx.Space.s2)
                     .testTag("carousel.expanded.section.${section.title}"),
             )
             section.choices.forEach { HeroChoiceRow(entry, it, content, tint) }
@@ -62,7 +63,7 @@ private fun HeroChoiceRow(entry: CarouselEntry, choice: HeroChoice, content: Car
     SingleChoiceSegmentedButtonRow(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = Gx.Space.s8, vertical = Gx.Space.s2)
             .height(CHOICE_DP.dp)
             .testTag("carousel.expanded.choice.${choice.id}"),
     ) {
@@ -71,7 +72,7 @@ private fun HeroChoiceRow(entry: CarouselEntry, choice: HeroChoice, content: Car
                 selected = index == choice.selected,
                 onClick = { content.onChoose(entry, choice.setter, index) },
                 shape = SegmentedButtonDefaults.itemShape(index, choice.options.size),
-                contentPadding = PaddingValues(horizontal = 2.dp),
+                contentPadding = PaddingValues(horizontal = Gx.Space.s2),
                 icon = {},
                 colors = SegmentedButtonDefaults.colors(
                     activeContainerColor = tint,
@@ -105,7 +106,7 @@ private fun HeroToggleRow(entry: CarouselEntry, toggle: HeroToggle, content: Car
             .fillMaxWidth()
             .height(TOGGLE_DP.dp)
             .toggleable(toggle.checked, role = Role.Switch) { content.onToggle(entry, toggle.setter, it) }
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = Gx.Space.s8)
             .testTag("carousel.expanded.toggle.${toggle.id}"),
     ) {
         Text(

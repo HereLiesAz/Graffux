@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.jvm.JvmInline
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -742,7 +743,7 @@ private fun Modifier.drawDebugLines(
     state: CarouselState,
     pageSize: CarouselPageSize,
     strokeColor: Color = Color.Magenta,
-    strokeWidth: Dp = 4.dp,
+    strokeWidth: Dp = Gx.Space.s4,
 ): Modifier = drawWithContent {
     drawContent()
     val strategyResult = pageSize.strategy

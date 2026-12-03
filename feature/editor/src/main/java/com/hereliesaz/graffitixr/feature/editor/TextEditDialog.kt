@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.components.GraffuxButton
 import com.hereliesaz.graffitixr.design.components.GraffuxButtonShape
 import com.hereliesaz.graffitixr.design.components.AppBottomSheet
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlin.math.roundToInt
 
 /** Swatch palette offered for text colour. */
@@ -91,7 +92,7 @@ fun TextEditDialog(
     AppBottomSheet(title = stringResource(R.string.text_text), onDismiss = onDismiss, largeTargets = true) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(Gx.Space.s8),
         ) {
                 OutlinedTextField(
                     value = text,
@@ -134,16 +135,16 @@ fun TextEditDialog(
                 )
 
                 // Colour swatches.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     TEXT_COLORS.forEach { swatch ->
                         val argb = swatch.toArgb()
                         val selected = argb == colorArgb
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(Gx.Space.s24)
                                 .background(swatch, CircleShape)
                                 .border(
-                                    width = if (selected) 3.dp else 1.dp,
+                                    width = if (selected) 3.dp else Gx.Strokes.hair,
                                     color = if (selected) {
                                         MaterialTheme.colorScheme.secondary
                                     } else {
@@ -157,7 +158,7 @@ fun TextEditDialog(
                 }
 
                 // Bold / italic / outline / drop-shadow toggles.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     GraffuxButton(
                         text = if (bold) stringResource(R.string.text_bold) else stringResource(R.string.text_bold_2),
                         onClick = { bold = !bold; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
@@ -170,7 +171,7 @@ fun TextEditDialog(
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     GraffuxButton(
                         text = if (hasOutline) stringResource(R.string.text_outline)
                             else stringResource(R.string.text_outline_2),
@@ -186,7 +187,7 @@ fun TextEditDialog(
                 }
 
                 // Layer alignment on the artboard.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     GraffuxButton(
                         text = stringResource(R.string.text_left),
                         onClick = { onAlign(AlignMode.LEFT) },
@@ -203,7 +204,7 @@ fun TextEditDialog(
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     GraffuxButton(
                         text = stringResource(R.string.text_top),
                         onClick = { onAlign(AlignMode.TOP) },

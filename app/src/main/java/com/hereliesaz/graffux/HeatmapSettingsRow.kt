@@ -20,7 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.feature.editor.strokedata.HeatmapCapture
 import com.hereliesaz.graffitixr.feature.editor.strokedata.STROKE_DATA_PREFS
 import com.hereliesaz.graffitixr.feature.editor.strokedata.STROKE_HEATMAP_KEY
@@ -73,15 +73,15 @@ internal fun HeatmapSettingsRow() {
         }
     }
 
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Gx.Space.s12)) {
         Text(stringResource(R.string.settings_heatmap), style = MaterialTheme.typography.titleMedium)
         Text(
             stringResource(R.string.settings_heatmap_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.height(Gx.Space.s8))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             listOf(true, false).forEach { option ->
                 GraffuxChoiceChip(
                     selected = option == on,

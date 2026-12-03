@@ -199,8 +199,8 @@ fun TouchColorPicker(
         title = stringResource(R.string.colour_sheet_title),
         onDismiss = onDismiss,
         fixedFooter = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Gx.Space.s12).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
                 PickerPage.entries.forEach { mode ->
                     FilterChip(selected = activePage == mode, onClick = { selectPage(mode) },
                         label = { Text(mode.label) }, modifier = Modifier.testTag("touchColor.mode.${mode.name}"))
@@ -208,7 +208,7 @@ fun TouchColorPicker(
             }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 PickerSwatch(currentColor, "Current colour")
                 if (secondaryColor != null && onSwap != null) {
@@ -225,7 +225,7 @@ fun TouchColorPicker(
                     PickerSlider("Brightness", hsv.brightness, { applyHsv(hsv.copy(brightness = it)) }, settle)
                 }
                 PickerPage.HARMONY -> {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
                         HarmonyMode.entries.forEach { kind ->
                             FilterChip(selected = kind == harmony, onClick = { harmony = kind }, label = { Text(kind.label) })
                         }
@@ -233,7 +233,7 @@ fun TouchColorPicker(
                     val partners = ColorHarmony.partners(hsv.hue, harmony)
                     PickerDisc(hsv, partners, applyHsv, settle)
                     PickerSlider("Brightness", hsv.brightness, { applyHsv(hsv.copy(brightness = it)) }, settle)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
                         partners.forEach { h ->
                             val color = hsv.copy(hue = h).color()
                             PickerSwatch(color, "Harmony ${hexOf(color)}", onPick = { pickSwatch(color) })
@@ -347,8 +347,8 @@ private fun SavedPickerSwatches(colors: List<Color>, selected: Color, onPick: (C
 @Composable
 private fun PickerSwatch(color: Color, label: String, onPick: (() -> Unit)? = null, onRemove: (() -> Unit)? = null) {
     val interaction = if (onPick != null) Modifier.combinedClickable(onClick = onPick, onLongClick = onRemove) else Modifier
-    Box(Modifier.size(48.dp).then(interaction).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Gx.Hit.Min).then(interaction).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(36.dp).background(color, Gx.Corner.Control)
-            .border(1.dp, MaterialTheme.colorScheme.outline, Gx.Corner.Control))
+            .border(Gx.Strokes.hair, MaterialTheme.colorScheme.outline, Gx.Corner.Control))
     }
 }

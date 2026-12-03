@@ -151,12 +151,12 @@ private fun MenuBuilder.renderLayerStyleMenu(
     section(m.sectionStyles)
     if (shape != null) {
         listItem(m.newColourStyle, on {
-            vm.onCreateColorStyleFromActive("Colour ${uiState.colorStyles.size + 1}")
+            vm.onCreateColorStyleFromActive(m.defaultColourStyleName.format(uiState.colorStyles.size + 1))
         })
     }
     if (params != null) {
         listItem(m.newTextStyle, on {
-            vm.onCreateTextStyleFromActive("Text ${uiState.textStyles.size + 1}")
+            vm.onCreateTextStyleFromActive(m.defaultTextStyleName.format(uiState.textStyles.size + 1))
         })
     }
     uiState.colorStyles.forEach { style ->

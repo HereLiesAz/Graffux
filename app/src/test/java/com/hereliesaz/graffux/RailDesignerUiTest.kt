@@ -196,7 +196,7 @@ class RailDesignerUiTest {
     @Test
     fun `taking a control off its rail sends it back to the menu, the brush size included`() {
         show()
-        click(RailDesignerTags.takeOff(RailControls.BRUSH_SIZE))
+        click(RailDesignerTags.location(RailControls.BRUSH_SIZE, RailDesignerTags.TO_MENU))
         assertTrue(RailControls.BRUSH_SIZE in h.layout.unassigned)
         // The rail it left is empty, so it is not drawn; the chip is a row of the menu.
         assertEquals(0, count("rail.tools"))

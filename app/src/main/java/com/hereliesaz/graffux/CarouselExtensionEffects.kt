@@ -8,7 +8,7 @@ import com.hereliesaz.graffitixr.design.GraffuxIcons
 internal enum class ExtensionEffectKind(val label: String, val keyPrefix: String) {
     FILTER("Filter", "ext-filter"),
     TOOL("Tool", "ext-tool"),
-    LUT("LUT", "ext-lut"),
+    LUT("Colour look", "ext-lut"),
 }
 
 /**

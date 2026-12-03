@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.GraffuxIcons
+import com.hereliesaz.graffitixr.design.theme.Gx
 
 /**
  * The menu's button, in the top bar's second slot right after Colour. The menu ([SheetDropDown]: the sheet, which
@@ -53,7 +54,7 @@ internal fun SheetMenuButton(
         if (open) {
             Box(
                 Modifier.size(RailButtonSize).clip(CircleShape).background(SheetOpenFill)
-                    .border(1.dp, RailInk, CircleShape),
+                    .border(Gx.Strokes.hair, RailInk, CircleShape),
             )
         }
         Icon(

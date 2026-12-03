@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
+import com.hereliesaz.graffitixr.design.theme.Gx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -214,7 +215,7 @@ internal fun PickerDisc(hsv: PickerHsv, partners: List<Float>?, onChoose: (Picke
             } else {
                 pickerKnob(at(hsv.hue, half * RING_MID), hsv.copy(saturation = 1f, brightness = 1f).color(), 11.dp.toPx())
                 val point = pickerSquareToDisc(hsv.saturation * 2f - 1f, 1f - hsv.brightness * 2f)
-                pickerKnob(center + Offset(point.x * radius, point.y * radius), hsv.color(), 8.dp.toPx())
+                pickerKnob(center + Offset(point.x * radius, point.y * radius), hsv.color(), Gx.Space.s8.toPx())
             }
         }
     }
@@ -231,7 +232,7 @@ internal fun PickerSlider(label: String, value: Float, onChange: (Float) -> Unit
 }
 
 private fun DrawScope.pickerKnob(point: Offset, color: Color, radius: Float) {
-    drawCircle(Color.Black, radius + 2.dp.toPx(), point)
-    drawCircle(Color.White, radius + 1.dp.toPx(), point)
-    drawCircle(color, radius - 1.dp.toPx(), point)
+    drawCircle(Color.Black, radius + Gx.Space.s2.toPx(), point)
+    drawCircle(Color.White, radius + Gx.Strokes.hair.toPx(), point)
+    drawCircle(color, radius - Gx.Strokes.hair.toPx(), point)
 }
