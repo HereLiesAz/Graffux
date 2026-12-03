@@ -315,6 +315,7 @@ class ProjectManager @Inject constructor(
      * change nothing else. 15 -> 16 (the text box model: [TextLayerParams.boxWidthDp] and
      * [TextLayerParams.align]) gives every text layer auto width and centre alignment, as it was
      * always drawn ([migrateTextToBox]); its bitmap and frame are left as saved.
+     * 16 -> 17 (infinite workspace): the legacy document size becomes an explicit [ExportRegion].
      * Never lowers a newer version.
      */
     internal fun migrateFormat(project: GraffitiProject, fromVersion: Int): GraffitiProject {
@@ -346,6 +347,11 @@ class ProjectManager @Inject constructor(
         if (version < FORMAT_TEXT_BOX) {
             migrated = migrateTextToBox(migrated)
             version = FORMAT_TEXT_BOX
+        }
+        if (version < FORMAT_INFINITE) {
+            val legacy = ExportRegion.explicit(migrated.documentWidth, migrated.documentHeight)
+            migrated = migrated.copy(exportRegion = legacy)
+            version = FORMAT_INFINITE
         }
         // The hand-placed rotation point (format 13) is retired: dropped on load, so no save, rename or import
         // path that copies this project can carry it forward.
@@ -894,3 +900,4 @@ private const val FORMAT_RELIEF = 12
 
 /** 15 -> 16: text layers become boxes (`TextLayerParams.boxWidthDp`, `.align`). */
 private const val FORMAT_TEXT_BOX = 16
+private const val FORMAT_INFINITE = 17

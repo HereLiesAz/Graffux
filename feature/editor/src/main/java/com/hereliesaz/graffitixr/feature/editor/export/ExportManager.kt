@@ -23,6 +23,7 @@ import com.hereliesaz.graffitixr.common.model.buildLayerTree
 import com.hereliesaz.graffitixr.feature.editor.createColorMatrix
 import com.hereliesaz.graffitixr.feature.editor.threed.DepthCompositor
 import com.hereliesaz.graffitixr.feature.editor.threed.OffscreenDepthRender
+import com.hereliesaz.graffitixr.feature.editor.DocumentCropRender
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -32,23 +33,8 @@ import kotlin.math.roundToInt
  * `[left, top, width, height]` in canvas pixels. Pure (no Android), so it's unit-testable and shared
  * by the exact-pixel export. Degenerate inputs fall back to the whole canvas.
  */
-fun artboardRect(canvasW: Int, canvasH: Int, docW: Int, docH: Int): FloatArray {
-    if (canvasW <= 0 || canvasH <= 0 || docW <= 0 || docH <= 0) {
-        return floatArrayOf(0f, 0f, canvasW.toFloat(), canvasH.toFloat())
-    }
-    val docAspect = docW.toFloat() / docH.toFloat()
-    val canvasAspect = canvasW.toFloat() / canvasH.toFloat()
-    val w: Float
-    val h: Float
-    if (docAspect > canvasAspect) {
-        w = canvasW.toFloat()
-        h = w / docAspect
-    } else {
-        h = canvasH.toFloat()
-        w = h * docAspect
-    }
-    return floatArrayOf((canvasW - w) / 2f, (canvasH - h) / 2f, w, h)
-}
+fun artboardRect(canvasW: Int, canvasH: Int, docW: Int, docH: Int): FloatArray =
+    com.hereliesaz.graffitixr.common.model.ExportRegions.fitCentred(canvasW, canvasH, docW, docH)
 
 /**
  * Handles compositing and exporting of project layers.
@@ -83,13 +69,19 @@ class ExportManager @Inject constructor() {
         // The 3D camera: layers placed in 3D (or any, under a moved camera) render as seen from it.
         // Null, or a flat document, is the 2D composite exactly as before.
         camera: com.hereliesaz.graffitixr.common.scene.SceneCamera? = null,
+        // The part of the world to render, its pixel (0, 0) at the region's top-left, so content outside the
+        // display-sized world is kept (the workspace is infinite). Null renders the world itself, as before.
+        origin: RasterRegion? = null,
     ): Bitmap {
-        val result = Bitmap.createBitmap(screenWidth, screenHeight, Bitmap.Config.ARGB_8888)
+        val bitmapW = origin?.width ?: screenWidth
+        val bitmapH = origin?.height ?: screenHeight
+        val result = Bitmap.createBitmap(bitmapW, bitmapH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
 
         if (backgroundColor != android.graphics.Color.TRANSPARENT) {
             canvas.drawColor(backgroundColor)
         }
+        origin?.let { canvas.translate(-it.left.toFloat(), -it.top.toFloat()) }
 
         backgroundBitmap?.let { bg ->
             val bgAspect = bg.width.toFloat() / bg.height.toFloat()
@@ -294,7 +286,13 @@ class ExportManager @Inject constructor() {
         crop: com.hereliesaz.graffitixr.common.photo.DocumentCrop? = null,
         // The 3D camera (see compositeLayers); null renders flat.
         camera: com.hereliesaz.graffitixr.common.scene.SceneCamera? = null,
+        // The export region (see ExportRegion). Null, or the fitted rectangle of an explicit size, is the
+        // centred artboard exactly as before; any other region is cut out of the world wherever it lies.
+        region: com.hereliesaz.graffitixr.common.model.ExportRect? = null,
     ): Bitmap {
+        if (region != null && !region.fitsWorld) {
+            return compositeRegion(layers, canvasW, canvasH, region, backgroundColor, crop, camera)
+        }
         val full = compositeLayers(layers, canvasW, canvasH, backgroundBitmap, backgroundColor, camera = camera)
         val cropToApply = crop?.takeIf { !it.isIdentity && docW > 0 && docH > 0 }
         if (cropToApply != null) {
@@ -321,6 +319,34 @@ class ExportManager @Inject constructor() {
             if (scaled !== cropped) cropped.recycle()
             scaled
         }
+    }
+
+    /** [region] rendered at its own place in the world, then scaled to its output size (or cropped by [crop]). */
+    private fun compositeRegion(
+        layers: List<Layer>,
+        worldW: Int,
+        worldH: Int,
+        region: com.hereliesaz.graffitixr.common.model.ExportRect,
+        backgroundColor: Int,
+        crop: com.hereliesaz.graffitixr.common.photo.DocumentCrop?,
+        camera: com.hereliesaz.graffitixr.common.scene.SceneCamera?,
+    ): Bitmap {
+        val raster = RasterRegion.covering(
+            region.left, region.top, region.left + region.width, region.top + region.height,
+        )
+        val full = compositeLayers(
+            layers, worldW, worldH, backgroundColor = backgroundColor, camera = camera, origin = raster,
+        )
+        val cropToApply = crop?.takeIf { !it.isIdentity }
+        val out = if (cropToApply != null) {
+            DocumentCropRender.render(full, cropToApply, full.width, full.height)
+        } else if (full.width != region.outWidth || full.height != region.outHeight) {
+            Bitmap.createScaledBitmap(full, region.outWidth, region.outHeight, true)
+        } else {
+            full
+        }
+        if (out !== full) full.recycle()
+        return out
     }
 
     /**

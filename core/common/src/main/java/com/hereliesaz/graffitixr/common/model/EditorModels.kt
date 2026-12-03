@@ -749,11 +749,10 @@ data class EditorUiState(
     val showColorPicker: Boolean = false,
     val showDiagOverlay: Boolean = false,
 
-    // Dark gray until the user picks their own colour.
+    // The workspace colour behind every layer and under the export. Dark gray until the user picks their own.
     val canvasBackground: Color = DEFAULT_CANVAS_BACKGROUND,
-    // Artboard / document dimensions in pixels (the fixed design/output size).
-    val documentWidth: Int = 1080,
-    val documentHeight: Int = 1080,
+    // The only bounded size: the part of the infinite workspace an export renders (spec/infinite-workspace.md).
+    val exportRegion: ExportRegion = ExportRegion.DEFAULT,
     // The project's canvas surface (SubstratePreset.id in core/engine): the tooth every stamp brush
     // with a non-zero substrate response deposits against. "smooth" is the historical, tooth-free path.
     val canvasSubstrateId: String = "smooth",
@@ -792,7 +791,15 @@ data class EditorUiState(
     // A paint stroke on a 3D model layer in progress (its texture being painted), or null.
     // Transient, like the live 2D stroke; the depth pass draws it in place of the saved texture.
     val modelDraft: com.hereliesaz.graffitixr.common.scene.ModelDraft? = null,
-)
+) {
+    /** Deprecated shim: the user-defined width of [exportRegion], or the legacy edge when it has none. */
+    @Deprecated("The workspace has no size; read exportRegion", ReplaceWith("exportRegion"))
+    val documentWidth: Int get() = exportRegion.legacyWidth
+
+    /** Deprecated shim: the user-defined height of [exportRegion], or the legacy edge when it has none. */
+    @Deprecated("The workspace has no size; read exportRegion", ReplaceWith("exportRegion"))
+    val documentHeight: Int get() = exportRegion.legacyHeight
+}
 
 
 /** The canvas surround colour a new document starts with, until the user sets their own. */

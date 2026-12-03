@@ -143,10 +143,10 @@ object SelectionGeometry {
      *    see. The flag is flipped so Add always adds to the visible region, which is the only
      *    reading of the button that isn't a lie.
      *
-     * A [canvasSize] that differs from the current selection's forces a replace: the rings are
-     * screen-space and a different canvas is a different space, so folding into it would put the
-     * old region somewhere it was never drawn. Under Remove that replace is "remove from nothing",
-     * so the stale selection is cleared (null), not kept.
+     * Rings are world-space (spec/infinite-workspace.md), so a different [canvasSize] (the mask rasteriser's
+     * reference box, which a rotation or a resized window changes) does not make the current selection
+     * foreign: Add and Remove fold into it wherever it was drawn. Under Remove with no usable current
+     * selection that is "remove from nothing", so the result is null.
      */
     fun compose(
         current: Selection?,
@@ -164,7 +164,7 @@ object SelectionGeometry {
             inverted = current?.inverted ?: false,
             featherPx = current?.featherPx ?: 0f,
         )
-        val base = current?.takeIf { it.isUsable && it.canvasSize == canvasSize }
+        val base = current?.takeIf { it.isUsable }
         return when (op) {
             // A genuinely fresh, un-inverted, hard-edged region -- NOT `fresh` above, which exists
             // only to carry ADD/REMOVE's own base selection's invert/feather into a lone new ring.

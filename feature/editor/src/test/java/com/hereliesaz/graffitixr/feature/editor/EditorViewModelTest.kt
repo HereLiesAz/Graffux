@@ -3995,7 +3995,7 @@ class EditorViewModelTest {
     }
 
     private fun assertComposited(times: Int) = verify(exactly = times) {
-        exportManager.compositeToDocument(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        exportManager.compositeToDocument(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
     }
 
     /** The enum's entries, short. */

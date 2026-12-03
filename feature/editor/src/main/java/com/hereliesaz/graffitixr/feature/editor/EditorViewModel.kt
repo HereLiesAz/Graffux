@@ -34,6 +34,13 @@ import com.hereliesaz.graffitixr.common.scene.orbitAnglesForStep
 import com.hereliesaz.graffitixr.common.scene.twoFingerViewMode
 import com.hereliesaz.graffitixr.common.scene.planePose
 
+import com.hereliesaz.graffitixr.common.model.ExportRect
+import com.hereliesaz.graffitixr.common.scene.DefaultSurface
+import com.hereliesaz.graffitixr.common.scene.LayerExtent
+import com.hereliesaz.graffitixr.common.scene.SceneRect
+import com.hereliesaz.graffitixr.common.model.ExportRegion
+import com.hereliesaz.graffitixr.feature.editor.export.exportSources
+import com.hereliesaz.graffitixr.feature.editor.export.resolveExport
 import com.hereliesaz.graffitixr.common.model.importance
 import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.model.isFrame
@@ -118,7 +125,6 @@ import com.hereliesaz.graffitixr.common.util.SafeBitmap
 import com.hereliesaz.graffitixr.nativebridge.LiquifyEngine
 import com.hereliesaz.graffitixr.data.ProjectManager
 import com.hereliesaz.graffitixr.feature.editor.export.ExportManager
-import com.hereliesaz.graffitixr.feature.editor.export.artboardRect
 import com.hereliesaz.graffitixr.feature.editor.export.compositeFrame
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -2900,7 +2906,7 @@ class EditorViewModel @Inject constructor(
                                 project.id, layers, project.colorStyles, project.textStyles,
                             ),
                         )
-                        dispatch(EditorIntent.SetDocumentSize(project.documentWidth, project.documentHeight))
+                        dispatch(EditorIntent.SetExportRegion(project.exportRegion))
                         dispatch(EditorIntent.SetCanvasSubstrate(project.canvasSubstrateId))
                         projectHasBackground = project.canvasBackground != null
                         dispatch(
@@ -3651,8 +3657,9 @@ class EditorViewModel @Inject constructor(
      */
     private fun captureTimeLapseFrame() {
         val state = _uiState.value
-        val docW = state.documentWidth
-        val docH = state.documentHeight
+        val rect = exportRect(state)
+        val docW = rect.outWidth
+        val docH = rect.outHeight
         if (docW <= 0 || docH <= 0) return
         val metrics = context.resources.displayMetrics
         val longestDoc = maxOf(docW, docH)
@@ -3666,6 +3673,7 @@ class EditorViewModel @Inject constructor(
             targetW,
             targetH,
             backgroundColor = android.graphics.Color.WHITE,
+            region = rect.copy(outWidth = targetW, outHeight = targetH),
         )
         val consumed = timeLapseRecorder.captureFrame(frame, System.currentTimeMillis())
         if (!consumed) frame.recycle()
@@ -3823,8 +3831,8 @@ class EditorViewModel @Inject constructor(
             val layerId = _uiState.value.activeLayerId ?: return
             rebuildLayerBitmap(layerId, emitOp = true)
         }
-        override fun canvasWidth(): Int = _uiState.value.documentWidth
-        override fun canvasHeight(): Int = _uiState.value.documentHeight
+        override fun canvasWidth(): Int = exportRect(_uiState.value).outWidth
+        override fun canvasHeight(): Int = exportRect(_uiState.value).outHeight
         override fun canvasDpi(): Int = context.resources.displayMetrics.densityDpi
         
         override fun paramNumber(key: String): Double? =
@@ -5038,11 +5046,13 @@ class EditorViewModel @Inject constructor(
         width: Int? = null,
         height: Int? = null,
     ): GraffitiProject {
-        val (screenW, screenH) = screenSize()
+        // No size asked for means no bounded size: the workspace is infinite and exports its content.
+        val sized = if (width != null && height != null) ExportRegion.explicit(width, height) else null
         val project = GraffitiProject(
             name = name,
-            documentWidth = width ?: screenW,
-            documentHeight = height ?: screenH,
+            documentWidth = sized?.width ?: ExportRegion.LEGACY_EDGE,
+            documentHeight = sized?.height ?: ExportRegion.LEGACY_EDGE,
+            exportRegion = sized ?: ExportRegion.DEFAULT,
         )
         projectRepository.createProject(project)
         return project
@@ -5358,7 +5368,7 @@ class EditorViewModel @Inject constructor(
             corners.minOf { it.x }, corners.minOf { it.y },
             corners.maxOf { it.x }, corners.maxOf { it.y },
         )
-        val artboard = artboardRect(cw.toInt(), ch.toInt(), st.documentWidth, st.documentHeight)
+        val artboard = alignReference(st, cw.toInt(), ch.toInt())
         val (dx, dy) = AlignOps.delta(mode, box, artboard)
         if (dx == 0f && dy == 0f) return
         pushHistory()
@@ -5572,6 +5582,7 @@ class EditorViewModel @Inject constructor(
                 textStyles = _uiState.value.textStyles,
                 documentWidth = _uiState.value.documentWidth,
                 documentHeight = _uiState.value.documentHeight,
+                exportRegion = _uiState.value.exportRegion,
                 canvasSubstrateId = _uiState.value.canvasSubstrateId,
                 canvasBackground = savedCanvasBackground(),
                 savedSelections = _uiState.value.savedSelections,
@@ -5593,6 +5604,7 @@ class EditorViewModel @Inject constructor(
                     lastModified = System.currentTimeMillis(),
                     documentWidth = _uiState.value.documentWidth,
                     documentHeight = _uiState.value.documentHeight,
+                    exportRegion = _uiState.value.exportRegion,
                     canvasSubstrateId = _uiState.value.canvasSubstrateId,
                     canvasBackground = savedCanvasBackground() ?: current.canvasBackground,
                     savedSelections = _uiState.value.savedSelections,
@@ -5645,11 +5657,13 @@ class EditorViewModel @Inject constructor(
                     val w = metrics.widthPixels.takeIf { it > 0 } ?: 1080
                     val h = metrics.heightPixels.takeIf { it > 0 } ?: 1920
                     // Thumbnail represents the document (artboard), not the whole screen.
+                    val rect = exportRectIn(_uiState.value, w, h)
                     val composite = exportManager.compositeToDocument(
                         _uiState.value.layers, w, h,
-                        _uiState.value.documentWidth, _uiState.value.documentHeight,
+                        rect.outWidth, rect.outHeight,
                         crop = _uiState.value.documentCrop,
                         camera = _uiState.value.sceneCamera,
+                        region = rect,
                     )
                     // Downscale to a small preview so the file stays tiny and decodes fast.
                     val maxDim = 512
@@ -5696,9 +5710,31 @@ class EditorViewModel @Inject constructor(
     fun currentExportFrameRect(): FloatArray {
         val st = _uiState.value
         val m = context.resources.displayMetrics
-        return com.hereliesaz.graffitixr.feature.editor.export.exportFrameRect(
-            m.widthPixels, m.heightPixels, st.documentWidth, st.documentHeight, st.documentCrop,
+        return com.hereliesaz.graffitixr.feature.editor.export.exportRegionRect(
+            st.exportRegion, exportSources(st.layers, st.selection, m.widthPixels, m.heightPixels), st.documentCrop,
         )
+    }
+
+    /** [st]'s export region resolved against the exporter's world, [worldW] x [worldH] pixels. */
+    private fun exportRectIn(st: EditorUiState, worldW: Int, worldH: Int): ExportRect =
+        resolveExport(st.exportRegion, exportSources(st.layers, st.selection, worldW, worldH))
+
+    /**
+     * What Align measures against, `[left, top, width, height]`: the export region when the user defined one (a
+     * size, a frame, a selection), otherwise the visible world, since content bounds would chase the layer
+     * being aligned.
+     */
+    private fun alignReference(st: EditorUiState, worldW: Int, worldH: Int): FloatArray =
+        if (st.exportRegion == ExportRegion.ContentBounds) {
+            floatArrayOf(0f, 0f, worldW.toFloat(), worldH.toFloat())
+        } else {
+            exportRectIn(st, worldW, worldH).toArray()
+        }
+
+    /** [st]'s export region resolved against the display-sized world the exporter composites in. */
+    private fun exportRect(st: EditorUiState): ExportRect {
+        val m = context.resources.displayMetrics
+        return exportRectIn(st, m.widthPixels, m.heightPixels)
     }
 
     /**
@@ -5793,16 +5829,18 @@ class EditorViewModel @Inject constructor(
             try {
                 val background = exportBackgroundArgb(_uiState.value.canvasBackground)
                 val metrics = context.resources.displayMetrics
+                val rect = exportRect(_uiState.value)
                 val exportBitmap = exportManager.compositeToDocument(
                     _uiState.value.layers,
                     metrics.widthPixels,
                     metrics.heightPixels,
-                    _uiState.value.documentWidth,
-                    _uiState.value.documentHeight,
+                    rect.outWidth,
+                    rect.outHeight,
                     backgroundBitmap = null,
                     backgroundColor = background,
                     crop = _uiState.value.documentCrop,
                     camera = _uiState.value.sceneCamera,
+                    region = rect,
                 )
                 // Cancel stops here, before anything is published to the gallery.
                 val success = try {
@@ -5845,13 +5883,15 @@ class EditorViewModel @Inject constructor(
             try {
                 val state = _uiState.value
                 val metrics = context.resources.displayMetrics
+                val rect = exportRect(state)
                 val art = exportManager.compositeToDocument(
                     state.layers, metrics.widthPixels, metrics.heightPixels,
-                    state.documentWidth, state.documentHeight,
+                    rect.outWidth, rect.outHeight,
                     backgroundBitmap = null,
                     backgroundColor = exportBackgroundArgb(state.canvasBackground),
                     crop = state.documentCrop,
                     camera = state.sceneCamera,
+                    region = rect,
                 )
                 val plan = com.hereliesaz.graffitixr.feature.editor.export.PosterLayout
                     .plan(spec, art.width, art.height)
@@ -5929,15 +5969,17 @@ class EditorViewModel @Inject constructor(
 
     private fun shareComposite(layers: List<Layer>): Uri {
         val metrics = context.resources.displayMetrics
+        val rect = exportRect(_uiState.value)
         val composite = exportManager.compositeToDocument(
             layers,
             metrics.widthPixels,
             metrics.heightPixels,
-            _uiState.value.documentWidth,
-            _uiState.value.documentHeight,
+            rect.outWidth,
+            rect.outHeight,
             backgroundColor = android.graphics.Color.TRANSPARENT,
             crop = _uiState.value.documentCrop,
             camera = _uiState.value.sceneCamera,
+            region = rect,
         )
         val dir = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
         // Earlier shares are done with once a new one starts (the receiving app has read them).
@@ -6403,7 +6445,7 @@ class EditorViewModel @Inject constructor(
             return
         }
         fun bbox(c: List<Offset>) = floatArrayOf(c.minOf { it.x }, c.minOf { it.y }, c.maxOf { it.x }, c.maxOf { it.y })
-        val artboard = artboardRect(cw.toInt(), ch.toInt(), st.documentWidth, st.documentHeight)
+        val artboard = alignReference(st, cw.toInt(), ch.toInt())
         val others = st.layers.filter { it.id != activeId && it.isVisible }
             .mapNotNull { l -> CanvasHitTest.layerScreenCorners(l, cw, ch)?.let(::bbox) }
         val (gx, gy) = SnapEngine.guidesFrom(artboard, others)
@@ -12691,8 +12733,7 @@ class EditorViewModel @Inject constructor(
      */
     private fun animationPreviewSourceFingerprint(state: EditorUiState): Int {
         var result = 17
-        result = 31 * result + state.documentWidth
-        result = 31 * result + state.documentHeight
+        result = 31 * result + state.exportRegion.hashCode()
         result = 31 * result + state.canvasSize.hashCode()
         result = 31 * result + state.canvasBackground.hashCode()
         state.layers.forEach { layer ->
@@ -12751,9 +12792,10 @@ class EditorViewModel @Inject constructor(
                 val metrics = context.resources.displayMetrics
                 val canvasWidth = state.canvasSize.width.takeIf { it > 0 } ?: metrics.widthPixels.coerceAtLeast(1)
                 val canvasHeight = state.canvasSize.height.takeIf { it > 0 } ?: metrics.heightPixels.coerceAtLeast(1)
+                val rect = exportRectIn(state, canvasWidth, canvasHeight)
                 val (previewWidth, previewHeight) = animationPreviewDimensions(
-                    state.documentWidth,
-                    state.documentHeight,
+                    rect.outWidth,
+                    rect.outHeight,
                     totalFrames,
                 )
 
@@ -12768,6 +12810,7 @@ class EditorViewModel @Inject constructor(
                         // dimensions here created an enormous intermediate only to downscale it.
                         docW = previewWidth,
                         docH = previewHeight,
+                        region = rect.copy(outWidth = previewWidth, outHeight = previewHeight),
                         // ArtboardPage + InfiniteGrid remain live underneath the cached layer image.
                         // Keep the cache transparent so it does not paint an opaque page over them.
                         backgroundBitmap = null,
@@ -12982,14 +13025,16 @@ class EditorViewModel @Inject constructor(
                     job?.ensureActive()
                     val frame = frames.getOrNull(index) ?: return@write null
                     val ids = AnimationFrames.frameSubtreeIds(state.layers, frame.id)
+                    val rect = exportRect(state)
                     exportManager.compositeToDocument(
                         state.layers.filter { it.id in ids },
                         metrics.widthPixels,
                         metrics.heightPixels,
-                        state.documentWidth,
-                        state.documentHeight,
+                        rect.outWidth,
+                        rect.outHeight,
                         backgroundColor = android.graphics.Color.WHITE,
                         crop = state.documentCrop,
+                        region = rect,
                     )
                 }
                 ensureActive()
@@ -15492,7 +15537,7 @@ class EditorViewModel @Inject constructor(
         if (st.surfaceGuide != null) return
         surfaceGuideCheck?.cancel()
         val target = SurfaceGuide.target(st.layers, st.activeLayerId)
-        val usable = SurfaceGuide.available(st.canvasSize.width.toFloat(), st.canvasSize.height.toFloat())
+        val usable = SurfaceGuide.available(LayerExtent.of(st.canvasSize.width, st.canvasSize.height))
         val locked = st.layers.firstOrNull { it.id == st.activeLayerId }?.isImageLocked == true
         val quick = SurfaceGuide.projectContent(st.layers, ::guideLeafContent)
         val reason = SurfaceGuide.unavailable(st.layers, usable, locked, quick)
@@ -15541,7 +15586,7 @@ class EditorViewModel @Inject constructor(
             return
         }
         val content = SurfaceGuide.projectContent(now.layers) { painted[it.id] ?: guideLeafContent(it) }
-        val usable = SurfaceGuide.available(now.canvasSize.width.toFloat(), now.canvasSize.height.toFloat())
+        val usable = SurfaceGuide.available(LayerExtent.of(now.canvasSize.width, now.canvasSize.height))
         val locked = now.layers.firstOrNull { it.id == now.activeLayerId }?.isImageLocked == true
         val reason = SurfaceGuide.unavailable(now.layers, usable, locked, content)
             ?: SurfaceGuideReason.UNAVAILABLE.takeIf { target == null }
@@ -15626,6 +15671,21 @@ class EditorViewModel @Inject constructor(
     /** Cancel: every draft is discarded; the document, camera and tools are exactly as before the guide opened. */
     fun onSurfaceGuideCancel() = guideAction { it.cancel() }
 
+    /**
+     * The default surface's sheet. It fits the layer content when there is any (three quarters of its extent, centred
+     * on it), not the canvas or the screen: the workspace has no canvas to fit. Only an empty project falls back to a
+     * share of what the view shows, centred on [mid] ([sw] x [sh] is the view's size).
+     */
+    private fun defaultSheetRect(st: EditorUiState, sw: Float, sh: Float, mid: Offset): SceneRect? {
+        val content = exportSources(st.layers, null, sw.toInt(), sh.toInt()).content
+        val math = DefaultSurface
+        return if (content == null) {
+            math.rect(LayerExtent(sw, sh), st.viewportZoom, mid.x, mid.y)
+        } else {
+            math.rect(LayerExtent(content.width, content.height), 1f, content.center.x, content.center.y)
+        }
+    }
+
     /** "Use a flat sheet" on step 1 (the Z-view of an empty group): the predefined sheet is the first draft. */
     fun onSurfaceGuideFlatSheet() {
         val st = _uiState.value
@@ -15640,7 +15700,7 @@ class EditorViewModel @Inject constructor(
         val baked = guide.existing == null && guide.target is GuideTarget.Group &&
             rebasedForNewSurface(st, groupId).let { it !== st.layers }
         val chain = if (baked) emptyList() else planeChain(layers, groupId)
-        val profile = math.profile(math.rect(sw, sh, st.viewportZoom, mid.x, mid.y), sw, sh, chain)
+        val profile = math.profile(defaultSheetRect(st, sw, sh, mid), LayerExtent(sw, sh), chain)
         if (profile == null) {
             showSurfaceNotice(SurfaceDrawNotice.UNAVAILABLE)
             return
@@ -15961,12 +16021,13 @@ class EditorViewModel @Inject constructor(
             Offset(sw / 2f, sh / 2f), st.viewportOffset, st.viewportZoom, st.viewportRotation,
         )
         val sheetMath = com.hereliesaz.graffitixr.common.scene.DefaultSurface
-        val rect = art?.rect ?: sheetMath.rect(sw, sh, st.viewportZoom, mid.x, mid.y)
+        val rect = art?.rect ?: defaultSheetRect(st, sw, sh, mid)
         // A group already in the stack may be posed (itself or through a parent): bake that away first, so the sheet is
         // stored where it is seen and rests there (a group just wrapped here has no pose, nor does its chain).
         val rebased = if (newGroup == null) rebasedForNewSurface(st, groupId) else layers
         val bakedChain = newGroup == null && rebased !== st.layers
-        val profile = sheetMath.profile(rect, sw, sh, if (bakedChain) emptyList() else planeChain(layers, groupId))
+        val chainForSheet = if (bakedChain) emptyList() else planeChain(layers, groupId)
+        val profile = sheetMath.profile(rect, LayerExtent(sw, sh), chainForSheet)
         if (profile == null) {
             showSurfaceNotice(SurfaceDrawNotice.UNAVAILABLE)
             return
@@ -16054,8 +16115,8 @@ class EditorViewModel @Inject constructor(
         val h = st.canvasSize.height.toFloat()
         // No canvas size yet is transient (the view is not laid out): "try again", not a refusal.
         if (w <= 0f || h <= 0f) return FlatSheet.Unreadable
-        val box = ArtSheet.boxOf(bounds, layer.frame(bitmap.width, bitmap.height), w, h)
-        val plan = box?.let { ArtSheet.plan(it, layer.planePoseOf(), w, h) }
+        val box = ArtSheet.boxOf(bounds, layer.frame(bitmap.width, bitmap.height), LayerExtent(w, h))
+        val plan = box?.let { ArtSheet.plan(it, layer.planePoseOf(), LayerExtent(w, h)) }
         // A box or plan that cannot be made (not finite, no frame size) stays so: refuse, not "try again".
         return if (plan == null) FlatSheet.Refused else FlatSheet.Art(plan)
     }
@@ -17821,9 +17882,11 @@ class EditorViewModel @Inject constructor(
         }
             ?.let { return it }
         val metrics = context.resources.displayMetrics
+        // The vector page is the region's aspect, centred; placing it elsewhere in the world is follow-up work.
+        val rect = exportRect(st)
         return scene.documentPage(
             name, st.layers, metrics.widthPixels.toFloat(), metrics.heightPixels.toFloat(),
-            st.documentWidth, st.documentHeight,
+            rect.outWidth, rect.outHeight,
             crop = st.documentCrop,
             backgroundArgb = exportBackgroundArgb(st.canvasBackground),
             raster = DesignRasterizer(designCanvas = false).also(rasters::add),
@@ -17855,10 +17918,12 @@ class EditorViewModel @Inject constructor(
 
         override fun document(): Layer {
             val st = _uiState.value
+            val rect = exportRectIn(st, size.first, size.second)
             return keep(
                 exportManager.compositeToDocument(
-                    st.layers, size.first, size.second, st.documentWidth, st.documentHeight,
+                    st.layers, size.first, size.second, rect.outWidth, rect.outHeight,
                     backgroundColor = exportBackgroundArgb(st.canvasBackground), crop = st.documentCrop,
+                    region = rect,
                 ),
             )
         }
@@ -18211,8 +18276,9 @@ class EditorViewModel @Inject constructor(
             startCancellable("Preparing for Figma…")
             try {
                 val metrics = context.resources.displayMetrics
-                val docW = state.documentWidth.coerceAtLeast(1)
-                val docH = state.documentHeight.coerceAtLeast(1)
+                val rect = exportRect(state)
+                val docW = rect.outWidth.coerceAtLeast(1)
+                val docH = rect.outHeight.coerceAtLeast(1)
                 val bundleLayers = layers.map { layer ->
                     val flat = layer.copy(
                         opacity = 1f,
@@ -18223,6 +18289,7 @@ class EditorViewModel @Inject constructor(
                     val bitmap = exportManager.compositeToDocument(
                         listOf(flat), metrics.widthPixels, metrics.heightPixels, docW, docH,
                         backgroundColor = android.graphics.Color.TRANSPARENT,
+                        region = rect,
                     )
                     val png = ImageUtils.bitmapToByteArray(bitmap)
                     bitmap.recycle()

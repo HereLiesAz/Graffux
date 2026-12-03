@@ -143,9 +143,11 @@ data class SelectionRing(
 /**
  * A selection: the region every raster tool is confined to while it is active.
  *
- * [rings] are stored in **world (container) space** — the space left once a touch point has had the
- * viewport camera's pan, zoom and rotation undone, exactly like stroke paths — together with the
- * [canvasSize] they were drawn against. This is what lets a selection made at one camera pose still
+ * [rings] are stored in **world space** — the space left once a touch point has had the
+ * viewport camera's pan, zoom and rotation undone, exactly like stroke paths. The workspace is infinite
+ * (spec/infinite-workspace.md), so a selection is valid wherever it is: no size gates it. [canvasSize] is only the
+ * reference box the mask rasteriser fits a layer's frame into (zero when unknown); nothing decides usability by
+ * it. This is what lets a selection made at one camera pose still
  * confine paint to the same region of artwork after the canvas has been panned, zoomed or rotated;
  * the touch surfaces that capture a selection and the marching-ants overlay that draws it both
  * convert to and from screen space at their own boundary.
@@ -159,7 +161,7 @@ data class SelectionRing(
 data class Selection(
     val rings: List<SelectionRing>,
     @Serializable(with = IntSizeSerializer::class)
-    val canvasSize: IntSize,
+    val canvasSize: IntSize = IntSize.Zero,
     val inverted: Boolean = false,
     val featherPx: Float = 0f,
     /**
@@ -190,8 +192,7 @@ data class Selection(
      * cutting out of nothing leaves nothing.
      */
     val isUsable: Boolean
-        get() = canvasSize.width > 0 && canvasSize.height > 0 &&
-            rings.any { it.additive && it.isUsable }
+        get() = rings.any { it.additive && it.isUsable }
 
     /**
      * A surface selection whose stored image regions are kept but whose on-screen footprint is empty (the selected
@@ -200,7 +201,7 @@ data class Selection(
      * does not block.
      */
     val blocksAll: Boolean
-        get() = !inverted && !isUsable && canvasSize.width > 0 && canvasSize.height > 0 && surface?.isUsable == true
+        get() = !inverted && !isUsable && surface?.isUsable == true
 
     /** Whether a raster tool is confined by this selection at all: a region to stay in, or [blocksAll]. */
     val confines: Boolean get() = isUsable || blocksAll

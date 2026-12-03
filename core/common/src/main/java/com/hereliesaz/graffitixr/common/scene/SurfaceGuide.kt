@@ -45,6 +45,9 @@ object SurfaceGuide {
      * future setting is one more clause): a usable canvas, the same finite-and-positive test the existing surface
      * arming uses.
      */
+    fun available(extent: LayerExtent): Boolean = extent.isUsable
+
+    /** [available] for an extent given as bare sides. */
     fun available(canvasWidth: Float, canvasHeight: Float): Boolean =
         canvasWidth.isFinite() && canvasHeight.isFinite() && canvasWidth > 0f && canvasHeight > 0f
 

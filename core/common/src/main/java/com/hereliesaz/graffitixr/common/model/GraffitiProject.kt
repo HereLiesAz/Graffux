@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** The project.json format version this build writes; see [GraffitiProject.formatVersion]. */
-const val CURRENT_FORMAT_VERSION = 16
+const val CURRENT_FORMAT_VERSION = 17
 
 /**
  * True when [formatVersion] is newer than this build writes. Such a project is opened read-only:
@@ -86,6 +86,10 @@ data class GraffitiProject(
      *   A version 15 text layer gets auto width and centre alignment, and keeps its saved bitmap and frame. A text
      *   layer's bitmap is now tight to its box and placed in a canvas-sized frame, which an older build would draw
      *   wrongly were it to edit the layer, hence the bump.
+     * - 17: the infinite workspace (spec/infinite-workspace-vm.md): [exportRegion] replaces the artboard. A
+     *   version 16 file's [documentWidth] x [documentHeight] becomes an explicit export region of that size, so its
+     *   exports are unchanged; [documentWidth], [documentHeight] and [canvasBackground] are still written (the size
+     *   mirrors an explicit region, else the legacy default) for one release so an older reader sees sane values.
      */
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
     val id: String = UUID.randomUUID().toString(),
@@ -146,11 +150,16 @@ data class GraffitiProject(
     // Artboard / document dimensions in pixels — the fixed output size the design targets (social
     // preset, print, or custom). Defaulted to a 1080² square for back-compat with projects saved
     // before the document model existed.
+    // Legacy origin-frame hint (format 17): read only to migrate a version 16 file into [exportRegion]; written as
+    // a mirror of an explicit region for one release.
     val documentWidth: Int = 1080,
     val documentHeight: Int = 1080,
 
-    // The artboard's page colour (ARGB), behind every layer and filling the export. Part of the document, as
-    // in Procreate and Photoshop: null (every project saved before this field) opens with the default colour
+    // The only bounded size in a project: the part of the infinite workspace an export renders (format 17).
+    val exportRegion: ExportRegion = ExportRegion.DEFAULT,
+
+    // The workspace colour (ARGB; formerly the artboard's page colour), behind every layer and filling the export.
+    // Part of the document, as in Procreate and Photoshop: null (every project saved before this field) opens with the default colour
     // (the Settings preference, which no control writes yet, so the built-in default today) and leaves it
     // unsaved until the user picks one. Additive with a default, so no format bump: an older
     // build reads the file with ignoreUnknownKeys and only loses the colour if it re-saves.

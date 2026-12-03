@@ -23,6 +23,14 @@ object DefaultSurface {
      * (the screen's own middle at the identity view). Null for a size or zoom that is not positive and finite.
      */
     fun rect(
+        extent: LayerExtent,
+        zoom: Float = 1f,
+        centerX: Float = extent.width / 2f,
+        centerY: Float = extent.height / 2f,
+    ): SceneRect? = rect(extent.width, extent.height, zoom, centerX, centerY)
+
+    /** [rect] for an extent given as bare sides: [width] x [height] is the layer's (or the view's) extent. */
+    fun rect(
         width: Float,
         height: Float,
         zoom: Float = 1f,
@@ -45,6 +53,13 @@ object DefaultSurface {
      * ([OrbitPivot.ofSurfaces]).
      * Null when [rect] is null or the chain is unusable.
      */
+    fun profile(
+        rect: SceneRect?,
+        extent: LayerExtent,
+        groupChain: List<PlanePose>,
+    ): SurfaceProfile? = profile(rect, extent.width, extent.height, groupChain)
+
+    /** [profile] for an extent given as bare sides. */
     fun profile(
         rect: SceneRect?,
         canvasWidth: Float,
