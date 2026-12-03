@@ -42,7 +42,7 @@ internal fun SheetMenuButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(RailTouchSize)
+            .size(rememberRailTouch())
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onToggle)
             .semantics {

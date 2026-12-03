@@ -80,7 +80,7 @@ internal fun LogoMenu(
                     // A 48dp target around the mockup's 44dp button; the 2dp each side comes out of the
                     // corner insets so the drawn button stays where the mockup puts it.
                     .offset(y = -LogoTouchPad)
-                    .size(RailTouchSize)
+                    .size(rememberRailTouch())
                     .onGloballyPositioned { anchor = it.screenBounds() }
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = if (open) closeLabel else openLabel) {

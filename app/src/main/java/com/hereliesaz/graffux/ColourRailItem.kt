@@ -20,4 +20,4 @@ internal val ColourItemOpenFace = 46.dp
 internal fun colourItemFace(sheetOpen: Boolean): Dp = if (sheetOpen) ColourItemOpenFace else RailButtonSize
 
 /** A button's touch target for its drawn [face]: the 4dp ring around it, never under the 48dp minimum. */
-internal fun railTouchSize(face: Dp): Dp = maxOf(RailTouchSize, face + Gx.Space.s4)
+internal fun railTouchSize(face: Dp, touch: Dp = RailTouchSize): Dp = maxOf(touch, face + Gx.Space.s4)

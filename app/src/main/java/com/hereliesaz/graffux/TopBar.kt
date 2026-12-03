@@ -84,7 +84,7 @@ internal fun EditorTopBar(
                 end = RailSideInset + if (panelOnEnd) panelWidth else 0.dp,
                 top = TopBarGap,
             )
-            .height(TopBarHeight)
+            .height(TopBarHeight + LocalRailGrowth.current)
             .testTag("rail.topbar"),
     ) {
         Box(Modifier.fillMaxSize().chromeObstacle().railPillSurface().testTag("rail.topbar.pill"))
@@ -95,7 +95,7 @@ internal fun EditorTopBar(
             ToolRail(vm, uiState, lit, secondary, callbacks, section = ToolRailSection.PRIMARY_START)
             Spacer(Modifier.weight(1f))
             ToolRail(vm, uiState, lit, secondary, callbacks, section = ToolRailSection.PRIMARY)
-            if (logoOverBar) Spacer(Modifier.width(RailTouchSize))
+            if (logoOverBar) Spacer(Modifier.width(rememberRailTouch()))
         }
     }
 }

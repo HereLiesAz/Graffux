@@ -706,7 +706,7 @@ private fun BrushSizeChip(state: EditorUiState, vm: ToolRailActions, onOpenOptio
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(RailTouchSize)
+            .size(rememberRailTouch())
             .combinedClickable(
                 onClickLabel = setSizeLabel,
                 onLongClickLabel = brushMenuLabel,
