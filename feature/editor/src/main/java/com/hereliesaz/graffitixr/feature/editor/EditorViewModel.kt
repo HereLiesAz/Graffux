@@ -136,6 +136,7 @@ import kotlinx.coroutines.flow.debounce
 import com.hereliesaz.graffitixr.common.model.ProjectSession
 import com.hereliesaz.graffitixr.common.model.ProjectSessionCodec
 import com.hereliesaz.graffitixr.common.model.resolveSession
+import com.hereliesaz.graffitixr.common.model.takesPaint
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
@@ -6002,8 +6003,10 @@ class EditorViewModel @Inject constructor(
         }
         val st = _uiState.value
         val r = resolveSession(
-            stored ?: ProjectSession.DEFAULT, st.layers, st.activeLayerId,
-            st.documentWidth, st.documentHeight, st.canvasSize.width, st.canvasSize.height,
+            stored ?: ProjectSession.DEFAULT,
+            st.layers.firstOrNull { it.id == st.activeLayerId }.takesPaint(),
+            androidx.compose.ui.geometry.Size(st.documentWidth.toFloat(), st.documentHeight.toFloat()),
+            androidx.compose.ui.geometry.Size(st.canvasSize.width.toFloat(), st.canvasSize.height.toFloat()),
         )
         dispatch(EditorIntent.RestoreSession(r.tool, r.brushSize, r.zoom, r.offset, r.rotation))
         sessionReadyProjectId = id

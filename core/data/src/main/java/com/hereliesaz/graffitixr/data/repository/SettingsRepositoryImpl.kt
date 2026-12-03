@@ -160,8 +160,10 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun projectSession(projectId: String): String? = try {
         context.dataStore.data.first()[sessionKey(projectId)]
     } catch (e: IOException) {
+        android.util.Log.w("SettingsRepository", "Could not read a project session", e)
         null
     } catch (e: CorruptionException) {
+        android.util.Log.w("SettingsRepository", "Could not read a project session (unreadable store)", e)
         null
     }
 

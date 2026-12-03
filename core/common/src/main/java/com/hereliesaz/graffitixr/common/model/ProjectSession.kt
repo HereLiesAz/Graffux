@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr.common.model
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 
 /**
  * What reopening a project puts back (spec/chrome-restructure.md, stage 3): the active tool, the brush size and the
@@ -33,22 +34,46 @@ data class ProjectSession(
 /** The text form of a [ProjectSession], one `|`-separated line led by a version tag. */
 object ProjectSessionCodec {
     private const val TAG = "v1"
+    private const val SEPARATOR = '|'
+    private const val FIELD_COUNT = 7
+    private const val TOOL_FIELD = 1
+    private const val NUMBER_FIELDS_FROM = 2
+    private const val NUMBER_COUNT = 5
 
     fun encode(s: ProjectSession): String =
-        listOf(TAG, s.toolName, s.brushSize, s.zoom, s.offsetX, s.offsetY, s.rotation).joinToString("|")
+        listOf(TAG, s.toolName, s.brushSize, s.zoom, s.offsetX, s.offsetY, s.rotation).joinToString("$SEPARATOR")
 
     /** The session [text] holds, or null when it is absent, from another version, or damaged in any field. */
     fun decode(text: String?): ProjectSession? {
-        if (text.isNullOrBlank()) return null
-        val p = text.split('|')
-        if (p.size != 7 || p[0] != TAG || p[1].isEmpty()) return null
-        val n = p.drop(2).map { it.toFloatOrNull()?.takeIf { v -> v.isFinite() } ?: return null }
-        return ProjectSession(p[1], n[0], n[1], n[2], n[3], n[4])
+        val parts = text?.split(SEPARATOR)
+            ?.takeIf { it.size == FIELD_COUNT && it.first() == TAG && it[TOOL_FIELD].isNotEmpty() }
+        val numbers = parts?.drop(NUMBER_FIELDS_FROM)
+            ?.mapNotNull { it.toFloatOrNull()?.takeIf(Float::isFinite) }
+            ?.takeIf { it.size == NUMBER_COUNT }
+        return if (parts == null || numbers == null) {
+            null
+        } else {
+            val (size, zoom, x, y, rotation) = numbers
+            ProjectSession(parts[TOOL_FIELD], size, zoom, x, y, rotation)
+        }
     }
 }
 
 /** What [resolveSession] decided to apply. */
-data class ResolvedSession(val tool: Tool, val brushSize: Float, val zoom: Float, val offset: Offset, val rotation: Float)
+data class ResolvedSession(
+    val tool: Tool,
+    val brushSize: Float,
+    val zoom: Float,
+    val offset: Offset,
+    val rotation: Float,
+)
+
+private const val MIN_ZOOM = 0.1f
+private const val MAX_ZOOM = 10f
+private const val MIN_BRUSH_SIZE = 1f
+private const val MAX_BRUSH_SIZE = 200f
+private const val FULL_TURN = 360f
+private const val MIN_VISIBLE_PX = 48f
 
 /** Tools that paint into the active layer's pixels, so need a layer that takes paint. */
 private fun Tool.paintsActiveLayer(): Boolean = when (this) {
@@ -56,35 +81,30 @@ private fun Tool.paintsActiveLayer(): Boolean = when (this) {
     else -> true
 }
 
+/** Whether this (the active layer, or null for none) is a layer a paint tool can paint into. */
+fun Layer?.takesPaint(): Boolean = this != null && isVisible && !isAdjustment && !isContainer
+
 /**
- * Turns a stored [session] into what to apply to a project whose layers are [layers] (active one [activeLayerId]) and
- * whose artboard is [docWidth] x [docHeight] on a canvas of [canvasWidth] x [canvasHeight] pixels (0 when not measured
- * yet). A tool that no longer exists, or a paint tool with no layer to paint on, becomes [Tool.NONE]; the zoom and size
- * are clamped to their ranges and the view is pulled back so some of the artboard stays on screen.
+ * Turns a stored [session] into what to apply to a project whose active layer [takesPaint] or not, whose artboard is
+ * [artboard] pixels, on a canvas of [canvas] pixels (a zero side when not measured yet). A tool that no longer exists,
+ * or a paint tool with no layer to paint on, becomes [Tool.NONE]; the zoom and size are clamped to their ranges and the
+ * view is pulled back so some of the artboard stays on screen.
  */
-fun resolveSession(
-    session: ProjectSession,
-    layers: List<Layer>,
-    activeLayerId: String?,
-    docWidth: Int,
-    docHeight: Int,
-    canvasWidth: Int = 0,
-    canvasHeight: Int = 0,
-): ResolvedSession {
+fun resolveSession(session: ProjectSession, takesPaint: Boolean, artboard: Size, canvas: Size): ResolvedSession {
     val stored = Tool.entries.firstOrNull { it.name == session.toolName } ?: Tool.NONE
-    val active = layers.firstOrNull { it.id == activeLayerId }
-    val takesPaint = active != null && active.isVisible && !active.isAdjustment && !active.isContainer
     val tool = if (stored.paintsActiveLayer() && !takesPaint) Tool.NONE else stored
 
-    val zoom = session.zoom.coerceIn(0.1f, 10f)
-    val artW = docWidth.coerceAtLeast(1) * zoom
-    val artH = docHeight.coerceAtLeast(1) * zoom
-    val viewW = if (canvasWidth > 0) canvasWidth.toFloat() else artW
-    val viewH = if (canvasHeight > 0) canvasHeight.toFloat() else artH
+    val zoom = session.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+    val artW = artboard.width.coerceAtLeast(1f) * zoom
+    val artH = artboard.height.coerceAtLeast(1f) * zoom
+    val viewW = if (canvas.width > 0f) canvas.width else artW
+    val viewH = if (canvas.height > 0f) canvas.height else artH
     val keep = minOf(MIN_VISIBLE_PX, artW, artH, viewW, viewH)
-    val x = session.offsetX.coerceIn(keep - artW, viewW - keep)
-    val y = session.offsetY.coerceIn(keep - artH, viewH - keep)
-    return ResolvedSession(tool, session.brushSize.coerceIn(1f, 200f), zoom, Offset(x, y), session.rotation % 360f)
+    val offset = Offset(
+        session.offsetX.coerceIn(keep - artW, viewW - keep),
+        session.offsetY.coerceIn(keep - artH, viewH - keep),
+    )
+    return ResolvedSession(
+        tool, session.brushSize.coerceIn(MIN_BRUSH_SIZE, MAX_BRUSH_SIZE), zoom, offset, session.rotation % FULL_TURN,
+    )
 }
-
-private const val MIN_VISIBLE_PX = 48f
