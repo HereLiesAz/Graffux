@@ -131,6 +131,14 @@ internal sealed interface EditorIntent {
     data class SetGestureMapping(val mapping: Map<GestureSlot, GestureAction>) : EditorIntent
     data object FeedbackShown : EditorIntent
     data class SetBrushSize(val value: Float) : EditorIntent
+    /** Puts a project's stored session back: tool, brush size and canvas view (stage 3 of the chrome restructure). */
+    data class RestoreSession(
+        val tool: com.hereliesaz.graffitixr.common.model.Tool,
+        val brushSize: Float,
+        val zoom: Float,
+        val offset: Offset,
+        val rotation: Float,
+    ) : EditorIntent
     data class SetBrushFeathering(val value: Float) : EditorIntent
     data class SetBrushOpacity(val value: Float) : EditorIntent
     data class SetBrushFlow(val value: Float) : EditorIntent

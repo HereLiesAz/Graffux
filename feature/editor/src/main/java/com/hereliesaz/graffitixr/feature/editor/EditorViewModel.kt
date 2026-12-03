@@ -132,6 +132,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.debounce
+import com.hereliesaz.graffitixr.common.model.ProjectSession
+import com.hereliesaz.graffitixr.common.model.ProjectSessionCodec
+import com.hereliesaz.graffitixr.common.model.resolveSession
+import com.hereliesaz.graffitixr.common.model.takesPaint
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
@@ -2845,6 +2850,31 @@ class EditorViewModel @Inject constructor(
             }
         }
 
+        // Stage 3 of the chrome restructure: the tool, brush size and view of the open project are kept per project,
+        // so backgrounding or closing it leaves nothing to redo. Debounced, so a pan is one write, not hundreds.
+        @OptIn(kotlinx.coroutines.FlowPreview::class)
+        viewModelScope.launch(dispatchers.main) {
+            _uiState
+                .map { st ->
+                    st.projectId?.takeIf { it == sessionReadyProjectId }?.let { id ->
+                        id to ProjectSessionCodec.encode(
+                            ProjectSession(
+                                st.activeTool.name, st.brushSize, st.viewportZoom,
+                                st.viewportOffset.x, st.viewportOffset.y, st.viewportRotation,
+                            ),
+                        )
+                    }
+                }
+                .distinctUntilChanged()
+                .debounce(750)
+                .collect { entry ->
+                    if (entry != null) {
+                        runCatching { settingsRepository.setProjectSession(entry.first, entry.second) }
+                            .onFailure { android.util.Log.w("EditorViewModel", "Session not saved: ${it.message}") }
+                    }
+                }
+        }
+
         // Co-op: every change to a layer's props reaches peers, from whichever mutation made it.
         viewModelScope.launch(dispatchers.main) {
             _uiState.map { it.layers }.distinctUntilChanged().collect { syncLayersToPeers(it) }
@@ -2909,6 +2939,7 @@ class EditorViewModel @Inject constructor(
                                     ?: defaultCanvasBackground,
                             ),
                         )
+                        applyStoredSession(project.id)
                         dispatch(EditorIntent.SetSavedSelections(project.savedSelections))
                         dispatch(EditorIntent.SetDocumentCrop(project.documentCrop))
                         loadAdjustmentMasks(layers)
@@ -5954,6 +5985,31 @@ class EditorViewModel @Inject constructor(
             "${context.packageName}.fileprovider",
             file,
         )
+    }
+
+    /** The project whose stored session has been applied (or found absent); its session is saved from then on. */
+    private var sessionReadyProjectId: String? = null
+
+    /**
+     * Puts project [id]'s stored tool, brush size and view back, or the defaults when nothing usable is stored, so a
+     * project never inherits the one before it. A damaged entry is ignored with one log line.
+     */
+    private suspend fun applyStoredSession(id: String) {
+        sessionReadyProjectId = null
+        val raw = runCatching { withContext(dispatchers.io) { settingsRepository.projectSession(id) } }.getOrNull()
+        val stored = ProjectSessionCodec.decode(raw)
+        if (raw != null && stored == null) {
+            android.util.Log.w("EditorViewModel", "Ignored an unreadable stored session for a project")
+        }
+        val st = _uiState.value
+        val r = resolveSession(
+            stored ?: ProjectSession.DEFAULT,
+            st.layers.firstOrNull { it.id == st.activeLayerId }.takesPaint(),
+            androidx.compose.ui.geometry.Size(st.documentWidth.toFloat(), st.documentHeight.toFloat()),
+            androidx.compose.ui.geometry.Size(st.canvasSize.width.toFloat(), st.canvasSize.height.toFloat()),
+        )
+        dispatch(EditorIntent.RestoreSession(r.tool, r.brushSize, r.zoom, r.offset, r.rotation))
+        sessionReadyProjectId = id
     }
 
     fun setActiveTool(tool: Tool) {
