@@ -3,11 +3,13 @@
 Status: design only. No code changes in this PR. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
 depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
 
-## Constraint: no text entry
+## Constraint: numeric entry is a ScrubField
 
-Owner order: no new text-entry fields anywhere in the app. Everything in this spec is gesture, handle, triangle side, chip
-or button only; there is no keyboard input and no typed value. Every readout is read-only. Any stage that seems to need a
-typed number uses a nudge button or a gesture instead.
+Owner policy (see `spec/text-entry-audit.md`, "Policy"): no free text-entry fields, and no sliders, knobs or steppers.
+Numbers are shown as numbers and changed by dragging the number (a **ScrubField**, one shared component in
+`core/design`), with tap-to-type (numeric keyboard only) as the secondary path. In this spec the primary control stays
+the gesture, handle or triangle side; the X, Y, Z, degree and scale readouts for MOVE and TRANSFORM are ScrubFields, not
+read-only text. Nudge buttons are optional (see "Non-gesture alternatives"); they are kept but may be dropped.
 
 ## Owner design (verbatim intent)
 
@@ -155,7 +157,8 @@ MOVE:
 - Drag a plane square (between two arrows): constrain to that plane. Default frame: the selection's own plane axes; a
   toggle flips to world axes (open question Q5).
 - Two-finger vertical pinch while holding the handle: move along Z (depth) without hitting the small arrow.
-- No typed values. Position is set only by the handle, the triangle sides and the nudge buttons; the X, Y, Z readout (scene px) is read-only.
+- Position is set primarily by the handle and the triangle sides. The X, Y, Z readout (scene px) is a ScrubField: drag the
+  number to move along that axis, tap to type a value (secondary). Optional nudge buttons remain.
 
 TRANSFORM:
 - Scale depends on the selection (decided; default proposed). **Single layer:** per-axis scale is allowed (the plane's own
@@ -167,7 +170,8 @@ TRANSFORM:
 - Rotate ring (screen-facing) turns about the plane normal (`rotationZ`); the three arcs (reuse the Rotation triangle's
   axis colouring, spec/3d-space.md "Rotation triangle") turn about X or Y. Body-fixed axes, as the sliders (spec "Body-fixed
   axes"), via `turnedAboutPivot` (`EditorViewModel.kt`).
-- No typed values. Rotation and scale are set only by the ring, arcs, handles, triangle sides and nudge buttons; the degree and scale readout is read-only.
+- Rotation and scale are set primarily by the ring, arcs, handles and triangle sides. The degree and scale readout is a
+  ScrubField (drag the number, tap to type as secondary). Optional nudge buttons remain.
 
 All gestures apply a delta in scene space then write poses with `LayerListOps.mapLayer` + `applyPlane`-style updates; the
 camera, not the layers, is never changed by these tools.
@@ -191,12 +195,12 @@ Spec:
   surface group active (this removes today's always-on-with-surface behaviour).
 - **What must go or move.** The view-orbit meaning of the legs leaves the triangle. Orbit stays on the two-finger drag
   ("One orbit, two inputs") and the non-gesture alternatives in spec/3d-space.md; nothing is lost, only the triangle
-  entry point. Today's step actions ("Rotate X +15") move to the tool's nudge buttons.
+  entry point. Today's step actions ("Rotate X +15") move to the tool's ScrubField readout (and its optional nudge buttons).
 - **New meaning, per tool.** MOVE: the three legs are the X, Y and Z axis handles for the selection (drag along a leg moves
   along that axis, Z leg is depth); the plane constraint is a two-leg touch near a vertex. TRANSFORM: the legs rotate the
   selection about X, Y, Z (body-fixed, degrees = projected drag over leg length times 180, as `RotationTriangle.angle`);
-  scale is the corner handles on canvas. Colours and the no-letters rule stay (Gx.Axis, stage 1). The readout shows the
-  tool's own value ("X +12 px" or "X 37 deg"). Edits are one undo step per drag, unlike the view turn.
+  scale is the corner handles on canvas. Colours and the no-letters rule stay (Gx.Axis, stage 1). The readout is a ScrubField showing the
+  tool's own value ("X +12 px" or "X 37 deg"); dragging it edits that axis, and the triangle side stays the primary control. Edits are one undo step per drag, unlike the view turn.
 - **Cancel rule** stays: switching tool, losing the selection or locking it ends a live drag and saves nothing.
 - **Layout rules** of the dock (corner by handedness, insets, 48dp bands, layers-rail clearance, Colour-sheet hiding)
   are unchanged. The triangle is the explicit control; the optional smart canvas move (below) never replaces it.
@@ -226,11 +230,11 @@ While `Tool.MOVE` is active, sliding a finger along a side of the corner triangl
   the side's sign above, but the delta magnitude uses the axis's projected length. The projected axis direction is drawn on
   the canvas at the pivot as a short line in the axis colour while dragging, so the user sees where the object will go.
 - **Highlight.** While dragging, the active side thickens to 2x (`Gx.Strokes.heavy`), the other two dim to 40 percent, the
-  projected axis line shows, and the readout says `X +24 px` (frame named in its accessibility text). Reduced motion: no
+  projected axis line shows, and the readout (ScrubField) says `X +24 px` (frame named in its accessibility text). Reduced motion: no
   animation, state only.
 - **Edge-on.** When an axis projects shorter than 8 screen px per scene unit times 48 (that is, the axis is within about
   3 degrees of the view direction, so `unitsPerPx` would blow up), the side is disabled: dimmed to 25 percent, its band
-  ignores input, and the readout says "Turn the view to move along Z" (a string, never silent). `unitsPerPx` is also
+  ignores input, and the readout says "Turn the view to move along Z" (a string, never silent; the ScrubField is disabled and does not scrub or open the keyboard). `unitsPerPx` is also
   clamped to at most 4x the value at the camera's default so a near edge-on axis cannot jump. A drag already under way
   that reaches the limit freezes there until the axis recovers.
 - **Undo.** One history entry per drag, pushed at drag start (`onGestureStart` pattern, `EditorViewModel.kt:6601`), poses
@@ -243,7 +247,7 @@ Proposed: the sides rotate about the selection pivot, body-fixed, in the same si
 vertical about Y, hypotenuse about Z, degrees = projected travel over side length times 180 (`RotationTriangle.angle`), no
 end stop. Scale is not on the triangle (it has three sides and four verbs): uniform scale is a pinch anywhere on the
 canvas while TRANSFORM is active, plus corner handles (P8). Frame is the same chip as MOVE.
-Edge-on does not apply to rotation. The hit, highlight, readout (`X 37 deg`) and one-undo-per-drag rules are the
+Edge-on does not apply to rotation. The hit, highlight, readout (`X 37 deg`, a ScrubField) and one-undo-per-drag rules are the
 same as MOVE. Alternative: the hypotenuse scales and Z rotation moves to a two-finger twist (open question Q13).
 
 ### Optional smart move on the canvas (late, optional)
@@ -254,7 +258,7 @@ Q5) project the axis at the pivot to the screen (as `unitsPerPx` does) and choos
 the smallest angle to the drag, ignoring edge-on axes (the same disable rule as the triangle). The choice **locks** once the
 travel passes 12 dp and the best axis beats the runner-up by at least 15 degrees; until then the drag moves freely in the
 selection's plane. After the lock the drag moves along that axis only, using the triangle's distance-to-units mapping, the
-projected axis line is drawn in the axis colour, and the readout shows it. Lifting ends it; undo is one step per drag.
+projected axis line is drawn in the axis colour, and the ScrubField readout shows it. Lifting ends it; undo is one step per drag.
 Setting: off by default (a stored switch beside the frame chip) until the owner says otherwise. This is stage P11, last.
 
 ### Snap
@@ -281,7 +285,8 @@ Setting: off by default (a stored switch beside the frame chip) until the owner 
   `SceneBounds.of(layers, ids)` that applies the full chain per descendant. Until stage 3 lands, `artSheetOf`'s own-pose
   bounds are wrong for nested layers and must not be reused for handles.
 - **Co-op:** emit `emitGeometryChanges(before, after)` (`:11923` pattern) at gesture end, not per frame.
-- **Accessibility:** every handle has a button equivalent (nudge steps, as the triangle's `Non-gesture alternatives`).
+- **Accessibility:** every handle has a non-drag equivalent: the ScrubField readout's adjustable semantics (increase, decrease, edit value) and,
+  optionally, nudge buttons (as the triangle's `Non-gesture alternatives`).
 
 ## 5. Lane split into PR-sized stages
 
@@ -298,10 +303,10 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P4 | Multi-select UI in the layers rail ("Select" item, tile ring, count chip) | APP | P2 |
 | P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
 | P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
-| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents, undo, co-op emit | VM | P2, P3 |
+| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents (optional), ScrubField set-value intent, undo, co-op emit | VM | P2, P3 |
 | P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
-| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, readouts, a11y names | APP | P7b |
-| P8 | Handles overlay and gestures for MOVE and TRANSFORM; read-only readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |
+| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
+| P8 | Handles overlay and gestures for MOVE and TRANSFORM; ScrubField readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |
 | P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
 | P11 | Optional smart canvas move (axis by drag direction, lock, axis line, setting off) | VM + APP | P7b, P8a |
 | P10 | Remove `cameraFacingStrokes` and `onToggleCameraFacing`, always true (follow-up) | VM | none; land after P1 to avoid a conflict in `adoptViewPlaneNow` |
