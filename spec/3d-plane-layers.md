@@ -189,6 +189,51 @@ Spec:
 - **Layout rules** of the dock (corner by handedness, insets, 48dp bands, layers-rail clearance, Colour-sheet hiding)
   are unchanged. On-canvas handles in section 4 are then optional extras; the triangle is the primary control (Q12).
 
+### Move tool: sliding along a triangle side
+
+While `Tool.MOVE` is active, sliding a finger along a side of the corner triangle moves the selection along that axis.
+
+- **Side to axis.** Same as today's legs and the Gx.Axis glyphs: bottom leg = X (cyan, solid), vertical leg = Y (pink,
+  dashed), hypotenuse = Z (green, dotted). Slide direction signs are today's: right along the bottom, up the side and
+  up-right along the hypotenuse are positive.
+- **Frame (Q5).** Default (proposed): the selection's own plane axes. X is the plane's right, Y its down, Z its normal
+  (`PlanePose` x/y/`positionZ`, via `chainModel(planeChain)` column 0, 1, 2). The alternative is world axes (scene x right,
+  y down, z away, spec/3d-space.md "Data model"). A frame chip beside the triangle flips it, so one setting changes the
+  mapping and nothing else. For a group the plane axes are the group's own; for a multi-selection that has no common
+  plane they are the world axes whatever the chip says.
+- **Hit-testing.** Unchanged from today (spec/3d-space.md "Rotation triangle"): a 48dp band centred on each side
+  (`Gx.Hit.Min`, `Gx.Hit.Large` from `forScale` for big controls or large fonts); only the bands take input, the interior
+  passes strokes through; a vertex touch picks the nearest side by distance to the segment (ties: bottom, side,
+  hypotenuse). A drag locks to the side it began on.
+- **Distance to world units.** Finger travel projected on the side's direction, in px, becomes a scene-pixel delta along
+  the axis: `delta = travelPx * unitsPerPx(axis)`, where `unitsPerPx` is the inverse of the axis's on-screen length: take
+  the selection pivot P and P + 1 scene unit along the axis, project both with `SceneMath` through the scene camera, and
+  use `1 / |screen(P+axis) - screen(P)|`. So the selection follows the finger one to one at the pivot, in perspective. It is
+  evaluated each frame from the live camera and pose, never cached across a drag.
+- **Screen direction of each axis.** The finger direction that increases an axis is not the side's own direction: it is
+  the side's sign above, but the delta magnitude uses the axis's projected length. The projected axis direction is drawn on
+  the canvas at the pivot as a short line in the axis colour while dragging, so the user sees where the object will go.
+- **Highlight.** While dragging, the active side thickens to 2x (`Gx.Strokes.heavy`), the other two dim to 40 percent, the
+  projected axis line shows, and the readout says `X +24 px` (frame named in its accessibility text). Reduced motion: no
+  animation, state only.
+- **Edge-on.** When an axis projects shorter than 8 screen px per scene unit times 48 (that is, the axis is within about
+  3 degrees of the view direction, so `unitsPerPx` would blow up), the side is disabled: dimmed to 25 percent, its band
+  ignores input, and the readout says "Turn the view to move along Z" (a string, never silent). `unitsPerPx` is also
+  clamped to at most 4x the value at the camera's default so a near edge-on axis cannot jump. A drag already under way
+  that reaches the limit freezes there until the axis recovers.
+- **Undo.** One history entry per drag, pushed at drag start (`onGestureStart` pattern, `EditorViewModel.kt:6601`), poses
+  written live, co-op emit at drag end only. A cancel (tool switch, selection lost or locked) restores the start poses and
+  leaves no entry. Snap-to-plane (Snap, below) applies on release of a plane-constrained or free drag, not on an axis drag.
+
+### Transform tool: the triangle (proposal)
+
+Proposed: the sides rotate about the selection pivot, body-fixed, in the same side-to-axis mapping: bottom turns about X,
+vertical about Y, hypotenuse about Z, degrees = projected travel over side length times 180 (`RotationTriangle.angle`), no
+end stop. Scale is not on the triangle (it has three sides and four verbs): uniform scale is a pinch anywhere on the
+canvas while TRANSFORM is active, plus the numeric field, plus corner handles (P8). Frame is the same chip as MOVE.
+Edge-on does not apply to rotation. The hit, highlight, readout (`X 37 deg`) and one-undo-per-drag rules are the
+same as MOVE. Alternative: the hypotenuse scales and Z rotation moves to a two-finger twist (Q13).
+
 ### Snap
 
 - Existing `applyMoveSnap` (artboard and layer edges, 2D) stays for in-plane moves.
@@ -232,8 +277,8 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
 | P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
 | P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, numeric entry intents, undo, co-op emit | VM | P2, P3 |
-| P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed) | VM | P7 |
-| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, readouts, a11y names | APP | P7b |
+| P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
+| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, readouts, a11y names | APP | P7b |
 | P8 | Handles overlay and gestures for MOVE and TRANSFORM; numeric row | APP (+ THEME if a token is missing, one-line PR first) | P7 |
 | P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
 | P10 | Remove `cameraFacingStrokes` and `onToggleCameraFacing`, always true (follow-up) | VM | none; land after P1 to avoid a conflict in `adoptViewPlaneNow` |
@@ -277,4 +322,5 @@ off-path assertions go, the on-path ones stay. Specs to update: `spec/smart-stro
 - Q9: Offer a single combined "duplicate and move" step, or two undo entries?
 - Q10: With camera-facing strokes always on, what happens to the smart-stroke mode that used the flag as its off state?
 - Q12: Is the triangle the only 3D control for the tools, or do canvas handles (section 4) also ship?
+- Q13: Under TRANSFORM, should the sides rotate (proposed) with scale on a pinch, or should the hypotenuse scale?
 - Q11: Duplicate group naming and placement: above the topmost source, or on top of the stack?
