@@ -23,7 +23,7 @@ fun needsPerspectiveRender(layers: List<Layer>, camera: SceneCamera): Boolean =
 
 /** The layer's plane placement. */
 val Layer.planePose: PlanePose
-    get() = PlanePose(offset.x, offset.y, positionZ, rotationX, rotationY, rotationZ, scale)
+    get() = PlanePose(offset.x, offset.y, positionZ, rotationX, rotationY, rotationZ, scale, scaleX, scaleY)
 
 /** [layerId]'s poses from its outermost group down to itself; empty when it is not in [layers]. */
 fun planeChain(layers: List<Layer>, layerId: String): List<PlanePose> {

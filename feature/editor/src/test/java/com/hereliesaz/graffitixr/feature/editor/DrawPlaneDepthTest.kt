@@ -636,6 +636,22 @@ class DrawPlaneDepthTest {
             assertEquals(first.positionZ, ui().layers.first { it.id == first.id }.positionZ, 0f)
         }
 
+    @Test
+    fun `plane numbering counts only layers named by the plane rule, not other sketch layers`() =
+        runTest(dispatcher) {
+            setup()
+            val mine = Layer(id = "mine", name = "My sketch", isSketch = true)
+            vm.dispatchForTest(EditorIntent.SetLayers(ui().layers + mine))
+            vm.onLayerActivated("L")
+            vm.onSceneOrbit(0.4f, 0f)
+            assertTrue(vm.adoptViewPlaneForStroke())
+            assertEquals("Plane 1", ui().layers.first { it.id == ui().activeLayerId }.name)
+            stroke()
+            vm.onSceneOrbit(0.6f, 0f)
+            assertTrue(vm.adoptViewPlaneForStroke())
+            assertEquals("Plane 2", ui().layers.first { it.id == ui().activeLayerId }.name)
+        }
+
     private fun noPaintKinds(parentId: String?): Map<String, Layer> = mapOf(
         "text" to Layer(
             id = "X", name = "X", parentId = parentId,

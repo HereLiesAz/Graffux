@@ -3,6 +3,7 @@ package com.hereliesaz.graffitixr.feature.editor
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
+import com.hereliesaz.graffitixr.common.model.firstSelectedLayerId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,13 +42,35 @@ class LayerSelectionReducerTest {
     }
 
     @Test
-    fun `a range selects both ends and everything between, in stack order, whichever way it runs`() {
+    fun `a range selects both ends and everything between, the anchor first, whichever way it runs`() {
         val up = reduce(state(), EditorIntent.SelectLayerRange("b", "d"))
         assertEquals(listOf("b", "c", "d"), up.selectedLayerIds.toList())
         assertEquals("d", up.activeLayerId)
         val down = reduce(state(), EditorIntent.SelectLayerRange("d", "c"))
-        assertEquals(setOf("c", "d"), down.selectedLayerIds)
+        assertEquals(listOf("d", "c"), down.selectedLayerIds.toList())
         assertEquals("c", down.activeLayerId)
+        assertEquals("d", down.firstSelectedLayerId)
+    }
+
+    @Test
+    fun `the first selected layer stays first however the selection grows or shrinks`() {
+        var s = reduce(state("c"), EditorIntent.ToggleLayerSelect("a"))
+        s = reduce(s, EditorIntent.ToggleLayerSelect("d"))
+        assertEquals(listOf("c", "a", "d"), s.selectedLayerIds.toList())
+        assertEquals("c", s.firstSelectedLayerId)
+        s = reduce(s, EditorIntent.ToggleLayerSelect("a"))
+        assertEquals(listOf("c", "d"), s.selectedLayerIds.toList())
+        assertEquals("c", s.firstSelectedLayerId)
+        s = reduce(s, EditorIntent.RemoveLayerById("c"))
+        assertEquals("the next selected becomes first", "d", s.firstSelectedLayerId)
+    }
+
+    @Test
+    fun `an explicit selection keeps the order it was given`() {
+        val s = reduce(state(), EditorIntent.SetLayerSelection(setOf("d", "b"), "b"))
+        assertEquals(listOf("d", "b"), s.selectedLayerIds.toList())
+        assertEquals("d", s.firstSelectedLayerId)
+        assertEquals("a", state().firstSelectedLayerId)
     }
 
     @Test

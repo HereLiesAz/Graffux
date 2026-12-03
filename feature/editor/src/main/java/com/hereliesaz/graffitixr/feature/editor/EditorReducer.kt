@@ -107,7 +107,12 @@ internal object EditorReducer {
         val from = state.layers.indexOfFirst { it.id == fromId }
         val to = state.layers.indexOfFirst { it.id == toId }
         if (from < 0 || to < 0) return state
-        val range = state.layers.subList(minOf(from, to), maxOf(from, to) + 1).mapTo(LinkedHashSet()) { it.id }
+        // The anchor is selected first and stays first: it is the "first selected" layer whose axes a mixed
+        // selection inherits (spec/3d-plane-layers.md, section 4); the rest follow in stack order.
+        val range = LinkedHashSet<String>().apply {
+            add(fromId)
+            state.layers.subList(minOf(from, to), maxOf(from, to) + 1).forEach { add(it.id) }
+        }
         return state.copy(selectedLayerIds = range, activeLayerId = toId)
     }
 
