@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The one-hand layout is a layout, stored by the rail designer's own storage: a button in the real designer applies it,
  * and the real rails (the harness shares one layout between them, as MainActivity does through the settings view-model)
- * stand along the bottom, six controls, at the drawing hand's end.
+ * stand low on the holding hand's edge (RailEdge.HAND), six controls.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -129,5 +129,56 @@ class RailPresetUiTest {
         assertEquals("the layout the preset replaced is back", custom, stored)
         assertEquals(custom, h.layout)
         rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
+    }
+
+    private fun press(tag: String) {
+        rule.onNodeWithTag(tag).performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+
+    @Test fun `a second press after edits does not overwrite the original, so Restore returns it`() {
+        val a = RailLayout.DEFAULT.addRail()
+        h.layout = a
+        show()
+        press(RailDesignerTags.ONE_HAND)
+        // An edit of the preset (as a user nudging it), then the preset again.
+        h.layout = h.layout.addRail()
+        stored = h.layout
+        press(RailDesignerTags.ONE_HAND)
+        press(RailDesignerTags.RESTORE)
+        assertEquals("the layout before the first press", a, stored)
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
+    }
+
+    @Test fun `Reset hides Restore, so nothing undoes the default silently`() {
+        h.layout = RailLayout.DEFAULT.addRail()
+        show()
+        press(RailDesignerTags.ONE_HAND)
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).assertExists()
+        press(RailDesignerTags.RESET)
+        rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
+    }
+
+    @Test fun `Restore survives a rotation or recreation`() {
+        val custom = RailLayout.DEFAULT.addRail()
+        h.layout = custom
+        val tester = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        tester.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                h.Content {
+                    RailDesigner(
+                        layout = h.layout, rightHanded = h.rightHanded,
+                        onChange = { h.layout = it; stored = it }, onReset = {}, onClose = {},
+                        modifier = Modifier, ready = true,
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        press(RailDesignerTags.ONE_HAND)
+        tester.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        press(RailDesignerTags.RESTORE)
+        assertEquals(custom, stored)
     }
 }

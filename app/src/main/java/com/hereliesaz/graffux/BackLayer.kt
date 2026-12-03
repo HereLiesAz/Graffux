@@ -1,9 +1,9 @@
 package com.hereliesaz.graffux
 
-import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 
 /**
  * One piece of chrome that system Back can close: [open] says whether it is up, [close] shuts it.
@@ -174,8 +174,9 @@ internal enum class BackOwner {
 }
 
 /**
- * The Back layer of the open workspace toolboxes ([toolboxIdsOpen]): one Back folds one toolbox (the last open),
- * not all of them, so Back unwinds one thing at a time.
+ * The Back layer of the open workspace toolboxes ([toolboxIdsOpen]): one Back folds one toolbox, the last in [open]'s
+ * order (the order MainActivity lists them in; the expansion state keeps no opened-at order), not all of them, so Back
+ * unwinds one thing at a time.
  */
 internal fun toolboxBackLayer(open: List<String>, fold: (String) -> Unit): BackLayer =
     BackLayer(open.isNotEmpty()) { open.lastOrNull()?.let(fold) }

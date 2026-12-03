@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -163,7 +164,13 @@ internal fun RailDesigner(
 ) {
     OwnedBackHandler(BackOwner.RAIL_DESIGNER, onBack = onClose)
     // The layout the One-hand preset replaced, until it is restored or the designer closes.
-    var previousLayout by remember { mutableStateOf<RailLayout?>(null) }
+    // Held from the first press, so a second press after edits cannot overwrite the original; saved across rotation.
+    var previousLayout by rememberSaveable(
+        stateSaver = androidx.compose.runtime.saveable.Saver<RailLayout?, String>(
+            save = { it?.encode() ?: "" },
+            restore = { if (it.isEmpty()) null else RailLayout.decode(it) },
+        ),
+    ) { mutableStateOf<RailLayout?>(null) }
     val title = stringResource(R.string.rail_designer_title)
     Surface(
         modifier = modifier.semantics { paneTitle = title }.testTag(RailDesignerTags.PAGE),
@@ -241,7 +248,7 @@ internal fun RailDesigner(
                 text = stringResource(R.string.rail_designer_one_hand),
                 onClick = {
                     // Kept so the preset can be taken back: it replaces the whole layout, custom or not.
-                    if (layout != RailPresets.oneHand()) previousLayout = layout
+                    if (previousLayout == null && layout != RailPresets.oneHand()) previousLayout = layout
                     onChange(RailPresets.oneHand())
                 },
                 enabled = ready,
@@ -280,7 +287,11 @@ internal fun RailDesigner(
             Spacer(Modifier.height(Gx.Space.s16))
             GraffuxButton(
                 text = stringResource(R.string.rail_designer_reset),
-                onClick = onReset,
+                onClick = {
+                    // Reset is the default, not the previous layout: no Restore row may undo it silently.
+                    previousLayout = null
+                    onReset()
+                },
                 enabled = ready,
                 modifier = Modifier.heightIn(min = 48.dp).testTag(RailDesignerTags.RESET),
             )

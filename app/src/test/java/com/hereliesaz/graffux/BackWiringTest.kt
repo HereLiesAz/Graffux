@@ -43,11 +43,17 @@ class BackWiringTest {
         if (!main.contains("gate = projectGate,")) add("the project gate (front door or dialog) owns Back")
         if (!main.contains("railDesigner = showRailDesigner,") || !main.contains("settings = showSettings,")) add("the Rail designer and Settings own Back")
         if (!main.contains("backEnabled = backTop == BackOwner.PROJECT_GATE")) add("the project dialog answers Back only as the owner")
+        if (!Regex("""FrontDoor\(\s*busy = [^\n]*\n\s*alerts = alerts,""").containsMatchIn(main)) add("a failed create is shown on the front door (its message host)")
         if (!main.contains("toolboxBackLayer(openToolboxes)")) add("Back folds an open toolbox")
     }
 
     @Test fun `the real MainActivity wires Back and the Settings round trip`() {
         assertEquals(emptyList<String>(), mainProblems(source("MainActivity.kt")))
+    }
+
+    @Test fun `without its message host a failed create is invisible under the opaque door`() {
+        val main = source("MainActivity.kt")
+        assertTrue(mainProblems(main.replace("                    alerts = alerts,\n", "")).isNotEmpty())
     }
 
     @Test fun `without the mode layers the app closes from them`() {
@@ -90,8 +96,8 @@ class BackWiringTest {
     private fun editorUiProblems(editorUi: String): List<String> = buildList {
         val uses = Regex("""\.dockedPanelSurface\(\w+Trigger\)""").findAll(editorUi).count()
         if (uses != 2) add("both docked panels register as press-away surfaces (found $uses)")
-        if (!Regex("""TransformPanel\([\s\S]*?dockedPanelSurface\(transformTrigger\)""").containsMatchIn(editorUi)) add("the Transform panel registers")
-        if (!Regex("""Box\(\s*modifier = Modifier[\s\S]*?dockedPanelSurface\(extensionsTrigger\)""").containsMatchIn(editorUi)) add("the Extensions panel registers")
+        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(transformTrigger\)""").containsMatchIn(editorUi)) add("the Transform panel registers")
+        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(extensionsTrigger\)""").containsMatchIn(editorUi)) add("the Extensions panel registers")
     }
 
     private fun editorUi(): String =

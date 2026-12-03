@@ -629,7 +629,8 @@ private fun GraffuxApp(
     ) + surfaceBackLayer(surfaceBackStack) + listOf(
         // A workspace toolbox's open actions panel is a registered press-away surface that does not answer Back
         // itself (AnchoredMenuPanel), so this layer, which owns its open flag, does: Back folds it. It is below the
-        // surface layer so a popover opened from the panel closes first, and it folds one toolbox per Back.
+        // surface layer so a popover opened from the panel closes first, and it folds one toolbox per Back (the last
+        // in the shown order).
         toolboxBackLayer(openToolboxes) { vm.onRailHostExpansionChanged(it, false) },
     ) + windowLayers + listOf(
         BackLayer(uiState.activePanel != EditorPanel.NONE) { vm.onDismissPanel() },
@@ -720,15 +721,25 @@ private fun GraffuxApp(
     var frontDoorPhotos by rememberSaveable(
         stateSaver = androidx.compose.runtime.saveable.listSaver<List<Uri>, Uri>({ it }, { it }),
     ) { mutableStateOf<List<Uri>>(emptyList()) }
+    // Kept until the project exists (the gate goes away): a failed create leaves them, and a recreated process (where
+    // nothing has been sent yet) sends them again. They are sent once per pick, not in a loop after a failure.
+    var frontDoorPhotosSent by remember { mutableStateOf(false) }
     val frontDoorPhotoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
-    ) { uris -> frontDoorPhotos = uris }
-    LaunchedEffect(projectGate, frontDoorPhotos) {
+    ) { uris ->
+        frontDoorPhotos = uris
+        frontDoorPhotosSent = false
+    }
+    LaunchedEffect(projectGate, frontDoorPhotos, frontDoorPhotosSent) {
         val gate = projectGate
-        if (gate != null && frontDoorPhotosReady(frontDoorPhotos, gate)) {
-            val picked = frontDoorPhotos
-            frontDoorPhotos = emptyList()
-            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, picked)
+        if (gate == null) {
+            if (frontDoorPhotosSent) {
+                frontDoorPhotos = emptyList()
+                frontDoorPhotosSent = false
+            }
+        } else if (!frontDoorPhotosSent && frontDoorPhotosReady(frontDoorPhotos, gate)) {
+            frontDoorPhotosSent = true
+            vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight, frontDoorPhotos)
         }
     }
 
@@ -2440,7 +2451,10 @@ private fun GraffuxApp(
                     alerts = alerts,
                     okLabel = strings.messages.ok,
                     countLabel = { strings.messages.times.format(it) },
-                    onDraw = { vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight) },
+                    onDraw = {
+                        frontDoorPhotos = emptyList()
+                        vm.onProjectGateSave(gate.defaultName, gate.defaultWidth, gate.defaultHeight)
+                    },
                     onPhoto = {
                         frontDoorPhotoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
