@@ -96,8 +96,8 @@ class BackWiringTest {
     private fun editorUiProblems(editorUi: String): List<String> = buildList {
         val uses = Regex("""\.dockedPanelSurface\(\w+Trigger\)""").findAll(editorUi).count()
         if (uses != 2) add("both docked panels register as press-away surfaces (found $uses)")
-        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(transformTrigger\)""").containsMatchIn(editorUi)) add("the Transform panel registers")
-        if (!Regex("""\.padding\(horizontal = 16\.dp\)\s*\.dockedPanelSurface\(extensionsTrigger\)""").containsMatchIn(editorUi)) add("the Extensions panel registers")
+        if (!Regex("""\.padding\(horizontal = (?:16\.dp|Gx\.Space\.s16)\)\s*\.dockedPanelSurface\(transformTrigger\)""").containsMatchIn(editorUi)) add("the Transform panel registers")
+        if (!Regex("""\.padding\(horizontal = (?:16\.dp|Gx\.Space\.s16)\)\s*\.dockedPanelSurface\(extensionsTrigger\)""").containsMatchIn(editorUi)) add("the Extensions panel registers")
     }
 
     private fun editorUi(): String =
