@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -197,10 +198,15 @@ internal fun RotationGizmo(
                 if (edge == activeEdge) {
                     drawLine(color.copy(alpha = 0.25f), ends.first, ends.second, bandPx, StrokeCap.Round)
                 }
+                // The same pattern the rail's axis chip draws (Gx.Axis), scaled to this leg's width.
+                val legWidth = (if (edge == activeEdge) GizmoStrokeActive else GizmoStroke).toPx() * scale
+                val pattern = edge.axis.axisStroke()
+                val dashes = pattern.intervals(density, legWidth / (density * pattern.width.value))
                 drawLine(
                     color, ends.first, ends.second,
-                    strokeWidth = (if (edge == activeEdge) GizmoStrokeActive else GizmoStroke).toPx() * scale,
-                    cap = StrokeCap.Round,
+                    strokeWidth = legWidth,
+                    cap = if (dashes == null) StrokeCap.Round else StrokeCap.Butt,
+                    pathEffect = dashes?.let { PathEffect.dashPathEffect(it) },
                 )
             }
         }

@@ -60,6 +60,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.PathEffect
+import com.hereliesaz.graffitixr.design.theme.AxisStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -313,7 +317,7 @@ internal fun ToolRail(
                 group("grp.vector", stringResource(DesignR.string.rail_vector), RailIcons.ShapesAndVector, CarouselCategory.VECTOR)
             RailControls.SELECTION -> group(
                 "grp.select", "Selection", RailIcons.Select, CarouselCategory.SELECTION,
-                badge = uiState.savedSelections.size.takeIf { it > 0 }?.toString(),
+                badge = railBadgeLabel(uiState.savedSelections.size),
             )
             RailControls.TRANSFORM ->
                 group("grp.transform", stringResource(DesignR.string.rail_crop_transform), RailIcons.Transform, CarouselCategory.TRANSFORM)
@@ -469,6 +473,26 @@ internal fun RotationAxis.railColor() = when (this) {
     RotationAxis.Z -> Ash
 }
 
+/** The stroke pattern that tells each axis apart without colour: X solid, Y dashed, Z dotted (`Gx.Axis`). */
+internal fun RotationAxis.axisStroke(): AxisStroke = when (this) {
+    RotationAxis.X -> Gx.Axis.X
+    RotationAxis.Y -> Gx.Axis.Y
+    RotationAxis.Z -> Gx.Axis.Z
+}
+
+/** A horizontal line of [stroke]'s pattern, [color], as wide as the glyph it sits under. */
+@Composable
+private fun AxisStrokeLine(stroke: AxisStroke, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    androidx.compose.foundation.Canvas(modifier.height(stroke.width).testTag("rail.axis.stroke")) {
+        val y = size.height / 2f
+        drawLine(
+            color, Offset(0f, y), Offset(size.width, y), strokeWidth = size.height,
+            pathEffect = stroke.intervals(density)?.let { PathEffect.dashPathEffect(it) },
+        )
+    }
+}
+
 /**
  * The axis slot: [axis] on a 3D layer, or null on a 2D one, which reads "3D". While "Draw surface"
  * is [armed] it reads "Draw" on a filled accent circle (the way the lit mode buttons are drawn) and
@@ -498,8 +522,13 @@ private fun AxisButton(axis: RotationAxis?, armed: Boolean = false, surfaceViews
             Text(surfaceStrings.slotArmed, color = AXIS_ARMED_INK, fontSize = Gx.Type.Body,
                 fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
         } else {
-            Text(axis?.name ?: "3D", color = axis?.railColor() ?: RailInk, fontSize = if (axis != null) 18.sp else 16.sp,
-                fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(axis?.name ?: "3D", color = axis?.railColor() ?: RailInk, fontSize = if (axis != null) 18.sp else 16.sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = RobotoCondensedFamily)
+                if (axis != null) {
+                    AxisStrokeLine(axis.axisStroke(), axis.railColor(), Modifier.width(Gx.Space.s16))
+                }
+            }
         }
     }
 }

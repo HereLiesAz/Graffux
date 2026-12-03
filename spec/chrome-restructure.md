@@ -126,6 +126,10 @@ If a later stage finds it needs a token that is not here, it stops, and a one-li
 
 ## Stage 1. Axis glyph and Selection badge restoration (THEME)
 
+Status: implemented in this stage's PR. Tokens added to `Tokens.kt` (`Gx.Mark`, `Gx.Axis`, `Gx.Puck`, `Gx.Surface`); the chip, badge, ring
+and gizmo read them. The Robolectric UI and greyscale screenshot checks below are not yet written; unit tests cover the patterns and
+badge text.
+
 Interpretation, stated plainly because the audits name these two items without defining them: the monochrome sweep
 (#934, `046fb2c`) removed the hot-pink, cyan and green that distinguished the rotation axes and the selection marks, and
 replaced them with `Ink`, `AshLight` and `Ash` greys. The axis cycler (`AxisButton` in `ToolRail.kt`, colours from
