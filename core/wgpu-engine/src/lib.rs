@@ -11,6 +11,7 @@ pub mod capi;
 pub mod diag;
 pub mod draft;
 pub mod engine;
+pub mod extent;
 pub mod gpu_wait;
 pub mod jni_api;
 pub mod pigment;
@@ -32,4 +33,5 @@ pub use engine::{
     RETOUCH_SHARPEN, SELECTION_WGSL, STAMP_ATOP, STAMP_DARKEN, STAMP_ERASE, STAMP_LIGHTEN,
     STAMP_OVER, WET_FLAG_HEIGHT, WET_FLAG_WETNESS, WET_MEDIA_FLOATS, WET_WGSL,
 };
+pub use extent::{Extent, DEFAULT_GROWTH_STEP};
 pub use timing::PassKind;
