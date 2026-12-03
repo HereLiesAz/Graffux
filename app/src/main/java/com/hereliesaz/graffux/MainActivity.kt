@@ -1746,7 +1746,8 @@ private fun GraffuxApp(
                     },
                     rows = buildMenu {
                         if (showPosterMenu) {
-                            val (artW, artH) = posterArtSize(cropBoundsSize.first, cropBoundsSize.second, uiState.documentCrop)
+                            val (artW, artH) =
+                                posterArtSize(cropBoundsSize.first, cropBoundsSize.second, uiState.documentCrop)
                             posterPage(
                                 choices = posterChoices,
                                 imperial = uiState.isImperialUnits,
