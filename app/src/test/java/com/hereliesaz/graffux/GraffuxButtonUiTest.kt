@@ -44,7 +44,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Buttons at large font scales. A full-width button had a fixed 32dp height; under the app's theme the label is
  * labelLarge (14sp text on a 16sp line) plus 12dp of padding, so the content needs more than 32dp above a
- * font scale of about 1.25 (16sp + 12dp > 32dp). The height is now the 48dp touch target, which holds the label at 1.0, 1.3 and 2.0 (pinned below). A
+ * font scale of about 1.25 (16sp + 12dp > 32dp). The height is now the 48dp touch target, which holds the label at
+ * 1.0, 1.3 and 2.0 (pinned below). A
  * confirm dialog's message was clipped, not scrolled, so a long message or a large font hid text with no way to
  * reach it.
  */
@@ -140,7 +141,10 @@ class GraffuxButtonUiTest {
         assertTrue("the second line ends in an ellipsis", cut.isLineEllipsized(1))
     }
 
-    /** Whether a button fixed at FullWidthButtonHeight (48dp) is too short for its label: the label's own layout reports it overflows. */
+    /**
+     * Whether a button fixed at FullWidthButtonHeight (48dp) is too short for its label: the label's own layout
+     * reports it overflows.
+     */
     private fun cutAt(scale: Float): Boolean {
         rule.setContent {
             AtFontScale(scale) {
