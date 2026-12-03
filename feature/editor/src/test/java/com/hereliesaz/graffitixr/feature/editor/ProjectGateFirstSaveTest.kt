@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.legacyHeight
+import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.data.azphalt.ExtensionRepository
 import com.hereliesaz.graffitixr.data.brush.CustomBrushRepository
@@ -117,8 +119,8 @@ class ProjectGateFirstSaveTest {
 
         assertEquals(2480, current.value?.documentWidth)
         assertEquals(3508, current.value?.documentHeight)
-        assertEquals(2480, vm.uiState.value.documentWidth)
-        assertEquals(3508, vm.uiState.value.documentHeight)
+        assertEquals(2480, vm.uiState.value.exportRegion.legacyWidth)
+        assertEquals(3508, vm.uiState.value.exportRegion.legacyHeight)
     }
 
     @Test

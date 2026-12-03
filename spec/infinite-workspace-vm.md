@@ -22,9 +22,10 @@ other region is cut out wherever it lies, including outside the display-sized wo
 (`ExportManager.compositeLayers(origin = ...)`). DPI and print units are unchanged and apply to the
 resolved size.
 
-`EditorUiState.exportRegion` replaces `documentWidth`/`documentHeight`, which remain as deprecated
-read-only getters (the explicit size, else `LEGACY_EDGE`). `EditorIntent.SetExportRegion` sets it;
-`SetDocumentSize` is a shim that sets an `Explicit` region.
+`EditorUiState.exportRegion` replaces `documentWidth`/`documentHeight` (the getters are gone; a caller that
+needs a number reads `exportRegion.legacyWidth`/`legacyHeight`: the explicit size, else `LEGACY_EDGE`).
+`EditorIntent.SetExportRegion` sets it;
+Set a user-defined size with `SetExportRegion(ExportRegion.explicit(w, h))`.
 
 ## Persistence (format 17)
 
@@ -52,14 +53,18 @@ share of the view in an empty project, so the surface box no longer fits a canva
 
 ## Not yet done
 
-- APP lane callers of the shims: `vm.setDocumentSize` (MainActivity DocumentSizeDialog), `uiState.documentWidth`
-  and `documentHeight` (MainActivity, LayerMenu), `uiState.canvasBackground`. Remove with the UI that uses them.
-- `startNew(width, height)` size params: still honoured (an explicit region); drop with the preset row.
+- Shims removed by the APP follow-up: `vm.setDocumentSize`, `EditorIntent.SetDocumentSize`,
+  `EditorUiState.documentWidth/documentHeight`, `exportFrameRect`, and every app/feature reader of them. The
+  Crop tab, the Crop-tab canvas modifier (`documentCrop`), the poster size and the layer menu's frame-size
+  fallback read the region (`cropBoundsRect/cropBoundsSize`, `legacyWidth/legacyHeight`).
+- The 3D canvas-coloured surface fill (`SurfaceFill`) is gone from the screen. Its pure helpers
+  (`SurfaceLook.fill`, `SurfaceMath.fillGroupIds/passFillGroups/fillTriangles/fillKey`) have no caller left.
+- `EditorUiState.surfaceGridVisible` still defaults to true, so every surface group shows its wire mesh until
+  the user turns it off. Only an explicit guide should show by default: flip the default (VM lane).
 - Vector (SVG/PDF) export places the page by the region's aspect, centred, not at the region's place
   (`VectorScene.documentPage`, `artboardRect`, outside this lane).
-- `artboardRect`, `exportFrameRect` and `compositeToDocument(docW, docH)` remain for `Explicit` and for
-  the EditorScreen artboard draw. PhotoCrop should call `EditorViewModel.cropBoundsRect/cropBoundsSize`
-  instead of `artboardRect(docW, docH)` (APP lane); delete the old functions when that lands.
+- `artboardRect` and `compositeToDocument(docW, docH)` remain for `Explicit` (ExportManager, VectorScene,
+  `DocumentCropRender.render`, `InkAffine`); delete them with the export path that uses them.
 - `resolveSession` no longer clamps the restored view (no artboard or canvas parameters).
 - `Selection.canvasSize`, `SelectionMask` and the wand-surface staleness guards still use a reference box.
 - 3D poses are still stored relative to the view-sized box (`LayerExtent` carries it); making that box a

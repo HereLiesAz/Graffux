@@ -1,6 +1,8 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorViewModel.kt
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.legacyHeight
+import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.DrawPlane
 import com.hereliesaz.graffitixr.design.R as DesignR
@@ -4216,7 +4218,9 @@ class EditorViewModel @Inject constructor(
         val state = _uiState.value
         strokeRecordSync.record(
             state.projectId, record,
-            StrokeRecordSync.Doc(state.documentWidth, state.documentHeight, state.canvasSubstrateId),
+            StrokeRecordSync.Doc(
+                state.exportRegion.legacyWidth, state.exportRegion.legacyHeight, state.canvasSubstrateId,
+            ),
         )
     }
 
@@ -5009,7 +5013,7 @@ class EditorViewModel @Inject constructor(
 
         withContext(dispatchers.main) {
             pushHistory()
-            dispatch(EditorIntent.SetDocumentSize(doc.width, doc.height))
+            dispatch(EditorIntent.SetExportRegion(ExportRegion.explicit(doc.width, doc.height)))
             created.forEach { layer ->
                 dispatch(EditorIntent.AddLayer(layer))
                 emitMembership(Op.LayerAdd(layer))
@@ -5611,8 +5615,8 @@ class EditorViewModel @Inject constructor(
                 layers = updatedLayers.filter { !blankFilePending.containsKey(it.id) },
                 colorStyles = _uiState.value.colorStyles,
                 textStyles = _uiState.value.textStyles,
-                documentWidth = _uiState.value.documentWidth,
-                documentHeight = _uiState.value.documentHeight,
+                documentWidth = _uiState.value.exportRegion.legacyWidth,
+                documentHeight = _uiState.value.exportRegion.legacyHeight,
                 exportRegion = _uiState.value.exportRegion,
                 canvasSubstrateId = _uiState.value.canvasSubstrateId,
                 canvasBackground = savedCanvasBackground(),
@@ -5633,8 +5637,8 @@ class EditorViewModel @Inject constructor(
                     colorStyles = _uiState.value.colorStyles,
                     textStyles = _uiState.value.textStyles,
                     lastModified = System.currentTimeMillis(),
-                    documentWidth = _uiState.value.documentWidth,
-                    documentHeight = _uiState.value.documentHeight,
+                    documentWidth = _uiState.value.exportRegion.legacyWidth,
+                    documentHeight = _uiState.value.exportRegion.legacyHeight,
                     exportRegion = _uiState.value.exportRegion,
                     canvasSubstrateId = _uiState.value.canvasSubstrateId,
                     canvasBackground = savedCanvasBackground() ?: current.canvasBackground,
@@ -6170,12 +6174,6 @@ class EditorViewModel @Inject constructor(
         dispatch(EditorIntent.SetBrushOpacity(s.opacity))
         dispatch(EditorIntent.SetBrushFeathering(s.softness))
         if (includeStrength) setColorSmudgeRate(s.strength)
-    }
-
-    /** Sets the artboard / document size and persists it to the current project. */
-    fun setDocumentSize(width: Int, height: Int) {
-        dispatch(EditorIntent.SetDocumentSize(width, height))
-        saveProject()
     }
 
     /**

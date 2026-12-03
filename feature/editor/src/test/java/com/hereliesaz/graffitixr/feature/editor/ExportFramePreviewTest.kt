@@ -7,11 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.graffitixr.common.photo.DocumentCrop
 import com.hereliesaz.graffitixr.design.R
 import com.hereliesaz.graffitixr.design.theme.rememberExportPreviewStrings
-import com.hereliesaz.graffitixr.feature.editor.export.artboardRect
-import com.hereliesaz.graffitixr.feature.editor.export.exportFrameRect
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -80,32 +77,5 @@ class ExportFramePreviewTest {
             .assertExists()
         rule.onNode(hasContentDescription(context.getString(R.string.export_preview_cancel_description)))
             .assertExists()
-    }
-
-    // ── The rectangle: what the exporter keeps ───────────────────────────────────────────────────
-
-    @Test
-    fun `with no crop the frame is the artboard, and the viewport is not an input`() {
-        val rect = exportFrameRect(1080, 2400, 1000, 1000, DocumentCrop())
-        assertEquals(artboardRect(1080, 2400, 1000, 1000).toList(), rect.toList())
-    }
-
-    @Test
-    fun `with a crop the frame is the crop's rectangle, the one the export cuts`() {
-        val crop = DocumentCrop(left = 0.1f, top = 0.2f, right = 0.9f, bottom = 0.7f)
-        val art = DocumentCropRender.artboard(1080, 2400, 1000, 1000)
-        val kept = DocumentCropRender.cropRect(crop, art)
-        val rect = exportFrameRect(1080, 2400, 1000, 1000, crop)
-        assertEquals(kept.left, rect[0], 0.01f)
-        assertEquals(kept.top, rect[1], 0.01f)
-        assertEquals(kept.width(), rect[2], 0.01f)
-        assertEquals(kept.height(), rect[3], 0.01f)
-    }
-
-    @Test
-    fun `a crop with only a straighten or flip but the full rectangle still frames the artboard`() {
-        val crop = DocumentCrop(straighten = 5f)
-        val rect = exportFrameRect(1080, 2400, 1000, 1000, crop)
-        assertEquals(artboardRect(1080, 2400, 1000, 1000).toList(), rect.toList())
     }
 }

@@ -252,7 +252,7 @@ Built (the appearance only; the document boundary is a later slice).
   **Export frame** (`ExportFramePreview.kt`, `EditorViewModel.requestExport*`): in a project with a 3D group, a
   document export first shows the rectangle it keeps, with everything outside it dimmed, and Export / Cancel.
   Nothing is exported until Export.
-  - *The rectangle* is `exportFrameRect`: the artboard, or, with a non-identity Crop-tab crop, the crop's
+  - *The rectangle* is `exportRegionRect`: the export region, or, with a non-identity Crop-tab crop, the crop's
     rectangle of it (the one `DocumentCropRender.render` and `VectorScene.documentPage` cut). It is computed in
     the exporter's world (the display's pixel size, which is what the exporters composite in), not from the
     on-screen box, and has no viewport input: the exporter ignores pan, zoom and rotation. Assumption: the

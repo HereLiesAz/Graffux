@@ -1,5 +1,5 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/ExportFramePreview.kt
-// MagicNumber: `rect` is the [left, top, width, height] array `exportFrameRect` / `artboardRect` return.
+// MagicNumber: `rect` is the [left, top, width, height] array `exportRegionRect` returns.
 @file:Suppress("MagicNumber")
 
 package com.hereliesaz.graffitixr.feature.editor
@@ -53,7 +53,7 @@ private const val REACH_SPAN = 200_000f
 
 /**
  * The export frame's picture (spec/3d-space.md, "Export"): dims everything outside [rect] and outlines it.
- * [rect] is `[left, top, width, height]` in the canvas's own coordinates, from `exportFrameRect`, so this
+ * [rect] is `[left, top, width, height]` in the canvas's own coordinates, from `exportRegionRect`, so this
  * is placed **inside the camera container**, where the layers are drawn: the exporter ignores pan, zoom and
  * rotation and keeps that fixed rectangle of the layers' world, and drawn in the same transformed space the
  * outline lands on exactly that part of the artwork whatever the view is. Non-interactive.

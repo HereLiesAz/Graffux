@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.legacyHeight
+import com.hereliesaz.graffitixr.common.model.legacyWidth
 import androidx.compose.ui.geometry.Offset
 import com.hereliesaz.graffitixr.common.model.AutoLayout
 import com.hereliesaz.graffitixr.common.model.ConstraintAnchor
@@ -72,7 +74,7 @@ class FrameResizeReducerTest {
                 shape("a", 0f, 0f, 100f to 50f, Constraints(horizontal = ConstraintAnchor.SCALE)),
             ),
         )
-        val intent = EditorIntent.ResizeFrame("F", s.documentWidth * 2f, s.documentHeight.toFloat())
+        val intent = EditorIntent.ResizeFrame("F", s.exportRegion.legacyWidth * 2f, s.exportRegion.legacyHeight.toFloat())
         val out = EditorReducer.reduce(s, intent)
         assertEquals(200f, out.layers.first { it.id == "a" }.shapes.first().width, 0.01f)
     }

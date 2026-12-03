@@ -79,12 +79,4 @@ class ExportRegionTest {
             assertEquals(it, json.decodeFromString(ExportRegion.serializer(), text))
         }
     }
-
-    @Test
-    fun `the deprecated document size reads derive from the export region`() {
-        val state = EditorUiState()
-        assertEquals(ExportRegion.ContentBounds, state.exportRegion)
-        assertEquals(ExportRegion.LEGACY_EDGE, state.documentWidth)
-        assertEquals(40, state.copy(exportRegion = ExportRegion.Explicit(40, 50)).documentWidth)
-    }
 }
