@@ -87,7 +87,6 @@ fun SettingsScreen(
     vm: SettingsViewModel,
     appVersion: String,
     onClose: () -> Unit,
-    onDocumentSize: () -> Unit,
     onBackground: () -> Unit,
     onRailDesigner: () -> Unit,
     modifier: Modifier = Modifier,
@@ -128,12 +127,6 @@ fun SettingsScreen(
 
     SettingsFrame(onClose = onClose, modifier = modifier, scrollState = scrollState) {
         SectionHeader(stringResource(R.string.settings_section_document), top = Gx.Space.s8)
-        ActionRow(
-            title = stringResource(R.string.settings_canvas_size),
-            subtitle = stringResource(R.string.settings_canvas_size_hint),
-            onClick = onDocumentSize,
-        )
-        HorizontalDivider()
         ActionRow(
             title = stringResource(R.string.settings_background),
             subtitle = stringResource(R.string.settings_background_hint),

@@ -54,7 +54,7 @@ class TextBoxControlsUiTest {
                     initialBoxWidthDp = initialWidth, initialTextAlign = initialAlign,
                     onTextChange = {}, onFontChange = {}, onSizeChange = {}, onSizeStart = {}, onSizeCommit = {},
                     onKerningChange = {}, onKerningStart = {}, onKerningCommit = {}, onColorChange = {},
-                    onStyleChange = { _, _, _, _ -> }, onAlign = {},
+                    onStyleChange = { _, _, _, _ -> },
                     onBoxWidthChange = { widths += it }, onTextAlignChange = { aligns += it },
                     onDismiss = {},
                 )

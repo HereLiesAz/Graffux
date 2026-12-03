@@ -65,7 +65,7 @@ fun TextEditDialog(
     initialHasDropShadow: Boolean,
     /** The box width in dp, null for auto (no wrap); see spec/text-box.md. */
     initialBoxWidthDp: Float?,
-    /** Where lines sit inside the box; not the layer's place on the artboard ([onAlign]). */
+    /** Where lines sit inside the box. */
     initialTextAlign: TextBoxAlign,
     onTextChange: (String) -> Unit,
     onFontChange: (String) -> Unit,
@@ -81,7 +81,6 @@ fun TextEditDialog(
     onKerningCommit: () -> Unit,
     onColorChange: (Int) -> Unit,
     onStyleChange: (bold: Boolean, italic: Boolean, hasOutline: Boolean, hasDropShadow: Boolean) -> Unit,
-    onAlign: (AlignMode) -> Unit,
     /** One call per change (a slider drag reports when it ends), since each is an undo step. */
     onBoxWidthChange: (Float?) -> Unit,
     onTextAlignChange: (TextBoxAlign) -> Unit,
@@ -176,7 +175,7 @@ fun TextEditDialog(
                     modifier = Modifier.testTag("text.box.width"),
                 )
 
-                // How the lines sit inside the box (the buttons further down place the whole layer on the artboard).
+                // How the lines sit inside the box.
                 Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
                     listOf(
                         Triple(TextBoxAlign.LEFT, R.string.text_box_align_left, R.string.text_box_align_left_on),
@@ -241,42 +240,6 @@ fun TextEditDialog(
                         text = if (hasDropShadow) stringResource(R.string.text_shadow)
                             else stringResource(R.string.text_shadow_2),
                         onClick = { hasDropShadow = !hasDropShadow; onStyleChange(bold, italic, hasOutline, hasDropShadow) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                }
-
-                // The layer's place on the artboard (not the lines inside its box, above).
-                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
-                    GraffuxButton(
-                        text = stringResource(R.string.text_left),
-                        onClick = { onAlign(AlignMode.LEFT) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                    GraffuxButton(
-                        text = stringResource(R.string.text_center),
-                        onClick = { onAlign(AlignMode.H_CENTER) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                    GraffuxButton(
-                        text = stringResource(R.string.text_right),
-                        onClick = { onAlign(AlignMode.RIGHT) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
-                    GraffuxButton(
-                        text = stringResource(R.string.text_top),
-                        onClick = { onAlign(AlignMode.TOP) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                    GraffuxButton(
-                        text = stringResource(R.string.text_middle),
-                        onClick = { onAlign(AlignMode.V_CENTER) },
-                        shape = GraffuxButtonShape.RECTANGLE,
-                    )
-                    GraffuxButton(
-                        text = stringResource(R.string.text_bottom),
-                        onClick = { onAlign(AlignMode.BOTTOM) },
                         shape = GraffuxButtonShape.RECTANGLE,
                     )
                 }

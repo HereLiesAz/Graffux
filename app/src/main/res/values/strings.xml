@@ -4,8 +4,6 @@
     <string name="settings_title">Settings</string>
     <string name="settings_close">Close settings</string>
     <string name="settings_section_document">Document</string>
-    <string name="settings_canvas_size">Canvas size</string>
-    <string name="settings_canvas_size_hint"></string>
     <string name="settings_background">Background</string>
     <string name="settings_background_hint"></string>
     <string name="settings_default_background">Default background</string>

@@ -18,8 +18,8 @@ data class GxIcon(
 /**
  * The Graffux icon set.
  *
- * 401 glyphs on a 24-unit grid at one 0.5-unit stroke weight, outline first.
- * 101 of them rule a region rather than filling it: rows of parallel lines at a fixed
+ * 395 glyphs on a 24-unit grid at one 0.5-unit stroke weight, outline first.
+ * 98 of them rule a region rather than filling it: rows of parallel lines at a fixed
  * pitch, anchored to the viewport rather than to the region, so that any two ruled icons
  * side by side read as ruled from the same plate.
  *
@@ -209,10 +209,6 @@ object GraffuxIcons {
     val SelectTransform: Int get() = R.drawable.ic_gx_select_transform
     /** `select-wand` — selection. */
     val SelectWand: Int get() = R.drawable.ic_gx_select_wand
-    /** `artboard` — layers. */
-    val Artboard: Int get() = R.drawable.ic_gx_artboard
-    /** `artboard-add` — layers. */
-    val ArtboardAdd: Int get() = R.drawable.ic_gx_artboard_add
     /** `layer-add` — layers. */
     val LayerAdd: Int get() = R.drawable.ic_gx_layer_add
     /** `layer-adjustment` — layers. */
@@ -565,8 +561,6 @@ object GraffuxIcons {
     val AlignMiddleV: Int get() = R.drawable.ic_gx_align_middle_v
     /** `align-right` — transform. */
     val AlignRight: Int get() = R.drawable.ic_gx_align_right
-    /** `align-to-artboard` — transform. */
-    val AlignToArtboard: Int get() = R.drawable.ic_gx_align_to_artboard
     /** `align-top` — transform. */
     val AlignTop: Int get() = R.drawable.ic_gx_align_top
     /** `distort` — transform. */
@@ -609,8 +603,6 @@ object GraffuxIcons {
     val TransformAgain: Int get() = R.drawable.ic_gx_transform_again
     /** `bleed-marks` — document. */
     val BleedMarks: Int get() = R.drawable.ic_gx_bleed_marks
-    /** `canvas-size` — document. */
-    val CanvasSize: Int get() = R.drawable.ic_gx_canvas_size
     /** `crop` — document. */
     val Crop: Int get() = R.drawable.ic_gx_crop
     /** `crop-straighten` — document. */
@@ -919,8 +911,6 @@ object GraffuxIcons {
         GxIcon("select-subtract", R.drawable.ic_gx_select_subtract, GxIconCategory.SELECTION, listOf("minus front", "remove", "take away")),
         GxIcon("select-transform", R.drawable.ic_gx_select_transform, GxIconCategory.SELECTION, listOf("transform selection", "handles", "resize")),
         GxIcon("select-wand", R.drawable.ic_gx_select_wand, GxIconCategory.SELECTION, listOf("magic wand", "similar pixels", "tolerance")),
-        GxIcon("artboard", R.drawable.ic_gx_artboard, GxIconCategory.LAYERS, listOf("canvas", "page", "document frame")),
-        GxIcon("artboard-add", R.drawable.ic_gx_artboard_add, GxIconCategory.LAYERS, listOf("new artboard", "new page")),
         GxIcon("layer-add", R.drawable.ic_gx_layer_add, GxIconCategory.LAYERS, listOf("new layer", "plus")),
         GxIcon("layer-adjustment", R.drawable.ic_gx_layer_adjustment, GxIconCategory.LAYERS, listOf("adjustment layer", "non destructive")),
         GxIcon("layer-background", R.drawable.ic_gx_layer_background, GxIconCategory.LAYERS, listOf("backdrop", "base", "foundation")),
@@ -1097,7 +1087,6 @@ object GraffuxIcons {
         GxIcon("align-left", R.drawable.ic_gx_align_left, GxIconCategory.TRANSFORM, listOf("align objects left")),
         GxIcon("align-middle-v", R.drawable.ic_gx_align_middle_v, GxIconCategory.TRANSFORM, listOf("align objects centre vertical")),
         GxIcon("align-right", R.drawable.ic_gx_align_right, GxIconCategory.TRANSFORM, listOf("align objects right")),
-        GxIcon("align-to-artboard", R.drawable.ic_gx_align_to_artboard, GxIconCategory.TRANSFORM, listOf("align to canvas", "align to page")),
         GxIcon("align-top", R.drawable.ic_gx_align_top, GxIconCategory.TRANSFORM, listOf("align objects top")),
         GxIcon("distort", R.drawable.ic_gx_distort, GxIconCategory.TRANSFORM, listOf("free distort", "perspective corners")),
         GxIcon("distribute-horizontal", R.drawable.ic_gx_distribute_horizontal, GxIconCategory.TRANSFORM, listOf("equal gaps across")),
@@ -1119,7 +1108,6 @@ object GraffuxIcons {
         GxIcon("snap-to-grid", R.drawable.ic_gx_snap_to_grid, GxIconCategory.TRANSFORM, listOf("snap", "grid magnet")),
         GxIcon("transform-again", R.drawable.ic_gx_transform_again, GxIconCategory.TRANSFORM, listOf("repeat transform")),
         GxIcon("bleed-marks", R.drawable.ic_gx_bleed_marks, GxIconCategory.DOCUMENT, listOf("print bleed", "trim marks")),
-        GxIcon("canvas-size", R.drawable.ic_gx_canvas_size, GxIconCategory.DOCUMENT, listOf("resize canvas", "expand document")),
         GxIcon("crop", R.drawable.ic_gx_crop, GxIconCategory.DOCUMENT, listOf("trim", "crop tool")),
         GxIcon("crop-straighten", R.drawable.ic_gx_crop_straighten, GxIconCategory.DOCUMENT, listOf("level horizon", "de-skew")),
         GxIcon("document-close", R.drawable.ic_gx_document_close, GxIconCategory.DOCUMENT, listOf("close file")),

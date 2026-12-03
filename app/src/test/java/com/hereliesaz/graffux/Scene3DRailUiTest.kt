@@ -231,7 +231,7 @@ class Scene3DRailUiTest {
         val node = { rule.onNodeWithTag("rail.$CANVAS_GRID_RAIL_ID") }
         node().assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Shown"))
         node().assert(androidx.compose.ui.test.SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo))
-        rule.onNodeWithContentDescription("Canvas grid", useUnmergedTree = true).assertExists()
+        rule.onNodeWithContentDescription("Grid", useUnmergedTree = true).assertExists()
         node().performClick()
         rule.waitForIdle()
         node().assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Hidden"))

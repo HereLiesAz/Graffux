@@ -89,17 +89,4 @@ class ScrollableEditorPanelsTest {
         rule.onNodeWithText("Control 1").assertIsDisplayed()
         rule.onNodeWithText("Run").assertIsDisplayed()
     }
-
-    @Test
-    fun `document size uses the floating window's single scroll viewport`() {
-        rule.setContent {
-            DocumentSizeDialog(
-                currentWidth = 1024,
-                currentHeight = 768,
-                onConfirm = { _, _ -> },
-                onDismiss = {},
-            )
-        }
-        rule.onNodeWithText("Document size").assertExists()
-    }
 }

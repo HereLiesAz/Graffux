@@ -48,16 +48,15 @@ import kotlinx.coroutines.withContext
 internal object NewProjectTags {
     const val SHEET = "newsheet"
     const val RECENT = "newsheet.recent"
+    const val BLANK = "newsheet.blank"
     const val MORE = "newsheet.more"
-
-    fun preset(preset: NewProjectPreset): String = "newsheet.preset.${preset.name}"
 
     fun recent(projectId: String): String = "newsheet.recent.$projectId"
 }
 
 /** What the New sheet can do; the host decides how each is carried out. */
 internal data class NewProjectActions(
-    val onPreset: (NewProjectPreset) -> Unit,
+    val onBlank: () -> Unit,
     val onOpenRecent: (String) -> Unit,
     val onMoreOptions: () -> Unit,
     val onDismiss: () -> Unit,
@@ -65,7 +64,7 @@ internal data class NewProjectActions(
 
 /**
  * The short sheet from the logo's New: the Recent strip (newest first, [recent] already filtered to live projects),
- * three presets, and More options, which keeps the full form. It is an [OpenSurfaceKind.LightDismiss] surface whose
+ * a blank project (empty and unbounded: there is no size to choose), and More options, which opens the project form. It is an [OpenSurfaceKind.LightDismiss] surface whose
  * Back is answered by [BackOwner.NEW_SHEET], so Back closes the sheet only, whatever is open behind it.
  */
 @Suppress("FunctionNaming")
@@ -98,7 +97,11 @@ internal fun NewProjectSheet(
                 modifier = Modifier.semantics { heading() },
             )
             if (recent.isNotEmpty()) RecentStrip(recent, actions.onOpenRecent)
-            PresetRow(actions.onPreset)
+            GraffuxButton(
+                text = stringResource(R.string.new_sheet_blank),
+                onClick = actions.onBlank,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Gx.Hit.Large).testTag(NewProjectTags.BLANK),
+            )
             GraffuxButton(
                 text = stringResource(R.string.new_sheet_more),
                 onClick = actions.onMoreOptions,
@@ -106,26 +109,6 @@ internal fun NewProjectSheet(
             )
         }
     }
-}
-
-@Suppress("FunctionNaming")
-@Composable
-private fun PresetRow(onPreset: (NewProjectPreset) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8), modifier = Modifier.fillMaxWidth()) {
-        for (preset in NewProjectPreset.entries) {
-            GraffuxButton(
-                text = stringResource(presetLabel(preset)),
-                onClick = { onPreset(preset) },
-                modifier = Modifier.weight(1f).heightIn(min = Gx.Hit.Large).testTag(NewProjectTags.preset(preset)),
-            )
-        }
-    }
-}
-
-private fun presetLabel(preset: NewProjectPreset): Int = when (preset) {
-    NewProjectPreset.SCREEN -> R.string.new_sheet_preset_screen
-    NewProjectPreset.SQUARE -> R.string.new_sheet_preset_square
-    NewProjectPreset.WALL_POSTER -> R.string.new_sheet_preset_wall
 }
 
 @Suppress("FunctionNaming")

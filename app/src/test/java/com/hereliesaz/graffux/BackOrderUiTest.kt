@@ -185,7 +185,7 @@ class BackOrderUiTest {
                             if (settingsOpen) {
                                 SettingsScreen(
                                     vm = settingsVm, appVersion = "test", onClose = { log += "settings"; settingsOpen = false },
-                                    onDocumentSize = {}, onBackground = {}, onRailDesigner = {},
+                                    onBackground = {}, onRailDesigner = {},
                                 )
                             }
                             if (designerOpen) {
@@ -196,7 +196,7 @@ class BackOrderUiTest {
                             }
                             if (gateUp && gateCancellable) {
                                 ProjectGateDialog(
-                                    state = ProjectGateState("Untitled 1", cancellable = true), onLoad = {}, onSave = { _, _, _ -> },
+                                    state = ProjectGateState("Untitled 1", cancellable = true), onLoad = {}, onSave = {},
                                     onCancel = { log += "gate"; gateUp = false },
                                     backEnabled = top == BackOwner.PROJECT_GATE,
                                 )
@@ -206,7 +206,7 @@ class BackOrderUiTest {
                                 NewProjectSheet(
                                     recent = emptyList(),
                                     actions = NewProjectActions(
-                                        onPreset = {}, onOpenRecent = {}, onMoreOptions = {},
+                                        onBlank = {}, onOpenRecent = {}, onMoreOptions = {},
                                         onDismiss = { log += "sheet"; newSheetUp = false },
                                     ),
                                 )

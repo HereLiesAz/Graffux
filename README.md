@@ -67,7 +67,8 @@ consumes the same modules for its 2D work and adds AR on top.
   an `azphalt://` deep link (confirmed before install); code extensions run sandboxed (Chicory
   WASM/QuickJS, deny-by-default capabilities, bounded memory and execution time — see
   `spec/package-format.md`).
-- **Artboard** — a fixed document size (social / print / custom presets) with a visible frame.
+- **Infinite workspace** — no page, border or letterbox: layers go anywhere, and the rulers and grid measure from
+  the world origin. A frame appears only to set an export region or a size you choose.
 - **Export & share** — save the composite to the gallery, or hand it to another app (e.g. GraffitiXR).
   Poster PDF tiles the artwork (after the document crop) at real size across Letter, A4, A3 or
   Legal pages, with margins, overlap, crop and registration marks and row/column labels.
@@ -175,10 +176,9 @@ Graffux is growing toward a full, touch-first design tool.
 - **In progress: view control in a project with 3D groups** (the view-control section of `spec/3d-space.md`; it says what is
   built). Progress is tracked in that section's status lines and in the open pull requests. The plan covers view gestures (two-finger orbit, pinch zoom, twist
   rotates the canvas, double-tap resets the view), a default flat surface for a group whose surface the user does not draw,
-  and the surface look (canvas background fill, the user's grid as the mesh, no document boundary). Still undecided in the
+  and the surface look (canvas background fill, the user's grid as the mesh). Still undecided in the
   spec's open points: orbit and reset equivalents for accessibility (point 3) and how export frames the view once the
   document boundary is not drawn (point 6).
-- Bind layers to the artboard (letterbox) and export at exact document pixels.
 - Snapping, smart guides, and align / distribute.
 
 ## Privacy policy and Terms

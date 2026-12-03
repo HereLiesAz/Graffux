@@ -36,12 +36,9 @@
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("airbrush", R.drawable.ic_gx_airbrush, GxIconCategory.TOOLS, listOf("spray", "atomiser", "soft", "mist"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("align-center-h", R.drawable.ic_gx_align_center_h, GxIconCategory.TRANSFORM, listOf("align objects centre horizontal"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("align-middle-v", R.drawable.ic_gx_align_middle_v, GxIconCategory.TRANSFORM, listOf("align objects centre vertical"))</ID>
-    <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("align-to-artboard", R.drawable.ic_gx_align_to_artboard, GxIconCategory.TRANSFORM, listOf("align to canvas", "align to page"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("alpha-lock", R.drawable.ic_gx_alpha_lock, GxIconCategory.TOOLS, listOf("lock transparency", "paint inside", "preserve"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("anchor-convert", R.drawable.ic_gx_anchor_convert, GxIconCategory.VECTOR, listOf("corner smooth toggle", "convert point"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("ar-view", R.drawable.ic_gx_ar_view, GxIconCategory.GENERATIVE, listOf("augmented reality", "camera overlay"))</ID>
-    <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("artboard", R.drawable.ic_gx_artboard, GxIconCategory.LAYERS, listOf("canvas", "page", "document frame"))</ID>
-    <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("artboard-add", R.drawable.ic_gx_artboard_add, GxIconCategory.LAYERS, listOf("new artboard", "new page"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("batch-process", R.drawable.ic_gx_batch_process, GxIconCategory.HISTORY, listOf("run on folder", "bulk action"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("black-white", R.drawable.ic_gx_black_white, GxIconCategory.COLOR, listOf("mono", "channel mix to grey"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("bleed-marks", R.drawable.ic_gx_bleed_marks, GxIconCategory.DOCUMENT, listOf("print bleed", "trim marks"))</ID>
@@ -66,7 +63,6 @@
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("burn", R.drawable.ic_gx_burn, GxIconCategory.TOOLS, listOf("darken", "shade", "cupped hand", "aperture"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("calligraphy", R.drawable.ic_gx_calligraphy, GxIconCategory.TOOLS, listOf("broad edge", "lettering", "italic nib"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("camera-capture", R.drawable.ic_gx_camera_capture, GxIconCategory.GENERATIVE, listOf("take photo", "reference photo"))</ID>
-    <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("canvas-size", R.drawable.ic_gx_canvas_size, GxIconCategory.DOCUMENT, listOf("resize canvas", "expand document"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("channel-mixer", R.drawable.ic_gx_channel_mixer, GxIconCategory.COLOR, listOf("per channel", "recombine"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("checkpoint-restore", R.drawable.ic_gx_checkpoint_restore, GxIconCategory.HISTORY, listOf("roll back", "go to state"))</ID>
     <ID>MaxLineLength:GraffuxIcons.kt$GraffuxIcons$GxIcon("clear-history", R.drawable.ic_gx_clear_history, GxIconCategory.HISTORY, listOf("purge undo stack", "forget states"))</ID>

@@ -9,7 +9,8 @@ import com.hereliesaz.graffitixr.common.util.StabilizerAlgorithm
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateState
 import com.hereliesaz.graffitixr.feature.editor.util.ColorSmudgeEngine
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -96,19 +97,11 @@ class ProjectSwitchPlanTest {
     }
 
     @Test
-    fun `presets size the canvas from the screen and the dialog's own templates`() {
-        assertEquals(PresetSize(1080, 2400), NewProjectPreset.SCREEN.size(1080, 2400))
-        assertEquals(PresetSize(1080, 1080), NewProjectPreset.SQUARE.size(1080, 2400))
-        assertEquals(PresetSize(5400, 7200), NewProjectPreset.WALL_POSTER.size(1080, 2400))
-    }
-
-    @Test
-    fun `a chosen preset is due only once the dialog state is up and idle`() {
-        val up = ProjectGateState("Untitled 2", defaultWidth = 1080, defaultHeight = 2400, cancellable = true)
-        assertNull(presetDue(null, up))
-        assertNull(presetDue("SQUARE", null))
-        assertNull(presetDue("SQUARE", up.copy(busyLabel = "Saving")))
-        assertNull(presetDue("NOT_A_PRESET", up))
-        assertEquals(PresetSize(1080, 1080), presetDue("SQUARE", up))
+    fun `a blank project is due only once the dialog state is up and idle`() {
+        val up = ProjectGateState("Untitled 2", cancellable = true)
+        assertFalse(blankDue(false, up))
+        assertFalse(blankDue(true, null))
+        assertFalse(blankDue(true, up.copy(busyLabel = "Saving")))
+        assertTrue(blankDue(true, up))
     }
 }

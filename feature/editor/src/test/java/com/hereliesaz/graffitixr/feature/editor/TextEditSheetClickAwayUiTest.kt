@@ -62,7 +62,7 @@ class TextEditSheetClickAwayUiTest {
                             onTextChange = {}, onFontChange = {}, onSizeChange = {}, onSizeStart = {},
                             onSizeCommit = {},
                             onKerningChange = {}, onKerningStart = {}, onKerningCommit = {}, onColorChange = {},
-                            onStyleChange = { _, _, _, _ -> }, onAlign = {}, onBoxWidthChange = {}, onTextAlignChange = {},
+                            onStyleChange = { _, _, _, _ -> }, onBoxWidthChange = {}, onTextAlignChange = {},
                             onDismiss = { dismissed++; open = false },
                         )
                     }

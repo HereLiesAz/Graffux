@@ -256,7 +256,7 @@ one definition `EditorUi` uses) and a floating toolbox under the list.
 - Crop editing is the photo menu's Crop tab being open, so the sheet's own Back layer already ends it.
 - Picking another tool during a Warp or Distort session applies the session, undoably, and says so (the handle overlay
   would otherwise cover the new tool's surface).
-- Settings' Canvas size, Background and Rail designer pages open over the editor with Settings stepped aside
+- Settings' Background and Rail designer pages open over the editor with Settings stepped aside
   (`SettingsNav`); closing one returns to Settings, scroll position kept, and a page opened from elsewhere (the View menu's
   Rail designer) returns to the editor.
 - A brush or other raster tool on a locked or hidden layer says why (a transient notice with Unlock or Show layer) instead

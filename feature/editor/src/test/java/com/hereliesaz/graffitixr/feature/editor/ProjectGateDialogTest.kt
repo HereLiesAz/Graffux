@@ -1,7 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -32,7 +31,7 @@ class ProjectGateDialogTest {
     @Test
     fun `tapping outside does not dismiss, and it installs no back handler`() {
         rule.setContent {
-            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = { _, _, _ -> })
+            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = {})
         }
         rule.onNodeWithTag(TAG_SCRIM).performTouchInput { click(topLeft) }
         rule.onNodeWithTag(TAG_SCRIM).performTouchInput { click(bottomRight) }
@@ -51,7 +50,7 @@ class ProjectGateDialogTest {
             ProjectGateDialog(
                 state = ProjectGateState("Untitled 2", cancellable = true),
                 onLoad = {},
-                onSave = { _, _, _ -> },
+                onSave = {},
                 onCancel = { cancels += 1 },
             )
         }
@@ -66,7 +65,7 @@ class ProjectGateDialogTest {
     fun `save hands over the typed, sanitised name`() {
         var saved: String? = null
         rule.setContent {
-            ProjectGateDialog(state = ProjectGateState("Untitled 3"), onLoad = {}, onSave = { n, _, _ -> saved = n })
+            ProjectGateDialog(state = ProjectGateState("Untitled 3"), onLoad = {}, onSave = { n -> saved = n })
         }
         rule.onNodeWithTag(TAG_NAME).performTextReplacement("Wall piece")
         rule.onNodeWithTag(TAG_SAVE).performClick()
@@ -77,7 +76,7 @@ class ProjectGateDialogTest {
     fun `load opens the picker and the dialog stays when it comes back empty`() {
         var loads = 0
         rule.setContent {
-            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = { loads += 1 }, onSave = { _, _, _ -> })
+            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = { loads += 1 }, onSave = {})
         }
         rule.onNodeWithTag(TAG_LOAD).performClick()
         assertEquals(1, loads)
@@ -87,92 +86,19 @@ class ProjectGateDialogTest {
     }
 
     @Test
-    fun `save defaults to the screen size`() {
-        var size: Pair<Int, Int>? = null
+    fun `there is no size to choose`() {
         rule.setContent {
-            ProjectGateDialog(
-                state = ProjectGateState("Untitled 1", defaultWidth = 1200, defaultHeight = 2400),
-                onLoad = {},
-                onSave = { _, w, h -> size = w to h },
-            )
+            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = {})
         }
-        rule.onNodeWithTag(TAG_SAVE).performClick()
-        assertEquals(1200 to 2400, size)
-    }
-
-    @Test
-    fun `a chosen template sets the canvas size`() {
-        var size: Pair<Int, Int>? = null
-        rule.setContent {
-            ProjectGateDialog(
-                state = ProjectGateState("Untitled 1"),
-                onLoad = {},
-                onSave = { _, w, h -> size = w to h },
-            )
-        }
-        rule.onNodeWithTag(TAG_CATEGORY).performScrollTo().performClick()
-        rule.onNodeWithTag("$TAG_CATEGORY.Paper").performClick()
-        rule.onNodeWithTag("${TAG_TEMPLATE_PREFIX}A4").performScrollTo().performClick()
-        rule.onNodeWithTag(TAG_SAVE).performClick()
-        assertEquals(2480 to 3508, size)
-    }
-
-    @Test
-    fun `social categories offer banners and stories`() {
-        rule.setContent {
-            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = { _, _, _ -> })
-        }
-        rule.onNodeWithTag(TAG_CATEGORY).performScrollTo().performClick()
-        rule.onNodeWithTag("$TAG_CATEGORY.Facebook").performClick()
-        rule.onNodeWithTag("${TAG_TEMPLATE_PREFIX}Cover banner").assertExists()
-        rule.onNodeWithTag("${TAG_TEMPLATE_PREFIX}Story").assertExists()
-    }
-
-    @Test
-    fun `typing a width recomputes the ratio and typing a ratio recomputes the height`() {
-        var size: Pair<Int, Int>? = null
-        rule.setContent {
-            ProjectGateDialog(
-                state = ProjectGateState("Untitled 1", defaultWidth = 960, defaultHeight = 960),
-                onLoad = {},
-                onSave = { _, w, h -> size = w to h },
-                imperial = true,
-            )
-        }
-        rule.onNodeWithTag(TAG_SIZE_OPTIONS).performScrollTo().performClick()
-        // 960 px at 96 dpi is 10 in. Make the width 20 in (1920 px): the ratio follows.
-        rule.onNodeWithTag(TAG_WIDTH).performScrollTo().performTextReplacement("20")
-        rule.onNodeWithTag(TAG_RATIO).assertTextContains("2:1")
-        // A 16:9 ratio keeps the 1920 px width and sets the height to 1080 px (11.25 in).
-        rule.onNodeWithTag(TAG_RATIO).performScrollTo().performTextReplacement("16:9")
-        rule.onNodeWithTag(TAG_HEIGHT).assertTextContains("11.25")
-        rule.onNodeWithTag(TAG_SAVE).performClick()
-        assertEquals(1920 to 1080, size)
-    }
-
-    @Test
-    fun `changing dpi keeps the pixels and changes the printed size`() {
-        var size: Pair<Int, Int>? = null
-        rule.setContent {
-            ProjectGateDialog(
-                state = ProjectGateState("Untitled 1", defaultWidth = 960, defaultHeight = 960),
-                onLoad = {},
-                onSave = { _, w, h -> size = w to h },
-                imperial = true,
-            )
-        }
-        rule.onNodeWithTag(TAG_SIZE_OPTIONS).performScrollTo().performClick()
-        rule.onNodeWithTag(TAG_DPI).performScrollTo().performClick()
-        rule.onNodeWithTag("$TAG_DPI.300").performClick()
-        rule.onNodeWithTag(TAG_WIDTH).assertTextContains("3.2")
-        rule.onNodeWithTag(TAG_SAVE).performClick()
-        assertEquals(960 to 960, size)
+        rule.onNodeWithTag(TAG_NAME).assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithTextCount("Canvas") == 0)
+        assertTrue(rule.onAllNodesWithTextCount("Document type") == 0)
     }
 
     @Test
     fun `every section stays reachable on a short screen`() {
         rule.setContent {
-            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = { _, _, _ -> })
+            ProjectGateDialog(state = ProjectGateState("Untitled 1"), onLoad = {}, onSave = {})
         }
         // The body scrolls, so the last field can be brought into view; Save and Load are always shown.
         rule.onNodeWithTag(TAG_IMAGES).performScrollTo().assertIsDisplayed()
@@ -187,7 +113,7 @@ class ProjectGateDialogTest {
             ProjectGateDialog(
                 state = ProjectGateState("Untitled 1"),
                 onLoad = {},
-                onSave = { _, _, _ -> },
+                onSave = {},
                 pickedImageCount = 3,
                 onPickImages = { picks += 1 },
             )
@@ -203,7 +129,7 @@ class ProjectGateDialogTest {
             ProjectGateDialog(
                 state = ProjectGateState("Untitled 1", busyLabel = "Saving…"),
                 onLoad = {},
-                onSave = { _, _, _ -> },
+                onSave = {},
             )
         }
         rule.onNodeWithText("Saving…").assertIsDisplayed()

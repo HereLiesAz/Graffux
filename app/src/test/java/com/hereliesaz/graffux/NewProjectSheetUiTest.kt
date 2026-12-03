@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.design.components.LocalOpenSurfaceHost
@@ -26,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The New project sheet: the Recent strip, three presets and More options, pressed through the composed surface. */
+/** The New project sheet: the Recent strip, a blank project and More options, pressed through the composed surface. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
@@ -36,7 +37,7 @@ class NewProjectSheetUiTest {
 
     private val log = mutableListOf<String>()
     private val actions = NewProjectActions(
-        onPreset = { log += "preset:${it.name}" },
+        onBlank = { log += "blank" },
         onOpenRecent = { log += "open:$it" },
         onMoreOptions = { log += "more" },
         onDismiss = { log += "dismiss" },
@@ -53,10 +54,12 @@ class NewProjectSheetUiTest {
         rule.waitForIdle()
     }
 
-    @Test fun `each preset reports itself when pressed`() {
+    @Test fun `blank reports itself when pressed, and no size is offered`() {
         show(emptyList())
-        for (preset in NewProjectPreset.entries) rule.onNodeWithTag(NewProjectTags.preset(preset)).performClick()
-        assertEquals(listOf("preset:SCREEN", "preset:SQUARE", "preset:WALL_POSTER"), log)
+        rule.onNodeWithTag(NewProjectTags.BLANK).performClick()
+        assertEquals(listOf("blank"), log)
+        rule.onNodeWithText("Square").assertDoesNotExist()
+        rule.onNodeWithText("Wall or poster").assertDoesNotExist()
     }
 
     @Test fun `More options keeps the full form one press away`() {
