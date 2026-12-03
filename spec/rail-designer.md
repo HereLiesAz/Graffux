@@ -49,15 +49,16 @@ at least 48dp with a spoken label; nothing needs a drag. Every edit is shown at 
 
 ## One-hand layout
 
-A preset, not a mode: `RailPresets.oneHand(rightHanded)` is an ordinary `RailLayout`, applied by the designer's "One-hand
+A preset, not a mode: `RailPresets.oneHand()` is an ordinary `RailLayout`, applied by the designer's "One-hand
 layout" button through the same `onChange` and storage as any edit (so it is shown at once, stored in order, edited and
-Reset like a layout the user built). It replaces the layout with one vertical rail, `tools`, on the edge of the drawing
-hand (RIGHT when right-handed, LEFT when left-handed: the hand that holds the phone, opposite the usual tool rail) at its
+Reset like a layout the user built). It replaces the layout with one vertical rail, `tools`, on the edge of the
+holding hand (the `HAND` edge, so it follows the hand setting and stands where the usual tool rail has always stood) at its
 bottom end (`END`), where the thumb rests, holding six controls in order: brush size, Fill, Text, Vector, Selection,
 Transform. Everything else is in the menu, as for any layout. A bottom row was tried first and rejected: a lone top or
 bottom rail is only as wide as the side rails leave (259dp at 411dp wide) and takes the whole row whatever its place, so
-six controls scroll and it cannot sit at a thumb's end. Handedness is read when the button is pressed; switching hands
-later does not move the rail, so press it again.
+six controls scroll and it cannot sit at a thumb's end. Because the edge is `HAND`, switching hands moves the rail with it. The preset replaces the whole layout, so the
+designer keeps the layout it replaced and shows "Restore previous layout" (until the designer closes); Reset restores the
+usual default, not the previous layout.
 
 Not in the preset, because the model cannot say it: larger touch targets (a layout has no size; the rail keeps the
 standard 48dp targets), and undo, redo and the eraser as rail controls (they are not `RailControls`; undo and redo live

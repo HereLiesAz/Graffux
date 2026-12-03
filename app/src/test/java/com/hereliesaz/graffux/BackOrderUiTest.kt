@@ -164,10 +164,9 @@ class BackOrderUiTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalOpenSurfaceHost provides surfaceHost, LocalSurfaceAnchor provides anchor) {
                     val modes = ModeBackState(loading = loading, uiHidden = uiHidden, animationOpen = animationOpen)
-                    val top = BackOwners(
-                        longOperationOrHiddenUi = modes.aboveChrome,
-                        frontDoor = gateUp && !gateCancellable,
-                        cancellableProjectGate = gateUp && gateCancellable,
+                    val top = backOwnersFor(
+                        modes = modes,
+                        gate = if (gateUp) ProjectGateState("Untitled 1", cancellable = gateCancellable) else null,
                         railDesigner = designerOpen,
                         settings = settingsOpen,
                         expandedHeroCard = heroCarousel && expansion.expandedKey != null,
@@ -320,6 +319,9 @@ class BackOrderUiTest {
         // The door is a modal surface, which on its own holds the surface Back layer up and swallows Back.
         assertTrue("the modal does hold the surface layer", surfaceBackLayer(surfaceHost).open)
         assertFalse(rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+        back()
+        assertTrue("Back reached the Activity and it finished", rule.activity.isFinishing)
+        assertEquals(emptyList<String>(), log)
     }
 
     @Test fun `a running operation is still asked about over the front door`() {

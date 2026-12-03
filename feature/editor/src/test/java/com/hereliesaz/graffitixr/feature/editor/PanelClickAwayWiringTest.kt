@@ -18,33 +18,39 @@ class PanelClickAwayWiringTest {
             .replace(Regex("(?s)/\\*.*?\\*/"), "")
             .replace(Regex("(?m)(?<!:)//.*$"), "")
 
+    /** Panels that register through [dockedPanelSurface] and close through onDismissPanel, with the trigger bounds. */
     private fun registrations(text: String) =
-        Regex("""dockedPanelSurface\(\w+\) \{ actions\.onDismissPanel\(\) \}""").findAll(text).count()
+        Regex("""\.dockedPanelSurface\(\w+Trigger\) \{ actions\.onDismissPanel\(\) \}""").findAll(text).count()
+
+    /** The one definition they share: a light-dismiss surface with the trigger bounds that leaves Back alone. */
+    private fun definitionOk(text: String) =
+        Regex(
+            """fun Modifier\.dockedPanelSurface\(.*\): Modifier =\s*""" +
+                """openSurface\(OpenSurfaceKind\.LightDismiss, dismiss, trigger = trigger, backCloses = false\)""",
+        ).containsMatchIn(text)
 
     @Test
     fun `both activePanel panels register as light-dismiss surfaces that close through onDismissPanel`() {
         assertEquals(2, registrations(source()))
+        assertTrue("the shared registration is a light-dismiss surface that leaves Back alone", definitionOk(source()))
     }
 
     @Test
     fun `dropping a registration is noticed`() {
-        val mutated = source()
-            .replaceFirst("dockedPanelSurface(extensionsTrigger) { actions.onDismissPanel() }", "")
+        val mutated = source().replaceFirst(".dockedPanelSurface(transformTrigger) { actions.onDismissPanel() }", "")
         assertTrue(registrations(mutated) != 2)
     }
 
     @Test
     fun `a panel that does not close through onDismissPanel is noticed`() {
-        val mutated = source().replace(
-            "dockedPanelSurface(transformTrigger) { actions.onDismissPanel() }",
-            "dockedPanelSurface(transformTrigger) { }",
-        )
-        assertTrue(registrations(mutated) != 2)
+        assertTrue(registrations(source().replace("{ actions.onDismissPanel() }", "{ }")) != 2)
     }
 
     @Test
-    fun `a panel with no trigger bounds is noticed`() {
-        val mutated = source().replace("dockedPanelSurface(transformTrigger)", "dockedPanelSurface({ null })")
-        assertTrue(registrations(mutated) != 2)
+    fun `a registration that takes Back or loses its bounds is noticed`() {
+        assertTrue(!definitionOk(source().replace("backCloses = false)", "backCloses = true)")))
+        assertTrue(!definitionOk(source().replace("trigger = trigger, ", "")))
+        val persistent = source().replace("OpenSurfaceKind.LightDismiss, dismiss", "OpenSurfaceKind.Persistent, dismiss")
+        assertTrue(!definitionOk(persistent))
     }
 }
