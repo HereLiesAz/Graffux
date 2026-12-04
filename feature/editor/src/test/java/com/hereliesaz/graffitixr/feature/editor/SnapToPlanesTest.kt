@@ -823,44 +823,4 @@ class SnapToPlanesTest {
         dispatcher.scheduler.runCurrent()
     }
 
-    @Test
-    fun `the triangle snaps to a stroked plane like the drag does`() = runTest(dispatcher) {
-        triangleSetup()
-        vm.onRotationGizmoTurn(com.hereliesaz.graffitixr.common.model.RotationAxis.Y, yLegDegrees(-0.13f))
-        assertEquals(0f, ui().sceneCamera.yaw, 1e-4f)
-        assertEquals("L", ui().snapPlaneLayerId)
-        vm.onRotationGizmoEnd()
-        lingerPast()
-        assertNull(ui().snapPlaneLayerId)
-    }
-
-    @Test
-    fun `two fingers starting and ending during a triangle drag leave its snap highlight up`() = runTest(dispatcher) {
-        triangleSetup()
-        vm.onRotationGizmoTurn(com.hereliesaz.graffitixr.common.model.RotationAxis.Y, yLegDegrees(-0.13f))
-        assertEquals("L", ui().snapPlaneLayerId)
-        vm.onTwoFingerStart()
-        vm.onTwoFingerEnd()
-        lingerPast()
-        assertEquals("the drag is still on the plane", "L", ui().snapPlaneLayerId)
-        vm.onRotationGizmoEnd()
-        lingerPast()
-        assertNull(ui().snapPlaneLayerId)
-    }
-
-    @Test
-    fun `a triangle drag starting and ending during a two-finger orbit leaves its snap highlight up`() =
-        runTest(dispatcher) {
-            triangleSetup()
-            vm.onTwoFingerStart()
-            drag(pixelsFor(-0.13f))
-            assertEquals("L", ui().snapPlaneLayerId)
-            vm.onRotationGizmoTurn(com.hereliesaz.graffitixr.common.model.RotationAxis.Y, 0.01f)
-            vm.onRotationGizmoEnd()
-            lingerPast()
-            assertEquals("the fingers are still on the plane", "L", ui().snapPlaneLayerId)
-            vm.onTwoFingerEnd()
-            lingerPast()
-            assertNull(ui().snapPlaneLayerId)
-        }
 }

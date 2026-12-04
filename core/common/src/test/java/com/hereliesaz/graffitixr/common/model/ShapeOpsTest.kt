@@ -147,9 +147,9 @@ class ShapeOpsTest {
     }
 
     @Test
-    fun `Tool FRAME keeps its place as the last tool, so a stroke's saved tool ordinal still resolves`() {
-        assertEquals(Tool.FRAME, Tool.entries.last())
-        assertEquals(Tool.entries.size - 1, Tool.FRAME.ordinal)
+    fun `Tool FRAME keeps its ordinal, and Move and Transform follow it, so a stroke's saved tool still resolves`() {
+        assertEquals(listOf(Tool.FRAME, Tool.MOVE, Tool.TRANSFORM), Tool.entries.takeLast(3))
+        assertEquals(Tool.entries.size - 3, Tool.FRAME.ordinal)
     }
 
     @Test

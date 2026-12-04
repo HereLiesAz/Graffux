@@ -180,14 +180,17 @@ internal object EditorReducer {
             }
             state.copy(activeRotationAxis = next, showRotationAxisFeedback = true)
         }
-        is EditorIntent.SetLayerTransformById -> state.copy(layers = LayerListOps.mapLayer(state.layers, intent.id) {
-            it.copy(
-                scale = intent.scale, offset = intent.offset, rotationX = intent.rx, rotationY = intent.ry,
-                rotationZ = intent.rz, positionZ = intent.positionZ ?: it.positionZ,
-            )
-        })
+        is EditorIntent.SetLayerTransformById ->
+            state.copy(layers = LayerListOps.mapLayer(state.layers, intent.id) { withTransform(it, intent) })
         else -> null
     }
+
+    /** [layer] with a peer's whole plane placement; a null depth or stretch leaves that part as it is. */
+    private fun withTransform(layer: Layer, intent: EditorIntent.SetLayerTransformById): Layer = layer.copy(
+        scale = intent.scale, offset = intent.offset, rotationX = intent.rx, rotationY = intent.ry,
+        rotationZ = intent.rz, positionZ = intent.positionZ ?: layer.positionZ,
+        scaleX = intent.scaleX ?: layer.scaleX, scaleY = intent.scaleY ?: layer.scaleY,
+    )
 
     private fun reduceLayerSelection(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
         is EditorIntent.ToggleLayerSelect -> toggleLayerSelect(state, intent.id)
@@ -197,6 +200,9 @@ internal object EditorReducer {
             activeLayerId = intent.activeId,
         )
         EditorIntent.ClearLayerSelection -> state.copy(selectedLayerIds = setOfNotNull(state.activeLayerId))
+        is EditorIntent.SetMoveFrameWorld -> state.copy(moveFrameWorld = intent.world)
+        is EditorIntent.SetScaleEachInPlace -> state.copy(scaleEachInPlace = intent.eachInPlace)
+        is EditorIntent.SetPoseHud -> state.copy(poseHud = intent.hud)
         else -> null
     }
 

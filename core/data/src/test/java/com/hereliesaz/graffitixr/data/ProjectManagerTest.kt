@@ -155,6 +155,19 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `a format 17 layer reads as uniform and a format 18 layer keeps its per-axis scale`() {
+        val old = manager.decodeProject(
+            """{"formatVersion":17,"id":"s","layers":[{"id":"a","name":"A","uri":""}]}""",
+        )
+        assertEquals(18, old.formatVersion)
+        assertEquals(1f, old.layers.single().scaleX, 0f)
+        val text = """{"formatVersion":18,"id":"s","layers":[{"id":"a","name":"A","uri":"","scaleX":2.0,"scaleY":0.5}]}"""
+        val layer = manager.decodeProject(text).layers.single()
+        assertEquals(2f, layer.scaleX, 0f)
+        assertEquals(0.5f, layer.scaleY, 0f)
+    }
+
+    @Test
     fun `a format 14 file with the retired orbitPivot loads without it and any save drops it`() = runTest {
         val dir = File(tempFilesDir, "projects/legacy_pivot").also { it.mkdirs() }
         File(dir, "project.json").writeText(

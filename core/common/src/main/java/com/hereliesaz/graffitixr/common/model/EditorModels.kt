@@ -488,6 +488,21 @@ enum class EditorPanel {
 /**
  * Transformation axes for 3D manipulation.
  */
+/** What a Move or Transform drag is changing, for its readout. */
+enum class PoseHudKind { SLIDE, TURN, SCALE }
+
+/**
+ * A live Move or Transform drag as the triangle shows it: [value] is the running total (scene pixels moved, degrees
+ * turned, or the scale multiplier), on [axis] when one side is being dragged. [axisLine] is Move's projected-axis line
+ * `[x0, y0, x1, y1]` in canvas pixels, empty when there is none (edge-on, or not Move).
+ */
+data class PoseHud(
+    val kind: PoseHudKind,
+    val axis: RotationAxis?,
+    val value: Float,
+    val axisLine: List<Float> = emptyList(),
+)
+
 enum class RotationAxis {
     X,
     Y,
@@ -533,6 +548,15 @@ data class EditorUiState(
      * through [effectiveSelectedLayerIds], which also drops ids that are gone.
      */
     val selectedLayerIds: Set<String> = emptySet(),
+    /**
+     * Move and Transform frame chip (spec/3d-plane-layers.md, "Move tool"): false takes the three axes from the
+     * selection's own plane (the first selected layer's, for a mixed selection), true from the world. Session only.
+     */
+    val moveFrameWorld: Boolean = false,
+    /** Transform's multi-layer scale variant chip: each layer scales about its own centre. Session only. */
+    val scaleEachInPlace: Boolean = false,
+    /** The live Move or Transform drag's readout for the triangle; null when no drag is on. Never saved. */
+    val poseHud: PoseHud? = null,
     val activePanel: EditorPanel = EditorPanel.NONE,
     // FIX: Default to NONE so transform gestures are always the baseline
     val activeTool: Tool = Tool.NONE,

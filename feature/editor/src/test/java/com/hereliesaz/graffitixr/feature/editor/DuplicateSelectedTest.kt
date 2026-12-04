@@ -269,4 +269,18 @@ class DuplicateSelectedTest {
         assertEquals("inner pose cloned as is", 5f, aCopy.positionZ, 0f)
         assertSameWorld(before, aCopy.id)
     }
+
+    @Test
+    fun `the duplicate group takes the parent of the bottom-most source by stack order, not list order`() =
+        runTest(dispatcher) {
+            // List order is y, x, g; stack order (what draws first) is x, g, y, so x is the bottom-most source.
+            load(placed("y", 1f, 0f, 1f).copy(parentId = "g"), placed("x", 2f, 0f, 1f), group("g", Layer(id = "g", name = "g")))
+            vm.dispatchForTest(EditorIntent.SetLayerSelection(setOf("x", "y"), "y"))
+            vm.onDuplicateSelected()
+            dispatcher.scheduler.advanceUntilIdle()
+            val newGroup = ui().layers.first { it.type == com.hereliesaz.graffitixr.common.model.LayerType.GROUP && it.id != "g" }
+            assertNull("x is top level", newGroup.parentId)
+            val kids = ui().layers.filter { it.parentId == newGroup.id }.map { it.name }
+            assertEquals(listOf("x Copy", "y Copy"), kids)
+        }
 }

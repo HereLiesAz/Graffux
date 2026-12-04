@@ -28,7 +28,17 @@ enum class Tool {
      * a tap selects. Last on purpose: a stroke persists its tool by ordinal (BrushStroke.blendModeOrdinal).
      */
     FRAME,
+    /**
+     * 3D Move (spec/3d-plane-layers.md, section 4): moves the selected layers along an axis of their own plane or
+     * the world. Paints nothing. Appended last: a stroke persists its tool by ordinal.
+     */
+    MOVE,
+    /** 3D Transform: rotates about X, Y or Z and scales the selected layers. Paints nothing. Appended last. */
+    TRANSFORM,
 }
+
+/** Move and Transform: the tools the corner triangle belongs to (it is shown for them and for nothing else). */
+val Tool.isPoseTool: Boolean get() = this == Tool.MOVE || this == Tool.TRANSFORM
 
 enum class BlendMode {
     SrcOver, Multiply, Screen, Overlay, Darken, Lighten, ColorDodge, ColorBurn,
