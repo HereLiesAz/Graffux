@@ -1,6 +1,7 @@
 package com.hereliesaz.graffux
 
 import androidx.compose.ui.res.stringResource
+import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.scene.SurfaceMath
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
@@ -21,6 +22,12 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateDialog
+import com.hereliesaz.graffitixr.feature.editor.moveAxisReadings
+import com.hereliesaz.graffitixr.feature.editor.onClearLayerSelection
+import com.hereliesaz.graffitixr.feature.editor.onSelectLayerRange
+import com.hereliesaz.graffitixr.feature.editor.onToggleLayerSelect
+import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
+import com.hereliesaz.graffitixr.common.model.isPoseTool
 import com.hereliesaz.graffitixr.feature.editor.gpu.GpuTuningController
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1239,8 +1246,16 @@ private fun GraffuxApp(
                     val controlRows = menuControlEntries(
                         visibleRailControls(shownRailLayout.unassigned, uiState), uiState, controlLabels,
                     )
+                    val toolLabels = ToolGroupLabels(
+                        dodge = strings.nav.dodge,
+                        burn = strings.nav.burn,
+                        move = stringResource(R.string.tool_move),
+                        moveHint = stringResource(R.string.tool_move_hint),
+                        transform = stringResource(R.string.tool_transform),
+                        transformHint = stringResource(R.string.tool_transform_hint),
+                    )
                     val menuGroups = CarouselCategory.entries.filter { it.isToolGroup }.associateWith { group ->
-                        toolGroupCarouselEntries(group, uiState, strings.nav.dodge, strings.nav.burn) +
+                        toolGroupCarouselEntries(group, uiState, toolLabels) +
                             controlRows[group].orEmpty()
                     }
                     val menuControls = rememberMenuControls(toolRailActions, railCallbacks)
@@ -1519,27 +1534,47 @@ private fun GraffuxApp(
             }
         }
 
-        // The rotation triangle (spec/3d-space.md, "Rotation triangle"). Only with an active 3D surface group. It sits
-        // in the bottom corner on the brush hand's side (bottom-right right-handed, bottom-left left-handed), clear of
-        // the system gesture areas, and does not move with the sheet. It is a registered obstacle, so the sheet's
-        // drop-down is placed clear of it like any other tool.
+        // The corner triangle (spec/3d-plane-layers.md, "The corner triangle"): the control of the Move and Transform
+        // tools, up only while one of them is active and the selection has a layer an edit can reach. Under Move its
+        // sides slide the selection along X, Y, Z; under Transform they turn it. It never turns the view. It sits in
+        // the bottom corner on the brush hand's side, clear of the system gesture areas, and does not move with the
+        // sheet. It is a registered obstacle, so the sheet's drop-down is placed clear of it like any other tool.
         // Hidden while the Colour sheet is open: the triangle sits in a bottom corner, right where that sheet's
         // content is, and the sheet is a short task (it comes back the moment it closes).
         if (vm.rotationGizmoVisible(uiState) && !uiState.showColorPicker) {
             androidx.compose.runtime.DisposableEffect(Unit) { onDispose { gizmoOccupiedPx.intValue = 0 } }
+            val gizmoPanel = gizmoPanel(uiState)
             Box(Modifier.fillMaxSize().zIndex(GIZMO_Z)) {
+            // Move's projected axis, drawn on the canvas while a side is dragged.
+            MoveAxisLine(uiState.poseHud, canvasCamera)
             RotationGizmoDock(
                 rightHanded = uiState.isRightHanded,
                 avoid = { setWheelBounds.value },
                 onOccupied = { gizmoOccupiedPx.intValue = it },
             ) { gizmoScale ->
-                RotationGizmo(
-                    modifier = Modifier.chromeObstacle(),
-                    scale = gizmoScale,
-                    onTurn = vm::onRotationGizmoTurn,
-                    onEnd = vm::onRotationGizmoEnd,
-                    onStep = vm::onRotationGizmoStep,
-                )
+                Column(
+                    horizontalAlignment = if (uiState.isRightHanded) Alignment.End else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(Gx.Space.s4),
+                ) {
+                    GizmoPanelUi(
+                        panel = gizmoPanel,
+                        onWorldFrame = vm::onSetMoveFrameWorld,
+                        onEachInPlace = vm::onSetScaleEachInPlace,
+                        alignment = if (uiState.isRightHanded) Alignment.End else Alignment.Start,
+                    )
+                    RotationGizmo(
+                        modifier = Modifier.chromeObstacle(),
+                        scale = gizmoScale,
+                        view = GizmoView(
+                            tool = uiState.activeTool,
+                            disabled = gizmoDisabledEdges(uiState.activeTool, uiState.moveAxisReadings()),
+                        ),
+                        onSlide = vm::onMoveGizmoSlide,
+                        onTurn = vm::onRotationGizmoTurn,
+                        onEnd = vm::onRotationGizmoEnd,
+                        onStep = vm::onRotationGizmoStep,
+                    )
+                }
             }
             }
         }
@@ -1609,6 +1644,7 @@ private fun GraffuxApp(
                         layers = uiState.layers,
                         activeLayerId = uiState.activeLayerId,
                         secondary = secondaryClassifiers,
+                        selectedIds = uiState.effectiveSelectedLayerIds,
                         expansion = railExpansion,
                         maskThumbs = maskThumbs,
                         historyActions = toolRailActions,
@@ -1632,6 +1668,10 @@ private fun GraffuxApp(
                             onExpand = { id, open -> vm.onRailHostExpansionChanged(id, open) },
                             onRelocate = { order, parentId -> vm.onLayerRailRelocated(order, parentId) },
                             onAdd = { vm.onAddBlankLayer() },
+                            onToggleSelect = vm::onToggleLayerSelect,
+                            onSelectRange = vm::onSelectLayerRange,
+                            onClearSelection = vm::onClearLayerSelection,
+                            onDuplicateSelected = vm::onDuplicateSelected,
                             onDelete = { id ->
                                 val group = uiState.layers.find { it.id == id }?.isContainer == true
                                 if (group) vm.onDeleteGroup(id) else vm.onLayerRemoved(id)
@@ -2607,6 +2647,8 @@ internal fun activeRailClassifiers(inputs: RailClassifierInputs): Set<String> = 
     if (uiState.activeTool in VECTOR_TOOLS) add(VECTOR_ID)
     if (uiState.activeTool in SELECT_TOOLS) add(SELECT_ID)
     if (uiState.activeTool in EFFECT_TOOLS) add(RETOUCH_RAIL_ID)
+    // Move and Transform live in the Transform group, so it lights while either is armed.
+    if (uiState.activeTool.isPoseTool) add(TRANSFORM_ID)
     // Node editing is a vector mode rather than a Tool, so it lights its host separately.
     if (uiState.pathEditLayerId != null) add(VECTOR_ID)
     // Clone's second step. It lights once the tool is aimed, which is the state that decides whether

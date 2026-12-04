@@ -378,4 +378,55 @@ class RotationGizmoUiTest {
         val b = box()
         assertEquals(1688f - b.top, occupied.toFloat(), 1f)
     }
+
+    // ---- Move and Transform: the triangle slides or turns the selection, never the view ----
+
+    private val slides = mutableListOf<Pair<RotationAxis, Float>>()
+
+    private fun showFor(view: GizmoView) {
+        rule.setContent {
+            Box(
+                Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); canvasDowns++ } },
+                contentAlignment = Alignment.Center,
+            ) {
+                RotationGizmo(
+                    { a, d -> turns += a to d }, { ends++ }, { a, d -> steps += a to d }, scale = 1f, view = view,
+                    onSlide = { a, px -> slides += a to px },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `under Move a drag along a side slides by the finger's travel and turns nothing`() {
+        showFor(GizmoView(tool = com.hereliesaz.graffitixr.common.model.Tool.MOVE))
+        rule.onNodeWithTag("rotationGizmo").performTouchInput { down(at(0f, h)); moveTo(at(w, h)); up() }
+        rule.waitForIdle()
+        assertTrue(turns.isEmpty())
+        assertTrue(slides.all { it.first == RotationAxis.X })
+        assertEquals(w, slides.sumOf { it.second.toDouble() }.toFloat(), 1f)
+        assertEquals(1, ends)
+    }
+
+    @Test
+    fun `a side that is edge-on takes no input, so the touch reaches the canvas, and it says why`() {
+        showFor(
+            GizmoView(
+                tool = com.hereliesaz.graffitixr.common.model.Tool.MOVE,
+                disabled = setOf(com.hereliesaz.graffitixr.common.scene.TriangleEdge.DIAGONAL),
+            ),
+        )
+        rule.onNodeWithTag("rotationGizmo").performTouchInput { down(at(w / 2f, h / 2f)); moveTo(at(w, 0f)); up() }
+        rule.waitForIdle()
+        assertTrue(slides.isEmpty())
+        assertEquals(0, ends)
+        assertEquals(1, canvasDowns)
+        // The other sides still work.
+        rule.onNodeWithTag("rotationGizmo").performTouchInput { down(at(0f, h)); moveTo(at(w / 2f, h)); up() }
+        rule.waitForIdle()
+        assertTrue(slides.isNotEmpty())
+        val z = rule.onNodeWithTag("rotationGizmo.Z", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(z.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled))
+        assertEquals("Move along Z, diagonal leg", z.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single())
+    }
 }

@@ -263,7 +263,13 @@ internal fun OverlayToggle(ctx: RetouchContext) {
 
 /** A full-screen box in the canvas camera: children draw, and touches arrive, in world pixels. */
 @Composable
-private fun InCamera(zoom: Float, offset: Offset, rotation: Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+internal fun InCamera(
+    zoom: Float,
+    offset: Offset,
+    rotation: Float,
+    modifier: Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Box(
         modifier
             .fillMaxSize()

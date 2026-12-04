@@ -1,6 +1,6 @@
 # Plane layers: selection by layer, duplicate, 3D Move and Transform
 
-Status: P1, P2 (with the duplicate of P5, view-model only), P3 and P7 (with the view-model half of P7b) are implemented; the rest is design. Implemented: every plane adoption makes a new layer `Plane N` (`plane_layer_name`), `EditorUiState.selectedLayerIds` with `ToggleLayerSelect`, `SelectLayerRange`, `ClearLayerSelection`, `SetLayerSelection`, and `EditorViewModel.onDuplicateSelected` (`onLayerDuplicated` is its N = 1 case). P3 added `PlanePose.scaleX`/`scaleY` (and `Layer.scaleX`/`scaleY`), `SceneMath.decompose`, `PlanePose.inScene`/`inParent`/`reparented` and `SceneBounds.of` (`scene/PoseSpace.kt`); the duplicate keeps each copy's world pose; `Plane N` counts by name. No text entry anywhere: naming is automatic. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
+Status: P1, P2 (with the duplicate of P5), P3, P7 (with the view-model half of P7b), and the APP stages P4, P6 and P8a are implemented; the rest is design. Implemented: every plane adoption makes a new layer `Plane N` (`plane_layer_name`), `EditorUiState.selectedLayerIds` with `ToggleLayerSelect`, `SelectLayerRange`, `ClearLayerSelection`, `SetLayerSelection`, and `EditorViewModel.onDuplicateSelected` (`onLayerDuplicated` is its N = 1 case). P3 added `PlanePose.scaleX`/`scaleY` (and `Layer.scaleX`/`scaleY`), `SceneMath.decompose`, `PlanePose.inScene`/`inParent`/`reparented` and `SceneBounds.of` (`scene/PoseSpace.kt`); the duplicate keeps each copy's world pose; `Plane N` counts by name. No text entry anywhere: naming is automatic. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
 depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
 
 ## Constraint: numeric entry is a ScrubField
@@ -341,12 +341,12 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P1 | Every adoption makes a new layer (empty-layer reposition removed), `Plane N` naming, strings | VM | none |
 | P2 | `selectedLayerIds` state, intents, reducer, tests (pure) | VM | R9 for the context value (see below); can precede it |
 | P3 (done) | `SceneBounds.of`, `PlanePose.inParent`/`reparented` and `SceneMath.decompose`, per-axis scale in `PlanePose`/`Layer`, tests; group-aware art bounds; duplicate keeps world pose | ENGINE + VM | none |
-| P4 | Multi-select UI in the layers rail ("Select" item, tile ring, count chip) | APP | P2 |
+| P4 (done) | Multi-select UI in the layers rail (Select button, tile ring, count badge) | APP | P2 |
 | P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
-| P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
+| P6 (done, rail only) | Rail entry for duplicate-selected; the menu's single entry point is not retired yet | APP | P4, P5 |
 | P7 (done) | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents (optional), ScrubField set-value intent, undo, co-op emit | VM | P2, P3 |
 | P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
-| P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
+| P8a (done; read-only readouts, ScrubField later) | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
 | P8 | Handles overlay and gestures for MOVE and TRANSFORM; ScrubField readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |
 | P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
 | P11 | Optional smart canvas move (axis by drag direction, lock, axis line, setting off) | VM + APP | P7b, P8a |
@@ -381,6 +381,41 @@ same PR; `spec/3d-thickness.md:245`, `spec/3d-space.md:1455` and `spec/infinite-
 - **R11 (Layers sheet, APP):** the multi-select checkboxes and the `N selected` bar belong in the sheet, not only the
   rail; P4 builds them in the shared row model (`LayerRailPlan.kt`, as R11 prescribes) so the sheet inherits them. R10's
   contextual bar gets `Duplicate` as the multi-aware verb. P4 and R11 are both APP: one at a time.
+
+### P4, P6 and P8a as built (app)
+
+- **Layers rail multi-select** (`LayersRail.kt`, `LayerRailPlan.kt`). A Select button under the Add button turns select
+  mode on; it carries the count badge (`N selected` for TalkBack) while more than one layer is selected, and a second
+  press leaves the mode and calls `ClearLayerSelection`. In select mode a tap on a tile toggles it
+  (`ToggleLayerSelect`), a group included (it does not expand), and the Range switch, when on, makes the next tap select
+  every layer from the first selected to the tapped one (`SelectLayerRange`), then switches off. Selected tiles take the
+  `Gx.Mark.Selection` ring in ink (the rail's existing secondary light); the active tile keeps its own ring. Long-press
+  and drag keep their meaning (menu, reorder). A Duplicate button appears in select mode and calls
+  `onDuplicateSelected` with the owner's semantics (one layer: a copy; several: a group of copies directly below the
+  bottom-most source). No canvas multi-select. The entry is a rail button, not a `LayerMenu` item (the sheet's checkboxes
+  at R11 will share `railSelectTap`).
+- **The three selection verbs.** `EditorIntent` is internal and the view model has no public wrapper for them, so the app
+  calls `EditorViewModel.onToggleLayerSelect`, `onSelectLayerRange` and `onClearLayerSelection` from
+  `feature/editor/.../LayerSelectionActions.kt`, extensions over the module's intent seam. The VM lane replaces them with
+  members of the same names and deletes the file.
+- **Corner triangle** (`RotationGizmo.kt`, `GizmoPlan.kt`, `GizmoOverlay.kt`). Shown while `rotationGizmoVisible` (Move or
+  Transform with an editable selection). Under Move a drag along a side calls `onMoveGizmoSlide(axis, travelPx)`, the
+  finger's travel along the side in pixels (`gizmoSlideTravelPx`, the inverse of `RotationTriangle.angle`); under
+  Transform it calls `onRotationGizmoTurn(axis, degrees)`; `onRotationGizmoEnd` closes either. The view never turns.
+  The side in use is drawn at twice its width and the other two at 40 percent; a side whose axis is edge-on
+  (`moveAxisReadings`) is drawn at 25 percent, takes no input (the touch reaches the canvas), is a disabled
+  accessibility node whose state says "Turn the view to move along Z", and the readout says the same. While a Move side
+  is dragged the projected axis line (`poseHud.axisLine`) is drawn on the canvas through the canvas camera in that axis's
+  colour and pattern (`Gx.Axis`). Chips above the triangle: "World axes" (`onSetMoveFrameWorld`) and, under Transform with
+  several layers selected, "Each in place" (`onSetScaleEachInPlace`).
+- **Move and Transform tool buttons.** `Tool.MOVE` and `Tool.TRANSFORM` are entries of `TOOL_CATALOG` and of the
+  Transform group in the menu carousel (`PickTool`, so the same tap arms and disarms them); the Transform group's rail
+  host lights while either is armed.
+- **Readouts are read-only for now.** One line above the triangle: the live drag (`X +24 px`, `X 37°`, `Scale 120%`), else
+  the edge-on notice, else the selection's three values (`moveReadout`, `rotateReadout`). They are not typed and not
+  scrubbed. The ScrubField (`spec/text-entry-audit.md`) is the next stage: its tap-to-type is a numeric text entry, which
+  this change does not add, and the component and its tests are larger than this PR.
+- **Not in this change:** the handles overlay and canvas pinch (P8), snap to plane (P9), the smart canvas move (P11).
 
 ## 6. Decisions
 

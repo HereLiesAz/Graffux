@@ -116,6 +116,9 @@ as every other number in the app. The primary control there is still the triangl
 ScrubField readout is the precise path beside them. The nudge buttons may be dropped; the 3D spec keeps them as
 optional. That spec is updated in the same change.
 
+Status: the APP stage for the corner triangle (`spec/3d-plane-layers.md`, "P4, P6 and P8a as built") shows these
+readouts as plain read-only text until the ScrubField exists; swapping them for it is the ScrubField stage's change.
+
 ## Method and scope
 
 Searched every `*.kt`, `*.xml` and `*.java` file in `app`, `feature/editor` and `core/*` for

@@ -382,7 +382,7 @@ canvas gesture handlers are keyed so a state write on every step never restarts 
 
 ### Rotation triangle
 
-> Superseded in part by `spec/3d-plane-layers.md` (P7): the triangle is shown only while Move or Transform is active and no longer turns the view; it moves or turns the selected layers. View orbit stays on two fingers and the non-gesture alternatives below.
+> Superseded in part by `spec/3d-plane-layers.md` (P7): the triangle is shown only while Move or Transform is active and no longer turns the view; it moves or turns the selected layers. View orbit stays on two fingers and the non-gesture alternatives below. The app side (`RotationGizmo.kt`) is described in `spec/3d-plane-layers.md`, "P4, P6 and P8a as built"; the bullets below that describe the view-orbit meaning no longer apply.
 
 The triangle is hidden while the Colour sheet is open (the sheet's content sits where the triangle does) and returns when it closes.
 

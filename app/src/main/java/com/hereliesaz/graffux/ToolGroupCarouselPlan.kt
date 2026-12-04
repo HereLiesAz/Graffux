@@ -31,13 +31,22 @@ internal val CarouselCategory.isToolGroup: Boolean get() =
  */
 internal val CarouselCategory.keepsMenu: Boolean get() = isToolGroup || this == CarouselCategory.PHOTO
 
+/** The words Dodge, Burn and the two 3D pose tools are labelled with; the screen reads them from resources. */
+internal data class ToolGroupLabels(
+    val dodge: String = "Dodge",
+    val burn: String = "Burn",
+    val move: String = "Move",
+    val moveHint: String = "Move the selected layers in 3D",
+    val transform: String = "Transform",
+    val transformHint: String = "Rotate and scale the selected layers in 3D",
+)
+
 /** Non-destructive derivation: each entry retains the same id, icon and editor action as its old rail child. */
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Deliberate one-to-one mapping of existing nested rail commands.
 internal fun toolGroupCarouselEntries(
     category: CarouselCategory,
     s: EditorUiState,
-    dodgeLabel: String = "Dodge",
-    burnLabel: String = "Burn",
+    labels: ToolGroupLabels = ToolGroupLabels(),
 ): List<CarouselEntry> = buildList {
     fun command(id: String, label: String, icon: Int, description: String, selected: Boolean = false) {
         add(CarouselEntry(id, label, CarouselAction.GroupCommand(id), selected, icon, description = description))
@@ -50,6 +59,9 @@ internal fun toolGroupCarouselEntries(
         CarouselCategory.TRANSFORM -> {
             command("adj.transform", "Move / Transform", GraffuxIcons.Move,
                 "Move and transform the active layer", s.activePanel == EditorPanel.TRANSFORM)
+            // The 3D pose tools: each one raises the corner triangle (spec/3d-plane-layers.md, section 4).
+            tool(Tool.MOVE, labels.move, GraffuxIcons.Move, labels.moveHint)
+            tool(Tool.TRANSFORM, labels.transform, GraffuxIcons.SelectTransform, labels.transformHint)
             TransformMode.entries.forEach { mode ->
                 command("transform.${mode.name}", mode.label, when (mode) {
                     TransformMode.FREEFORM -> GraffuxIcons.SelectTransform
@@ -141,8 +153,8 @@ internal fun toolGroupCarouselEntries(
             tool(Tool.SHARPEN, "Sharpen", GraffuxIcons.Sharpen, "Sharpen painted areas")
             tool(Tool.SMUDGE, "Smudge", GraffuxIcons.Smudge, "Blend pixels with the smudge brush")
             tool(Tool.LIQUIFY, "Liquify", GraffuxIcons.Liquify, "Push and warp pixels")
-            tool(Tool.DODGE, dodgeLabel, GraffuxIcons.Dodge, "Lighten painted areas")
-            tool(Tool.BURN, burnLabel, GraffuxIcons.Burn, "Darken painted areas")
+            tool(Tool.DODGE, labels.dodge, GraffuxIcons.Dodge, "Lighten painted areas")
+            tool(Tool.BURN, labels.burn, GraffuxIcons.Burn, "Darken painted areas")
             tool(Tool.COLOR, "Colorize", GraffuxIcons.ColorDisc, "Apply colour")
         }
         else -> Unit
