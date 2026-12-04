@@ -71,4 +71,17 @@ class ToolGroupCarouselPlanTest {
         assertTrue(entries.any { it.key == "transform.FREEFORM" })
         assertFalse(entries.any { it.key == "transform.apply" })
     }
+
+    @Test
+    fun `the transform group offers the Move and Transform tools, lit while armed`() {
+        val idle = toolGroupCarouselEntries(CarouselCategory.TRANSFORM, EditorUiState())
+        assertTrue(idle.any { it.action == CarouselAction.PickTool(Tool.MOVE) && !it.selected })
+        assertTrue(idle.any { it.action == CarouselAction.PickTool(Tool.TRANSFORM) && !it.selected })
+        val armed = toolGroupCarouselEntries(CarouselCategory.TRANSFORM, EditorUiState(activeTool = Tool.MOVE))
+        assertTrue(armed.single { it.action == CarouselAction.PickTool(Tool.MOVE) }.selected)
+        val labelled = toolGroupCarouselEntries(
+            CarouselCategory.TRANSFORM, EditorUiState(), ToolGroupLabels(move = "M", transform = "T"),
+        )
+        assertEquals(listOf("M", "T"), labelled.filter { it.action is CarouselAction.PickTool }.map { it.label })
+    }
 }

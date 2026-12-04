@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,14 +38,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.stateDescription
 import com.hereliesaz.graffitixr.common.model.RotationAxis
 import com.hereliesaz.graffitixr.common.scene.RotationTriangle
 import com.hereliesaz.graffitixr.common.scene.TriangleEdge
@@ -76,9 +74,8 @@ internal const val GIZMO_GROWTH = 1.6f
  */
 internal const val GIZMO_DEFAULT_SCALE = GIZMO_PREVIOUS_SCALE * GIZMO_GROWTH
 
-/** The leg strokes' widths at scale 1 (4dp and 7dp at the old half size; they follow the scale). */
+/** The leg strokes' width at scale 1 (4dp at the old half size; it follows the scale; the side in use doubles it). */
 internal val GizmoStroke = Gx.Space.s8
-internal val GizmoStrokeActive = 14.dp
 
 /** The gap kept between the docked triangle's box and the screen edges and system gesture areas. */
 internal val GizmoEdgeMargin = Gx.Space.s8
@@ -145,15 +142,16 @@ private class BandsShape(private val triangle: RotationTriangle, private val ins
 }
 
 /**
- * The right-triangle rotation gizmo (spec/3d-space.md, "Rotation triangle"). The bottom leg turns X, the
- * vertical leg Y, the diagonal Z: drag along an edge and the object turns about its own axis, the full
- * length of the edge being 180 degrees, and there is no end stop, so a full turn is two or three swipes.
- * A drag locks to the edge it began on. Only the 48dp touch bands take pointer input; the interior and the
- * rest of the box do not, so a stroke there still reaches the canvas. Each edge is also an accessibility
- * node with +/- 15 degree actions.
+ * The corner triangle (spec/3d-plane-layers.md, "The corner triangle"), the control of the Move and Transform tools
+ * and shown only while one is active. The bottom side is X, the vertical side Y, the diagonal Z. Under Transform
+ * ([GizmoView.tool]) a drag along a side turns the selection about that axis, the full length of the side being 180
+ * degrees with no end stop ([onTurn]); under Move the same drag slides it along the axis ([onSlide], the finger's
+ * travel in pixels along the side). It never turns the view. A drag locks to the side it began on, which thickens
+ * to twice its width while the other two dim; a side that cannot be used ([GizmoView.disabled], an edge-on axis under
+ * Move) is dimmed and takes no input. Only the 48dp touch bands take pointer input; the interior and the rest of the
+ * box do not, so a stroke there still reaches the canvas. Each side is also an accessibility node with step actions.
  *
- * [onTurn] gets each increment (degrees, signed) as the finger moves; [onEnd] closes the gesture; [onStep]
- * is one whole accessibility step.
+ * [onEnd] closes the gesture; [onStep] is one whole accessibility step.
  */
 @Composable
 internal fun RotationGizmo(
@@ -163,6 +161,10 @@ internal fun RotationGizmo(
     modifier: Modifier = Modifier,
     /** The legs' scale (1 = full size), from [gizmoPlacement]; the touch bands keep their size. */
     scale: Float = 1f,
+    /** The tool and the unusable sides; Transform with none by default. */
+    view: GizmoView = GizmoView(),
+    /** Move: the finger slid this many pixels along the side's axis (signed as the side is). */
+    onSlide: (RotationAxis, Float) -> Unit = { _, _ -> },
 ) {
     val density = LocalDensity.current
     val bandPx = with(density) { GizmoBand.toPx() }
@@ -175,10 +177,10 @@ internal fun RotationGizmo(
         )
     }
     val turn by rememberUpdatedState(onTurn)
+    val slide by rememberUpdatedState(onSlide)
     val end by rememberUpdatedState(onEnd)
+    val viewNow by rememberUpdatedState(view)
     var activeEdge by remember { mutableStateOf<TriangleEdge?>(null) }
-    var readout by remember { mutableStateOf("") }
-    val colors = MaterialTheme.colorScheme
     val boxW = GizmoWidth * scale + GizmoBand
     val boxH = GizmoHeight * scale + GizmoBand
     Box(modifier.size(boxW, boxH).testTag("rotationGizmo")) {
@@ -194,12 +196,14 @@ internal fun RotationGizmo(
                 TriangleEdge.DIAGONAL to (p(0f, h) to p(w, 0f)),
             )
             for ((edge, ends) in corners) {
-                val color = edge.axis.railColor()
+                val strength = gizmoEdgeAlpha(edge, activeEdge, view.disabled)
+                val color = edge.axis.railColor().copy(alpha = strength)
                 if (edge == activeEdge) {
                     drawLine(color.copy(alpha = 0.25f), ends.first, ends.second, bandPx, StrokeCap.Round)
                 }
-                // The same pattern the rail's axis chip draws (Gx.Axis), scaled to this leg's width.
-                val legWidth = (if (edge == activeEdge) GizmoStrokeActive else GizmoStroke).toPx() * scale
+                // The same pattern the rail's axis chip draws (Gx.Axis), scaled to this leg's width; the side in use
+                // doubles.
+                val legWidth = GizmoStroke.toPx() * scale * gizmoEdgeWidthFactor(edge, activeEdge)
                 val pattern = edge.axis.axisStroke()
                 val px = density.density
                 val dashes = pattern.intervals(px, legWidth / (px * pattern.width.value))
@@ -211,29 +215,29 @@ internal fun RotationGizmo(
                 )
             }
         }
-        val w = triangle.width
-        val h = triangle.height
-        // The live readout, in the middle of the triangle.
-        if (activeEdge != null) {
-            Text(
-                readout,
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .offset { IntOffset((w * 0.38f + inset).toInt(), (h * 0.5f + inset).toInt()) }
-                    .testTag("rotationGizmo.readout")
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
         // One accessibility node per edge: named (axis and leg, since there are no letters on it), with
         // +/- 15 degree actions (what the slider's semantics gave TalkBack). They draw nothing and take
         // no pointer input.
         for (edge in TriangleEdge.entries) {
             val axisName = edge.axis.name
-            val named = stringResource(R.string.gizmo_axis_leg, axisName, stringResource(edge.legRes()))
+            val sliding = view.slides
+            val unusable = edge in view.disabled
+            val leg = stringResource(edge.legRes())
+            val named = stringResource(
+                if (sliding) R.string.gizmo_move_axis_leg else R.string.gizmo_axis_leg, axisName, leg,
+            )
             val degrees = RotationTriangle.ACCESSIBILITY_STEP_DEGREES.toInt()
-            val plus = stringResource(R.string.gizmo_step_plus, axisName, degrees)
-            val minus = stringResource(R.string.gizmo_step_minus, axisName, degrees)
+            val plus = if (sliding) {
+                stringResource(R.string.gizmo_move_step_plus, axisName)
+            } else {
+                stringResource(R.string.gizmo_step_plus, axisName, degrees)
+            }
+            val minus = if (sliding) {
+                stringResource(R.string.gizmo_move_step_minus, axisName)
+            } else {
+                stringResource(R.string.gizmo_step_minus, axisName, degrees)
+            }
+            val edgeOn = stringResource(R.string.gizmo_edge_on, axisName)
             val poly = triangle.bandOutline()[edge.ordinal]
             val left = poly.minOf { it.first } + inset
             val top = poly.minOf { it.second } + inset
@@ -247,14 +251,20 @@ internal fun RotationGizmo(
                     .testTag("rotationGizmo.${edge.axis.name}")
                     .semantics {
                         contentDescription = named
-                        customActions = listOf(
-                            CustomAccessibilityAction(plus) {
-                                onStep(edge.axis, step); true
-                            },
-                            CustomAccessibilityAction(minus) {
-                                onStep(edge.axis, -step); true
-                            },
-                        )
+                        if (unusable) {
+                            // An edge-on side is named, says why, and offers no action (never silent).
+                            disabled()
+                            stateDescription = edgeOn
+                        } else {
+                            customActions = listOf(
+                                CustomAccessibilityAction(plus) {
+                                    onStep(edge.axis, step); true
+                                },
+                                CustomAccessibilityAction(minus) {
+                                    onStep(edge.axis, -step); true
+                                },
+                            )
+                        }
                     },
             )
         }
@@ -270,9 +280,10 @@ internal fun RotationGizmo(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val drag = triangle.beginDrag(down.position.x - inset, down.position.y - inset)
                             ?: return@awaitEachGesture
+                        // A side that cannot be used (edge-on under Move) takes no input: the touch is the canvas's.
+                        if (drag.edge in viewNow.disabled) return@awaitEachGesture
                         down.consume()
                         activeEdge = drag.edge
-                        readout = drag.readout()
                         try {
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -281,8 +292,11 @@ internal fun RotationGizmo(
                                     break
                                 }
                                 val delta = drag.moveTo(change.position.x - inset, change.position.y - inset)
-                                if (delta != 0f) turn(drag.edge.axis, delta)
-                                readout = drag.readout()
+                                if (delta != 0f && viewNow.slides) {
+                                    slide(drag.edge.axis, gizmoSlideTravelPx(delta, triangle.length(drag.edge)))
+                                } else if (delta != 0f) {
+                                    turn(drag.edge.axis, delta)
+                                }
                                 change.consume()
                             }
                         } finally {

@@ -50,4 +50,25 @@
     <string name="gizmo_leg_diagonal">diagonal leg</string>
     <string name="gizmo_step_plus">Rotate %1$s +%2$d°</string>
     <string name="gizmo_step_minus">Rotate %1$s -%2$d°</string>
+    <!-- Move and Transform: the corner triangle is the tools' control, named for TalkBack instead of lettered. -->
+    <string name="gizmo_move_axis_leg">Move along %1$s, %2$s</string>
+    <string name="gizmo_move_step_plus">Move %1$s forward</string>
+    <string name="gizmo_move_step_minus">Move %1$s back</string>
+    <string name="gizmo_edge_on">Turn the view to move along %1$s</string>
+    <string name="gizmo_readout_slide">%1$s %2$+d px</string>
+    <string name="gizmo_readout_turn">%1$s %2$d°</string>
+    <string name="gizmo_readout_scale">Scale %1$d%%</string>
+    <string name="gizmo_readout_idle_move">X %1$d  Y %2$d  Z %3$d px</string>
+    <string name="gizmo_readout_idle_turn">X %1$d°  Y %2$d°  Z %3$d°</string>
+    <string name="gizmo_chip_world">World axes</string>
+    <string name="gizmo_chip_each">Each in place</string>
+    <string name="tool_move">Move</string>
+    <string name="tool_move_hint">Move the selected layers in 3D with the corner triangle</string>
+    <string name="tool_transform">Transform</string>
+    <string name="tool_transform_hint">Rotate and scale the selected layers in 3D with the corner triangle</string>
+    <!-- The layers rail's multi-select (spec/3d-plane-layers.md, section 3). -->
+    <string name="layers_select">Select layers</string>
+    <string name="layers_selected_count">%1$d selected</string>
+    <string name="layers_select_range">Select a range</string>
+    <string name="layers_duplicate_selected">Duplicate selected layers</string>
 </resources>

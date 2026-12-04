@@ -31,6 +31,8 @@ internal val TOOL_CATALOG: Map<Tool, ToolEntry> = mapOf(
     Tool.COLOR to ToolEntry("tool.colorize", "Colorize", GraffuxIcons.ColorDisc),
     Tool.TEXT to ToolEntry("tool.text", "Text", GraffuxIcons.Type),
     Tool.FRAME to ToolEntry("tool.frame", "Shape", GraffuxIcons.LayerFrame),
+    Tool.MOVE to ToolEntry("tool.move", "Move", GraffuxIcons.Move),
+    Tool.TRANSFORM to ToolEntry("tool.transform", "Transform", GraffuxIcons.SelectTransform),
 )
 
 /**
