@@ -161,7 +161,8 @@ class ProjectManagerTest {
         )
         assertEquals(18, old.formatVersion)
         assertEquals(1f, old.layers.single().scaleX, 0f)
-        val text = """{"formatVersion":18,"id":"s","layers":[{"id":"a","name":"A","uri":"","scaleX":2.0,"scaleY":0.5}]}"""
+        val text = """{"formatVersion":18,"id":"s",""" +
+            """"layers":[{"id":"a","name":"A","uri":"","scaleX":2.0,"scaleY":0.5}]}"""
         val layer = manager.decodeProject(text).layers.single()
         assertEquals(2f, layer.scaleX, 0f)
         assertEquals(0.5f, layer.scaleY, 0f)
