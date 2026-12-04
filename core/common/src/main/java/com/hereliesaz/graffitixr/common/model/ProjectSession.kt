@@ -84,7 +84,7 @@ private const val FULL_TURN = 360f
 
 /** Tools that paint into the active layer's pixels, so need a layer that takes paint. */
 private fun Tool.paintsActiveLayer(): Boolean = when (this) {
-    Tool.NONE, Tool.PEN, Tool.FRAME, Tool.SELECT, Tool.TEXT -> false
+    Tool.NONE, Tool.PEN, Tool.FRAME, Tool.SELECT, Tool.TEXT, Tool.MOVE, Tool.TRANSFORM -> false
     else -> true
 }
 

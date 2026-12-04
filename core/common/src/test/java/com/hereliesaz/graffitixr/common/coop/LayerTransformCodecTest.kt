@@ -26,4 +26,17 @@ class LayerTransformCodecTest {
         assertEquals(0f, LayerTransformCodec.decode(old.take(6))!!.positionZ)
         assertNull(LayerTransformCodec.decode(listOf(1f, 2f)))
     }
+
+    @Test
+    fun `per-axis scale rides slots 7 and 8, and older peers' zeros read as uniform`() {
+        val layer = Layer("a", "A", scaleX = 2f, scaleY = 0.5f)
+        val wire = LayerTransformCodec.encode(layer)
+        assertEquals(listOf(2f, 0.5f), wire.subList(7, 9))
+        assertEquals(2f, LayerTransformCodec.decode(wire)!!.scaleX, 0f)
+        assertEquals(0.5f, LayerTransformCodec.decode(wire)!!.scaleY, 0f)
+        val old = listOf(1f, 0f, 0f, 0f, 0f, 45f) + List(10) { 0f }
+        assertEquals(1f, LayerTransformCodec.decode(old)!!.scaleX, 0f)
+        assertEquals(1f, LayerTransformCodec.decode(old.take(7))!!.scaleY, 0f)
+        assertEquals(1f, LayerTransformCodec.decode(wire.toMutableList().also { it[7] = Float.NaN })!!.scaleX, 0f)
+    }
 }

@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** The project.json format version this build writes; see [GraffitiProject.formatVersion]. */
-const val CURRENT_FORMAT_VERSION = 17
+const val CURRENT_FORMAT_VERSION = 18
 
 /**
  * True when [formatVersion] is newer than this build writes. Such a project is opened read-only:
@@ -90,6 +90,10 @@ data class GraffitiProject(
      *   version 16 file's [documentWidth] x [documentHeight] becomes an explicit export region of that size, so its
      *   exports are unchanged; [documentWidth], [documentHeight] and [canvasBackground] are still written (the size
      *   mirrors an explicit region, else the legacy default) for one release so an older reader sees sane values.
+     * - 18: `OverlayLayer.scaleX` and `.scaleY`, the plane's per-axis scale (spec/3d-plane-layers.md, P3 and P7). A
+     *   version 17 layer has neither, which is a uniform scale, so the step only records the version. The bump is what
+     *   protects a stretched layer: a build that predates the fields drops them on save, so it opens a version 18
+     *   project read-only ([isNewerFormat]) instead of flattening the stretch.
      */
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
     val id: String = UUID.randomUUID().toString(),

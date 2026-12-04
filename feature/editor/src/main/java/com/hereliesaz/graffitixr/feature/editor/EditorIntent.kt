@@ -9,6 +9,7 @@ import com.hereliesaz.graffitixr.common.model.GestureAction
 import com.hereliesaz.graffitixr.common.model.GestureSlot
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.LayerProps
+import com.hereliesaz.graffitixr.common.model.PoseHud
 import com.hereliesaz.graffitixr.common.model.TextLayerParams
 import com.hereliesaz.graffitixr.common.model.Tool
 
@@ -57,6 +58,15 @@ internal sealed interface EditorIntent {
 
     /** Replaces the layer selection with [ids] (those in the stack) and makes [activeId] active; it joins the set. */
     data class SetLayerSelection(val ids: Set<String>, val activeId: String) : EditorIntent
+
+    /** The Move and Transform frame chip: world axes ([world]) or the selection's own plane's. */
+    data class SetMoveFrameWorld(val world: Boolean) : EditorIntent
+
+    /** Transform's multi-layer scale chip: each layer about its own centre, or about the shared pivot. */
+    data class SetScaleEachInPlace(val eachInPlace: Boolean) : EditorIntent
+
+    /** The live Move or Transform drag readout; null clears it. */
+    data class SetPoseHud(val hud: PoseHud?) : EditorIntent
 
     /** Back to single selection: only the active layer. */
     data object ClearLayerSelection : EditorIntent
@@ -322,6 +332,9 @@ internal sealed interface EditorIntent {
         val rz: Float,
         /** The plane's depth; null leaves it as it is. */
         val positionZ: Float? = null,
+        /** The plane's per-axis scale; null leaves it as it is. */
+        val scaleX: Float? = null,
+        val scaleY: Float? = null,
     ) : EditorIntent
     data class SetLayerProps(val id: String, val props: LayerProps) : EditorIntent
 

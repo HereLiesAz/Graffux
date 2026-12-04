@@ -123,6 +123,12 @@ data class OverlayLayer(
     // Format 7 (spec/3d-space.md): the plane's depth in the 3D space, and a 3D strokes layer's
     // ink. Absent from older saves: depth 0, not a strokes layer.
     val positionZ: Float = 0f,
+    // Format 18 (spec/3d-plane-layers.md, P3 and P7): the plane's per-axis scale on top of `scale`. 1 (a uniform
+    // scale) when absent or not finite, as `Layer.scaleX` reads it.
+    @Serializable(with = com.hereliesaz.graffitixr.common.serialization.FiniteFloatOrOneSerializer::class)
+    val scaleX: Float = 1f,
+    @Serializable(with = com.hereliesaz.graffitixr.common.serialization.FiniteFloatOrOneSerializer::class)
+    val scaleY: Float = 1f,
     // The retired per-layer `plane3D` flag (formats 7-8) is ignored on load: such a layer is flat
     // unless placed in 3D or on a group surface (spec/3d-space.md, "Group surfaces").
     val spatial: com.hereliesaz.graffitixr.common.scene.SpatialLayerContent? = null,

@@ -1916,7 +1916,7 @@ private fun polygonPath(cx: Float, cy: Float, w: Float, h: Float, sides: Int): P
 }
 
 /** Tools with their own capture layer (or none), so the raster brush surface isn't composed for them. */
-private val NON_RASTER_TOOLS = setOf(Tool.NONE, Tool.PEN, Tool.SELECT, Tool.FRAME)
+private val NON_RASTER_TOOLS = setOf(Tool.NONE, Tool.PEN, Tool.SELECT, Tool.FRAME, Tool.MOVE, Tool.TRANSFORM)
 
 /** Accent ring colour for the brush-size HUD. */
 private val BrushHudAccent = Ink

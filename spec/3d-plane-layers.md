@@ -1,6 +1,6 @@
 # Plane layers: selection by layer, duplicate, 3D Move and Transform
 
-Status: P1, P2 (with the duplicate of P5, view-model only) and P3 are implemented; the rest is design. Implemented: every plane adoption makes a new layer `Plane N` (`plane_layer_name`), `EditorUiState.selectedLayerIds` with `ToggleLayerSelect`, `SelectLayerRange`, `ClearLayerSelection`, `SetLayerSelection`, and `EditorViewModel.onDuplicateSelected` (`onLayerDuplicated` is its N = 1 case). P3 added `PlanePose.scaleX`/`scaleY` (and `Layer.scaleX`/`scaleY`), `SceneMath.decompose`, `PlanePose.inScene`/`inParent`/`reparented` and `SceneBounds.of` (`scene/PoseSpace.kt`); the duplicate keeps each copy's world pose; `Plane N` counts by name. No text entry anywhere: naming is automatic. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
+Status: P1, P2 (with the duplicate of P5, view-model only), P3 and P7 (with the view-model half of P7b) are implemented; the rest is design. Implemented: every plane adoption makes a new layer `Plane N` (`plane_layer_name`), `EditorUiState.selectedLayerIds` with `ToggleLayerSelect`, `SelectLayerRange`, `ClearLayerSelection`, `SetLayerSelection`, and `EditorViewModel.onDuplicateSelected` (`onLayerDuplicated` is its N = 1 case). P3 added `PlanePose.scaleX`/`scaleY` (and `Layer.scaleX`/`scaleY`), `SceneMath.decompose`, `PlanePose.inScene`/`inParent`/`reparented` and `SceneBounds.of` (`scene/PoseSpace.kt`); the duplicate keeps each copy's world pose; `Plane N` counts by name. No text entry anywhere: naming is automatic. Extends `spec/3d-space.md` ("Adopting the view plane", "Draw plane
 depth", "Snap to stroked planes") and `spec/smart-stroke.md`; interlocks with `spec/chrome-restructure.md` stages 9 and 11.
 
 ## Constraint: numeric entry is a ScrubField
@@ -130,7 +130,7 @@ layers sheet at stage 11. Selected tiles use `Gx.Mark.Selection`; a count chip s
   are not parented under the source groups. Selection becomes the copies (the new group is active, its members selected).
 - **Poses are cloned, keeping their world pose (implemented, P3).** Each copy keeps its `PlanePose` (`offset`,
   `positionZ`, `rotationX/Y/Z`, `scale`, `scaleX`, `scaleY`). When a copy's parent changes (a root copy goes under the
-  new group, whose parent is the first-listed source's parent), the pose is converted so the world pose is unchanged:
+  new group, whose parent is the bottom-most source's parent, by stack order), the pose is converted so the world pose is unchanged:
   `local = inverse(chainModel(newParentChain)) * chainModel(oldParentChain) * model(pose)`, re-decomposed
   (`PlanePose.reparented`, `SceneMath.decompose`). Only roots convert; copies deeper in a copied subtree keep their pose
   inside their copied parent. Where decomposition is ill-conditioned (a group stretched on one axis over a turned child
@@ -171,7 +171,7 @@ TRANSFORM:
 - Scale depends on the selection (decided; default proposed). **Single layer:** per-axis scale is allowed (the plane's own
   x and y, via edge handles; the model has one `scale` today, so P3 added `scaleX`/`scaleY` to `Layer` and `PlanePose`,
   default 1, multiplied with `scale` (`totalScaleX = scale * scaleX`; z uses `scale`), serialized with the same
-  non-finite-to-1 rule as `scale`; no format bump: an absent key reads as 1). Corner handles stay uniform.
+  non-finite-to-1 rule as `scale`, in `OverlayLayer` (project format 18; see P7 below)). Corner handles stay uniform.
   **More than one layer (or a group):** uniform about the shared pivot is the default (proposed): each layer's pose is
   scaled rigidly about the common centre, so the arrangement keeps its shape. Variant **each in place**: every layer scales
   about its own centre, offsets unchanged; chosen by a chip beside the handles, remembered for the session.
@@ -298,6 +298,37 @@ Setting: off by default (a stored switch beside the frame chip) until the owner 
 - **Accessibility:** every handle has a non-drag equivalent: the ScrubField readout's adjustable semantics (increase, decrease, edit value) and,
   optionally, nudge buttons (as the triangle's `Non-gesture alternatives`).
 
+### P7 as built (view model)
+
+- **Tools and state.** `Tool.MOVE`, `Tool.TRANSFORM` (last, ordinals kept), `Tool.isPoseTool`. `EditorUiState.moveFrameWorld`
+  (frame chip), `scaleEachInPlace` (variant chip), `poseHud` (live readout: kind, axis, running total, Move's projected
+  axis line), all session only. `rotationGizmoVisible` is `activeTool.isPoseTool` with at least one unlocked selected layer.
+  The surface-group condition and the view-orbit meaning of the legs are gone (`OrbitRig.gizmoAngles` stays, unused).
+- **Targets and frame.** `PoseOps.targets`: the effective selection, unlocked, minus children of a selected group. Axes
+  `PoseOps.frameAxes`: the first selected layer's own plane (columns of its whole-chain model, normalised) or the world.
+  The pivot is the centre of `SceneBounds.of` over the targets (whole-extent box per layer).
+- **Edits** are made in scene space and re-expressed in each layer's parent space (`PoseOps`, `PoseDrag`); translation is exact,
+  rotation and pivot scale go through `SceneMath.decompose`, and a layer whose result would shear is left as it was.
+  Poses are rebuilt from the start poses and running totals every update, so cancel is "put the start poses back".
+- **Edge-on and speed, pinned (`AxisProjection`).** `L` = screen length of one scene unit along the axis at the pivot,
+  `L0 = focal / depth(pivot)` = the same for an axis square to the view. `L / L0 = sin(angle to the view direction)`. Edge-on
+  (side disabled, no travel applied, a drag in flight freezes) iff `L / L0 < sin(3 deg)` or an end of the step is behind the near
+  plane. `unitsPerPx = min(1 / L, 4 / L0)`; "the camera's default" is read as the square-on value at the pivot. Finger travel is
+  divided by the viewport zoom first (screen px to canvas px).
+- **Drag API.** `onMoveGizmoSlide(axis, travelPx)` (Move), `onRotationGizmoTurn(axis, degrees)` (Transform; a no-op under Move),
+  `onTransformScale(factor, ScaleAxis)` (pinch or handles), `onRotationGizmoEnd()` commits: one history entry pushed at drag start,
+  save, and one co-op `emitGeometryChanges` at the end. A change of tool, selection, lock or project cancels: start poses restored,
+  entry dropped. `onRotationGizmoStep` is the accessibility step. Nudges `onMoveNudge` (10 px), `onTransformNudge` (15 deg),
+  `onScaleNudge` (5 percent); ScrubField setters `onMoveReadoutSet`, `onTransformReadoutSet`, `onScaleReadoutSet`, each one undo entry;
+  readouts `moveReadout` (pivot along the frame axis), `rotateReadout` (body angle), `scaleReadout`; `moveAxisReadings` gives the
+  APP lane each side's edge-on flag. Chips: `onSetMoveFrameWorld`, `onSetScaleEachInPlace`.
+- **Not in P7:** snap to plane on release (P9), the smart canvas move (P11), the handles overlay and triangle drawing (APP).
+- **Format 18.** P3 added `Layer.scaleX/scaleY` but the project save mapping did not carry them (a save dropped any stretch).
+  `OverlayLayer.scaleX/scaleY` now do, and the format is bumped to 18: a build that predates the fields drops them on save, so
+  per the format rule (an older build opens a newer project read-only, `isNewerFormat`) the bump is what protects a stretched
+  layer. A 17 file reads as uniform; the step only records the version. The co-op `LayerTransform` codec sends the stretch in
+  slots 7 and 8; an older peer's 0 (or a short message) reads as 1.
+
 ## 5. Lane split into PR-sized stages
 
 Lane rule from `spec/chrome-restructure.md` (one open stage per lane; VM = `EditorViewModel.kt`/`EditorReducer.kt`/UiState,
@@ -313,7 +344,7 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P4 | Multi-select UI in the layers rail ("Select" item, tile ring, count chip) | APP | P2 |
 | P5 | `onDuplicateSelected`: N=1 unchanged, N>1 group, one history step, co-op ordering | VM | P2, P3 |
 | P6 | Rail and menu entry for duplicate-selected; retire the single entry point | APP | P4, P5 |
-| P7 | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents (optional), ScrubField set-value intent, undo, co-op emit | VM | P2, P3 |
+| P7 (done) | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents (optional), ScrubField set-value intent, undo, co-op emit | VM | P2, P3 |
 | P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
 | P8a | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
 | P8 | Handles overlay and gestures for MOVE and TRANSFORM; ScrubField readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |

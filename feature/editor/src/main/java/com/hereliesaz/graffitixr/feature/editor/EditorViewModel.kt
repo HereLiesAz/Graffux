@@ -4,6 +4,9 @@ package com.hereliesaz.graffitixr.feature.editor
 import com.hereliesaz.graffitixr.common.model.legacyHeight
 import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.scene.SceneMath
+import com.hereliesaz.graffitixr.common.scene.ScaleAxis
+import com.hereliesaz.graffitixr.common.model.isPoseTool
+import com.hereliesaz.graffitixr.common.scene.withPose
 import com.hereliesaz.graffitixr.common.scene.DrawPlane
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
@@ -896,8 +899,8 @@ class EditorViewModel @Inject constructor(
     /** A two-finger orbit is under way (its own flag: a triangle drag ending must not clear it, nor the reverse). */
     private var twoFingerOrbiting = false
 
-    /** A view orbit is under way, by two fingers or the triangle: a scan landing meanwhile re-evaluates the snap. */
-    private val orbitDragging: Boolean get() = twoFingerOrbiting || gizmoTurning
+    /** A view orbit is under way by two fingers: a scan landing meanwhile re-evaluates the snap. */
+    private val orbitDragging: Boolean get() = twoFingerOrbiting
 
     /** The depth drag's own (unsnapped) depth and the depth last written for it: the snap never feeds back into it. */
     private var rawDrawDepth: Pair<Float, Float>? = null
@@ -6096,7 +6099,7 @@ class EditorViewModel @Inject constructor(
         // pan/zoom instead of painting, exactly as if the tool had never been picked at all.
         // An adjustment layer takes no paint: a paint tool picked while one is selected goes to the
         // nearest ordinary layer under it (a new one when there is none).
-        val needsCanvas = tool != Tool.NONE && tool != Tool.PEN && tool != Tool.FRAME &&
+        val needsCanvas = tool != Tool.NONE && tool != Tool.PEN && tool != Tool.FRAME && !tool.isPoseTool &&
             (_uiState.value.layers.isEmpty() || !leaveAdjustmentLayerFor())
         if (needsCanvas) {
             onAddBlankLayer(activeToolOverride = tool)
@@ -6930,88 +6933,174 @@ class EditorViewModel @Inject constructor(
     }
 
     /**
-     * Whether the rotation triangle is up: only while the active layer is, or is paint on, a 3D surface
-     * group with a surface, and its group is not locked.
+     * Whether the corner triangle is up (spec/3d-plane-layers.md, "The corner triangle"): only while Move or
+     * Transform is the active tool and the selection has a layer an edit can reach (an unlocked one). Hidden for
+     * every other tool, a surface group included.
      */
-    fun rotationGizmoVisible(state: EditorUiState = _uiState.value): Boolean {
-        if (surfaceOwnerOfActive(state) == null) return false
-        return state.layers.firstOrNull { it.id == state.transformTargetId() }?.isImageLocked == false
-    }
+    fun rotationGizmoVisible(state: EditorUiState = _uiState.value): Boolean = state.poseToolReady()
 
-    private var gizmoTurning = false
+    /** The Move or Transform drag in flight, or null. See [PoseDragSession]. */
+    private var poseSession: PoseDragSession? = null
 
-    /** Whether a triangle drag is live (its pivot held); for tests. */
+    /** Whether a Move or Transform drag is live (its start poses held); for tests. */
     @androidx.annotation.VisibleForTesting
-    internal val gizmoDragLive: Boolean get() = gizmoTurning
+    internal val gizmoDragLive: Boolean get() = poseSession != null
+
+    /** Chip: the Move and Transform axes are the world's (true) or the selection's own plane's (false). */
+    fun onSetMoveFrameWorld(world: Boolean) = dispatch(EditorIntent.SetMoveFrameWorld(world))
+
+    /** Chip: several layers scale each about its own centre (true) or rigidly about their shared pivot (false). */
+    fun onSetScaleEachInPlace(eachInPlace: Boolean) = dispatch(EditorIntent.SetScaleEachInPlace(eachInPlace))
 
     /**
-     * The rotation triangle turns the VIEW about the orbit pivot, exactly as two fingers do (spec/3d-space.md,
-     * "One orbit, two inputs"): its X leg pitches and its Y leg yaws by [degrees] through the same orbit step
-     * ([onSceneOrbitDrag], so the same held pivot, pitch clamp and plane snap), and its Z leg twists the canvas about
-     * the pivot's own place on screen. No layer is touched, so the pivot (derived from the layers) is the same point
-     * before, during and after, and the draw plane and the snaps read that same point. The pivot is resolved once,
-     * at the first turn of a drag ([onRotationGizmoEnd] lets it go).
+     * Move: the finger slid [travelPx] screen pixels along the triangle side of [axis] (signed as the side is: right
+     * along the bottom, up the vertical, up and right along the diagonal are positive). The selection follows along
+     * that frame axis by `travelPx * unitsPerPx`, evaluated now from the live camera and pose
+     * ([com.hereliesaz.graffitixr.common.scene.AxisProjection]); an edge-on axis freezes it. One undo entry per drag,
+     * saved and sent to peers at [onRotationGizmoEnd].
+     */
+    fun onMoveGizmoSlide(axis: RotationAxis, travelPx: Float) {
+        val session = if (travelPx.isFinite() && travelPx != 0f) poseSessionFor(Tool.MOVE) else null
+        val state = _uiState.value
+        val reading = session?.moveReading(state, axis.ordinal)
+        val disabled = reading?.edgeOn == true && session?.isIdle == true
+        if (session != null && disabled) {
+            // The side is disabled and no drag is on it: nothing starts, nothing is pushed.
+            cancelPoseSession()
+        } else if (session != null && reading != null) {
+            session.slide(axis.ordinal, reading.units(travelPx / state.viewportZoom.coerceAtLeast(MIN_VIEW_ZOOM)))
+            showPoseDrag(session, axis)
+        }
+    }
+
+    /**
+     * Transform: the finger turned the triangle side of [axis] by [degrees] more (`RotationTriangle.angle`): the
+     * selection turns that much about its pivot, body-fixed. Not the view: the camera is never changed. Under Move this
+     * does nothing. One undo entry per drag, saved at [onRotationGizmoEnd].
      */
     fun onRotationGizmoTurn(axis: RotationAxis, degrees: Float) {
-        if (!rotationGizmoVisible()) {
-            // The active layer left the surface (or it was locked) under a live drag: the drag is over.
-            cancelGizmoTurn()
-            return
-        }
-        if (degrees == 0f || !degrees.isFinite()) return
-        if (!gizmoTurning) beginGizmoTurn()
-        val angles = OrbitRig.gizmoAngles(axis, degrees)
-        val held = gizmoPivot
-        if (angles != null) onSceneOrbitDrag(angles.first, angles.second, held) else twistViewAboutPivot(degrees, held)
-    }
-
-    /** The triangle drag's own held pivot: two-finger and slider gestures keep theirs ([gesturePivot]). */
-    private var gizmoPivot: FloatArray? = null
-
-    private fun beginGizmoTurn() {
-        gizmoTurning = true
-        gizmoPivot = orbitPivot()
-        if (!twoFingerOrbiting) resetOrbitSnap()
-    }
-
-    /** A canvas twist of [degrees] about the held pivot's place on screen (as two fingers' twist is about theirs). */
-    private fun twistViewAboutPivot(degrees: Float, held: FloatArray?) {
-        val st = _uiState.value
-        val pivot = held ?: orbitPivot(st)
-        val at = pivot?.let {
-            OrbitRig.pivotOnScreen(
-                st.sceneCamera, it, st.canvasSize.width.toFloat(), st.canvasSize.height.toFloat(),
-                st.viewportOffset.x, st.viewportOffset.y, st.viewportZoom, st.viewportRotation,
-            )
-        }
-        onViewportPanZoom(Offset.Zero, 1f, at?.let { Offset(it.first, it.second) } ?: st.viewportOffset, degrees)
-    }
-
-    /** The triangle drag ends (or is cancelled): its pivot is let go and the view is saved (never history). */
-    fun onRotationGizmoEnd() {
-        if (!gizmoTurning) return
-        cancelGizmoTurn()
-        onSceneCameraSettled()
+        if (!degrees.isFinite() || degrees == 0f) return
+        val session = poseSessionFor(Tool.TRANSFORM) ?: return
+        session.turn(axis.ordinal, degrees)
+        showPoseDrag(session, axis)
     }
 
     /**
-     * Lets go of a triangle drag without saving: the layer it was on changed, or the project closed. Touches only
-     * the triangle's own state, so a two-finger orbit running at the same time keeps its pivot and its snap.
+     * Transform: scale the selection by [factor] more (a canvas pinch, a corner or edge handle). [axis] is the
+     * plane's own x or y for a single layer's edge handle, [ScaleAxis.UNIFORM] otherwise; several layers (or a group)
+     * scale rigidly about the shared pivot, or each in place with [EditorUiState.scaleEachInPlace]. Saved at
+     * [onRotationGizmoEnd].
      */
-    private fun cancelGizmoTurn() {
-        if (!gizmoTurning) return
-        gizmoTurning = false
-        gizmoPivot = null
-        if (!twoFingerOrbiting) {
-            if (orbitSnapLayer != null) scheduleSnapHighlightHide()
-            resetOrbitSnap()
+    fun onTransformScale(factor: Float, axis: ScaleAxis = ScaleAxis.UNIFORM) {
+        if (!factor.isFinite() || factor <= 0f || factor == 1f) return
+        val session = poseSessionFor(Tool.TRANSFORM) ?: return
+        session.stretch(factor, axis)
+        showPoseDrag(session, null)
+    }
+
+    /** Ends the live Move or Transform drag: saved, sent to peers once, one undo entry (none when nothing moved). */
+    fun onRotationGizmoEnd() {
+        val session = poseSession ?: return
+        poseSession = null
+        if (session.isIdle) {
+            session.dropEntry(history, ::updateHistoryCounts)
+            dispatch(EditorIntent.SetPoseHud(null))
+            dispatch(EditorIntent.SetGestureInProgress(false))
+            return
+        }
+        dispatch(EditorIntent.SetPoseHud(null))
+        dispatch(EditorIntent.SetGestureInProgress(false))
+        saveProject()
+        emitGeometryChanges(session.startLayers, _uiState.value.layers)
+    }
+
+    /**
+     * A whole step as one drag: the accessibility actions and nudge buttons. Under Transform [degrees] turn about
+     * [axis]; under Move the sign of [degrees] nudges one step along it.
+     */
+    fun onRotationGizmoStep(axis: RotationAxis, degrees: Float) {
+        when (_uiState.value.activeTool) {
+            Tool.TRANSFORM -> onTransformNudge(axis, if (degrees < 0f) -1 else 1, kotlin.math.abs(degrees))
+            Tool.MOVE -> onMoveNudge(axis, if (degrees < 0f) -1 else 1)
+            else -> Unit
         }
     }
 
-    /** A whole accessibility step ([degrees] about [axis]): one turn of the view, saved, like a drag. */
-    fun onRotationGizmoStep(axis: RotationAxis, degrees: Float) {
-        onRotationGizmoTurn(axis, degrees)
+    /** Nudges the selection [steps] of [MOVE_NUDGE_UNITS] scene pixels along frame axis [axis]: one undo entry. */
+    fun onMoveNudge(axis: RotationAxis, steps: Int) = poseStep(Tool.MOVE) {
+        slide(axis.ordinal, steps * MOVE_NUDGE_UNITS)
+    }
+
+    /** Turns the selection [steps] of [degrees] about [axis]: one undo entry. */
+    fun onTransformNudge(axis: RotationAxis, steps: Int, degrees: Float = NUDGE_DEGREES) = poseStep(Tool.TRANSFORM) {
+        turn(axis.ordinal, steps * degrees)
+    }
+
+    /** Scales the selection by [steps] of [SCALE_NUDGE_FACTOR] on [axis]: one undo entry. */
+    fun onScaleNudge(axis: ScaleAxis, steps: Int) = poseStep(Tool.TRANSFORM) {
+        stretch(Math.pow(SCALE_NUDGE_FACTOR.toDouble(), steps.toDouble()).toFloat(), axis)
+    }
+
+    /**
+     * The Move readout's ScrubField: put the selection's pivot at [value] scene pixels along frame axis [axis] (see
+     * [moveReadout]). One undo entry.
+     */
+    fun onMoveReadoutSet(axis: RotationAxis, value: Float) {
+        val current = _uiState.value.moveReadout(axis.ordinal) ?: return
+        if (value.isFinite()) poseStep(Tool.MOVE) { slide(axis.ordinal, value - current) }
+    }
+
+    /** The Transform readout's ScrubField: turn about [axis] until the body angle reads [degrees]. */
+    fun onTransformReadoutSet(axis: RotationAxis, degrees: Float) {
+        val current = _uiState.value.rotateReadout(axis) ?: return
+        if (degrees.isFinite()) poseStep(Tool.TRANSFORM) { turn(axis.ordinal, degrees - current) }
+    }
+
+    /** The scale readout's ScrubField: set [axis]'s scale of the first editable layer to [value] ([scaleReadout]). */
+    fun onScaleReadoutSet(axis: ScaleAxis, value: Float) {
+        val current = _uiState.value.scaleReadout(axis) ?: return
+        if (value.isFinite() && value > 0f) poseStep(Tool.TRANSFORM) { stretch(value / current, axis) }
+    }
+
+    /** Starts (or continues) a drag for [tool]; null when it is not up, nothing is editable or the canvas is empty. */
+    private fun poseSessionFor(tool: Tool): PoseDragSession? {
+        val live = poseSession
+        val state = _uiState.value
+        val started = if (live == null && state.activeTool == tool) PoseDragSession.begin(state) else null
+        started?.let {
+            it.pushEntry(::pushHistoryCounted, history)
+            poseSession = it
+            dispatch(EditorIntent.SetGestureInProgress(true))
+        }
+        return live ?: started
+    }
+
+    private fun showPoseDrag(session: PoseDragSession, axis: RotationAxis?) {
+        val state = _uiState.value
+        val written = session.layersOver(state.layers)
+        updateUi { it.copy(layers = written, poseHud = session.hud(it, axis)) }
+    }
+
+    /** One whole edit (a nudge or a readout set) as its own drag. */
+    private fun poseStep(tool: Tool, edit: PoseDragSession.() -> Unit) {
+        if (poseSession != null || _uiState.value.activeTool != tool) return
+        val session = poseSessionFor(tool) ?: return
+        session.edit()
+        showPoseDrag(session, null)
         onRotationGizmoEnd()
+    }
+
+    /**
+     * Lets go of a Move or Transform drag without saving: the start poses come back and the undo entry the drag
+     * pushed is dropped. Any state write that takes the tool, or the selection it works on, away calls it.
+     */
+    private fun cancelPoseSession() {
+        val session = poseSession ?: return
+        poseSession = null
+        val restored = session.startOver(_uiState.value.layers)
+        updateUi { it.copy(layers = restored, poseHud = null) }
+        session.dropEntry(history, ::updateHistoryCounts)
+        dispatch(EditorIntent.SetGestureInProgress(false))
     }
 
     /** The drag ends: saves and emits the co-op transform, as a transform gesture's end does. */
@@ -7225,10 +7314,13 @@ class EditorViewModel @Inject constructor(
     private fun duplicateLayers(ids: List<String>) {
         val layers = _uiState.value.layers
         val projectId = _uiState.value.projectId ?: return
-        val roots = duplicateRoots(layers, ids.toSet())
+        // Stack order (bottom first), not list order: roots under different parents are ordered by where they draw.
+        val stack = flattenTree(buildLayerTree(layers)).withIndex().associate { (i, node) -> node.layer.id to i }
+        val roots = duplicateRoots(layers, ids.toSet()).sortedBy { stack[it.id] }
         if (roots.isEmpty()) return
         val rootIds = roots.map { it.id }.toSet()
         val sources = layers.filter { l -> l.id in rootIds || ancestorsOf(layers, l).any { it.id in rootIds } }
+            .sortedBy { stack[it.id] }
         dispatch(EditorIntent.SetLoading(true, "Duplicating layer…", cancellable = true))
         viewModelScope.launch(dispatchers.io) {
             trackCancellable(coroutineContext[Job])
@@ -7339,8 +7431,8 @@ class EditorViewModel @Inject constructor(
             }
         } else {
             // The group sits at the bottom-most source's slot, so it and its members are directly below it.
-            val at = layers.indexOfFirst { it.id in roots.map { r -> r.id } }.coerceAtLeast(0)
             val bottom = roots.first()
+            val at = layers.indexOfFirst { it.id == bottom.id }.coerceAtLeast(0)
             val group = Layer(
                 id = groupId,
                 name = context.getString(DesignR.string.layer_group_copy_name, bottom.name),
@@ -7382,15 +7474,9 @@ class EditorViewModel @Inject constructor(
             } else {
                 source.planePose.reparented(planeChain(layers, source.id).dropLast(1), groupChain, extent)
             }
-            if (pose == null) m.layer else m.layer.withPlanePose(pose)
+            if (pose == null) m.layer else m.layer.withPose(pose)
         }
     }
-
-    private fun Layer.withPlanePose(p: com.hereliesaz.graffitixr.common.scene.PlanePose) = copy(
-        offset = Offset(p.offsetX, p.offsetY), positionZ = p.positionZ,
-        rotationX = p.rotationX, rotationY = p.rotationY, rotationZ = p.rotationZ,
-        scale = p.scale, scaleX = p.scaleX, scaleY = p.scaleY,
-    )
 
     /**
      * A paint layer on a multi-view surface paints into view images of its own: each gets a copy for
@@ -7651,9 +7737,9 @@ class EditorViewModel @Inject constructor(
             out = followed.layers
             followed
         }
-        // ONE place cancels a live triangle drag: any write that takes the triangle down (another layer activated by
-        // any route, the layer removed or locked, the project closed) ends it, saving nothing.
-        if (gizmoTurning && !rotationGizmoVisible()) cancelGizmoTurn()
+        // ONE place cancels a live Move or Transform drag: any write that takes the triangle down (another tool, the
+        // selection lost or locked, the project closed) ends it, saving nothing and restoring the start poses.
+        if (poseSession != null && !rotationGizmoVisible()) cancelPoseSession()
         val unfollowed = raw
         val followed = out
         followed?.let(::warmPaintScans)
@@ -14671,7 +14757,7 @@ class EditorViewModel @Inject constructor(
         }
         gesturePivot = orbitPivot(st)
         twoFingerOrbiting = false
-        if (!gizmoTurning) resetOrbitSnap()
+        resetOrbitSnap()
     }
 
     /**
@@ -14711,10 +14797,8 @@ class EditorViewModel @Inject constructor(
         twoFingerLayerEdited = false
         gesturePivot = null
         twoFingerOrbiting = false
-        if (!gizmoTurning) {
-            if (orbitSnapLayer != null) scheduleSnapHighlightHide()
-            resetOrbitSnap()
-        }
+        if (orbitSnapLayer != null) scheduleSnapHighlightHide()
+        resetOrbitSnap()
     }
 
     private fun onViewTwoFinger(pan: Offset, zoom: Float, centroid: Offset, rotation: Float) {
@@ -15012,7 +15096,7 @@ class EditorViewModel @Inject constructor(
         planesCache = null
         paintScans.clear()
         twoFingerOrbiting = false
-        cancelGizmoTurn()
+        cancelPoseSession()
         rawDrawDepth = null
         orbitRaw = null
         orbitShown = null
@@ -15341,7 +15425,7 @@ class EditorViewModel @Inject constructor(
         planesCache = null
         if (!painted || !_uiState.value.snapToPlanes) return
         if (rawDrawDepth != null) onDrawDepthDrag(0f)
-        if (orbitDragging) onSceneOrbitDrag(0f, 0f, if (twoFingerOrbiting) gesturePivot else gizmoPivot)
+        if (orbitDragging) onSceneOrbitDrag(0f, 0f, gesturePivot)
     }
 
     /**
@@ -19595,6 +19679,7 @@ class EditorViewModel @Inject constructor(
                         offset = androidx.compose.ui.geometry.Offset(t.offsetX, t.offsetY),
                         rx = t.rotationX, ry = t.rotationY, rz = t.rotationZ,
                         positionZ = t.positionZ,
+                        scaleX = t.scaleX, scaleY = t.scaleY,
                     ))
                 }
             }
@@ -19750,6 +19835,18 @@ private const val MIN_MODEL_PICK_STEP_PX = 4f
 
 /** Orbit step taps within this long of each other are saved once. */
 private const val ORBIT_SAVE_DEBOUNCE_MS = 500L
+
+/** A Move nudge button's step, scene pixels. */
+private const val MOVE_NUDGE_UNITS = 10f
+
+/** A Transform nudge's step about X, Y or Z, degrees (the triangle's accessibility step). */
+private const val NUDGE_DEGREES = com.hereliesaz.graffitixr.common.scene.RotationTriangle.ACCESSIBILITY_STEP_DEGREES
+
+/** A scale nudge's step: one nudge multiplies the scale by this. */
+private const val SCALE_NUDGE_FACTOR = 1.05f
+
+/** The smallest viewport zoom a Move divides by, so a degenerate zoom cannot blow a slide up. */
+private const val MIN_VIEW_ZOOM = 0.01f
 
 private const val HALF_TURN_DEG = 180f
 private const val FULL_TURN_DEG = 360f

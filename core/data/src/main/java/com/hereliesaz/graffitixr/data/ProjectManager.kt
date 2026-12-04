@@ -353,6 +353,7 @@ class ProjectManager @Inject constructor(
             migrated = migrated.copy(exportRegion = legacy)
             version = FORMAT_INFINITE
         }
+        if (version < FORMAT_PER_AXIS_SCALE) version = FORMAT_PER_AXIS_SCALE
         // The hand-placed rotation point (format 13) is retired: dropped on load, so no save, rename or import
         // path that copies this project can carry it forward.
         return migrated.copy(orbitPivot = null, formatVersion = maxOf(version, CURRENT_FORMAT_VERSION))
@@ -901,3 +902,6 @@ private const val FORMAT_RELIEF = 12
 /** 15 -> 16: text layers become boxes (`TextLayerParams.boxWidthDp`, `.align`). */
 private const val FORMAT_TEXT_BOX = 16
 private const val FORMAT_INFINITE = 17
+
+/** 17 -> 18: `OverlayLayer.scaleX` and `.scaleY` (per-axis plane scale); the step only records the version. */
+private const val FORMAT_PER_AXIS_SCALE = 18
