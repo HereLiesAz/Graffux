@@ -346,7 +346,7 @@ restructure does not lane-limit but which these stages keep file-disjoint from V
 | P6 (done, rail only) | Rail entry for duplicate-selected; the menu's single entry point is not retired yet | APP | P4, P5 |
 | P7 (done) | `Tool.MOVE`/`TRANSFORM`, pose-delta ops, nudge intents (optional), ScrubField set-value intent, undo, co-op emit | VM | P2, P3 |
 | P7b | Triangle gate and per-tool meaning in `rotationGizmoVisible`, `onRotationGizmoTurn/End/Step` (view orbit removed); side-to-axis delta (`unitsPerPx` via `SceneMath`, edge-on clamp and disable flag, frame chip state, one undo per drag, cancel restores) with pure tests | VM (+ ENGINE for `unitsPerPx`) | P3, P7 |
-| P8a (done; read-only readouts, ScrubField later) | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
+| P8a (done; readouts are ScrubFields) | Triangle repurposed in `RotationGizmo.kt`/`MainActivity.kt:1531`: show only for MOVE/TRANSFORM, side highlight and dimming, projected-axis line, edge-on disabled state and string, frame chip, ScrubField readouts (uses the shared `core/design` ScrubField), a11y names | APP | P7b |
 | P8 | Handles overlay and gestures for MOVE and TRANSFORM; ScrubField readout | APP (+ THEME if a token is missing, one-line PR first) | P7 |
 | P9 | Snap-to-plane re-parent of a copy onto another plane | VM + APP | P7, P8 |
 | P11 | Optional smart canvas move (axis by drag direction, lock, axis line, setting off) | VM + APP | P7b, P8a |
@@ -410,10 +410,18 @@ same PR; `spec/3d-thickness.md:245`, `spec/3d-space.md:1455` and `spec/infinite-
 - **Move and Transform tool buttons.** `Tool.MOVE` and `Tool.TRANSFORM` are entries of `TOOL_CATALOG` and of the
   Transform group in the menu carousel (`PickTool`, so the same tap arms and disarms them); the Transform group's rail
   host lights while either is armed.
-- **Readouts are read-only for now.** One line above the triangle: the live drag (`X +24 px`, `X 37°`, `Scale 120%`), else
-  the edge-on notice, else the selection's three values (`moveReadout`, `rotateReadout`). They are not typed and not
-  scrubbed. The ScrubField (`spec/text-entry-audit.md`) is the next stage: its tap-to-type is a numeric text entry, which
-  this change does not add, and the component and its tests are larger than this PR.
+- **Readouts are ScrubFields** (`GizmoReadoutFields` in `GizmoOverlay.kt`, over the shared `core/design` `ScrubField`,
+  which wraps Convey's `ConveyScrubField`; see `spec/text-entry-audit.md`, "ScrubField as built"). Above the triangle:
+  X, Y, Z fields in scene pixels under Move (an edge-on axis has no field; its notice is the text line above) and X, Y,
+  Z in degrees plus a Scale field in percent under Transform. Drag a number to change it; tap it to type one (the
+  sanctioned text entry, secondary). Each field calls an existing view-model setter, one undo entry per change:
+  `onMoveReadoutSet`, `onTransformReadoutSet`, `onScaleReadoutSet` (uniform), through `GizmoPanelActions`. The values
+  follow the selection live, including while a triangle side is dragged. The live drag's running total (`X +24 px`,
+  `X 37°`, `Scale 120%`) and the edge-on notice stay as one text line, because the running total is a distance from
+  where the drag began, not the absolute value the setters take. Ranges: Move +-100000 px, Turn +-180 degrees (the body
+  angle), Scale 1 to 1000 percent. Captions beside the fields (`X px`, `X°`, `Scale %`) and the accessibility names
+  (`Move X, scene pixels`, `Rotate X, degrees`, `Scale, percent`) are string resources. Not done: Move's per-axis edge-on
+  disabled field (the field is left out instead), per-axis scale (only uniform is wired), nudge buttons.
 - **Not in this change:** the handles overlay and canvas pinch (P8), snap to plane (P9), the smart canvas move (P11).
 
 ## 6. Decisions

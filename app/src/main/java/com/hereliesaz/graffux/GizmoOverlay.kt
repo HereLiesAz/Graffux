@@ -26,32 +26,53 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.hereliesaz.graffitixr.common.model.PoseHud
+import com.hereliesaz.graffitixr.common.model.RotationAxis
+import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.design.components.ScrubField
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
 import com.hereliesaz.graffitixr.design.theme.Gx
 
-/** The chips and the one-line read-only readout above the corner triangle (spec/3d-plane-layers.md, section 4). */
+/**
+ * What the panel's controls call: the two chips, and the ScrubFields' setters. Each setter is a view-model entry that
+ * is one undo entry ([EditorViewModel.onMoveReadoutSet], `onTransformReadoutSet`, `onScaleReadoutSet`).
+ */
+internal data class GizmoPanelActions(
+    val onWorldFrame: (Boolean) -> Unit,
+    val onEachInPlace: (Boolean) -> Unit,
+    /** Move: put the pivot at this scene-pixel position along the axis. */
+    val onMoveSet: (RotationAxis, Float) -> Unit,
+    /** Transform: turn until the body angle about the axis reads these degrees. */
+    val onTurnSet: (RotationAxis, Float) -> Unit,
+    /** Transform: set the uniform scale to this factor (1 = 100%). */
+    val onScaleSet: (Float) -> Unit,
+)
+
+/**
+ * The chips, and the readouts (live line, edge-on notice, ScrubFields) above the corner triangle
+ * (spec/3d-plane-layers.md, section 4).
+ */
 @Composable
 internal fun GizmoPanelUi(
     panel: GizmoPanel,
-    onWorldFrame: (Boolean) -> Unit,
-    onEachInPlace: (Boolean) -> Unit,
+    actions: GizmoPanelActions,
     modifier: Modifier = Modifier,
     alignment: Alignment.Horizontal = Alignment.End,
 ) {
     Column(modifier, horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(Gx.Space.s4)) {
         GizmoReadoutLine(gizmoReadout(panel))
+        GizmoReadoutFields(panel, actions)
         Row(Modifier.chromeObstacle(), horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8)) {
             GizmoChip(
                 label = stringResource(R.string.gizmo_chip_world),
                 on = panel.worldFrame,
-                onChange = onWorldFrame,
+                onChange = actions.onWorldFrame,
                 tag = "rotationGizmo.chip.world",
             )
             if (panel.offersEachInPlace) {
                 GizmoChip(
                     label = stringResource(R.string.gizmo_chip_each),
                     on = panel.eachInPlace,
-                    onChange = onEachInPlace,
+                    onChange = actions.onEachInPlace,
                     tag = "rotationGizmo.chip.each",
                 )
             }
@@ -86,20 +107,16 @@ private fun GizmoChip(label: String, on: Boolean, onChange: (Boolean) -> Unit, t
     }
 }
 
-/** The readout in words. It is read only: a number is shown, never typed. */
+/** The live drag's running total and the edge-on notice, in words. The three values are [GizmoReadoutFields]. */
 @Composable
 private fun GizmoReadoutLine(readout: GizmoReadout) {
     val text = when (readout) {
-        GizmoReadout.None -> return
         is GizmoReadout.Slide ->
             stringResource(R.string.gizmo_readout_slide, readout.axis.name, readout.pixels)
         is GizmoReadout.Turn -> stringResource(R.string.gizmo_readout_turn, readout.axis.name, readout.degrees)
         is GizmoReadout.Scale -> stringResource(R.string.gizmo_readout_scale, readout.percent)
         is GizmoReadout.EdgeOn -> stringResource(R.string.gizmo_edge_on, readout.axis.name)
-        is GizmoReadout.IdleMove ->
-            stringResource(R.string.gizmo_readout_idle_move, readout.x, readout.y, readout.z)
-        is GizmoReadout.IdleTurn ->
-            stringResource(R.string.gizmo_readout_idle_turn, readout.x, readout.y, readout.z)
+        GizmoReadout.None, is GizmoReadout.IdleMove, is GizmoReadout.IdleTurn -> return
     }
     Text(
         text,
@@ -111,6 +128,70 @@ private fun GizmoReadoutLine(readout: GizmoReadout) {
             .testTag("rotationGizmo.readout")
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
+}
+
+/** The widest a Move position can read, in scene pixels either way. */
+private const val MOVE_RANGE = 100_000f
+
+/** The widest a turn can read, in degrees either way (the body angle is a half turn each way). */
+private const val TURN_RANGE = 180f
+
+/** The scale readout's range, in percent. */
+private const val SCALE_MIN_PERCENT = 1f
+private const val SCALE_MAX_PERCENT = 1_000f
+
+/** A percent over this is one whole (1 = 100%). */
+private const val PERCENT_PER_UNIT = 100f
+
+/**
+ * The selection's values as ScrubFields (spec/3d-plane-layers.md, "Readouts are ScrubFields"): X, Y, Z under Move
+ * (scene pixels; an edge-on axis has no field, its notice is the line above), X, Y, Z in degrees and the scale in
+ * percent under Transform. Drag a number to change it, tap it to type one; each change is one undo entry through
+ * [GizmoPanelActions]. They follow the selection live, a drag of the triangle included.
+ */
+@Composable
+private fun GizmoReadoutFields(panel: GizmoPanel, actions: GizmoPanelActions) {
+    val moves = panel.tool == Tool.MOVE
+    if (panel.idle.size != RotationAxis.entries.size || (!moves && panel.tool != Tool.TRANSFORM)) return
+    Row(
+        Modifier.chromeObstacle().background(RailFill, Gx.Corner.Control).padding(Gx.Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(Gx.Space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (axis in RotationAxis.entries) {
+            if (moves && axis in panel.edgeOn) continue
+            val name = axis.name
+            val label = stringResource(if (moves) R.string.gizmo_scrub_move else R.string.gizmo_scrub_turn, name)
+            val caption = if (moves) R.string.gizmo_scrub_caption_move else R.string.gizmo_scrub_caption_turn
+            Text(
+                stringResource(caption, name),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            ScrubField(
+                value = panel.idle[axis.ordinal].toFloat(),
+                onValueChange = { if (moves) actions.onMoveSet(axis, it) else actions.onTurnSet(axis, it) },
+                label = label,
+                valueRange = if (moves) -MOVE_RANGE..MOVE_RANGE else -TURN_RANGE..TURN_RANGE,
+                modifier = Modifier.testTag("rotationGizmo.scrub.$name"),
+            )
+        }
+        val percent = panel.scalePercent
+        if (!moves && percent != null) {
+            Text(
+                stringResource(R.string.gizmo_scrub_caption_scale),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            ScrubField(
+                value = percent.toFloat(),
+                onValueChange = { actions.onScaleSet(it / PERCENT_PER_UNIT) },
+                label = stringResource(R.string.gizmo_scrub_scale),
+                valueRange = SCALE_MIN_PERCENT..SCALE_MAX_PERCENT,
+                modifier = Modifier.testTag("rotationGizmo.scrub.scale"),
+            )
+        }
+    }
 }
 
 /**

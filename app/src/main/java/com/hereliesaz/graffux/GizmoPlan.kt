@@ -8,10 +8,12 @@ import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
 import com.hereliesaz.graffitixr.common.scene.AxisReading
 import com.hereliesaz.graffitixr.common.scene.RotationTriangle
+import com.hereliesaz.graffitixr.common.scene.ScaleAxis
 import com.hereliesaz.graffitixr.common.scene.TriangleEdge
 import com.hereliesaz.graffitixr.feature.editor.moveAxisReadings
 import com.hereliesaz.graffitixr.feature.editor.moveReadout
 import com.hereliesaz.graffitixr.feature.editor.rotateReadout
+import com.hereliesaz.graffitixr.feature.editor.scaleReadout
 import kotlin.math.roundToInt
 
 // The corner triangle's pure planning (spec/3d-plane-layers.md, "The corner triangle"): no Compose, no resources.
@@ -74,6 +76,8 @@ internal data class GizmoPanel(
     val eachInPlace: Boolean,
     /** Several layers are selected, so "each in place" means something under Transform. */
     val severalLayers: Boolean,
+    /** The selection's uniform scale as a percent (Transform); null when unknown or under another tool. */
+    val scalePercent: Int? = null,
 ) {
     /** The "each in place" chip is offered under Transform with more than one layer. */
     val offersEachInPlace: Boolean get() = tool == Tool.TRANSFORM && severalLayers
@@ -96,6 +100,11 @@ internal fun gizmoPanel(state: EditorUiState): GizmoPanel {
         worldFrame = state.moveFrameWorld,
         eachInPlace = state.scaleEachInPlace,
         severalLayers = state.effectiveSelectedLayerIds.size > 1,
+        scalePercent = if (tool == Tool.TRANSFORM) {
+            state.scaleReadout(ScaleAxis.UNIFORM)?.let { (it * PERCENT).roundToInt() }
+        } else {
+            null
+        },
     )
 }
 
@@ -112,7 +121,8 @@ internal sealed interface GizmoReadout {
 
 /**
  * What [panel] says: the live drag first (its axis and running total), else, under Move, that an axis is edge-on, else
- * the selection's three values. Read only: the values are shown, never typed.
+ * the selection's three values. The live drag and the edge-on notice are text; the three values are ScrubFields
+ * (`GizmoReadoutFields`).
  */
 internal fun gizmoReadout(panel: GizmoPanel): GizmoReadout {
     val hud = panel.hud

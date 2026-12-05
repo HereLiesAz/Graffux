@@ -79,6 +79,23 @@ Behaviour:
 - **Tests.** Unit tests for drag-to-value mapping, fine/coarse bands, detent hold, clamp and snap, commit and cancel;
   an instrumented test for semantics (`setProgress`, custom actions, 48dp target).
 
+### ScrubField as built
+
+Owner decision: the shared ScrubField is Convey's `ConveyScrubField` (`compose.conveyance:convey` by JitPack coordinate
+`com.github.HereLiesAz.convey:convey`, pinned in `gradle/libs.versions.toml`; it first ships in 0.5.2), not a Graffux
+reimplementation. `core/design/.../components/ScrubField.kt` is a thin wrapper that only themes it: the number in the
+label type inside a rounded field of ink on the rail's black, horizontal drag, `Gx.Space.s8` padding. Everything else is
+the library's: drag with touch slop, the dot, tap (or Enter, or the accessibility click) to type a number, Enter or
+Done to commit, Escape to cancel, arrow and page keys, the refusal shake, `progressBarRangeInfo` and `setProgress`
+semantics, and motion from the ambient `LocalConveyGrammar` and `LocalConveyStyle`. Where the sketch above differs from
+the library (units drawn after the number, fine and coarse bands, detents and haptics, long-press reset, the 48dp
+target extended by Compose rather than sized by `Gx.Hit`, one-undo-per-drag through `onValueCommit`), the library wins
+and the sketch is superseded; callers pass `value`, `onValueChange`, `label`, `valueRange`, `step`, `valuePerDp` and an
+optional `onValueChangeFinished`. A caller that needs a unit puts it in a caption beside the field.
+
+The wrapper has Robolectric tests (`ScrubFieldUiTest`: name, shown number, `setProgress` clamped and snapped, range
+info). Not verified on a device: how the dot and spring feel on a real display, and the on-screen keyboard.
+
 ### Audit-to-ScrubField map
 
 Of the 22 audit items, six become ScrubField (item 5 only for its number and slider control types) and sixteen do not:
@@ -116,8 +133,8 @@ as every other number in the app. The primary control there is still the triangl
 ScrubField readout is the precise path beside them. The nudge buttons may be dropped; the 3D spec keeps them as
 optional. That spec is updated in the same change.
 
-Status: the APP stage for the corner triangle (`spec/3d-plane-layers.md`, "P4, P6 and P8a as built") shows these
-readouts as plain read-only text until the ScrubField exists; swapping them for it is the ScrubField stage's change.
+Status: built (see "ScrubField as built" below). The corner triangle's selection values are ScrubFields; only the live
+drag's running total (`X +24 px`) and the edge-on notice stay text, because neither is a value a setter could take.
 
 ## Method and scope
 
