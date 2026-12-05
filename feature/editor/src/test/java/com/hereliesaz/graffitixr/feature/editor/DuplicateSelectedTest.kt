@@ -283,4 +283,21 @@ class DuplicateSelectedTest {
             val kids = ui().layers.filter { it.parentId == newGroup.id }.map { it.name }
             assertEquals(listOf("x Copy", "y Copy"), kids)
         }
+
+    @Test
+    fun `the public selection members drive the selection through the reducer`() = runTest(dispatcher) {
+        load(Layer(id = "a", name = "a"), Layer(id = "b", name = "b"), Layer(id = "c", name = "c"))
+        vm.dispatchForTest(EditorIntent.ActivateLayer("a"))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onToggleLayerSelect("c")
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(setOf("a", "c"), ui().selectedLayerIds)
+        vm.onClearLayerSelection()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(setOfNotNull(ui().activeLayerId), ui().selectedLayerIds)
+        vm.onSelectLayerRange("a", "c")
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(setOf("a", "b", "c"), ui().selectedLayerIds)
+    }
 }
+

@@ -23,9 +23,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
 import com.hereliesaz.graffitixr.feature.editor.ProjectGateDialog
 import com.hereliesaz.graffitixr.feature.editor.moveAxisReadings
-import com.hereliesaz.graffitixr.feature.editor.onClearLayerSelection
-import com.hereliesaz.graffitixr.feature.editor.onSelectLayerRange
-import com.hereliesaz.graffitixr.feature.editor.onToggleLayerSelect
 import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
 import com.hereliesaz.graffitixr.common.model.isPoseTool
 import com.hereliesaz.graffitixr.feature.editor.gpu.GpuTuningController
