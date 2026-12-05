@@ -7295,6 +7295,15 @@ class EditorViewModel @Inject constructor(
      */
     fun onDuplicateSelected() = duplicateLayers(_uiState.value.effectiveSelectedLayerIds.toList())
 
+    /** The layers rail's multi-select verbs (spec/3d-plane-layers.md, section 3): a tapped layer joins or leaves. */
+    fun onToggleLayerSelect(id: String) = dispatch(EditorIntent.ToggleLayerSelect(id))
+
+    /** Selects every layer from [fromId] to [toId] in stack order; [fromId] stays the first selected. */
+    fun onSelectLayerRange(fromId: String, toId: String) = dispatch(EditorIntent.SelectLayerRange(fromId, toId))
+
+    /** Back to the active layer alone. */
+    fun onClearLayerSelection() = dispatch(EditorIntent.ClearLayerSelection)
+
     /** A layer copy built off the main thread, not yet in the document. */
     private class LayerCopy(
         val layer: Layer,

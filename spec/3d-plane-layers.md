@@ -394,10 +394,9 @@ same PR; `spec/3d-thickness.md:245`, `spec/3d-space.md:1455` and `spec/infinite-
   `onDuplicateSelected` with the owner's semantics (one layer: a copy; several: a group of copies directly below the
   bottom-most source). No canvas multi-select. The entry is a rail button, not a `LayerMenu` item (the sheet's checkboxes
   at R11 will share `railSelectTap`).
-- **The three selection verbs.** `EditorIntent` is internal and the view model has no public wrapper for them, so the app
-  calls `EditorViewModel.onToggleLayerSelect`, `onSelectLayerRange` and `onClearLayerSelection` from
-  `feature/editor/.../LayerSelectionActions.kt`, extensions over the module's intent seam. The VM lane replaces them with
-  members of the same names and deletes the file.
+- **The three selection verbs.** Resolved: `EditorViewModel` now has public `onToggleLayerSelect`, `onSelectLayerRange`
+  and `onClearLayerSelection` members that dispatch the matching intents, so the app calls them directly. The interim
+  `LayerSelectionActions.kt` extensions (over the module's intent seam) are deleted.
 - **Corner triangle** (`RotationGizmo.kt`, `GizmoPlan.kt`, `GizmoOverlay.kt`). Shown while `rotationGizmoVisible` (Move or
   Transform with an editable selection). Under Move a drag along a side calls `onMoveGizmoSlide(axis, travelPx)`, the
   finger's travel along the side in pixels (`gizmoSlideTravelPx`, the inverse of `RotationTriangle.angle`); under
