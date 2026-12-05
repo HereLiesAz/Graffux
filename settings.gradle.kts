@@ -17,6 +17,8 @@ dependencyResolutionManagement {
             url = uri("https://jitpack.io")
             content {
                 includeGroup("com.github.HereLiesAz.AzNavRail")
+                includeGroup("com.github.HereLiesAz.convey")
+                includeGroup("com.github.HereLiesAz.Conveyance")
             }
         }
     }

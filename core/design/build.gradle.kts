@@ -40,6 +40,8 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.material3)
+    // ConveyScrubField (spec/text-entry-audit.md): the shared ScrubField wraps it.
+    implementation(libs.convey)
 
     // MISSING DEPENDENCY RESTORED:
     // Required for legacy vector drawables using ?attr/colorControlNormal

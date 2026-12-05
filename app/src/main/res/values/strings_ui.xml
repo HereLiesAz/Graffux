@@ -58,8 +58,13 @@
     <string name="gizmo_readout_slide">%1$s %2$+d px</string>
     <string name="gizmo_readout_turn">%1$s %2$d°</string>
     <string name="gizmo_readout_scale">Scale %1$d%%</string>
-    <string name="gizmo_readout_idle_move">X %1$d  Y %2$d  Z %3$d px</string>
-    <string name="gizmo_readout_idle_turn">X %1$d°  Y %2$d°  Z %3$d°</string>
+    <!-- The Move and Transform readouts are ScrubFields: a caption beside each number, and the name TalkBack speaks. -->
+    <string name="gizmo_scrub_caption_move">%1$s px</string>
+    <string name="gizmo_scrub_caption_turn">%1$s°</string>
+    <string name="gizmo_scrub_caption_scale" formatted="false">Scale %</string>
+    <string name="gizmo_scrub_move">Move %1$s, scene pixels</string>
+    <string name="gizmo_scrub_turn">Rotate %1$s, degrees</string>
+    <string name="gizmo_scrub_scale">Scale, percent</string>
     <string name="gizmo_chip_world">World axes</string>
     <string name="gizmo_chip_each">Each in place</string>
     <string name="tool_move">Move</string>

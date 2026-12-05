@@ -3,6 +3,7 @@ package com.hereliesaz.graffux
 import androidx.compose.ui.res.stringResource
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.common.model.isContainer
+import com.hereliesaz.graffitixr.common.scene.ScaleAxis
 import com.hereliesaz.graffitixr.common.scene.SurfaceMath
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
 import androidx.compose.ui.semantics.contentDescription
@@ -1555,8 +1556,13 @@ private fun GraffuxApp(
                 ) {
                     GizmoPanelUi(
                         panel = gizmoPanel,
-                        onWorldFrame = vm::onSetMoveFrameWorld,
-                        onEachInPlace = vm::onSetScaleEachInPlace,
+                        actions = GizmoPanelActions(
+                            onWorldFrame = vm::onSetMoveFrameWorld,
+                            onEachInPlace = vm::onSetScaleEachInPlace,
+                            onMoveSet = vm::onMoveReadoutSet,
+                            onTurnSet = vm::onTransformReadoutSet,
+                            onScaleSet = { vm.onScaleReadoutSet(ScaleAxis.UNIFORM, it) },
+                        ),
                         alignment = if (uiState.isRightHanded) Alignment.End else Alignment.Start,
                     )
                     RotationGizmo(
