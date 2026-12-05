@@ -24,9 +24,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The shared ScrubField is Convey's ConveyScrubField in Graffux's theme (spec/text-entry-audit.md): it shows the number,
- * is named by its label, and a change from the screen reader's set-progress action reaches the caller clamped into the
- * range and snapped to the step. Dragging and typing are the library's own and are tested there.
+ * The shared ScrubField is Convey's ConveyScrubField in Graffux's theme (spec/text-entry-audit.md): it shows the
+ * number, is named by its label, and a change from the screen reader's set-progress action reaches the caller clamped
+ * into the range and snapped to the step. Dragging and typing are the library's own and are tested there.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = Application::class)
@@ -43,8 +43,7 @@ class ScrubFieldUiTest {
                     value = value,
                     onValueChange = { changes += it; value = it },
                     label = "Move X",
-                    valueRange = range,
-                    step = step,
+                    spec = ScrubSpec(range, step),
                 )
             }
         }

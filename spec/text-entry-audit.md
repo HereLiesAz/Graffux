@@ -90,8 +90,7 @@ Done to commit, Escape to cancel, arrow and page keys, the refusal shake, `progr
 semantics, and motion from the ambient `LocalConveyGrammar` and `LocalConveyStyle`. Where the sketch above differs from
 the library (units drawn after the number, fine and coarse bands, detents and haptics, long-press reset, the 48dp
 target extended by Compose rather than sized by `Gx.Hit`, one-undo-per-drag through `onValueCommit`), the library wins
-and the sketch is superseded; callers pass `value`, `onValueChange`, `label`, `valueRange`, `step`, `valuePerDp` and an
-optional `onValueChangeFinished`. A caller that needs a unit puts it in a caption beside the field.
+and the sketch is superseded; callers pass `value`, `onValueChange`, `label` and a `ScrubSpec` (`range`, `step`, `valuePerDp`). A caller that needs a unit puts it in a caption beside the field.
 
 The wrapper has Robolectric tests (`ScrubFieldUiTest`: name, shown number, `setProgress` clamped and snapped, range
 info). Not verified on a device: how the dot and spring feel on a real display, and the on-screen keyboard.

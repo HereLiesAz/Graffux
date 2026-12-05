@@ -29,23 +29,9 @@ import com.hereliesaz.graffitixr.common.model.PoseHud
 import com.hereliesaz.graffitixr.common.model.RotationAxis
 import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.components.ScrubField
+import com.hereliesaz.graffitixr.design.components.ScrubSpec
 import com.hereliesaz.graffitixr.design.components.chromeObstacle
 import com.hereliesaz.graffitixr.design.theme.Gx
-
-/**
- * What the panel's controls call: the two chips, and the ScrubFields' setters. Each setter is a view-model entry that
- * is one undo entry ([EditorViewModel.onMoveReadoutSet], `onTransformReadoutSet`, `onScaleReadoutSet`).
- */
-internal data class GizmoPanelActions(
-    val onWorldFrame: (Boolean) -> Unit,
-    val onEachInPlace: (Boolean) -> Unit,
-    /** Move: put the pivot at this scene-pixel position along the axis. */
-    val onMoveSet: (RotationAxis, Float) -> Unit,
-    /** Transform: turn until the body angle about the axis reads these degrees. */
-    val onTurnSet: (RotationAxis, Float) -> Unit,
-    /** Transform: set the uniform scale to this factor (1 = 100%). */
-    val onScaleSet: (Float) -> Unit,
-)
 
 /**
  * The chips, and the readouts (live line, edge-on notice, ScrubFields) above the corner triangle
@@ -172,7 +158,7 @@ private fun GizmoReadoutFields(panel: GizmoPanel, actions: GizmoPanelActions) {
                 value = panel.idle[axis.ordinal].toFloat(),
                 onValueChange = { if (moves) actions.onMoveSet(axis, it) else actions.onTurnSet(axis, it) },
                 label = label,
-                valueRange = if (moves) -MOVE_RANGE..MOVE_RANGE else -TURN_RANGE..TURN_RANGE,
+                spec = ScrubSpec(if (moves) -MOVE_RANGE..MOVE_RANGE else -TURN_RANGE..TURN_RANGE),
                 modifier = Modifier.testTag("rotationGizmo.scrub.$name"),
             )
         }
@@ -187,7 +173,7 @@ private fun GizmoReadoutFields(panel: GizmoPanel, actions: GizmoPanelActions) {
                 value = percent.toFloat(),
                 onValueChange = { actions.onScaleSet(it / PERCENT_PER_UNIT) },
                 label = stringResource(R.string.gizmo_scrub_scale),
-                valueRange = SCALE_MIN_PERCENT..SCALE_MAX_PERCENT,
+                spec = ScrubSpec(SCALE_MIN_PERCENT..SCALE_MAX_PERCENT),
                 modifier = Modifier.testTag("rotationGizmo.scrub.scale"),
             )
         }

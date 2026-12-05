@@ -18,20 +18,15 @@ import com.hereliesaz.graffitixr.design.theme.Gx
  * unchanged. Motion and tone come from the ambient `LocalConveyGrammar` and `LocalConveyStyle`.
  *
  * The number is set in the label type, held in a [ConveyScrubShape.Rounded] field of ink on the rail's black. [label]
- * is the accessible name (required: a field names what it sets). The value is clamped into [valueRange] and snapped to
- * [step]; one dp of drag moves it [valuePerDp]. [onValueChangeFinished] is called when a drag ends or typed text is
- * accepted.
+ * is the accessible name (required: a field names what it sets). The value is clamped and snapped as [spec] says.
  */
 @Composable
 fun ScrubField(
     value: Float,
     onValueChange: (Float) -> Unit,
     label: String,
-    valueRange: ClosedFloatingPointRange<Float>,
+    spec: ScrubSpec,
     modifier: Modifier = Modifier,
-    step: Float = 1f,
-    valuePerDp: Float = 1f,
-    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     ConveyScrubField(
@@ -48,9 +43,8 @@ fun ScrubField(
             outline = scheme.onSurface,
             showOutline = true,
         ),
-        valueRange = valueRange,
-        step = step,
-        valuePerDp = valuePerDp,
-        onValueChangeFinished = onValueChangeFinished,
+        valueRange = spec.range,
+        step = spec.step,
+        valuePerDp = spec.valuePerDp,
     )
 }
