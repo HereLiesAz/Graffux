@@ -81,7 +81,9 @@ class LayerRailPlanTest {
         assertEquals(listOf("layer.a", "layer.p", "layer.b"), layerSiblingsTopFirst(layers, layers[0]))
         assertEquals(
             listOf("layer.a", "layer.b", "layer.p"),
-            droppedSiblingOrder(layerSiblingsTopFirst(layers, layers[0]), "layer.b", 5f, mapOf("layer.a" to 0f, "layer.p" to 10f)),
+            droppedSiblingOrder(
+                layerSiblingsTopFirst(layers, layers[0]), "layer.b", 5f, mapOf("layer.a" to 0f, "layer.p" to 10f),
+            ),
         )
     }
 }

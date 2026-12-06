@@ -2772,6 +2772,8 @@ internal data class StoreHandoffInstall(
  * Keeps a pending [StoreHandoffInstall] across a rotation. A flat list: the eight metadata fields in order
  * (the first is "1" when there is metadata, else every one is null), then the package URIs.
  */
+private const val STORE_METADATA_FIELDS = 8
+
 internal val StoreHandoffInstallSaver: androidx.compose.runtime.saveable.Saver<StoreHandoffInstall?, List<String?>> =
     androidx.compose.runtime.saveable.Saver(
         save = { pending ->
@@ -2790,7 +2792,7 @@ internal val StoreHandoffInstallSaver: androidx.compose.runtime.saveable.Saver<S
                     signerKey = saved[5], entitlement = saved[6], reportToken = saved[7],
                 )
             } else null
-            StoreHandoffInstall(saved.drop(8).mapNotNull { it?.let(Uri::parse) }, metadata)
+            StoreHandoffInstall(saved.drop(STORE_METADATA_FIELDS).mapNotNull { it?.let(Uri::parse) }, metadata)
         },
     )
 
