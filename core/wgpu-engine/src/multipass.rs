@@ -1298,8 +1298,9 @@ impl Engine {
         })
     }
 
-    /// The layer changed directly over `r` (Color Smudge, row restore) with nothing queued: the
-    /// display and bases follow it there.
+    /// The layer changed directly over `r` (Color Smudge, row restore, retouch, selection
+    /// confine/restore, bound doc-layer writes) with nothing queued: the display and bases follow
+    /// it there. Every in-place layer writer must call this after `note_write`.
     pub(super) fn mp_synced(&mut self, r: Rect) {
         if !self.mp_on() {
             return;

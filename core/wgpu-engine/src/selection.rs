@@ -156,6 +156,7 @@ impl Engine {
         // What changed is what the stroke had written; a readback copies just that back.
         let written = self.stroke_written;
         self.note_write(written);
+        self.mp_synced(written);
         self.stroke_state_dirty = true;
         self.stroke_written = Rect::default();
         self.ok()
@@ -224,6 +225,7 @@ impl Engine {
         }
         queue.submit([encoder.finish()]);
         self.note_write(region);
+        self.mp_synced(region);
         self.ok()
     }
 
