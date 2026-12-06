@@ -169,6 +169,9 @@ class UndoPathRenderThreadTest {
             // A different tool: two like strokes close together would join one undo chunk.
             vm.setActiveTool(Tool.ERASER)
             strokeOnly(30f)
+            // The fast path refuses a layer whose commit is still in flight (its bitmap lags the stroke list), so
+            // settle the never-run commit: the pixels below are written by hand as the strokes would have left them.
+            vm.rebuildJobForTest("L")?.cancel()
             // The layer as the two strokes left it (after the strokes' own bitmap handling).
             val b0 = bitmap()
             for (spot in listOf(spot1, spot2)) {
