@@ -11,7 +11,7 @@ import com.hereliesaz.graffitixr.common.azphalt.wgpu.MultipassSettings
 import com.hereliesaz.graffitixr.nativebridge.GpuStampEngine
 
 /**
- * Multipass drying (experimental, wgpu only, off by default): each dab shows at once as a draft of
+ * Multipass drying (experimental, wgpu only, on by default): each dab shows at once as a draft of
  * the same stamp, and its full-quality version settles in whenever the device gets to it. The
  * transition is only the ease when a finished result is swapped in; nothing waits for it.
  */

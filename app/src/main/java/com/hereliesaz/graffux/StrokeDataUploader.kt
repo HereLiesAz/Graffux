@@ -32,7 +32,10 @@ class StrokeDataUploader(
             if (!StrokeContributionConsent.isContributing(prefs)) return@withContext 0
             var sent = 0
             val device = deviceLabel(Build.MODEL)
-            for (file in StrokeDataStore.get(context).pending()) {
+            // Switched off mid-batch: the rest stay on the device, unsent.
+            val files = StrokeDataStore.get(context).pending().asSequence()
+                .takeWhile { StrokeContributionConsent.isContributing(prefs) }
+            for (file in files) {
                 val outcome = handle(prefs, device, file)
                 if (outcome == Outcome.UPLOADED) sent++
                 if (outcome == Outcome.RETRY_LATER) break

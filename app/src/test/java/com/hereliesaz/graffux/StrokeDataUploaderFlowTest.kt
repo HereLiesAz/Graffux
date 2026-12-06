@@ -28,6 +28,7 @@ class StrokeDataUploaderFlowTest {
     private lateinit var server: HttpServer
     private var status = 201
     private var requests = 0
+    private var onRequest: () -> Unit = {}
 
     @Before fun start() {
         StrokeDataStore::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
@@ -38,6 +39,7 @@ class StrokeDataUploaderFlowTest {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             requests++
+            onRequest()
             exchange.requestBody.readBytes()
             val body = if (status in 200..299) """{"status":"stored"}""" else "{}"
             exchange.sendResponseHeaders(status, body.length.toLong())
@@ -83,5 +85,18 @@ class StrokeDataUploaderFlowTest {
         assertEquals(0, uploader().uploadPending())
         assertEquals(0, pending())
         assertTrue("no request was made", requests == 0)
+    }
+
+    @Test fun `switching contribution off mid-batch stops the remaining files`() = runBlocking {
+        val store = StrokeDataStore.get(context)
+        Thread.sleep(5)
+        store.append(JSONObject().put("type", "stroke")) { JSONObject().put("schema", 4) }
+        store.closeSession()
+        assertEquals(2, pending())
+        val prefs = context.getSharedPreferences(STROKE_DATA_PREFS, Context.MODE_PRIVATE)
+        onRequest = { StrokeContributionConsent.disable(prefs) }
+        uploader().uploadPending()
+        assertEquals("only the first file was sent", 1, requests)
+        assertEquals(1, pending())
     }
 }
