@@ -435,6 +435,9 @@ internal class EditHistory(
      *  into whether item 16's tile-delta fast path actually got attached to a given stroke. */
     internal fun undoStackTopForTest(): EditCommand? = undoStack.lastOrNull()
 
+    /** The newest undo entry, for callers that need to know whether anything was pushed since they looked. */
+    internal fun undoTop(): EditCommand? = undoStack.lastOrNull()
+
     /** Test-only: the stroke of every undoable stroke entry, oldest first. */
     internal fun undoDrawCommandsForTest(): List<StrokeCommand> =
         undoStack.filterIsInstance<EditCommand.Draw>().map { it.command }

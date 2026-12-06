@@ -19,7 +19,8 @@ import kotlin.math.roundToInt
  * Sets the vertex count of the active vector layer's polygon shapes (3–12). Seeded from
  * [currentSides]. No Apply button: dragging the slider only updates the local preview, and
  * [onApply] fires once — with the final value, floored at 3 by the view model — when the window
- * closes. Closing the dialog (however it closes) *is* applying it.
+ * closes. Closing the dialog (however it closes) *is* applying it, unless the value was left at
+ * its (clamped) seed, which applies nothing.
  */
 @Composable
 fun PolygonSidesDialog(
@@ -27,9 +28,11 @@ fun PolygonSidesDialog(
     onApply: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var sides by remember { mutableIntStateOf(currentSides.coerceIn(3, 12)) }
+    val seed = currentSides.coerceIn(3, 12)
+    var sides by remember { mutableIntStateOf(seed) }
 
-    ToolSurface(kind = SurfaceKind.VALUE, title = "Polygon sides", onDismiss = { onApply(sides); onDismiss() }) {
+    // Applies only a value the user moved: dismissing untouched must not write the clamped seed back.
+    ToolSurface(kind = SurfaceKind.VALUE, title = "Polygon sides", onDismiss = { if (sides != seed) onApply(sides); onDismiss() }) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("$sides sides")
             Slider(

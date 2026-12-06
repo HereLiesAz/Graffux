@@ -2064,6 +2064,7 @@ class EditorViewModel @Inject constructor(
      */
     private val textHistoryPushes = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val textHistoryTop = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val textTyping = TextTypingCoalescer()
 
     internal fun textRasterPendingForTest(layerId: String) =
         layerId in textRastersInFlight || layerId in textSaveOwed || textPendingParams.containsKey(layerId)
@@ -9525,15 +9526,23 @@ class EditorViewModel @Inject constructor(
             liquifyJob?.cancel()
             liquifyJob = viewModelScope.launch(dispatchers.default) {
                 val warpBitmap = SafeBitmap.copy(original) ?: return@launch
-                liquifyEngine.bakeLiquify(warpBitmap)
+                // A frame superseded or cancelled before it is published owns a full-size copy
+                // nobody else holds: free it instead of leaving it for the GC.
+                var published = false
+                try {
+                    liquifyEngine.bakeLiquify(warpBitmap)
 
-                if (isActive) {
-                    withContext(dispatchers.main) {
-                        _liveStroke.update { it.copy(
-                            bitmap = warpBitmap,
-                            version = it.version + 1
-                        )}
+                    if (isActive) {
+                        withContext(dispatchers.main) {
+                            _liveStroke.update { it.copy(
+                                bitmap = warpBitmap,
+                                version = it.version + 1
+                            )}
+                            published = true
+                        }
                     }
+                } finally {
+                    if (!published) warpBitmap.recycle()
                 }
             }
             return
@@ -19819,7 +19828,12 @@ class EditorViewModel @Inject constructor(
     override fun onTextContentChanged(layerId: String, text: String) {
         if (_uiState.value.layers.none { it.id == layerId }) return
         val params = textParamsFor(layerId) ?: return
-        pushTextHistory(layerId)
+        // One undo step per typing burst, not per keystroke (the stack is capped; see TextTypingCoalescer).
+        val nowMs = System.nanoTime() / 1_000_000L
+        if (textTyping.needsPush(layerId, history.undoTop(), nowMs)) {
+            pushTextHistory(layerId)
+            textTyping.recordPush(layerId, history.undoTop(), nowMs)
+        }
         val updated = params.copy(text = text)
         rerasterizeTextLayer(layerId, updated, saveWhenDone = true)
         opEmitter.emit(Op.TextContentChange(layerId, text))

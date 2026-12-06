@@ -120,7 +120,8 @@ object ColorSmudgeEngine {
         val sampleMerged: Boolean = false,
     )
 
-    private data class DabPoint(val position: Offset, val sample: BrushSample?)
+    /** [arcFromPrevPx] is the real distance from the preceding dab (0 for the first), not the nominal step. */
+    private data class DabPoint(val position: Offset, val sample: BrushSample?, val arcFromPrevPx: Float = 0f)
 
     /** Renderer-neutral, per-dab Color Smudge instruction. */
     data class ResolvedDab(
@@ -166,8 +167,12 @@ object ColorSmudgeEngine {
             val step = (radius / 2f).coerceAtLeast(1f)
             val path = resampleWithTelemetry(points, telemetry, step)
             val startTime = telemetry.firstOrNull()?.uptimeMillis ?: 0L
+            // Charge decay and pickup run on real arc length: dabs are `step` apart only on long
+            // straight segments, so dense input points or short segments must not count as `step`.
+            var travelledPx = 0f
             return ResolvedPlan(path.mapIndexed { index, dab ->
-                val r = resolve(settings, dab.sample, startTime, strokeSeed, index, index * step)
+                travelledPx += dab.arcFromPrevPx
+                val r = resolve(settings, dab.sample, startTime, strokeSeed, index, travelledPx)
                 ResolvedDab(
                     x = dab.position.x,
                     y = dab.position.y,
@@ -176,7 +181,7 @@ object ColorSmudgeEngine {
                     opacity = r.opacity,
                     smudgeRadius = r.smudgeRadius,
                     colorRateMultiplier = r.colorRateMultiplier,
-                    distanceDeltaPx = if (index == 0) 0f else step,
+                    distanceDeltaPx = dab.arcFromPrevPx,
                 )
             })
         }
@@ -265,7 +270,7 @@ object ColorSmudgeEngine {
                 val t = k.toFloat() / n
                 val p = Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
                 val sample = if (aligned) interpolateSample(samples[i - 1], samples[i], p, t) else null
-                out.add(DabPoint(p, sample))
+                out.add(DabPoint(p, sample, len / n))
             }
         }
         return out
