@@ -529,6 +529,15 @@ internal const val GPU_MASK_REFERENCE_SIZE = 128
  *  extension id could itself contain (ids are validated slugs elsewhere in the manifest pipeline). */
 private const val BRUSH_ASSET_ID_SEPARATOR = "::"
 
+/** Splits `"<extensionId>::<assetIndex>"`; null for a missing separator, empty id or non-numeric index. */
+internal fun parseBrushAssetId(compositeId: String): Pair<String, Int>? {
+    val at = compositeId.lastIndexOf(BRUSH_ASSET_ID_SEPARATOR)
+    if (at <= 0) return null
+    val index = compositeId.substring(at + BRUSH_ASSET_ID_SEPARATOR.length).toIntOrNull() ?: return null
+    if (index < 0) return null
+    return compositeId.substring(0, at) to index
+}
+
 /** Longest side of an installed brush's carousel tip thumbnail ([EditorViewModel.installedBrushTips]). */
 private const val TIP_THUMB_PX = 96
 
@@ -5688,6 +5697,9 @@ class EditorViewModel @Inject constructor(
             thumbnailJob = viewModelScope.launch(dispatchers.default) {
                 try {
                     kotlinx.coroutines.delay(2000)
+                    // The project may have been switched during the delay; the layers read below
+                    // would then belong to another project and overwrite this one's thumbnail.
+                    if (_uiState.value.projectId != projectId) return@launch
                     // `bitmap != null` alone would skip vector-only projects (pen paths and shapes
                     // carry no bitmap), leaving them permanently thumbnail-less in the gallery even
                     // though compositeToDocument renders their shapes perfectly well.
@@ -5719,6 +5731,8 @@ class EditorViewModel @Inject constructor(
                     val bytes = ImageUtils.bitmapToByteArray(thumb)
                     if (thumb !== composite) thumb.recycle()
                     composite.recycle()
+                    // Re-checked: the composite above can take long enough for a switch to land.
+                    if (_uiState.value.projectId != projectId) return@launch
                     val path = projectRepository.saveArtifact(projectId, "thumbnail.png", bytes)
                     projectRepository.updateProject {
                         if (it.id == projectId) it.copy(thumbnailUri = "file://$path".toUri()) else it
@@ -7404,6 +7418,8 @@ class EditorViewModel @Inject constructor(
             id = newId,
             name = if (isRoot) "${layer.name} Copy" else layer.name,
             parentId = parentId,
+            // A component id names exactly one main layer; the copy is a plain layer, not a second main.
+            componentId = null,
             bitmap = newBitmap,
             uri = newUri,
             heightMap = copiedHeight?.copyOf(),
@@ -12703,6 +12719,8 @@ class EditorViewModel @Inject constructor(
 
     /** Throws the warp away and puts the original pixels back. */
     fun onCancelWarp() {
+        // An in-flight resample would otherwise publish its warped bitmap over the restored original.
+        warpJob?.cancel()
         _uiState.value.activeLayerId?.let(::invalidateResident)
         val state = _uiState.value
         val layerId = state.activeLayerId
@@ -12949,10 +12967,13 @@ class EditorViewModel @Inject constructor(
         updateHistoryCounts()
         maybeBakeOldStrokes(layerId)
 
-        viewModelScope.launch(dispatchers.default) {
+        // Serialized behind the layer's other commits, from the pixels they published rather than the
+        // call-time bitmap, so two quick moves compound and an undo cancels a move still in flight.
+        launchLayerCommit(layerId) {
+            val base = publishedBitmap(layerId) ?: base
             val clipPath = SelectionMask.bitmapPath(
                 selection, layer.frame(base.width, base.height), layer.scale, layer.offset, layer.rotationZ,
-            ) ?: return@launch
+            ) ?: return@launchLayerCommit
             val d = SelectionMask.mapDelta(
                 delta, selection.canvasSize.width, selection.canvasSize.height,
                 layer.frame(base.width, base.height), layer.scale, layer.offset, layer.rotationZ,
@@ -19235,13 +19256,12 @@ class EditorViewModel @Inject constructor(
             onLoaded?.invoke()
             return
         }
-        val separatorIndex = compositeId.lastIndexOf(BRUSH_ASSET_ID_SEPARATOR)
-        val id = if (separatorIndex >= 0) compositeId.substring(0, separatorIndex) else compositeId
-        val assetIndex = if (separatorIndex >= 0) {
-            compositeId.substring(separatorIndex + BRUSH_ASSET_ID_SEPARATOR.length).toIntOrNull() ?: 0
-        } else {
-            0
+        val parsed = parseBrushAssetId(compositeId)
+        if (parsed == null) {
+            notify("Couldn't load that brush — it is no longer installed", NoticeKind.WARNING)
+            return
         }
+        val (id, assetIndex) = parsed
         // Manifest parsing + asset decoding both read from disk — do them off the main thread.
         viewModelScope.launch(dispatchers.io) {
             val runtime = loadInstalledBrushRuntime(id, assetIndex)
@@ -19365,6 +19385,9 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    private fun isLayerLinkedToBelow(layerId: String): Boolean =
+        _uiState.value.layers.firstOrNull { it.id == layerId }?.isLinked == true
+
     override fun onToggleLinkLayer(layerId: String) {
         // "Linked to below" is meaningless for the very bottom layer — nothing is below it to
         // link to. Without this guard, isLinked could be set true on it anyway, but
@@ -19378,8 +19401,11 @@ class EditorViewModel @Inject constructor(
         }
         pushHistory()
         val groupIds = getLinkedGroupIds(layerId)
-        val isPartToUnlink = groupIds.size > 1
-        
+        // Unlink only when this layer is itself linked to the one below. A group of size > 1 is not
+        // enough: a layer above can pull this one into a run (C linked to B), and tapping B must
+        // then link B to A, not dissolve C's link.
+        val isPartToUnlink = isLayerLinkedToBelow(layerId) && groupIds.size > 1
+
         updateUi { state ->
             val updatedLayers = state.layers.map { layer ->
                 if (isPartToUnlink) {

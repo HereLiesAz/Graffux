@@ -115,4 +115,18 @@ class LayerSelectionReducerTest {
         assertEquals(setOf("b", "c", "d"), out.selectedLayerIds)
         assertEquals("d", out.activeLayerId)
     }
+
+    @Test
+    fun `a range follows rail order, not the flat list, once a layer is reparented`() {
+        // Flat: a, g(group), b, c, with b and c inside g. Rail (top-first): a, g, c, b.
+        val layers = listOf(
+            Layer(id = "g", name = "g", type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP),
+            Layer(id = "a", name = "a"),
+            Layer(id = "b", name = "b", parentId = "g"),
+            Layer(id = "c", name = "c", parentId = "g"),
+        )
+        val s = reduce(EditorUiState(layers = layers, activeLayerId = "a"), EditorIntent.SelectLayerRange("a", "b"))
+        // Rail rows: [a, g, c, b]; a..b spans all four (the flat slice would give only a and b).
+        assertEquals(setOf("a", "g", "b", "c"), s.selectedLayerIds)
+    }
 }

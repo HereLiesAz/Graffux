@@ -103,15 +103,35 @@ internal object EditorReducer {
         }
     }
 
+    /**
+     * Layer ids in layers-rail order (ARCHITECTURE invariant 6): depth-first, top-first, each group
+     * immediately followed by its subtree. Mirrors `layerRailRows` (app), which feature/editor can't
+     * see; the flat list diverges from it once a layer has been reparented.
+     */
+    private fun railOrder(layers: List<Layer>): List<String> {
+        val ids = ArrayList<String>(layers.size)
+        val seen = HashSet<String>()
+        fun walk(parentId: String?) {
+            layers.filter { it.parentId == parentId && !it.isSurfaceViewImage }.asReversed().forEach {
+                if (!seen.add(it.id)) return@forEach
+                ids += it.id
+                if (it.isContainer) walk(it.id)
+            }
+        }
+        walk(null)
+        return ids
+    }
+
     private fun selectLayerRange(state: EditorUiState, fromId: String, toId: String): EditorUiState {
-        val from = state.layers.indexOfFirst { it.id == fromId }
-        val to = state.layers.indexOfFirst { it.id == toId }
+        val rows = railOrder(state.layers)
+        val from = rows.indexOf(fromId)
+        val to = rows.indexOf(toId)
         if (from < 0 || to < 0) return state
         // The anchor is selected first and stays first: it is the "first selected" layer whose axes a mixed
         // selection inherits (spec/3d-plane-layers.md, section 4); the rest follow in stack order.
         val range = LinkedHashSet<String>().apply {
             add(fromId)
-            state.layers.subList(minOf(from, to), maxOf(from, to) + 1).forEach { add(it.id) }
+            rows.subList(minOf(from, to), maxOf(from, to) + 1).asReversed().forEach { add(it) }
         }
         return state.copy(selectedLayerIds = range, activeLayerId = toId)
     }

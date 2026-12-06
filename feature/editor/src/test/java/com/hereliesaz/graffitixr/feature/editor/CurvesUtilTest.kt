@@ -74,4 +74,11 @@ class CurvesUtilTest {
             assertTrue("expected the falling half to be monotone after the peak", lut[i] >= lut[i + 1])
         }
     }
+
+    @Test
+    fun `an untouched identity curve maps every level to itself`() {
+        // Truncation (toInt) left ~70 float-error entries one level low, darkening the layer.
+        val lut = CurvesUtil.calculateAdjustmentCurve(listOf(pointF(0f, 0f), pointF(1f, 1f)))
+        for (i in 0..255) assertEquals("lut[$i]", i, lut[i])
+    }
 }

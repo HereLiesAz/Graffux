@@ -67,7 +67,9 @@ object CurvesUtil {
             val h01 = -2f * t3 + 3f * t2
             val h11 = t3 - t2
             val py = h00 * a[idx] + h10 * h[idx] * m[idx] + h01 * a[idx + 1] + h11 * h[idx] * m[idx + 1]
-            lut[i] = (py * 255).toInt().coerceIn(0, 255)
+            // Rounded, not truncated: float error leaves identity entries a hair under i, which
+            // truncation turns into i-1 and an untouched curve would darken the layer.
+            lut[i] = Math.round(py * 255f).coerceIn(0, 255)
         }
 
         return lut

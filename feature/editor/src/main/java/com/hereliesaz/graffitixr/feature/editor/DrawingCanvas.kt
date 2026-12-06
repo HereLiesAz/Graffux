@@ -74,6 +74,16 @@ fun DrawingCanvas(
     /** Every raw MotionEvent, before gesture handling (stroke-model training capture). */
     onRawMotionEvent: (MotionEvent) -> Unit = {},
 ) {
+    // Read through rememberUpdatedState: the gesture loop below is keyed on tool state only, so
+    // closures captured at its start (EditorScreen's activePlane, remembered on camera/layer keys)
+    // would otherwise keep serving the pre-pan/zoom camera.
+    val latestOnStrokeStart by rememberUpdatedState(onStrokeStart)
+    val latestOnStrokePoint by rememberUpdatedState(onStrokePoint)
+    val latestOnStrokeEnd by rememberUpdatedState(onStrokeEnd)
+    val latestOnStrokeCancel by rememberUpdatedState(onStrokeCancel)
+    val latestOnFillTap by rememberUpdatedState(onFillTap)
+    val latestOnBrushTap by rememberUpdatedState(onBrushTap)
+    val latestOnPickCloneSource by rememberUpdatedState(onPickCloneSource)
     val liquifyPoints = remember { mutableStateListOf<Offset>() }
     var liquifyPending by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -266,7 +276,7 @@ fun DrawingCanvas(
                     if (sprays) {
                         began = true
                         gate.strokeActive = true
-                        onStrokeStart(
+                        latestOnStrokeStart(
                             recordRealPoint(
                                 down.position, down.uptimeMillis, down.pressure, BrushContactPhase.TOUCHDOWN,
                             ),
@@ -283,7 +293,7 @@ fun DrawingCanvas(
 
                         if (event == null && sprays) {
                             // Held still: repeat the last position on the pen clock.
-                            onStrokePoint(recordRealPoint(last, android.os.SystemClock.uptimeMillis(), lastPressure))
+                            latestOnStrokePoint(recordRealPoint(last, android.os.SystemClock.uptimeMillis(), lastPressure))
                             continue
                         }
                         if (event == null) continue
@@ -295,7 +305,7 @@ fun DrawingCanvas(
                                 if (activeTool == Tool.LIQUIFY) {
                                     liquifyPoints.clear()
                                 }
-                                onStrokeCancel()
+                                latestOnStrokeCancel()
                             }
                             break
                         }
@@ -306,10 +316,10 @@ fun DrawingCanvas(
 
                         if (!change.pressed) {
                             when {
-                                pickingCloneSource -> onPickCloneSource(change.position)
-                                activeTool == Tool.FILL -> onFillTap(change.position, canvasSize)
+                                pickingCloneSource -> latestOnPickCloneSource(change.position)
+                                activeTool == Tool.FILL -> latestOnFillTap(change.position, canvasSize)
                                 began -> {
-                                    onStrokePoint(
+                                    latestOnStrokePoint(
                                         recordRealPoint(
                                             change.position,
                                             change.uptimeMillis,
@@ -322,12 +332,12 @@ fun DrawingCanvas(
                                         liquifyPoints.clear()
                                     }
                                     gate.strokeActive = false
-                                    onStrokeEnd()
+                                    latestOnStrokeEnd()
                                 }
-                                onBrushTap(change.position, change.uptimeMillis) -> Unit
+                                latestOnBrushTap(change.position, change.uptimeMillis) -> Unit
                                 else -> {
                                     gate.strokeActive = true
-                                    onStrokeStart(
+                                    latestOnStrokeStart(
                                         recordRealPoint(
                                             down.position,
                                             down.uptimeMillis,
@@ -336,7 +346,7 @@ fun DrawingCanvas(
                                         ),
                                         canvasSize,
                                     )
-                                    onStrokePoint(
+                                    latestOnStrokePoint(
                                         recordRealPoint(
                                             change.position,
                                             change.uptimeMillis,
@@ -345,7 +355,7 @@ fun DrawingCanvas(
                                         )
                                     )
                                     gate.strokeActive = false
-                                    onStrokeEnd()
+                                    latestOnStrokeEnd()
                                 }
                             }
                             break
@@ -360,7 +370,7 @@ fun DrawingCanvas(
                                 liquifyPoints.add(down.position)
                                 liquifyPending = emptyList()
                             }
-                            onStrokeStart(
+                            latestOnStrokeStart(
                                 recordRealPoint(
                                     down.position,
                                     down.uptimeMillis,
@@ -373,24 +383,24 @@ fun DrawingCanvas(
                                 if (activeTool == Tool.LIQUIFY) {
                                     liquifyPoints.add(hist.position)
                                 }
-                                onStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
+                                latestOnStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
                             }
                             if (activeTool == Tool.LIQUIFY) {
                                 liquifyPoints.add(change.position)
                             }
-                            onStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
+                            latestOnStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
                             change.consume()
                         } else if (began) {
                             change.historical.forEach { hist ->
                                 if (activeTool == Tool.LIQUIFY) {
                                     liquifyPoints.add(hist.position)
                                 }
-                                onStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
+                                latestOnStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
                             }
                             if (activeTool == Tool.LIQUIFY) {
                                 liquifyPoints.add(change.position)
                             }
-                            onStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
+                            latestOnStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
                             change.consume()
                         }
                     }

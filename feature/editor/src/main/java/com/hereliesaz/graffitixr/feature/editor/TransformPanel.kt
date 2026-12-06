@@ -95,6 +95,7 @@ fun TransformPanel(
                         activeLayer.rotationX, activeLayer.rotationY, activeLayer.rotationZ,
                     )
                 },
+                allowNegative = true,
                 modifier = Modifier.weight(1f),
             )
             NumberField(
@@ -107,6 +108,7 @@ fun TransformPanel(
                         activeLayer.rotationX, activeLayer.rotationY, activeLayer.rotationZ,
                     )
                 },
+                allowNegative = true,
                 modifier = Modifier.weight(1f),
             )
         }
