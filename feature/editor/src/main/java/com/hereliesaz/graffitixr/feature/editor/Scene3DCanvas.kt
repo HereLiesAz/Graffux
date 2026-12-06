@@ -120,6 +120,9 @@ internal fun ModelPaintCanvas(actions: ModelPaintActions, uiState: EditorUiState
                     fun world(p: Offset) = CanvasHitTest.screenToWorld(p, st.viewportOffset, st.viewportZoom, st.viewportRotation)
                     var painting = actions.start(world(down.position))
                     if (painting) down.consume()
+                    // try/finally: a cancelled pointer scope throws out of awaitPointerEvent; the
+                    // stroke begun above must still end.
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
                         val pressed = event.changes.filter { it.pressed }
@@ -135,7 +138,9 @@ internal fun ModelPaintCanvas(actions: ModelPaintActions, uiState: EditorUiState
                             change.consume()
                         }
                     }
-                    if (painting) actions.end()
+                    } finally {
+                        if (painting) actions.end()
+                    }
                 }
             },
     )
@@ -265,6 +270,9 @@ internal fun Scene3DCanvas(
                     if (drawing) sample(down.position, down.pressure)
                     if (erasing) erase(down.position)
                     var navigated = false
+                    // try/finally: on a cancelled scope the live curve is still committed and the
+                    // draft preview cleared, as on a normal lift.
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
                         val pressed = event.changes.filter { it.pressed }
@@ -282,7 +290,9 @@ internal fun Scene3DCanvas(
                             erasing -> { erase(change.position); change.consume() }
                         }
                     }
-                    if (drawing) commit()
+                    } finally {
+                        if (drawing) commit()
+                    }
                 }
             },
     )

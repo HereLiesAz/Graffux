@@ -35,18 +35,32 @@ internal class PoseDragSession private constructor(
     /** Nothing has changed yet. */
     val isIdle: Boolean get() = drag.isIdentity
 
-    /** Pushes the one undo entry of this drag, now, before any pose is written. */
+    /**
+     * Pushes the one undo entry of this drag, now, before any pose is written. [push] must set the redo stack aside
+     * ([EditHistory.pushPropertyAside]), so a drag that is then cancelled ([dropEntry]) gets Redo back and one that is
+     * kept ([commitEntry]) discards it, as any edit does.
+     */
     fun pushEntry(push: () -> Boolean, history: EditHistory) {
         pushed = push()
         undoCountAfterPush = history.undoCount
     }
 
-    /** Takes that entry back off the undo stack (when it is still the newest), so the drag leaves none. */
+    /**
+     * Takes that entry back off the undo stack (when it is still the newest), so the drag leaves none, and gives
+     * back the redo stack the push set aside: a drag that changed nothing must leave history exactly as it found it.
+     */
     fun dropEntry(history: EditHistory, updateCounts: () -> Unit) {
         if (pushed && history.undoCount == undoCountAfterPush) {
             history.dropTopUndo()
-            updateCounts()
         }
+        history.restoreAsideRedo()
+        updateCounts()
+        pushed = false
+    }
+
+    /** The drag is kept: its undo entry stands and the redo stack set aside at the push is gone for good. */
+    fun commitEntry(history: EditHistory) {
+        history.commitAside()
         pushed = false
     }
 

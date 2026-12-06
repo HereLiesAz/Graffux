@@ -243,9 +243,12 @@ internal object MaterialStateCodec {
         else -> VALID_FLAGS_V1
     }
 
+    /** Refuses what [readSlotTable] would reject, so a save can't write a board file that never reloads. */
     private fun writeSlotTable(out: DataOutputStream, slots: List<SlotEntry>) {
+        require(slots.size <= MAX_SLOTS) { "Invalid board slot count ${slots.size}" }
         out.writeInt(slots.size)
         for (slot in slots) {
+            require(slot.pigmentId.length <= MAX_ID) { "Slot id too long" }
             out.writeUTF(slot.pigmentId)
             out.writeInt(slot.dataVersion)
         }

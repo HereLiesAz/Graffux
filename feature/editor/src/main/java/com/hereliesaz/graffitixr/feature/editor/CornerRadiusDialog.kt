@@ -19,7 +19,8 @@ import kotlin.math.roundToInt
  * Sets the corner radius for the active vector layer's rectangle shapes. Seeded from
  * [currentRadius]. No Apply button: dragging the slider only updates the local preview, and
  * [onApply] fires once — with the final value, clamped per-shape to half the shorter side by the
- * view model — when the window closes. Closing the dialog (however it closes) *is* applying it.
+ * view model — when the window closes. Closing the dialog (however it closes) *is* applying it,
+ * unless the value was left at its (clamped) seed, which applies nothing.
  */
 @Composable
 fun CornerRadiusDialog(
@@ -27,9 +28,11 @@ fun CornerRadiusDialog(
     onApply: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var radius by remember { mutableFloatStateOf(currentRadius.coerceIn(0f, 200f)) }
+    val seed = currentRadius.coerceIn(0f, 200f)
+    var radius by remember { mutableFloatStateOf(seed) }
 
-    ToolSurface(kind = SurfaceKind.VALUE, title = "Corner radius", onDismiss = { onApply(radius); onDismiss() }) {
+    // Applies only a value the user moved: dismissing untouched must not write the clamped seed back.
+    ToolSurface(kind = SurfaceKind.VALUE, title = "Corner radius", onDismiss = { if (radius != seed) onApply(radius); onDismiss() }) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(if (radius < 0.5f) "Square corners" else "${radius.roundToInt()} px")
             Slider(

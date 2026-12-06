@@ -25,7 +25,8 @@ import com.hereliesaz.graffitixr.design.theme.Gx
  * [isLine] hides the height field, since a line's height is ignored (its width is its length). No
  * Apply button: typing only updates the local fields, and [onConfirm] fires once — with whatever
  * last parsed, falling back to the seeded value for a field left empty or mid-edit — when the
- * window closes. Closing the dialog (however it closes) *is* applying it.
+ * window closes. Closing the dialog (however it closes) *is* applying it, except that fields left
+ * as seeded confirm nothing ([shapeSizeToConfirm]).
  */
 @Composable
 fun ShapeSizeDialog(
@@ -39,9 +40,7 @@ fun ShapeSizeDialog(
     var heightText by remember { mutableStateOf(currentHeight.toInt().toString()) }
 
     fun confirmAndDismiss() {
-        val w = widthText.toFloatOrNull() ?: currentWidth
-        val h = if (isLine) currentHeight else (heightText.toFloatOrNull() ?: currentHeight)
-        onConfirm(w, h)
+        shapeSizeToConfirm(widthText, heightText, isLine, currentWidth, currentHeight)?.let { (w, h) -> onConfirm(w, h) }
         onDismiss()
     }
 
@@ -76,4 +75,25 @@ fun ShapeSizeDialog(
             }
         }
     }
+}
+
+/**
+ * What closing [ShapeSizeDialog] confirms, or null when nothing changed. The fields are seeded with
+ * the truncated size (`150.7` shows as "150"), so untouched fields must confirm nothing rather than
+ * write the truncated value back; a field left empty or mid-edit falls back to its current value.
+ */
+internal fun shapeSizeToConfirm(
+    widthText: String,
+    heightText: String,
+    isLine: Boolean,
+    currentWidth: Float,
+    currentHeight: Float,
+): Pair<Float, Float>? {
+    val widthTouched = widthText != currentWidth.toInt().toString()
+    val heightTouched = !isLine && heightText != currentHeight.toInt().toString()
+    if (!widthTouched && !heightTouched) return null
+    // An untouched dimension keeps its exact seed (the field shows it truncated).
+    val w = if (widthTouched) widthText.toFloatOrNull() ?: currentWidth else currentWidth
+    val h = if (heightTouched) heightText.toFloatOrNull() ?: currentHeight else currentHeight
+    return w to h
 }

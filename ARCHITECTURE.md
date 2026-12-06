@@ -790,3 +790,12 @@ reproduce a loaded paintbrush, and specifies the extensions, a painter's brush s
 packs) and a physical palette that would close the gaps. It is partly built: see its "Build status" for what is and is not on `main`. It extends the
 contract in `spec/stroke-program.md` and keeps the "colour is not medium" and "renderers consume
 resolved geometry" rules.
+
+## Editor async/gesture rules (GLEE slice 3, Tier B)
+
+- A destructive async edit pushes its history entry where the result lands, never up front; pixel-replacing ops drop that layer's Draw entries (`EditHistory.dropLayerDraws`).
+- A cancelled Move/Transform drag restores the redo stack it set aside (`pushPropertyAside` / `PoseDragSession`).
+- Gesture begin/end pairs sit in try/finally (`gestureBracket` where the start is unconditional).
+- Clamps that can receive NaN use `coerceInFinite`.
+- Region export crops are measured against the region rectangle, not the padded raster. The display-sized PNG world vs the design-canvas world is intentional.
+- Color Smudge charge decay follows arc length; typing in text edit coalesces into one undo step per burst.
