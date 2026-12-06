@@ -36,9 +36,8 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// Read-only: unlike app/build.gradle.kts, this does NOT increment versionPatch/versionBuild — a
-// desktop packaging pass has no business advancing the shared version counter the Android release
-// pipeline owns. It just reports whatever MAJOR.MINOR.PATCH is currently committed, so a `.deb`'s
+// Read-only: nothing in the build writes version.properties (the release workflows own it) — a
+// desktop packaging pass has no business advancing the shared version counter. It just reports whatever MAJOR.MINOR.PATCH is currently committed, so a `.deb`'s
 // `dpkg -s`/an `.msi`'s "Programs and Features" entry names the same release the APK does instead
 // of a permanently-stale placeholder.
 val versionProps = Properties().apply {

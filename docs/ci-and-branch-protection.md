@@ -17,8 +17,8 @@ setting that only the repository owner can apply.
 | `report-failure` | failed build | `issues: write` | no |
 
 Every checkout uses `persist-credentials: false`. `app/google-services.json` is written only for a
-push to `main`. Only `main` writes the Gradle cache. A push to `main` queues behind the previous run
-instead of cancelling it, so a release is never interrupted between its steps.
+push to `main`. Only `main` writes the Gradle cache. The Worker's smart-cancel makes no exception for `main`: an older `main` run of the same
+workflow that is still pending, or under half its historical duration, is cancelled when a newer push arrives.
 
 ## Rolling debug release
 
