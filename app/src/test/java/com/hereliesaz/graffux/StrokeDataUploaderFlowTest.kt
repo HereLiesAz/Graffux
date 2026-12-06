@@ -73,6 +73,25 @@ class StrokeDataUploaderFlowTest {
         assertEquals(0, pending())
     }
 
+    @Test fun `a 415 or 413 sets the file aside instead of deleting it`() = runBlocking {
+        for (code in listOf(415, 413)) {
+            start0()
+            status = code
+            assertEquals(0, uploader().uploadPending())
+            assertEquals("$code leaves nothing pending", 0, pending())
+            assertEquals("$code keeps the file", 1, StrokeDataStore.get(context).allFiles().size)
+            assertTrue(StrokeDataStore.get(context).allFiles().single().name.endsWith(".rejected"))
+        }
+    }
+
+    /** Resets the store and records one closed file, as [start] does. */
+    private fun start0() {
+        val store = StrokeDataStore.get(context)
+        store.purgeAll()
+        store.append(JSONObject().put("type", "stroke")) { JSONObject().put("schema", 4) }
+        store.closeSession()
+    }
+
     @Test fun `a 201 uploads and deletes`() = runBlocking {
         status = 201
         assertEquals(1, uploader().uploadPending())
