@@ -407,4 +407,11 @@ class SurfaceHullTest {
         }
         assertNull(SurfaceHull.of(cube)!!.pointAt(SurfaceView.FRONT, -5000f, -5000f))
     }
+
+    @Test
+    fun `a zero sweep is rejected rather than extruded along +Z`() {
+        val zero = front(rect(100f, 100f)).copy(sweepX = 0f, sweepY = 0f, sweepZ = 0f)
+        assertNull(SurfaceHull.of(zero))
+        assertNotNull(SurfaceHull.of(front(rect(100f, 100f))))
+    }
 }

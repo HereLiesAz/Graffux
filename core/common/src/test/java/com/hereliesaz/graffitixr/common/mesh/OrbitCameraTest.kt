@@ -167,4 +167,22 @@ class OrbitCameraTest {
             assertTrue("scale=$scale: model must fit inside the frustum", cam.far > cam.distance)
         }
     }
+
+    @Test
+    fun `framing a model larger than the distance clamp keeps its front face inside the near plane`() {
+        val mesh = meshSpanning(5000f)
+        val cam = OrbitCamera.framing(mesh)
+        val front = cam.distance - mesh.radius()
+        assertTrue("near=${cam.near} must reach the front face at $front", cam.near <= front)
+        assertTrue(cam.far > cam.distance + mesh.radius())
+    }
+
+    @Test
+    fun `non-finite input leaves the camera as it was`() {
+        val cam = OrbitCamera(distance = 4f, yaw = 0.3f, pitch = 0.2f)
+        assertEquals(cam, cam.dolly(Float.NaN))
+        assertEquals(cam, cam.orbit(Float.NaN, 0f))
+        assertEquals(cam, cam.orbit(0f, Float.POSITIVE_INFINITY))
+        assertEquals(cam, cam.pan(Float.NaN, 1f))
+    }
 }

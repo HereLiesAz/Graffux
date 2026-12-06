@@ -156,4 +156,13 @@ class NearestEdgeTest {
         val photoOnly = NearestEdge.depth(NearestEdge.outlines(listOf(photo), w, h) { true }, cam)!!
         assertEquals(minOf(reliefOnly, photoOnly), both, eps)
     }
+
+    @Test(timeout = 5_000)
+    fun `a layer parented to itself or in a parent cycle does not hang the visibility walk`() {
+        val self = layer("a").copy(parentId = "a")
+        outlines(listOf(self))
+        val a = layer("a").copy(parentId = "b")
+        val b = layer("b").copy(parentId = "a")
+        outlines(listOf(a, b))
+    }
 }

@@ -68,4 +68,10 @@ class SerializersTest {
         val deserialized = json.decodeFromString(BlendModeSerializer, unknownJson)
         assertEquals(BlendMode.SrcOver, deserialized)
     }
+
+    @Test
+    fun `OffsetSerializer reads non-finite components as zero`() {
+        assertEquals(Offset.Zero, json.decodeFromString(OffsetSerializer, "\"NaN,Infinity\""))
+        assertEquals(Offset.Zero, json.decodeFromString(OffsetSerializer, "\"1.0,-Infinity\""))
+    }
 }

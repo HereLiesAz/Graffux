@@ -116,4 +116,28 @@ class StrokeStabilizerTest {
         val first = s.stabilize(Offset(0f, 0f), level = 90, algorithm = StabilizerAlgorithm.STREAMLINE)
         assertEquals(Offset(0f, 0f), first)
     }
+
+    @Test
+    fun `lowering the level mid-stroke shrinks the averaging window`() {
+        val s = StrokeStabilizer()
+        for (i in 0..29) {
+            s.stabilize(Offset(i.toFloat(), 0f), level = 100, algorithm = StabilizerAlgorithm.STABILIZATION)
+        }
+        // Level 10 keeps two points: the weighted mean of x=29 (weight 1) and x=30 (weight 2).
+        val out = s.stabilize(Offset(30f, 0f), level = 10, algorithm = StabilizerAlgorithm.STABILIZATION)
+        assertEquals((29f + 2 * 30f) / 3f, out.x, 1e-4f)
+    }
+
+    @Test
+    fun `a level above 100 does not widen the window past level 100`() {
+        val a = StrokeStabilizer()
+        val b = StrokeStabilizer()
+        var outA = Offset.Zero
+        var outB = Offset.Zero
+        for (i in 0..39) {
+            outA = a.stabilize(Offset(i.toFloat(), 0f), level = 100, algorithm = StabilizerAlgorithm.STABILIZATION)
+            outB = b.stabilize(Offset(i.toFloat(), 0f), level = 500, algorithm = StabilizerAlgorithm.STABILIZATION)
+        }
+        assertEquals(outA, outB)
+    }
 }

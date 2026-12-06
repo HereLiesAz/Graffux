@@ -55,7 +55,7 @@ object OutlineAssist {
      * finger input.
      */
     data class Config(
-        /** A stroke whose path length or bounding diagonal is below this (canvas px) is returned unchanged. */
+        /** A stroke whose raw path length or bounding diagonal is below this (canvas px) is returned unchanged. */
         val minSizePx: Double = 12.0,
         /** The ends of a stroke are "meeting" when their gap is at most this fraction of the path length. */
         val closeGapFraction: Double = 0.12,
@@ -93,7 +93,7 @@ object OutlineAssist {
         val squareAspectTolerance: Double = 0.12,
         /** A triangle whose sides differ by at most this fraction of their mean is equilateral. */
         val equalSideTolerance: Double = 0.10,
-        /** A closed stroke is an ellipse when its mean radial deviation from the fitted ellipse is at most this (relative radius). */
+        /** A closed stroke is an ellipse when its root-mean-square radial deviation from the fitted ellipse is at most this (relative radius). */
         val ellipseFitTolerance: Double = 0.05,
         /** An ellipse whose axes differ by at most this fraction of the longer is a circle. */
         val circleAspectTolerance: Double = 0.12,
@@ -103,7 +103,7 @@ object OutlineAssist {
         val polygonMinSides: Int = 5,
         /** Most sides of a regular polygon recognised this way (more look like a circle). */
         val polygonMaxSides: Int = 8,
-        /** The cleaned closed outline starts at the stroke's first point; within this fraction of the diagonal of a vertex it starts on that vertex. */
+        /** The cleaned closed outline starts at the stroke's first point; within this fraction of the reduced scale `d` (the diagonal, or less for a thin shape) of a vertex it starts on that vertex. */
         val startSnapFraction: Double = 0.01,
         /** An elongated ellipse also gets this many vertices spaced evenly in direction, so its tips are round. */
         val ellipseTipSteps: Int = 72,

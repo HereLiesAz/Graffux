@@ -20,14 +20,15 @@ private const val I32_BYTES = 4
 /**
  * Executes a WASM module within an isolated Chicory sandbox.
  * No ambient authority — the guest gets nothing beyond the capability-gated host functions bound
- * in [bindCapabilities], never filesystem/network/process access. [run] also bounds how long a
- * single invocation may run (see [runSandboxBounded]) and memory is capped at
+ * in [bindCapabilities], never filesystem/network/process access. Construction (which runs the module's
+ * start function) and [run] both bound how long guest code may run (see [runSandboxBounded]) and memory is capped at
  * [MAX_GUEST_MEMORY_PAGES] regardless of what the module itself declares as its own maximum.
  */
 class WasmSandbox(
     wasmBytes: InputStream,
     host: AzphaltSandboxHost,
-    grantedCapabilities: Set<String> = emptySet()
+    grantedCapabilities: Set<String> = emptySet(),
+    private val executionTimeoutMs: Long = SANDBOX_EXECUTION_TIMEOUT_MS,
 ) {
     private val instance: Instance
 
@@ -56,13 +57,15 @@ class WasmSandbox(
             val declaredInitialPages = section.getMemory(0).limits().initialPages()
             builder.withMemoryLimits(MemoryLimits(declaredInitialPages, MAX_GUEST_MEMORY_PAGES))
         }
-        instance = builder.build()
+        // build() runs the module's start function, which is guest code: bounded like [run], so a start function
+        // that never returns cannot pin the caller's thread.
+        instance = runSandboxBounded(timeoutMs = executionTimeoutMs, onTimeout = this.host::revoke) { builder.build() }
     }
 
     /**
      * Invokes the module's per-invocation entry point, if it declares one under the conventional
      * "run" export (mirrors JsSandbox.eval() for the JS runtime). A module that relies solely on
-     * WASM start-section side effects during instantiation — already run by
+     * WASM start-section side effects during instantiation — already run (bounded) by
      * Instance.builder().build() above — exports nothing here; the azphalt spec doesn't mandate a
      * "run" export, so a missing one is a no-op rather than a hard failure.
      */
@@ -75,7 +78,7 @@ class WasmSandbox(
         // Bounded: see SandboxExecution.kt. Without this, a guest `run` export that never
         // returns (an infinite loop is one WASM instruction) pins a thread forever with no way
         // to cancel it — this class had no execution-time bound of any kind before.
-        runSandboxBounded(onTimeout = this.host::revoke) { entry.apply() }
+        runSandboxBounded(timeoutMs = executionTimeoutMs, onTimeout = this.host::revoke) { entry.apply() }
     }
 
     private fun bindParamFunctions() {

@@ -61,7 +61,7 @@ data class ReliefSurface(
     val heights: FloatArray = decode(heightData)
 
     val isValid: Boolean
-        get() = cols >= 2 && rows >= 2 && heights.size == cols * rows &&
+        get() = cols >= 2 && rows >= 2 && heights.size.toLong() == cols.toLong() * rows &&
             left.isFinite() && top.isFinite() && spanU.isFinite() && spanU > 0f && spanT.isFinite() && spanT > 0f &&
             photoWidth > 0 && photoHeight > 0 && displacement.isFinite() && displacement >= 0f
 

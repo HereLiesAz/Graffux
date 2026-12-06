@@ -44,17 +44,22 @@ data class OrbitCamera(
      * view direction becomes parallel to the up vector and the look-at basis collapses, so the
      * clamp is what keeps the camera from flipping over at the top of a drag.
      */
-    fun orbit(deltaYaw: Float, deltaPitch: Float): OrbitCamera = copy(
-        yaw = yaw + deltaYaw,
-        pitch = (pitch + deltaPitch).coerceIn(-MAX_PITCH, MAX_PITCH),
-    )
+    fun orbit(deltaYaw: Float, deltaPitch: Float): OrbitCamera =
+        if (!deltaYaw.isFinite() || !deltaPitch.isFinite()) this else copy(
+            yaw = yaw + deltaYaw,
+            pitch = (pitch + deltaPitch).coerceIn(-MAX_PITCH, MAX_PITCH),
+        )
 
     /**
      * Dollies in or out by a pinch [factor]. Multiplicative so each pinch feels the same at any
      * distance, and floored above zero so the camera can't land on the target and invert.
      */
     fun dolly(factor: Float): OrbitCamera =
-        copy(distance = (distance / factor.coerceAtLeast(1e-3f)).coerceIn(MIN_DISTANCE, MAX_DISTANCE))
+        if (!factor.isFinite()) {
+            this
+        } else {
+            copy(distance = (distance / factor.coerceAtLeast(1e-3f)).coerceIn(MIN_DISTANCE, MAX_DISTANCE))
+        }
 
     /**
      * Slides the target across the view plane. The pan is expressed in the camera's own right/up
@@ -62,6 +67,7 @@ data class OrbitCamera(
      * you're up close or far out.
      */
     fun pan(dx: Float, dy: Float): OrbitCamera {
+        if (!dx.isFinite() || !dy.isFinite()) return this
         val forward = normalize(sub(target, eye()))
         val right = normalize(cross(forward, WORLD_UP))
         val up = cross(right, forward)
@@ -111,18 +117,19 @@ data class OrbitCamera(
         fun framing(mesh: Mesh, fovYDegrees: Float = 45f): OrbitCamera {
             val radius = mesh.radius()
             val halfFov = fovYDegrees * PI.toFloat() / 360f
-            val distance = (radius / tan(halfFov)) * FRAMING_MARGIN
+            val distance = ((radius / tan(halfFov)) * FRAMING_MARGIN).coerceAtMost(MAX_DISTANCE)
             return OrbitCamera(
                 target = mesh.center(),
                 // Deliberately NOT clamped to a framing-sized floor: the distance a model needs is
                 // proportional to its own radius, so any absolute minimum would push the camera too
                 // far out for a small model and frame it wrongly. MIN_DISTANCE exists to stop
                 // interactive dolly reaching the target, which is a different concern.
-                distance = distance.coerceAtMost(MAX_DISTANCE),
+                distance = distance,
                 fovYDegrees = fovYDegrees,
                 // Near/far bracket the model rather than using fixed values: a huge model would
                 // clip through a 1000-unit far plane, and a tiny one would z-fight against a
-                // near plane that's too far forward.
+                // near plane that's too far forward. Both use the clamped distance the camera really sits at,
+                // so a model larger than the clamp is not clipped by planes computed for a farther camera.
                 near = (distance - radius * 2f).coerceAtLeast(radius * 0.01f),
                 far = distance + radius * 4f,
             )

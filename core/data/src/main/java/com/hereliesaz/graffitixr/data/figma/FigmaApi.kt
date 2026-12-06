@@ -85,7 +85,7 @@ class FigmaException(message: String) : Exception(message)
 
 /**
  * Read-only Figma client. [httpGet] takes `(url, headers)` and returns the response body, exactly
- * like [ExtensionRepository.httpGetString] — so the repository supplies the real transport and tests
+ * like `FigmaRepository.httpGetString` — so the repository supplies the real transport and tests
  * supply a canned one.
  */
 class FigmaClient(

@@ -230,4 +230,44 @@ class PsdReaderTest {
         assertEquals(BlendMode.Plus, PsdReader.blendKeyToMode("lddg"))
         assertEquals(BlendMode.SrcOver, PsdReader.blendKeyToMode("????")) // unknown => normal
     }
+
+    @Test
+    fun mergedRleImage_withMoreChannelsThanComposed_readsTheWholeCountTable() {
+        // Five channels, one 2x1 row each: the count table holds 5 entries, not the 4 that are composed.
+        val bytes = ByteArrayOutputStream().apply {
+            w(header(2, 1, channels = 5))
+            w(be32(0)); w(be32(0)) // colour mode data + image resources
+            w(be32(0))             // no layers
+            w(be16(1))             // merged compression = RLE
+            repeat(5) { w(be16(3)) } // count table: 5 channels x 1 row
+            // R, G, B, A, extra
+            for (v in listOf(10, 20, 30, 255, 99)) { write(0x01); write(v); write(minOf(v + 1, 255)) }
+        }.toByteArray()
+        val l = PsdReader.read(bytes).layers.single()
+        assertEquals(0xFF0A141E.toInt(), l.pixel(0, 0))
+        assertEquals(0xFF0B151F.toInt(), l.pixel(1, 0))
+    }
+
+    @Test
+    fun lengthFieldOfTwoToThe31OrMore_isRejectedNotWrappedNegative() {
+        val bytes = ByteArrayOutputStream().apply {
+            w(header(2, 2))
+            w(be32(0)); w(be32(0))
+            w(be32(-1)) // layer-and-mask length 0xFFFFFFFF
+        }.toByteArray()
+        try {
+            PsdReader.read(bytes); throw AssertionError("expected PsdFormatException")
+        } catch (e: PsdFormatException) { /* expected */ }
+    }
+
+    @Test
+    fun hugeDeclaredCanvasInATinyFile_isRejectedBeforeAllocating() {
+        val bytes = ByteArrayOutputStream().apply {
+            w(header(30000, 30000))
+            w(be32(0)); w(be32(0)); w(be32(0))
+            w(be16(0)) // merged compression = raw, with no pixels behind it
+        }.toByteArray()
+        // The merged image cannot fit the ~100 bytes: an empty document, with no 900 MB plane allocated first.
+        assertTrue(PsdReader.read(bytes).layers.isEmpty())
+    }
 }

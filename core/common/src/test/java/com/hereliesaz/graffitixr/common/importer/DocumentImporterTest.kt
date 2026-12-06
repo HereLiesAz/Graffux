@@ -70,4 +70,12 @@ class DocumentImporterTest {
 
     private fun ByteArrayOutputStreamBytes(block: ByteWriter.() -> Unit): ByteArray =
         ByteWriter().apply(block).out.toByteArray()
+
+    @Test
+    fun detect_trustsMagicOverAMisleadingExtension() {
+        val png = bytes(0x89, 0x50, 0x4E, 0x47)
+        assertEquals(DocumentFormat.IMAGE, DocumentImporter.detect("photo.psd", png))
+        assertEquals(DocumentFormat.IMAGE, DocumentImporter.detect("scan.pdf", png))
+        assertEquals(DocumentFormat.PDF, DocumentImporter.detect("a.psd", bytes(0x25, 0x50, 0x44, 0x46)))
+    }
 }

@@ -58,8 +58,13 @@ object FrameOps {
 
     /** The name a new frame gets: "Frame N", one past the highest N already used. */
     fun nextName(layers: List<Layer>): String {
-        val used = layers.mapNotNull { l -> l.name.removePrefix("Frame ").toIntOrNull()?.takeIf { l.isFrame } }
-        return "Frame ${(used.maxOrNull() ?: 0) + 1}"
+        val used = layers.mapNotNull { l ->
+            // Only names of the form "Frame N" count; a frame renamed "7" has not used number 7.
+            l.name.takeIf { l.isFrame && it.startsWith("Frame ") }
+                ?.removePrefix("Frame ")?.toIntOrNull()?.takeIf { it > 0 }
+        }
+        // Long: "Frame 2147483647" must not overflow the next name.
+        return "Frame ${(used.maxOrNull()?.toLong() ?: 0L) + 1L}"
     }
 
     /**

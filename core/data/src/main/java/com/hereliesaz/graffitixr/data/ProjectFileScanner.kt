@@ -202,6 +202,9 @@ class ProjectFileScanner @Inject constructor(
             var entry = zis.nextEntry
             while (entry != null && state.wantsMore()) {
                 peekEntry(zis, entry, state)
+                // Not closeEntry(): it inflates whatever is left of the entry with no bound, so a deflate bomb
+                // would stall the scan. Drain the rest in chunks against the inflate budget instead.
+                if (!state.drain(zis)) break
                 zis.closeEntry()
                 entry = zis.nextEntry
             }
@@ -216,6 +219,32 @@ class ProjectFileScanner @Inject constructor(
         var visitedManifest = false
         var walked = 0
         var skippedBytes = 0L
+        var inflatedBytes = 0L
+
+        /** Skips up to the inflate budget of the current entry; the bytes skipped. */
+        fun skip(zis: ZipInputStream): Long {
+            var total = 0L
+            while (true) {
+                val n = zis.skip(SKIP_CHUNK).coerceAtLeast(0L)
+                if (n == 0L) return total
+                total += n
+                inflatedBytes += n
+                if (inflatedBytes > MAX_PEEK_INFLATE_BYTES) return total
+            }
+        }
+
+        /**
+         * Skips the rest of the current entry, counting it against [MAX_PEEK_INFLATE_BYTES]. False once that budget is
+         * spent mid-entry: the scan stops there, with whatever it already has, rather than inflate a bomb.
+         */
+        fun drain(zis: ZipInputStream): Boolean {
+            while (true) {
+                val n = zis.skip(SKIP_CHUNK).coerceAtLeast(0L)
+                if (n == 0L) return true // ZipInputStream.skip returns 0 at the end of the entry
+                inflatedBytes += n
+                if (inflatedBytes > MAX_PEEK_INFLATE_BYTES) return false
+            }
+        }
 
         fun wantsMore(): Boolean {
             val done = visitedThumbnail && visitedManifest
@@ -223,7 +252,7 @@ class ProjectFileScanner @Inject constructor(
             // isn't there once the manifest is in hand and the archive has made us wade through
             // more than the budget.
             val overBudget = visitedManifest && skippedBytes > MAX_PEEK_SKIP_BYTES
-            return !done && !overBudget && walked++ < MAX_PEEK_ENTRIES
+            return !done && !overBudget && inflatedBytes <= MAX_PEEK_INFLATE_BYTES && walked++ < MAX_PEEK_ENTRIES
         }
     }
 
@@ -240,7 +269,7 @@ class ProjectFileScanner @Inject constructor(
                     ?.let(::projectNameFromJson)
                 state.visitedManifest = true
             }
-            else -> state.skippedBytes += zis.skip(Long.MAX_VALUE).coerceAtLeast(0L)
+            else -> state.skippedBytes += state.skip(zis)
         }
     }
 
@@ -274,6 +303,9 @@ class ProjectFileScanner @Inject constructor(
         const val MAX_DEPTH = 4
         const val MAX_PEEK_ENTRIES = 2_000
         const val MAX_PEEK_SKIP_BYTES = 4L * 1024 * 1024
+        /** The most the whole scan inflates and throws away; one deflate bomb costs this, not its full size. */
+        const val MAX_PEEK_INFLATE_BYTES = 256L * 1024 * 1024
+        private const val SKIP_CHUNK = 64L * 1024
         const val MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024
         const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
     }

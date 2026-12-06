@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.common.mesh
 
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -281,11 +282,18 @@ object ObjParser {
             val x = vertices[v + n]
             val y = vertices[v + n + 1]
             val z = vertices[v + n + 2]
-            val len = sqrt(x * x + y * y + z * z)
-            if (len > 1e-6f) {
-                vertices[v + n] = x / len
-                vertices[v + n + 1] = y / len
-                vertices[v + n + 2] = z / len
+            // Scale-free: the accumulated cross products are ~2x triangle area, so an absolute length
+            // threshold would flatten the normals of a small-triangle model. Divide by the largest component
+            // first, so only a genuinely zero (or non-finite) sum falls through to the fallback.
+            val m = maxOf(abs(x), abs(y), abs(z))
+            if (m > 0f && m.isFinite()) {
+                val nx = x / m
+                val ny = y / m
+                val nz = z / m
+                val len = sqrt(nx * nx + ny * ny + nz * nz)
+                vertices[v + n] = nx / len
+                vertices[v + n + 1] = ny / len
+                vertices[v + n + 2] = nz / len
             } else {
                 // A degenerate or unreferenced vertex has no meaningful normal; point it up so it
                 // shades as something rather than as a black hole.

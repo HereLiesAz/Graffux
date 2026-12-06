@@ -232,4 +232,15 @@ class FrameOpsTest {
         assertEquals("f", FrameOps.labelAt(listOf(f), Offset(60f, -105f), labelHeight = 16f, labelWidth = 80f)?.id)
         assertNull(FrameOps.labelAt(listOf(f), Offset(-90f, -55f), labelHeight = 16f, labelWidth = 80f))
     }
+
+    @Test
+    fun `a frame renamed to a bare number does not use that number`() {
+        assertEquals("Frame 1", FrameOps.nextName(listOf(frame("a", 0f, 0f, 1f, 1f).copy(name = "7"))))
+    }
+
+    @Test
+    fun `the name after the largest Int does not overflow`() {
+        val layers = listOf(frame("a", 0f, 0f, 1f, 1f).copy(name = "Frame 2147483647"))
+        assertEquals("Frame 2147483648", FrameOps.nextName(layers))
+    }
 }

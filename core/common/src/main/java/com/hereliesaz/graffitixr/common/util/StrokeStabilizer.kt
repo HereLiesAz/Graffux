@@ -113,10 +113,11 @@ class StrokeStabilizer {
     private fun movingAverage(rawPoint: Offset, level: Int): Offset {
         // History capacity scales with level, up to 20 points. At least 2: a capacity of 1 returns
         // the raw point, which made levels 1-9 do nothing.
-        val capacity = (level / 100f * 20).toInt().coerceAtLeast(2)
+        val capacity = (level.coerceIn(0, 100) / 100f * 20).toInt().coerceAtLeast(2)
 
         history.add(rawPoint)
-        if (history.size > capacity) {
+        // A while, not an if: the level can drop mid-stroke, and the window must then shrink to the new capacity.
+        while (history.size > capacity) {
             history.removeAt(0)
         }
 
