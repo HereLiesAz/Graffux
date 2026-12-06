@@ -45,6 +45,15 @@ class StrokeDataStore private constructor(context: Context) {
     fun pending(): List<File> = dir.listFiles { f -> f.name.endsWith(DONE_SUFFIX) }
         ?.sortedBy { it.name }.orEmpty()
 
+    /**
+     * Sets a closed file aside after the relay refused it for its content (413/415), so it stops being
+     * retried and blocking later files but is not destroyed: it stays in [allFiles] for export and is
+     * removed by [purgeAll] and the pre-declaration purge. Returns false when the file could not be moved.
+     */
+    @Synchronized
+    fun quarantine(file: File): Boolean =
+        file.name.endsWith(DONE_SUFFIX) && file.renameTo(File(dir, file.name + REJECTED_SUFFIX))
+
     /** Everything still unsent, open file included (for a manual export). */
     fun allFiles(): List<File> = dir.listFiles()?.sortedBy { it.name }.orEmpty()
 
@@ -89,6 +98,7 @@ class StrokeDataStore private constructor(context: Context) {
         }
         private const val OPEN_SUFFIX = ".jsonl.gz.open"
         private const val DONE_SUFFIX = ".jsonl.gz"
+        private const val REJECTED_SUFFIX = ".rejected"
         private const val STROKES_PER_FILE = 100
 
         /** Device facts for a session header; callers add display and app details. */

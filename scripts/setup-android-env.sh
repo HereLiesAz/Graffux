@@ -66,8 +66,27 @@ AVD_NAME="${AVD_NAME:-graffux}"
 # when the download is not a zip.
 CMDLINE_TOOLS_BUILD="${CMDLINE_TOOLS_BUILD:-13114758}"
 CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_BUILD}_latest.zip"
-# Optional SHA-256 of that zip; when set, a mismatch aborts before anything is unpacked into the SDK.
+# Integrity of that zip, checked before anything is unpacked into the SDK; a mismatch aborts.
+# The pinned default is the SHA-1 Google lists for build 13114758 (repository2-3.xml, "19.0", linux; Google
+# publishes no SHA-256). Set CMDLINE_TOOLS_SHA256 for a stronger check; it is used in preference. An
+# overridden CMDLINE_TOOLS_BUILD has no pinned value, so it is unverified unless a checksum is supplied.
+CMDLINE_TOOLS_SHA1="${CMDLINE_TOOLS_SHA1:-}"
+if [ -z "$CMDLINE_TOOLS_SHA1" ] && [ "$CMDLINE_TOOLS_BUILD" = "13114758" ]; then
+    CMDLINE_TOOLS_SHA1="5fdcc763663eefb86a5b8879697aa6088b041e70"
+fi
 CMDLINE_TOOLS_SHA256="${CMDLINE_TOOLS_SHA256:-}"
+
+# verify_cmdline_tools_zip FILE: 0 when FILE matches the SHA-256 (else the SHA-1) pin; 1 on mismatch;
+# 2 when there is no pin to check against.
+verify_cmdline_tools_zip() {
+    if [ -n "$CMDLINE_TOOLS_SHA256" ]; then
+        [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$CMDLINE_TOOLS_SHA256" ]
+    elif [ -n "$CMDLINE_TOOLS_SHA1" ]; then
+        [ "$(sha1sum "$1" | cut -d' ' -f1)" = "$CMDLINE_TOOLS_SHA1" ]
+    else
+        return 2
+    fi
+}
 
 log() { printf '\n=== %s\n' "$*"; }
 warn() { printf '\n!!! %s\n' "$*" >&2; }
@@ -185,10 +204,13 @@ else
         exit 1
     fi
 
-    if [ -n "$CMDLINE_TOOLS_SHA256" ] \
-        && [ "$(sha256sum "$tmp/cmdline-tools.zip" | cut -d' ' -f1)" != "$CMDLINE_TOOLS_SHA256" ]; then
-        warn "SHA-256 of the command-line tools zip does not match CMDLINE_TOOLS_SHA256."
+    rc=0
+    verify_cmdline_tools_zip "$tmp/cmdline-tools.zip" || rc=$?
+    if [ "$rc" = 1 ]; then
+        warn "The command-line tools zip does not match its pinned checksum (CMDLINE_TOOLS_SHA256 / CMDLINE_TOOLS_SHA1)."
         exit 1
+    elif [ "$rc" = 2 ]; then
+        warn "No checksum is pinned for build $CMDLINE_TOOLS_BUILD; set CMDLINE_TOOLS_SHA256. Continuing unverified."
     fi
 
     # The zip carries a top-level 'cmdline-tools/'; sdkmanager requires it at

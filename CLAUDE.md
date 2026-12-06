@@ -12,7 +12,7 @@ every HereLiesAz Android app uses:
   counts. If Play can't be queried the release fails rather than guess. The GitHub APK uses the same
   rule, so sideloads and Play builds share one sequence.
 - `versionName` = `versionMajor.versionMinor.versionPatch.versionBuild` from `version.properties`
-  (edit major and minor by hand when you mean to; the central version contract owns patch and build and rewrites any hand edit of them).
+  (edit the first three by hand when you mean to; the central version contract moves the rest).
 
 Gradle receives them as `-PversionCode`/`-PversionCodeOverride` and `-PversionName`. Only the default
 branch publishes or records anything, and it records in two steps, each a `[skip ci]` commit by the

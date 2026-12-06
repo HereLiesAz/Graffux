@@ -85,7 +85,11 @@ It ships with the `graffux` Worker, so it deploys when that Worker does (Workers
    only) with a read-only R2 token held in the Graffux environment of HereLiesAz/workflows, and no
    longer reads the old branch. See `tools/stroke-model/README.md`.
 
-The Workers free plan allows 10 ms of CPU per request; the app keeps the file and retries on a failure.
+CPU: the Workers Free plan allows 10 ms of CPU per request (Paid: 30 s default). Validating one realistic session
+(about 1.5 MB gzip, 4.4 MB inflated: inflate, parse every line, walk every value, re-gzip) took about 135 ms of
+Node CPU on a development machine; workerd was not measured and the account's plan is not recorded here. On Free,
+expect large sessions to fail with Cloudflare error 1102; the app keeps the file and retries, so they would never
+upload. Run the relay on Workers Paid, or check `wrangler tail` for `exceededCpu` after the first real uploads.
 
 ### Verify the conditional put once against a real bucket
 

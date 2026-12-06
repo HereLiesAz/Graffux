@@ -14,6 +14,7 @@ Positions are in pixels divided by POS_SCALE so the network sees O(1) numbers.
 from __future__ import annotations
 
 import gzip
+import warnings
 import json
 import math
 from dataclasses import dataclass
@@ -61,18 +62,29 @@ class Stroke:
 def read_file(path: Path) -> list[Stroke]:
     strokes: list[Stroke] = []
     session: dict = {}
-    with gzip.open(path, "rt") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            obj = json.loads(line)
-            if obj.get("type") == "session":
-                if int(obj.get("schema", 0)) not in READABLE_SCHEMAS:
-                    raise ValueError(f"{path}: schema {obj.get('schema')} not in {READABLE_SCHEMAS}")
-                session = dict(obj, path=str(path))
-            elif obj.get("type") == "stroke":
-                strokes.append(Stroke(session, obj))
+    try:
+        with gzip.open(path, "rt") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                if obj.get("type") == "session":
+                    if int(obj.get("schema", 0)) not in READABLE_SCHEMAS:
+                        raise ValueError(f"{path}: schema {obj.get('schema')} not in {READABLE_SCHEMAS}")
+                    session = dict(obj, path=str(path))
+                elif obj.get("type") == "stroke":
+                    # A stroke without samples has nothing to learn from and breaks every consumer
+                    # that reads its first sample; an empty second pointer likewise.
+                    if not (obj.get("samples") or {}).get("t"):
+                        continue
+                    if obj.get("pointers"):
+                        obj["pointers"] = [p for p in obj["pointers"] if (p.get("samples") or {}).get("t")]
+                    strokes.append(Stroke(session, obj))
+    except (EOFError, gzip.BadGzipFile, json.JSONDecodeError) as error:
+        # A phone killed mid-append leaves a file that is whole up to its last complete stroke
+        # (SCHEMA.md: each append is its own gzip member). Keep those strokes; do not abort the run.
+        warnings.warn(f"{path}: truncated or damaged after {len(strokes)} stroke(s): {error}")
     return strokes
 
 
