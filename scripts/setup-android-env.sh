@@ -33,8 +33,8 @@ set -euo pipefail
 # override it if you mean to.
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/sdk}"
 
-# Pinned to what the project declares, except the NDK: no module sets ndkVersion, so
-# SDK_NDK is this script's own pick (the wgpu cross-compile finds whatever NDK the Android Gradle
+# Pinned to what the project declares; the NDK is `graffux.ndkVersion` in gradle.properties,
+# read below (the wgpu cross-compile finds whatever NDK the Android Gradle
 # plugin resolves in $ANDROID_HOME/ndk). Keep in lockstep with:
 #   app/build.gradle.kts                 compileSdk / targetSdk
 #   core/nativebridge/build.gradle.kts   externalNativeBuild.cmake.version
@@ -42,7 +42,10 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/sdk}"
 # on first build instead, which is what makes a wrong pin easy to miss.
 SDK_PLATFORM="${SDK_PLATFORM:-platforms;android-37.0}"
 SDK_BUILD_TOOLS="${SDK_BUILD_TOOLS:-build-tools;36.0.0}"
-SDK_NDK="${SDK_NDK:-ndk;28.2.13676358}"
+_props="${REPO_ROOT:-$(dirname "$0")/..}/gradle.properties"
+_ndk=""
+[ -r "$_props" ] && _ndk="$(sed -n 's/^graffux\.ndkVersion=//p' "$_props" | head -n1)" || true
+SDK_NDK="${SDK_NDK:-ndk;${_ndk:-28.2.13676358}}"
 SDK_CMAKE="${SDK_CMAKE:-cmake;3.22.1}"
 
 # The emulator image. x86_64 is the only choice KVM can accelerate on an x86_64
@@ -63,6 +66,8 @@ AVD_NAME="${AVD_NAME:-graffux}"
 # when the download is not a zip.
 CMDLINE_TOOLS_BUILD="${CMDLINE_TOOLS_BUILD:-13114758}"
 CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_BUILD}_latest.zip"
+# Optional SHA-256 of that zip; when set, a mismatch aborts before anything is unpacked into the SDK.
+CMDLINE_TOOLS_SHA256="${CMDLINE_TOOLS_SHA256:-}"
 
 log() { printf '\n=== %s\n' "$*"; }
 warn() { printf '\n!!! %s\n' "$*" >&2; }
@@ -177,6 +182,12 @@ else
         warn "Downloaded file is not a valid zip. First bytes:"
         head -c 200 "$tmp/cmdline-tools.zip" >&2 || true
         warn "If a proxy intercepted this, allow dl.google.com and retry."
+        exit 1
+    fi
+
+    if [ -n "$CMDLINE_TOOLS_SHA256" ] \
+        && [ "$(sha256sum "$tmp/cmdline-tools.zip" | cut -d' ' -f1)" != "$CMDLINE_TOOLS_SHA256" ]; then
+        warn "SHA-256 of the command-line tools zip does not match CMDLINE_TOOLS_SHA256."
         exit 1
     fi
 

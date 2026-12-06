@@ -16,7 +16,7 @@ buildscript {
         // Bouncy Castle: 1.79 (transitive, via the build + app classpaths) is vulnerable to
         // a covert timing channel (HIGH), LDAP injection, and a risky-crypto-algo issue in
         // bcpkix — all first patched in 1.84. BC doesn't always cut matching patch releases for
-        // all three modules, so pin to the newest version that actually exists for EACH — 1.86
+        // all three modules, so pin to the newest version that actually exists for EACH — 1.87
         // for all three today. bcprov was previously forced to 1.86.2, a version that was never
         // published (Maven Central 404s on it), which broke buildscript classpath resolution on
         // every build — confirmed against Maven Central directly before fixing. Bumping any of
