@@ -99,24 +99,17 @@ class ProjectManager @Inject constructor(
     /**
      * Runs [write] (an artifact write into `projects/<projectId>/`: a layer bitmap, a sidecar, a
      * thumbnail) under the project's lock, only if the project is writable. Returns null, running
-     * nothing, for a newer-format or unreadable project.json — the same rule as [saveProject], so a
-     * read-only project keeps every file the newer build wrote.
+     * nothing, for a newer-format project.json — the same rule as [saveProject], so a read-only
+     * project keeps every file the newer build wrote. Throws [java.io.IOException] (running nothing)
+     * when project.json can't be read or parsed to check: a failure to report or retry, not a verdict.
      */
     suspend fun <T> writeIfWritable(context: Context, projectId: String, write: () -> T): T? =
         withProjectLock(projectId) {
             val root = File(context.filesDir, "projects/$projectId")
-            // An unreadable project.json is "can't tell", which this method treats as read-only (see above);
-            // isWritable throws for it so that saveProject can report the failure instead.
-            val writable = try {
-                isWritable(projectId, root)
-            } catch (e: java.io.IOException) {
-                Log.w("ProjectManager", "Can't read $projectId's project.json to check its format: ${e.message}")
-                false
-            }
-            if (writable) {
+            if (isWritable(projectId, root)) {
                 write()
             } else {
-                Log.w("ProjectManager", "Not writing into $projectId: read-only (newer format or unreadable)")
+                Log.w("ProjectManager", "Not writing into $projectId: read-only (newer format)")
                 null
             }
         }

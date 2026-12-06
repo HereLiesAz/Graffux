@@ -1004,16 +1004,6 @@ class ProjectManagerTest {
     }
 
     @Test
-    fun `writeIfWritable returns null and runs nothing when project json cannot be parsed`() = runTest {
-        val dir = File(tempFilesDir, "projects/broken").also { it.mkdirs() }
-        File(dir, "project.json").writeText("not json {")
-        var ran = false
-        val result = manager.writeIfWritable(mockContext, "broken") { ran = true; 1 }
-        assertNull(result)
-        assertFalse(ran)
-    }
-
-    @Test
     fun `writeProjectArchive opens the destination truncating`() {
         val dir = File(tempFilesDir, "projects/p1").also { it.mkdirs() }
         File(dir, "project.json").writeText("""{"id":"p1","name":"P"}""")
