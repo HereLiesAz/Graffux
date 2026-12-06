@@ -1589,6 +1589,9 @@ class EditorViewModel @Inject constructor(
         val below = AdjustmentLayerRenderer.plan(_uiState.value.layers)
             .firstOrNull { it.first.id == id }?.second.orEmpty()
         val (w, h) = adjustmentWorldSize()
+        // The spot belongs to the history entry pushed above: an Undo (or Redo) landing before the source is found has
+        // taken that entry, so the spot is dropped rather than appended with no entry to undo it.
+        val stepSeq = undoRedoSeq
         viewModelScope.launch(dispatchers.default) {
             val composite = exportManager.compositeLayers(below, w, h, renderAdjustments = false)
             val bytes = ByteArray(w * h * 4)
@@ -1596,6 +1599,7 @@ class EditorViewModel @Inject constructor(
             composite.recycle()
             val (sx, sy) = RetouchMath.autoSource(bytes, w, h, x, y, radius)
             withContext(dispatchers.main) {
+                if (stepSeq != undoRedoSeq) return@withContext
                 updateLayerAdjustment(id) { a ->
                     a.copy(
                         healSpots = a.healSpots + HealSpot(x, y, radius, sx, sy, feather, opacity),
@@ -3100,14 +3104,25 @@ class EditorViewModel @Inject constructor(
         pushHistoryCounted()
     }
 
-    /** Pushes a property entry; false when it equalled the newest one and nothing was added. */
-    private fun pushHistoryCounted(): Boolean {
+    /**
+     * Counts every Undo and Redo that took an entry. An async edit that pushed its history entry up front reads this
+     * before it starts and again where it lands: a change means that entry was undone meanwhile, so it must not land.
+     */
+    private var undoRedoSeq = 0
+
+    /**
+     * Pushes a property entry; false when it equalled the newest one and nothing was added. With [aside] the redo
+     * stack is set aside instead of discarded ([EditHistory.pushPropertyAside]), for an entry that may be taken back.
+     */
+    private fun pushHistoryCounted(aside: Boolean = false): Boolean {
         // heightMap stripped alongside bitmap for the same reason: a large runtime-only array with
         // no business sitting in every property-change undo entry (Impasto, item 12).
-        val pushed = history.pushProperty(
-            _uiState.value.layers.map { it.copy(bitmap = null, heightMap = null) },
-            _uiState.value.documentCrop,
-        )
+        val snapshot = _uiState.value.layers.map { it.copy(bitmap = null, heightMap = null) }
+        val pushed = if (aside) {
+            history.pushPropertyAside(snapshot, _uiState.value.documentCrop)
+        } else {
+            history.pushProperty(snapshot, _uiState.value.documentCrop)
+        }
         updateHistoryCounts()
         val liveIds = _uiState.value.layers.map { it.id }.toSet() + history.referencedLayerIds()
         retainLayerCaches(liveIds)
@@ -3230,6 +3245,7 @@ class EditorViewModel @Inject constructor(
                     EditCommand.PropertyChange(currentLayerSnapshot(), _uiState.value.documentCrop)
             }
         } ?: return false
+        undoRedoSeq++
 
         when (command) {
             is EditCommand.Draw -> {
@@ -3316,6 +3332,7 @@ class EditorViewModel @Inject constructor(
                     EditCommand.PropertyChange(currentLayerSnapshot(), _uiState.value.documentCrop)
             }
         } ?: return false
+        undoRedoSeq++
 
         when (command) {
             is EditCommand.Draw -> {
@@ -3643,7 +3660,8 @@ class EditorViewModel @Inject constructor(
      * side of the delta to apply -- `false` for undo ("before"), `true` for redo ("after").
      *
      * Returns `false` (caller falls back to [rebuildLayerBitmap]) when the fast path isn't usable:
-     * the layer has no live bitmap to patch, or that bitmap's dimensions don't match what the
+     * a rebuild or commit of the layer is still in flight (the live bitmap lags), the layer has no live bitmap to
+     * patch, or that bitmap's dimensions don't match what the
      * deltas were captured against (defensive -- not an expected case for a layer, whose
      * dimensions don't change after creation, but cheap to check and refuse rather than assume).
      *
@@ -3651,7 +3669,8 @@ class EditorViewModel @Inject constructor(
      * still reachable by undo/redo is guaranteed to be the layer's most recent stroke (or, for
      * redo, the next one to reapply) — see that doc comment — so applying its deltas onto whatever
      * bitmap is currently live is always correct, never stale, regardless of how many other
-     * strokes exist beyond it in the layer's full history.
+     * strokes exist beyond it in the layer's full history. That holds only while the live bitmap is settled, which
+     * is why a job still in flight for the layer refuses the fast path.
      */
     @Suppress("LongParameterList", "ReturnCount")
     private fun applyTileDeltaFastPath(
@@ -3663,6 +3682,10 @@ class EditorViewModel @Inject constructor(
         emitOp: Boolean,
         gpuUndo: GpuUndoSnapshots.Ref? = null,
     ): Boolean {
+        // A rebuild or commit still in flight means the live bitmap lags the stroke list (it is the pixels from before
+        // that job lands): patching it would publish the wrong pixels and the cancel below would then kill the job
+        // that was about to publish the right ones. The caller falls back to a rebuild, which waits its turn.
+        if (rebuildJobs[layerId]?.isActive == true) return false
         val layer = _uiState.value.layers.find { it.id == layerId } ?: return false
         val current = layer.bitmap ?: return false
         if (current.width != canvasWidth || current.height != canvasHeight) return false
@@ -3680,11 +3703,7 @@ class EditorViewModel @Inject constructor(
             gpuUndo?.let(history::forgetGpuUndo)
         }
 
-        // A prior undo/redo on this same layer may still have a full-replay rebuild in flight;
-        // this fast path is about to publish a newer, correct bitmap synchronously, so that stale
-        // job must not be allowed to overwrite it later -- same discipline rebuildLayerBitmap
-        // itself already applies before launching its own replacement job.
-        rebuildJobs[layerId]?.cancel()
+        // No job is in flight here (checked above), so this only drops a finished job's entry.
         rebuildJobs.remove(layerId)
 
         updateUi { state ->
@@ -3985,7 +4004,14 @@ class EditorViewModel @Inject constructor(
         return argb
     }
 
-    /** Swaps [staged] in as [layerId]'s pixels (scaled to the layer's size) as one undoable step. */
+    /**
+     * Swaps [staged] in as [layerId]'s pixels (scaled to the layer's size) as one history step.
+     *
+     * The step restores the layer's properties only: history snapshots hold no bitmaps and the pixels
+     * come back from the layer's base plus its stroke list, which this replaces ([recordBaseReplaced]).
+     * The layer's earlier stroke entries are therefore dropped from history; left in, they would pop as no-ops
+     * and a redo would paint an old stroke over the new base.
+     */
     private suspend fun commitStagedBitmap(
         layerId: String,
         staged: com.hereliesaz.graffitixr.data.azphalt.sandbox.BitmapPixels,
@@ -3998,11 +4024,24 @@ class EditorViewModel @Inject constructor(
         } else {
             Bitmap.createScaledBitmap(small, target.width, target.height, true).also { small.recycle() }
         }
-        withContext(dispatchers.main) { pushHistory() }
+        withContext(dispatchers.main) {
+            pushHistory()
+            recordBaseReplaced(layerId)
+        }
         putLayerBase(layerId, result)
         result.recycle()
         layerStore.initStrokes(layerId)
         rebuildLayerBitmap(layerId, emitOp = true)
+    }
+
+    /**
+     * [layerId]'s base and stroke list are about to be replaced wholesale ([putLayerBase] + `initStrokes`): its
+     * stroke entries leave both history stacks, because nothing is left for them to replay onto. Main thread, after
+     * the step's own [pushHistory] (whose cache retention must not see the new base yet).
+     */
+    private fun recordBaseReplaced(layerId: String) {
+        history.dropLayerDraws(layerId)
+        updateHistoryCounts()
     }
 
     // Non-null while ExtensionsPanel is showing one extension's declared filters/tools/commands
@@ -6223,7 +6262,10 @@ class EditorViewModel @Inject constructor(
         saveProject()
     }
 
-    override fun onLayerActivated(id: String) = dispatch(EditorIntent.ActivateLayer(id))
+    override fun onLayerActivated(id: String) {
+        settleWarpBeforeActivating(id)
+        dispatch(EditorIntent.ActivateLayer(id))
+    }
 
     /** Whether the active layer is a 3D layer ([is3DIn]); only one has a rotation axis. */
     private fun EditorUiState.active3D(): Boolean =
@@ -6487,7 +6529,10 @@ class EditorViewModel @Inject constructor(
             st.sceneCamera, uiDensity(),
         )
         if (hitId != null) {
-            if (hitId != _uiState.value.activeLayerId) dispatch(EditorIntent.ActivateLayer(hitId))
+            if (hitId != _uiState.value.activeLayerId) {
+                settleWarpBeforeActivating(hitId)
+                dispatch(EditorIntent.ActivateLayer(hitId))
+            }
         } else {
             dispatch(EditorIntent.DismissPanel)
         }
@@ -6713,7 +6758,8 @@ class EditorViewModel @Inject constructor(
     /**
      * Apply an installed azphalt LUT extension to the active layer — the "use a marketplace plugin"
      * payoff. Grades the layer's current bitmap through the extension's `.cube` 3D LUT (a transform a
-     * ColorMatrix can't express) and replaces the base, pushing undo history first.
+     * ColorMatrix can't express) and replaces the base, pushing one history step once the grade exists (none when
+     * the LUT can't be loaded) and dropping the layer's stroke entries, which no longer replay ([recordBaseReplaced]).
      */
     fun applyInstalledLut(extensionId: String) {
         val layerId = _uiState.value.activeLayerId
@@ -6725,7 +6771,6 @@ class EditorViewModel @Inject constructor(
             notify("Select a layer with an image before applying a filter", NoticeKind.NOTICE)
             return
         }
-        pushHistory()
         dispatch(EditorIntent.SetLoading(true, "Applying look…"))
         viewModelScope.launch(dispatchers.default) {
             lowerLoadingOnFailure {
@@ -6736,6 +6781,12 @@ class EditorViewModel @Inject constructor(
                         notify(context.getString(DesignR.string.editor_notice_filter_unloadable), NoticeKind.WARNING)
                     }
                     return@launch
+                }
+                // Only now that there is a grade to apply: an unloadable LUT used to leave a phantom undo step (and
+                // an emptied Redo) behind a change that never happened.
+                withContext(dispatchers.main) {
+                    pushHistory()
+                    recordBaseReplaced(layerId)
                 }
                 putLayerBase(layerId, graded)
                 graded.recycle()
@@ -6774,12 +6825,16 @@ class EditorViewModel @Inject constructor(
             notify("Select a layer with an image before applying curves", NoticeKind.NOTICE)
             return
         }
-        pushHistory()
         dispatch(EditorIntent.SetLoading(true, "Applying curves…"))
         viewModelScope.launch(dispatchers.default) {
             lowerLoadingOnFailure {
                 val lut = CurvesUtil.calculateAdjustmentCurve(points.map { android.graphics.PointF(it.x, it.y) })
                 val adjusted = bitmap.applyCurveLut(lut)
+                // Pushed once the pixels exist, so a failed grade leaves no phantom undo step.
+                withContext(dispatchers.main) {
+                    pushHistory()
+                    recordBaseReplaced(layerId)
+                }
                 putLayerBase(layerId, adjusted)
                 adjusted.recycle()
                 layerStore.initStrokes(layerId)
@@ -7022,6 +7077,8 @@ class EditorViewModel @Inject constructor(
             dispatch(EditorIntent.SetGestureInProgress(false))
             return
         }
+        // Kept: the entry stands and the redo stack set aside when it was pushed goes, as for any edit.
+        session.commitEntry(history)
         dispatch(EditorIntent.SetPoseHud(null))
         dispatch(EditorIntent.SetGestureInProgress(false))
         saveProject()
@@ -7082,7 +7139,7 @@ class EditorViewModel @Inject constructor(
         val state = _uiState.value
         val started = if (live == null && state.activeTool == tool) PoseDragSession.begin(state) else null
         started?.let {
-            it.pushEntry(::pushHistoryCounted, history)
+            it.pushEntry({ pushHistoryCounted(aside = true) }, history)
             poseSession = it
             dispatch(EditorIntent.SetGestureInProgress(true))
         }
@@ -7105,8 +7162,9 @@ class EditorViewModel @Inject constructor(
     }
 
     /**
-     * Lets go of a Move or Transform drag without saving: the start poses come back and the undo entry the drag
-     * pushed is dropped. Any state write that takes the tool, or the selection it works on, away calls it.
+     * Lets go of a Move or Transform drag without saving: the start poses come back, the undo entry the drag
+     * pushed is dropped and the redo stack it set aside returns. Any state write that takes the tool, or the
+     * selection it works on, away calls it.
      */
     private fun cancelPoseSession() {
         val session = poseSession ?: return
@@ -7126,7 +7184,9 @@ class EditorViewModel @Inject constructor(
 
     /** A double-tap on the slider's thumb: back to 0° on its axis, as one undo step. */
     fun onRotationSliderReset() {
-        if (rotationSliderValue() == null) return
+        // Already at 0 degrees: nothing would turn, so no undo entry (it would be a phantom step that also cleared Redo).
+        val current = rotationSliderValue() ?: return
+        if (current == 0f) return
         onRotationSliderStart()
         onRotationSliderChange(0f)
         onRotationSliderEnd()
@@ -8439,7 +8499,6 @@ class EditorViewModel @Inject constructor(
         val ids = LinkedHashMap<com.hereliesaz.graffitixr.common.scene.SurfaceView, String>()
         for (v in views) ids[v] = ensureViewImageLayer(primaryId, v) ?: return
         ids.values.forEach { growLayerToView(it, st.canvasSize, _uiState.value) }
-        val layers = _uiState.value.layers
         val source = if (selection.inverted) {
             androidx.compose.ui.geometry.Rect(0f, 0f, w, h)
         } else {
@@ -8450,7 +8509,15 @@ class EditorViewModel @Inject constructor(
             )
         }
         val cuts = views.associateWith { viewClip(primaryId, it).selection }
+        // The patches are self-contained pixels lifted from each image as it is now, so a commit still in flight
+        // (it publishes after this reads) would be overwritten by them: wait those out first. The whole move is
+        // bracketed in a loading state (invariant 2) so no Undo or stroke lands between the read and the commit.
+        val pending = ids.values.mapNotNull { rebuildJobs[it] }
+        dispatch(EditorIntent.SetLoading(true, "Moving selection…"))
         viewModelScope.launch(dispatchers.default) {
+          try {
+            pending.forEach { it.join() }
+            val layers = _uiState.value.layers
             val patches = try {
                 val images = LinkedHashMap<com.hereliesaz.graffitixr.common.scene.SurfaceView, ViewImageSpace>()
                 for (v in views) {
@@ -8477,7 +8544,15 @@ class EditorViewModel @Inject constructor(
                 withContext(dispatchers.main) { notify("This surface is too large to move a selection on", NoticeKind.WARNING) }
                 return@launch
             }
-            withContext(dispatchers.main) { commitSurfaceMove(ids, cuts, patches, selection, delta) }
+            val commits = withContext(dispatchers.main) {
+                commitSurfaceMove(ids, cuts, patches, selection, delta)
+                ids.values.mapNotNull { rebuildJobs[it] }
+            }
+            // The loading state holds until the images have published, so an Undo cannot race the composite.
+            commits.forEach { it.join() }
+          } finally {
+            withContext(NonCancellable + dispatchers.main) { dispatch(EditorIntent.SetLoading(false)) }
+          }
         }
     }
 
@@ -10541,7 +10616,12 @@ class EditorViewModel @Inject constructor(
             // queue instead.
             val earlierCommitPending = rebuildJobs[layerId]?.isActive == true ||
                 (startBitmap != null && base !== startBitmap)
-            if ((featherRadius > 0f || basicBrushNeedsCanonicalCommit || earlierCommitPending) && base != null) {
+            // A live GPU handoff (Eraser, retouch tools) also takes this branch: the working bitmap holds only what
+            // the live worker had read back, so the dabs still queued for the engine would be missing from the
+            // published and saved pixels. finishLiveBasic stamps them before reading back.
+            if ((featherRadius > 0f || basicBrushNeedsCanonicalCommit || earlierCommitPending || basicHandoff != null) &&
+                base != null
+            ) {
                 val preview = workBitmap
                 // Tracked in rebuildJobs -- see the BLUR/SHARPEN/SMUDGE branch's identical comment.
                 launchLayerCommit(layerId) {
@@ -10784,7 +10864,7 @@ class EditorViewModel @Inject constructor(
         // late finish is also decided, so the two cannot interleave.
         val expectsSetupEngine = expectsSetupEngine(handoff.engine != null, handoff.wet != null, handoff.setup != null)
         if (expectsSetupEngine) supersededEngines.expect(command.seed)
-        launchLayerCommit(layerId) {
+        val stampCommit = launchLayerCommit(layerId) {
             // A commit or rebuild that published after this stroke started (it waited for it above)
             // means the live GPU layer and `base` lack that work: render the stroke again onto what
             // the layer shows now, or the earlier stroke's pixels vanish.
@@ -10933,6 +11013,13 @@ class EditorViewModel @Inject constructor(
                 if (tileDeltas != null) {
                     history.attachTileDeltas(command, tileDeltas, from.width, from.height, gpuUndo)
                 }
+            }
+        }
+        // A commit cancelled before it published (an undo) never reaches its own clear of the live preview, which
+        // would keep covering the layer with the undone stroke: take it down here, if it is still this stroke's.
+        stampCommit.invokeOnCompletion { cause ->
+            if (cause is kotlinx.coroutines.CancellationException && previewBitmap != null) {
+                _liveStroke.update { s -> if (s.bitmap === previewBitmap) s.copy(layerId = null, bitmap = null) else s }
             }
         }
         // A commit cancelled before it finished the live stroke (an undo) still returns its engine.
@@ -12521,6 +12608,22 @@ class EditorViewModel @Inject constructor(
      */
     private var warpOriginalBitmap: Bitmap? = null
 
+    /**
+     * The layer [warpOriginalBitmap] was taken from: the session's own layer. A release, Apply or Cancel acts on it
+     * and never on whichever layer happens to be active by then, or a layer switched to mid-session received
+     * another layer's warped pixels. Null with no session.
+     */
+    private var warpLayerId: String? = null
+
+    /**
+     * Activating [id] while a warp session is open on another layer settles the session first (it is kept, as
+     * switching the transform mode keeps it), so its handles are never left over a layer they were not laid out for.
+     */
+    private fun settleWarpBeforeActivating(id: String) {
+        val sessionLayer = warpLayerId ?: return
+        if (id != sessionLayer && warpOriginalBitmap != null) applyWarpSession()
+    }
+
     /** The in-flight resample launched by the last [onWarpHandleReleased], if any -- tracked so a
      *  second release before the first resample finishes cancels it instead of racing it, and so
      *  [onApplyWarp] can cancel a still-running one before recomputing the final warp itself. */
@@ -12542,6 +12645,7 @@ class EditorViewModel @Inject constructor(
         }
         dispatch(EditorIntent.SetTransformMode(mode))
         warpOriginalBitmap = null
+        warpLayerId = null
         if (mode == TransformMode.FREEFORM) return
         // Same reset the bitmap==null branch just below already does — this branch used to just
         // `return`, leaving TransformMode set to a non-FREEFORM mode with no active layer behind
@@ -12564,6 +12668,7 @@ class EditorViewModel @Inject constructor(
             dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
             return
         }
+        warpLayerId = layer.id
         // The measured canvas, not strokeCanvasW/H — those are set only by onStrokeStart and are
         // zero until the user has painted, which made a Distort opened on a freshly loaded project
         // lay its handles out in bitmap pixels on a screen overlay.
@@ -12604,10 +12709,10 @@ class EditorViewModel @Inject constructor(
      * frame would stutter, and one on release is fast enough to read as immediate.
      */
     fun onWarpHandleReleased() {
-        _uiState.value.activeLayerId?.let(::invalidateResident)
         val state = _uiState.value
         val original = warpOriginalBitmap ?: return
-        val layerId = state.activeLayerId ?: return
+        val layerId = warpLayerId ?: state.activeLayerId ?: return
+        invalidateResident(layerId)
         val layer = state.layers.find { it.id == layerId } ?: return
         val handles = state.warpHandles
         if (handles.isEmpty()) return
@@ -12644,18 +12749,20 @@ class EditorViewModel @Inject constructor(
     }
 
     /**
-     * Commits the open Distort/Warp session to the active layer and leaves it. Returns whether anything was
+     * Commits the open Distort/Warp session to the layer it was opened on and leaves it. Returns whether anything was
      * applied: with no active layer, or one that is gone, the session still ends (its handles would otherwise
      * stay up over a layer that cannot take them) but nothing is committed.
      */
     @Suppress("ReturnCount")
     private fun applyWarpSession(): Boolean {
-        _uiState.value.activeLayerId?.let(::invalidateResident)
         val state = _uiState.value
-        val layer = state.activeLayerId?.let { id -> state.layers.find { it.id == id } }
+        val sessionLayerId = warpLayerId ?: state.activeLayerId
+        sessionLayerId?.let(::invalidateResident)
+        val layer = sessionLayerId?.let { id -> state.layers.find { it.id == id } }
         if (layer == null) {
             warpJob?.cancel()
             warpOriginalBitmap = null
+            warpLayerId = null
             dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
             return false
         }
@@ -12686,6 +12793,7 @@ class EditorViewModel @Inject constructor(
         // reading it on another dispatcher, and recycling underneath that read draws from freed
         // memory. Releasing the reference is enough.
         warpOriginalBitmap = null
+        warpLayerId = null
         dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
         if (bitmap == null || handles.isEmpty()) return false
         // Recorded as a command rather than rebased into the layer, so it undoes by replay like a
@@ -12721,9 +12829,9 @@ class EditorViewModel @Inject constructor(
     fun onCancelWarp() {
         // An in-flight resample would otherwise publish its warped bitmap over the restored original.
         warpJob?.cancel()
-        _uiState.value.activeLayerId?.let(::invalidateResident)
         val state = _uiState.value
-        val layerId = state.activeLayerId
+        val layerId = warpLayerId ?: state.activeLayerId
+        layerId?.let(::invalidateResident)
         val original = warpOriginalBitmap
         if (layerId != null && original != null) {
             val restored = SafeBitmap.copy(original)
@@ -12735,6 +12843,7 @@ class EditorViewModel @Inject constructor(
         }
         // Dropped rather than recycled, for the same reason as onApplyWarp.
         warpOriginalBitmap = null
+        warpLayerId = null
         dispatch(EditorIntent.SetTransformMode(TransformMode.FREEFORM))
     }
 
@@ -12803,9 +12912,13 @@ class EditorViewModel @Inject constructor(
     fun onPasteSelection() {
         val source = selectionClipboard ?: return
         val projectId = _uiState.value.projectId ?: return
-        pushHistory()
+        // History is pushed where the layer lands, not here: a failed copy or file write used to leave a phantom undo step.
         viewModelScope.launch(dispatchers.io) {
-            val bmp = SafeBitmap.copy(source) ?: return@launch
+          try {
+            val bmp = SafeBitmap.copy(source) ?: run {
+                withContext(dispatchers.main) { notify("Not enough memory to paste", NoticeKind.WARNING) }
+                return@launch
+            }
             val filename = "layer_paste_${UUID.randomUUID()}.png"
             val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bmp))
             val pasted = Layer(
@@ -12814,14 +12927,24 @@ class EditorViewModel @Inject constructor(
                 bitmap = bmp,
                 uri = "file://$path".toUri(),
             )
-            putLayerBase(pasted.id, bmp)
-            layerStore.initStrokes(pasted.id)
             withContext(dispatchers.main) {
+                // Before the base goes in: pushHistory's cache retention would not know the new layer yet.
+                pushHistory()
+                putLayerBase(pasted.id, bmp)
+                layerStore.initStrokes(pasted.id)
                 dispatch(EditorIntent.AddLayer(pasted, resetActivePanel = false))
                 emitMembership(Op.LayerAdd(pasted))
                 showHud("Pasted as a new layer")
                 saveProject()
             }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+              throw e
+          } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+              android.util.Log.w("EditorViewModel", "Paste failed", e)
+              withContext(NonCancellable + dispatchers.main) {
+                  notify("Couldn't paste: ${plainFailure(e)}.", NoticeKind.WARNING)
+              }
+          }
         }
     }
 
@@ -19322,9 +19445,11 @@ class EditorViewModel @Inject constructor(
     override fun onFlattenAllLayers() {
         invalidateResident(null)
         val projectId = _uiState.value.projectId ?: return
-        pushHistory()
+        // History is pushed where the flatten lands, not here: a composite or file write that fails would otherwise
+        // leave a phantom undo step (and an emptied Redo) behind a change that never happened.
         dispatch(EditorIntent.SetLoading(true, "Flattening layers…"))
         viewModelScope.launch(dispatchers.default) {
+          try {
             lowerLoadingOnFailure {
                 val metrics = context.resources.displayMetrics
                 val camera = _uiState.value.sceneCamera
@@ -19363,8 +19488,10 @@ class EditorViewModel @Inject constructor(
                 }
 
                 withContext(dispatchers.main) {
+                    // Before the new base goes in: pushHistory's cache retention would not know the flat layer yet.
+                    pushHistory()
                     // Deliberately NOT layerStore.remove() on the pre-flatten layers: pushHistory()
-                    // above stripped their bitmaps out of the undo snapshot, so undoing this flatten has
+                    // stripped their bitmaps out of the undo snapshot, so undoing this flatten has
                     // nothing to rebuild them from except LayerStore's still-cached base+strokes. See
                     // onLayerRemoved for the same reasoning and onUndoClicked/onRedoClicked for the
                     // rebuild-on-restore that depends on this cache surviving.
@@ -19382,6 +19509,15 @@ class EditorViewModel @Inject constructor(
                     dispatch(EditorIntent.SetLoading(false))
                 }
             }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+              throw e
+          } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+              // The spinner is already down (lowerLoadingOnFailure); the layers are untouched, so just say so.
+              android.util.Log.w("EditorViewModel", "Flatten failed", e)
+              withContext(NonCancellable + dispatchers.main) {
+                  notify("Couldn't flatten the layers: ${plainFailure(e)}.", NoticeKind.WARNING)
+              }
+          }
         }
     }
 
@@ -19434,13 +19570,12 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onAddTextLayer() {
-        pushHistory()
         val textCount = _uiState.value.layers.count { it.textParams != null }
         val defaultParams = TextLayerParams(text = "Text ${textCount + 1}")
         viewModelScope.launch(dispatchers.io) {
-            // ensureProjectId() rather than `projectId ?: return`: this one bailed *after*
-            // pushHistory(), so a missing project didn't just silently drop the text layer, it left
-            // a phantom undo step behind that reverted nothing.
+          try {
+            // History is pushed where the layer lands (below), not up front: ensureProjectId(), the raster and the
+            // file write can all fail, and an entry pushed before them was a phantom undo step that reverted nothing.
             val projectId = ensureProjectId()
             val metrics = context.resources.displayMetrics
             val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: 1080
@@ -19467,16 +19602,26 @@ class EditorViewModel @Inject constructor(
                 originX = frame.originX,
                 originY = frame.originY,
             )
-            putLayerBase(newLayer.id, bitmap)
-            layerStore.initStrokes(newLayer.id)
 
             withContext(dispatchers.main) {
+                // Before the base goes in: pushHistory's cache retention would not know the new layer yet.
+                pushHistory()
+                putLayerBase(newLayer.id, bitmap)
+                layerStore.initStrokes(newLayer.id)
                 dispatch(EditorIntent.AddLayer(newLayer))
                 emitMembership(Op.LayerAdd(newLayer))
                 // Signal the UI to immediately open this text layer's edit-text box.
                 updateUi { it.copy(autoEditTextLayerId = newLayer.id) }
                 saveProject()
             }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+              throw e
+          } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+              android.util.Log.w("EditorViewModel", "Adding a text layer failed", e)
+              withContext(NonCancellable + dispatchers.main) {
+                  notify("Couldn't add the text layer: ${plainFailure(e)}.", NoticeKind.WARNING)
+              }
+          }
         }
     }
 
