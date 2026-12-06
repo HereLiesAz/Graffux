@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -209,8 +210,27 @@ internal class StrokeRecordSync(
             current = projectId
             // a project switched to directly (no close in between) must not leave the old one in memory forever
             StrokeRecordFiles.evictIdle(states, isIdle, current, KEEP_CLOSED)
-            if (!s.loaded && s.restoreJob == null) s.restoreJob = detached.launch { restore(s) }
+            if (!s.loaded && s.restoreJob == null) s.restoreJob = detached.launch { restoreGuarded(s) }
             anonymous.clear()
+        }
+    }
+
+    /**
+     * [restore], but a failure other than cancellation (a [Store] callback that throws, say) no longer leaves
+     * [PState.restoreJob] pointing at a dead job: with it set, a reopen would neither retry the read nor ever write
+     * (the project stays unloaded). The failure is reported through [Store.onError]; the project stays unloaded, so a
+     * reopen tries again. Only the job that still owns the slot clears it (a reopen may have started a newer one).
+     */
+    private suspend fun restoreGuarded(s: PState) {
+        val self = currentCoroutineContext()[Job]
+        try {
+            restore(s)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            runCatching { store.onError(e) }
+        } finally {
+            synchronized(lock) { if (!s.loaded && s.restoreJob === self) s.restoreJob = null }
         }
     }
 

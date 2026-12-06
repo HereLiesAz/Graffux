@@ -87,7 +87,12 @@ class HeatmapCapture(
     @Volatile private var ring: HeatmapRing? = null
     @Volatile private var offsetNs = 0L
     @Volatile private var process: Process? = null
-    @Volatile private var stopRequested = false
+    /**
+     * Whether the CURRENT run was asked to stop. One flag per run (replaced by [start]): a single shared flag was
+     * cleared by a restart while the previous run's reader thread was still winding down, so that reader read "not
+     * stopped" and reported the old run's end as a denial or stop over the new run's status.
+     */
+    @Volatile private var stopFlag = java.util.concurrent.atomic.AtomicBoolean(false)
     private var reader: Thread? = null
     private val lock = Object()
     private var frames = 0L
@@ -106,7 +111,8 @@ class HeatmapCapture(
     /** Launches the helper (the Magisk prompt appears on first use). Returns at once. */
     fun start() {
         if (process != null) return
-        stopRequested = false
+        val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
+        stopFlag = stopped
         setStatus(HeatmapStatus(HeatmapStatus.STARTING))
         val p = try {
             launcher.launch()
@@ -128,7 +134,12 @@ class HeatmapCapture(
             // su's refusal text arrives on stderr; let the drain finish before it is reported, or
             // the status can race ahead of it and say only "exit 1".
             runCatching { stderrThread.join(STDERR_JOIN_MS) }
-            if (stopRequested) {
+            // A newer run owns the status now (stop() then start()): this run's end must not overwrite it.
+            val current = process
+            val superseded = current != null && current !== p
+            if (superseded) {
+                // nothing: the newer run reports for itself
+            } else if (stopped.get()) {
                 setStatus(status.copy(state = HeatmapStatus.STOPPED, frames = frames))
             } else if (status.state == HeatmapStatus.STARTING) {
                 val err = synchronized(stderr) { stderr.toString().trim() }.take(MAX_DETAIL)
@@ -145,7 +156,7 @@ class HeatmapCapture(
     fun stop() {
         val p = process ?: return
         process = null
-        stopRequested = true
+        stopFlag.set(true)
         runCatching { p.outputStream.close() }
         p.destroy()
     }
