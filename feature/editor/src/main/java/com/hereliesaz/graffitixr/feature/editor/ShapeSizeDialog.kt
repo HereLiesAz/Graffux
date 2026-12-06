@@ -89,10 +89,11 @@ internal fun shapeSizeToConfirm(
     currentWidth: Float,
     currentHeight: Float,
 ): Pair<Float, Float>? {
-    val untouched = widthText == currentWidth.toInt().toString() &&
-        (isLine || heightText == currentHeight.toInt().toString())
-    if (untouched) return null
-    val w = widthText.toFloatOrNull() ?: currentWidth
-    val h = if (isLine) currentHeight else (heightText.toFloatOrNull() ?: currentHeight)
+    val widthTouched = widthText != currentWidth.toInt().toString()
+    val heightTouched = !isLine && heightText != currentHeight.toInt().toString()
+    if (!widthTouched && !heightTouched) return null
+    // An untouched dimension keeps its exact seed (the field shows it truncated).
+    val w = if (widthTouched) widthText.toFloatOrNull() ?: currentWidth else currentWidth
+    val h = if (heightTouched) heightText.toFloatOrNull() ?: currentHeight else currentHeight
     return w to h
 }

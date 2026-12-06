@@ -3255,6 +3255,7 @@ class EditorViewModel @Inject constructor(
             }
         } ?: return false
         undoRedoSeq++
+        textTyping.reset() // an undo/redo ends any text typing burst
 
         when (command) {
             is EditCommand.Draw -> {
@@ -3342,6 +3343,7 @@ class EditorViewModel @Inject constructor(
             }
         } ?: return false
         undoRedoSeq++
+        textTyping.reset() // an undo/redo ends any text typing burst
 
         when (command) {
             is EditCommand.Draw -> {
