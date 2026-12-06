@@ -33,8 +33,12 @@ export const MAX_BYTES = 8 * 1024 * 1024;
  * at once.
  */
 export const MAX_INFLATED = 24 * 1024 * 1024;
-/** One stroke line: samples, sensors at 200 Hz and up to 384 KiB of heatmap (512 KiB as base64). */
-export const MAX_LINE = 2 * 1024 * 1024;
+/**
+ * One stroke line: samples, a full 4,096-event ring for each of 7 sensors (StrokeDataRecorder) and up to
+ * 384 KiB of heatmap (512 KiB as base64). A long stroke passes 2 MiB, and a 415 makes the app delete the
+ * whole session file, so this is sized to the ring maximum, not to a typical stroke.
+ */
+export const MAX_LINE = 4 * 1024 * 1024;
 const MAX_STRING = 256;
 /**
  * Nesting the schema can need is about 5 (record > sensors > name > rows > values). Anything past this

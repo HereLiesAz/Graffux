@@ -208,6 +208,15 @@ test("rejects a session that inflates past the cap", async () => {
   assert.equal((await upload(big)).status, 415);
 });
 
+test("a long stroke line (past 2 MiB, under the ring maximum) is accepted; one past 4 MiB is refused", async () => {
+  github({ status: 201 });
+  const line = (n) => '{"type":"stroke","samples":{"x":[' + "0.5,".repeat(n) + "0]}}\n";
+  const ok = '{"type":"session","schema":4}\n' + line(Math.ceil((3 * 1024 * 1024) / 4));
+  const bad = '{"type":"session","schema":4}\n' + line(Math.ceil((5 * 1024 * 1024) / 4));
+  assert.equal((await upload(ok)).status, 201);
+  assert.equal((await upload(bad)).status, 415);
+});
+
 // --- depth, line count, streaming size cap and limiter failure (audit package 5) ---
 
 test("a record nested far deeper than the schema is refused, never a crash", async () => {
