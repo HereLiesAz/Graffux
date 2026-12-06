@@ -234,9 +234,16 @@ ANCH = [  # id, name, colour index, reflectance (440..660 nm), scatter, hiding, 
 
 def write_pack(pid, name, desc, assets, extra_files=None, kind_assets=None):
     d = os.path.join(ROOT, PREFIX + pid)
+    # Resolve the licence before deleting anything: a missing source must not leave a wiped pack.
+    licence = LICENSE_SRC if os.path.isfile(LICENSE_SRC) else os.path.join(d, "LICENSE")
+    if not os.path.isfile(licence):
+        raise SystemExit(f"no licence to copy: {LICENSE_SRC} and {licence} are both missing")
+    with open(licence, "rb") as handle:
+        licence_text = handle.read()
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(os.path.join(d, "assets"))
-    shutil.copy(LICENSE_SRC, os.path.join(d, "LICENSE"))
+    with open(os.path.join(d, "LICENSE"), "wb") as handle:
+        handle.write(licence_text)
     manifest = {"azphalt": "0.1", "id": PREFIX + pid, "name": name, "version": "1.0.0", "kind": "asset",
                 "license": "Apache-2.0", "compat": ">=0.1", "description": desc, "author": "HereLiesAz",
                 "targetApps": ["com.hereliesaz.graffux"], "assets": assets}

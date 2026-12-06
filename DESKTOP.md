@@ -166,8 +166,8 @@ sound finished — see each claim's own verification note.
 - **Windows packaging is configured but unverified from this container.** `nativeDistributions` in
   `desktop/build.gradle.kts` declares `Msi` alongside Linux's `Deb`/`Rpm`. Building an actual `.msi`
   needs the WiX Toolset, which only runs on a Windows host/CI runner — not available here, so the
-  Windows installer output itself has never been produced or tested locally, only configured. A CI
-  job now exists that should build and verify it for real on every release — see below.
+  Windows installer output itself has never been produced or tested locally, only configured. No CI job builds it
+  yet — see below.
 
 ## CI: desktop installers are not built yet
 
