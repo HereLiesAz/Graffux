@@ -48,7 +48,10 @@ class StrokeDataUploader(
 
     private enum class Outcome { UPLOADED, DISCARDED, RETRY_LATER }
 
-    /** One file: sent and deleted, deleted unsent (pre-declaration or bad name), set aside (content rejected), or kept for later. */
+    /**
+     * One file: sent and deleted, deleted unsent (pre-declaration or bad name), set aside (content
+     * rejected), or kept for later.
+     */
     private suspend fun handle(prefs: SharedPreferences, device: String, file: File): Outcome {
         // Recorded before the 16+ declaration: never sent, even if the declaration came first.
         val send = StrokeContributionConsent.mayUpload(prefs, file.name)
