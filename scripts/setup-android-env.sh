@@ -42,7 +42,9 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/sdk}"
 # on first build instead, which is what makes a wrong pin easy to miss.
 SDK_PLATFORM="${SDK_PLATFORM:-platforms;android-37.0}"
 SDK_BUILD_TOOLS="${SDK_BUILD_TOOLS:-build-tools;36.0.0}"
-_ndk="$(sed -n 's/^graffux\.ndkVersion=//p' "$(dirname "$0")/../gradle.properties" 2>/dev/null | head -n1)"
+_props="${REPO_ROOT:-$(dirname "$0")/..}/gradle.properties"
+_ndk=""
+[ -r "$_props" ] && _ndk="$(sed -n 's/^graffux\.ndkVersion=//p' "$_props" | head -n1)" || true
 SDK_NDK="${SDK_NDK:-ndk;${_ndk:-28.2.13676358}}"
 SDK_CMAKE="${SDK_CMAKE:-cmake;3.22.1}"
 
