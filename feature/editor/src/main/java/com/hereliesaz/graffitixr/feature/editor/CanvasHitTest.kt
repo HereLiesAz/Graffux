@@ -8,6 +8,7 @@ import com.hereliesaz.graffitixr.common.model.isContainer
 import androidx.compose.ui.unit.IntRect
 import com.hereliesaz.graffitixr.common.model.frame
 import androidx.compose.ui.geometry.Offset
+import com.hereliesaz.graffitixr.common.model.FrameOps
 import com.hereliesaz.graffitixr.common.model.Layer
 import kotlin.math.abs
 import kotlin.math.cos
@@ -70,8 +71,11 @@ internal object CanvasHitTest {
             ).firstOrNull()
         }
         // Render order is bottom-to-top, so the topmost layer is last; test in reverse.
-        for (layer in layers.asReversed()) {
+        // Parents' transforms are folded into their children (as they render), and a layer under a
+        // hidden or clipping parent is passed over, so a grouped layer is hit where it shows.
+        for (layer in FrameOps.flattenTransforms(layers).asReversed()) {
             if (!layer.isVisible || layer.scale <= 0f) continue
+            if (layer.parentId != null && !FrameOps.showsAt(layers, layer.id, worldTap)) continue
             val box = localBox(layer, canvasWidth, canvasHeight)?.grabbable(layer, viewportZoom, density) ?: continue
             if (box.isEmpty) continue
 

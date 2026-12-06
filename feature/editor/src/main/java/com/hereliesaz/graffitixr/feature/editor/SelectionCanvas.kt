@@ -76,6 +76,11 @@ fun SelectionCanvas(
     toSelectionSpace: (Offset) -> Offset? = { it },
 ) {
     val toSelection by rememberUpdatedState(toSelectionSpace)
+    // The pointer loop is keyed on selection/shape/op only; these close over the camera and would
+    // otherwise keep the pre-pan/zoom one.
+    val latestOnSelectionEnd by rememberUpdatedState(onSelectionEnd)
+    val latestOnSelectionMove by rememberUpdatedState(onSelectionMove)
+    val latestOnAutoSelect by rememberUpdatedState(onAutoSelect)
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var lasso by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var moveDelta by remember { mutableStateOf<Offset?>(null) }
@@ -134,11 +139,11 @@ fun SelectionCanvas(
                         if (!change.pressed) {
                             gate.strokeActive = false
                             when {
-                                moving -> moveDelta?.let { if (began) onSelectionMove(it) }
+                                moving -> moveDelta?.let { if (began) latestOnSelectionMove(it) }
                                 // A drag means nothing in a tap mode; the wand reads the point the
                                 // finger went down on, so a wobbly tap still selects.
-                                shape.isTap -> onAutoSelect(down.position, canvasSize)
-                                began -> onSelectionEnd(lasso, canvasSize)
+                                shape.isTap -> latestOnAutoSelect(down.position, canvasSize)
+                                began -> latestOnSelectionEnd(lasso, canvasSize)
                                 // A tap that never became a drag clears the selection — but only
                                 // under NEW. Mid-way through building a region out of several
                                 // pieces, a stray tap throwing the whole thing away is a much worse

@@ -107,7 +107,8 @@ Nothing paints or displays depth yet; the relief surface builds on `DepthEstimat
 6. **Layer groups are rows of the layers rail, in depth-first order.** `LayersRail` shows
    `layerRailRows` (`LayerRailPlan.kt`): top-first, each `GROUP` layer immediately followed by its
    whole subtree, with rows under a collapsed group left out (`groupExpanded`). A dragged group
-   carries its children. Keep that order so a group's subtree stays contiguous.
+   carries its children. Keep that order so a group's subtree stays contiguous. `EditorReducer.selectLayerRange` walks the same order, so a range select spans the rows between
+   two taps even after a layer has been reparented.
 7. **A design frame is a layer, and saves as a group.** `LayerType.FRAME` layers are written as
    `layerType: GROUP` plus `OverlayLayer.isFrame` (project.json format 4) so older apps still open
    the file. Frame geometry lives in `FrameOps` (pure, `core/common`); the Frame tool and the
