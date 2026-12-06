@@ -404,6 +404,9 @@ private const val ANIMATION_PREVIEW_FRAME_MAX_DIM = 480
 /** How long the carousel's per-item settings sit in memory after a change before being written. */
 private const val CAROUSEL_SETTINGS_PERSIST_DEBOUNCE_MS = 300L
 
+/** How long a new project may take to be published into the UI state before its creation is failed. */
+private const val PROJECT_PUBLISH_TIMEOUT_MS = 10_000L
+
 /** Hard cap for all buffered preview pixels together; prevents a long range from becoming a heap bomb. */
 private const val ANIMATION_PREVIEW_BUFFER_MAX_BYTES = 64L * 1024 * 1024
 
@@ -1799,6 +1802,11 @@ class EditorViewModel @Inject constructor(
                 projectRepository.saveArtifact(projectId, name, bytesOut)
             }.onFailure { android.util.Log.w("EditorViewModel", "mask save failed", it) }.getOrNull()
             if (path != null) withContext(dispatchers.main) {
+                // The file holds revision adj.mask.revision. If the mask was edited (or replaced) while it wrote, the
+                // layer's newer revision has its own persistMask in flight: recording this older file on it would
+                // reload stale pixels next session, so a stale write is left unrecorded.
+                val current = _uiState.value.layers.find { it.id == layerId }?.adjustment?.mask?.revision
+                if (current != adj.mask.revision) return@withContext
                 updateLayerAdjustment(layerId) { it.copy(mask = it.mask.copy(file = "file://$path")) }
                 saveProject()
             }
@@ -5150,20 +5158,28 @@ class EditorViewModel @Inject constructor(
         return (metrics.widthPixels.takeIf { it > 0 } ?: 1080) to (metrics.heightPixels.takeIf { it > 0 } ?: 1920)
     }
 
+    /** Serialises [ensureProjectId]: two callers racing the check-then-create must not make two projects. */
+    private val ensureProjectMutex = Mutex()
+
     private suspend fun ensureProjectId(): String {
         _uiState.value.projectId?.let { return it }
-        val createdHere = projectRepository.currentProject.value == null
-        if (createdHere) {
-            createProjectWithScreenSize("Untitled")
+        // Under the lock the second of two concurrent callers re-reads the state, finds the first's project
+        // (or its published id) and returns it instead of creating "Untitled" a second time.
+        return ensureProjectMutex.withLock {
+            _uiState.value.projectId?.let { return@withLock it }
+            val createdHere = projectRepository.currentProject.value == null
+            if (createdHere) {
+                createProjectWithScreenSize("Untitled")
+            }
+            // Return only once the currentProject collector has published it into uiState, so a caller that
+            // adds a layer next isn't clobbered by LoadedProject landing behind it.
+            val projectId = _uiState.first { it.projectId != null }.projectId!!
+            // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
+            // this path has successfully created and published a project, that gate is stale and would
+            // otherwise sit over the imported work and force a second project choice.
+            if (createdHere && _projectGate.value != null) _projectGate.value = null
+            projectId
         }
-        // Return only once the currentProject collector has published it into uiState, so a caller that
-        // adds a layer next isn't clobbered by LoadedProject landing behind it.
-        val projectId = _uiState.first { it.projectId != null }.projectId!!
-        // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
-        // this path has successfully created and published a project, that gate is stale and would
-        // otherwise sit over the imported work and force a second project choice.
-        if (createdHere && _projectGate.value != null) _projectGate.value = null
-        return projectId
     }
 
     /** [activeToolOverride], when set, keeps that tool active on the new layer instead of resetting
@@ -5171,7 +5187,7 @@ class EditorViewModel @Inject constructor(
     fun onAddBlankLayer(activeToolOverride: Tool? = null) {
         pushHistory()
         if (activeToolOverride != null) firstStrokeTrace.toolPicked(activeToolOverride)
-        viewModelScope.launch(dispatchers.io) {
+        val addJob = viewModelScope.launch(dispatchers.io) {
             val t0 = System.nanoTime()
             val projectId = ensureProjectId()
             val tProject = System.nanoTime()
@@ -5224,7 +5240,9 @@ class EditorViewModel @Inject constructor(
                 else putLayerBase(newLayer.id, blankBitmap)
                 layerStore.initStrokes(newLayer.id)
 
-                dispatch(EditorIntent.AddLayer(newLayer, activeToolOverride = activeToolOverride))
+                // A tool picked again while this first layer was still being made replaces the one it was started with.
+                val landingTool = if (activeToolOverride != null) toolWantedForNewCanvas ?: activeToolOverride else null
+                dispatch(EditorIntent.AddLayer(newLayer, activeToolOverride = landingTool))
                 emitMembership(Op.LayerAdd(newLayer))
                 firstStrokeTrace.layerLanded()
                 strokeLog(
@@ -5234,7 +5252,14 @@ class EditorViewModel @Inject constructor(
             }
             persist?.start()
         }
+        if (activeToolOverride != null) canvasForToolJob = addJob
     }
+
+    /** The in-flight blank layer a tool pick created for itself (see [setActiveTool]); null when none was made. */
+    private var canvasForToolJob: Job? = null
+
+    /** The latest tool picked while [canvasForToolJob] was still running; it, not the first pick, is activated on landing. */
+    private var toolWantedForNewCanvas: Tool? = null
 
     /**
      * Writes a new layer's blank PNG (see [onAddBlankLayer]) and then saves the project manifest that references it.
@@ -6155,6 +6180,13 @@ class EditorViewModel @Inject constructor(
         val needsCanvas = tool != Tool.NONE && tool != Tool.PEN && tool != Tool.FRAME && !tool.isPoseTool &&
             (_uiState.value.layers.isEmpty() || !leaveAdjustmentLayerFor())
         if (needsCanvas) {
+            // A second pick before the first blank layer has landed finds the layers still empty: it must not add
+            // a second layer, only change which tool the one in flight activates.
+            if (_uiState.value.layers.isEmpty() && canvasForToolJob?.isActive == true) {
+                toolWantedForNewCanvas = tool
+                return
+            }
+            toolWantedForNewCanvas = tool
             onAddBlankLayer(activeToolOverride = tool)
             return
         }
@@ -6198,11 +6230,17 @@ class EditorViewModel @Inject constructor(
         if (carouselItemSettingsLoad != null) return
         carouselItemSettingsLoad = viewModelScope.launch(dispatchers.io) {
             carouselMigration.ensure() // the keys it reads are the migrated ones
-            val stored = runCatching { settingsRepository.carouselItemSettings.first() }.getOrNull().orEmpty()
+            val read = runCatching { settingsRepository.carouselItemSettings.first() }.getOrNull()
+            // A failed read is not an empty store: the next whole-map write would wipe what is on disk. The map is
+            // still published (the UI waits on non-null) but stays unwritable until a read succeeds (see persist).
+            carouselItemSettingsRead = read != null
             // Anything set before the read landed wins over what was on disk.
-            _carouselItemSettings.update { current -> stored + current.orEmpty() }
+            _carouselItemSettings.update { current -> read.orEmpty() + current.orEmpty() }
         }
     }
+
+    /** True once the stored per-item settings were read successfully; the whole-map write waits for it. */
+    @Volatile private var carouselItemSettingsRead = false
 
     /** Saves [settings] as item [key]'s own. Does not touch the live tool; see [applyCarouselItemSettings]. */
     fun setCarouselItemSettings(key: String, settings: com.hereliesaz.graffitixr.common.model.CarouselItemSettings) {
@@ -6212,6 +6250,13 @@ class EditorViewModel @Inject constructor(
         carouselItemSettingsPersist = viewModelScope.launch(dispatchers.io) {
             delay(CAROUSEL_SETTINGS_PERSIST_DEBOUNCE_MS)
             carouselMigration.ensure() // a whole-map write after the migration, never over it
+            if (!carouselItemSettingsRead) {
+                // The first read failed: retry it now. Still unreadable means writing would replace the stored
+                // map with only what this session set, so keep the edits in memory and write nothing.
+                val read = runCatching { settingsRepository.carouselItemSettings.first() }.getOrNull() ?: return@launch
+                carouselItemSettingsRead = true
+                _carouselItemSettings.update { current -> read + current.orEmpty() }
+            }
             settingsRepository.setCarouselItemSettings(_carouselItemSettings.value.orEmpty())
         }
     }
@@ -12464,6 +12509,8 @@ class EditorViewModel @Inject constructor(
         val op = state.selectionOp
         val current = state.selection
         subjectJob?.cancel()
+        // A superseded run's cleanup lands after the newer run raised its spinner; only the newest run may clear it.
+        val generation = ++subjectGeneration
         subjectJob = viewModelScope.launch(dispatchers.default) {
             trackCancellable(coroutineContext[Job])
             withContext(dispatchers.main) {
@@ -12472,7 +12519,9 @@ class EditorViewModel @Inject constructor(
             val subject = try {
                 isolateSubject(layer, bitmap, canvasSize)
             } finally {
-                withContext(NonCancellable + dispatchers.main) { dispatch(EditorIntent.SetLoading(false)) }
+                withContext(NonCancellable + dispatchers.main) {
+                    if (subjectGeneration == generation) dispatch(EditorIntent.SetLoading(false))
+                }
             }
             withContext(dispatchers.main) {
                 // Traced against the canvas as it was. If it was resized meanwhile (a rotation),
@@ -12499,6 +12548,9 @@ class EditorViewModel @Inject constructor(
     }
 
     private var subjectJob: Job? = null
+
+    /** Bumped per [onSelectSubject] call (main thread); a run clears the spinner only while it is the latest. */
+    private var subjectGeneration = 0
 
     /** The segmenter [onSelectSubject] uses; tests put a fake here. */
     internal var subjectSegmenter: SubjectSegmenter = MlKitSubjectSegmenter()
@@ -13709,7 +13761,13 @@ class EditorViewModel @Inject constructor(
         // ensureProjectId does: otherwise its LoadedProject can land after AddLayer below, and
         // with a project already open (File > New) the Background layer is added to the OLD
         // project's layer list, then wiped, and the first save persists the wrong layers.
-        _uiState.first { it.projectId == projectId }
+        // Bounded: if the collector never publishes this id (another project took over meanwhile) an unbounded wait
+        // would hang the project gate on "Loading…" forever. A timeout fails the creation the way a failed write does.
+        val published = withTimeoutOrNull(PROJECT_PUBLISH_TIMEOUT_MS) { _uiState.first { it.projectId == projectId } }
+        if (published == null) {
+            runCatching { projectRepository.deleteProject(projectId) }
+            throw IllegalStateException("The new project never opened - try again")
+        }
         withContext(dispatchers.main) {
             if (baseBitmap != null) layerStore.putBase(bgLayer.id, baseBitmap)
             else putLayerBase(bgLayer.id, blankBitmap)
@@ -19212,17 +19270,27 @@ class EditorViewModel @Inject constructor(
         dispatch(EditorIntent.SetActiveBrush(brush.name))
     }
 
+    private var brushSaveJob: Job? = null
+
     /** Saves the draft, overwriting the brush it was opened from or creating a new one. */
     fun onSaveBrushDraft() {
+        // One save at a time: a second tap while the first is in flight would mint a second id (the studio is only
+        // bound to the first one when its save lands) and so save the same draft as two brushes.
+        if (brushSaveJob?.isActive == true) return
         val draft = _uiState.value.brushStudioDraft ?: return
         val id = _uiState.value.brushStudioEditingId ?: UUID.randomUUID().toString()
-        viewModelScope.launch(dispatchers.io) {
+        brushSaveJob = viewModelScope.launch(dispatchers.io) {
             val ok = customBrushRepository.save(id, draft)
             withContext(dispatchers.main) {
                 if (ok) {
                     // Keep the studio open but bound to the saved id, so further tweaks update this
-                    // brush rather than silently creating a second copy on the next Save.
-                    dispatch(EditorIntent.SetBrushStudioDraft(draft, editingId = id))
+                    // brush rather than silently creating a second copy on the next Save. Only while it is still
+                    // open (a Studio closed meanwhile stays closed), and with the draft as it is now, not as saved.
+                    val now = _uiState.value
+                    val open = now.brushStudioDraft
+                    if (open != null && (now.brushStudioEditingId == null || now.brushStudioEditingId == id)) {
+                        dispatch(EditorIntent.SetBrushStudioDraft(open, editingId = id))
+                    }
                     notify("Saved \"${draft.name}\"", NoticeKind.NOTICE)
                 } else {
                     notify("Couldn't save that brush", NoticeKind.WARNING)
@@ -19365,8 +19433,12 @@ class EditorViewModel @Inject constructor(
      *  extension may now bundle more than one brush. A malformed id (missing the separator, or a
      *  non-numeric index) is treated as "not found", same as an id for an extension that was
      *  uninstalled since the picker was drawn. */
-    /** [onLoaded] runs on the main thread once the brush is in hand (not when the load fails). */
+    /** [onLoaded] runs on the main thread once the brush is in hand (not when the load fails).
+     *  Only the latest selection wins: a newer pick (or the reset to GPU Round) cancels a slower load still in
+     *  flight, so a stale completion can no longer overwrite the brush the user chose last. */
     fun selectBrushExtension(compositeId: String?, onLoaded: (() -> Unit)? = null) {
+        brushLoadJob?.cancel()
+        brushLoadJob = null
         if (compositeId == null) {
             _activeInkUtensil.value = null
             activeStampBrush = com.hereliesaz.graffitixr.common.azphalt.BuiltInBrushes.round
@@ -19386,7 +19458,7 @@ class EditorViewModel @Inject constructor(
         }
         val (id, assetIndex) = parsed
         // Manifest parsing + asset decoding both read from disk — do them off the main thread.
-        viewModelScope.launch(dispatchers.io) {
+        brushLoadJob = viewModelScope.launch(dispatchers.io) {
             val runtime = loadInstalledBrushRuntime(id, assetIndex)
             withContext(dispatchers.main) {
                 if (runtime == null) {
@@ -19404,6 +19476,9 @@ class EditorViewModel @Inject constructor(
             }
         }
     }
+
+    /** The in-flight [selectBrushExtension] load; a newer selection cancels it. */
+    private var brushLoadJob: Job? = null
 
     override fun setSecondaryColor(color: Color) = dispatch(EditorIntent.SetSecondaryColor(color))
 

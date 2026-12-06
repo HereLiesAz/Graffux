@@ -444,9 +444,13 @@ internal class EditHistory(
         clearRedo()
     }
 
+    /**
+     * Every layer id an undo or redo entry can bring back. Includes the redo entries a tentative push set aside:
+     * [cancelTentative] restores them, so their layers' caches must survive until it does or they are discarded.
+     */
     fun referencedLayerIds(): Set<String> {
         val set = mutableSetOf<String>()
-        (undoStack + redoStack).forEach { cmd ->
+        (undoStack + redoStack + setAsideRedo.orEmpty()).forEach { cmd ->
             when (cmd) {
                 is EditCommand.Draw -> set.add(cmd.layerId)
                 is EditCommand.PropertyChange -> cmd.oldLayers.forEach { set.add(it.id) }
