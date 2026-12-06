@@ -106,6 +106,7 @@ impl Engine {
             self.stroke_state_dirty = true;
             self.stroke_written = Rect::default();
             self.mark_fully_dirty();
+            self.mp_synced(Rect::new(0, 0, self.width, self.height));
         }
         let generation = self.doc_retag(key);
         if self.ok() {
@@ -130,6 +131,9 @@ impl Engine {
         let mut encoder = self.device.create_command_encoder(&Default::default());
         encoder.clear_buffer(&buffer, 0, None);
         self.queue.submit([encoder.finish()]);
+        if self.active_key == Some(key) {
+            self.mp_synced(Rect::new(0, 0, self.width, self.height));
+        }
         let generation = self.doc_retag(key);
         if self.ok() {
             generation
@@ -174,6 +178,7 @@ impl Engine {
             self.stroke_state_dirty = true;
             self.stroke_written = Rect::default();
             self.note_write(r);
+            self.mp_synced(r);
         }
         let generation = self.doc_retag(key);
         if self.ok() {
@@ -200,6 +205,7 @@ impl Engine {
             self.stroke_state_dirty = true;
             self.stroke_written = Rect::default();
             self.mark_fully_dirty();
+            self.mp_synced(Rect::new(0, 0, self.width, self.height));
         }
         let generation = self.doc_retag(dst);
         if self.ok() {
