@@ -351,9 +351,13 @@ class ExportManager @Inject constructor() {
         )
         val cropToApply = crop?.takeIf { !it.isIdentity }
         val out = if (cropToApply != null) {
+            // The crop's fractions are of the region's own rectangle inside the raster (which is padded
+            // out to whole pixels), and the output is at the region's resolution - the same size the
+            // uncropped branch below scales to - not the raster's.
+            val r = ExportSizing.regionInRaster(region, raster.left, raster.top)
             DocumentCropRender.render(
-                full, cropToApply, android.graphics.RectF(0f, 0f, full.width.toFloat(), full.height.toFloat()),
-                full.width, full.height,
+                full, cropToApply, android.graphics.RectF(r[0], r[1], r[2], r[3]),
+                region.outWidth, region.outHeight,
             )
         } else if (full.width != region.outWidth || full.height != region.outHeight) {
             Bitmap.createScaledBitmap(full, region.outWidth, region.outHeight, true)
@@ -380,18 +384,7 @@ class ExportManager @Inject constructor() {
     ): Bitmap {
         val anchorBitmap = anchor.bitmap ?: return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
-        var targetWidth = anchorBitmap.width
-        var targetHeight = anchorBitmap.height
-        if (maxDim != null && (targetWidth > maxDim || targetHeight > maxDim)) {
-            val aspect = targetWidth.toFloat() / targetHeight.toFloat()
-            if (aspect > 1f) {
-                targetWidth = maxDim
-                targetHeight = (maxDim / aspect).toInt()
-            } else {
-                targetHeight = maxDim
-                targetWidth = (maxDim * aspect).toInt()
-            }
-        }
+        val (targetWidth, targetHeight) = ExportSizing.capped(anchorBitmap.width, anchorBitmap.height, maxDim)
 
         val result = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)

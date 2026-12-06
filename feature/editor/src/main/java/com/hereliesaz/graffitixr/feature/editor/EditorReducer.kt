@@ -184,7 +184,7 @@ internal object EditorReducer {
     }
 
     private fun reduceLayerTransforms(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
-        is EditorIntent.SetScale -> state.mapActive { it.copy(scale = intent.value) }
+        is EditorIntent.SetScale -> state.mapActive { it.copy(scale = intent.value.takeIf { v -> v.isFinite() } ?: it.scale) }
         is EditorIntent.AddOffset -> state.mapActive { it.copy(offset = it.offset + intent.delta) }
         is EditorIntent.SetRotationX -> state.mapActive { it.copy(rotationX = intent.value) }.copy(activeRotationAxis = RotationAxis.X)
         is EditorIntent.SetRotationY -> state.mapActive { it.copy(rotationY = intent.value) }.copy(activeRotationAxis = RotationAxis.Y)
@@ -332,8 +332,8 @@ internal object EditorReducer {
         is EditorIntent.SetExportRegion -> state.copy(exportRegion = intent.region)
         is EditorIntent.SetViewport -> state.copy(
             viewportOffset = intent.offset,
-            viewportZoom = intent.zoom.coerceIn(0.1f, 10f),
-            viewportRotation = intent.rotation,
+            viewportZoom = intent.zoom.coerceInFinite(0.1f, 10f, state.viewportZoom),
+            viewportRotation = intent.rotation.takeIf { it.isFinite() } ?: state.viewportRotation,
         )
         is EditorIntent.SetSnapGuides -> state.copy(snapGuidesX = intent.x, snapGuidesY = intent.y)
         is EditorIntent.SetHandedness -> state.copy(isRightHanded = intent.value)
@@ -413,15 +413,15 @@ internal object EditorReducer {
     private fun reduceBrushSettings(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
         is EditorIntent.RestoreSession -> state.copy(
             activeTool = intent.tool,
-            brushSize = intent.brushSize.coerceIn(1f, 200f),
-            viewportZoom = intent.zoom.coerceIn(0.1f, 10f),
+            brushSize = intent.brushSize.coerceInFinite(1f, 200f, state.brushSize),
+            viewportZoom = intent.zoom.coerceInFinite(0.1f, 10f, state.viewportZoom),
             viewportOffset = intent.offset,
             viewportRotation = intent.rotation,
         )
-        is EditorIntent.SetBrushSize -> state.copy(brushSize = intent.value.coerceIn(1f, 200f))
-        is EditorIntent.SetBrushFeathering -> state.copy(brushFeathering = intent.value.coerceIn(0f, 1f))
-        is EditorIntent.SetBrushOpacity -> state.copy(brushOpacity = intent.value.coerceIn(0f, 1f))
-        is EditorIntent.SetBrushFlow -> state.copy(brushFlow = intent.value.coerceIn(0f, 1f))
+        is EditorIntent.SetBrushSize -> state.copy(brushSize = intent.value.coerceInFinite(1f, 200f, state.brushSize))
+        is EditorIntent.SetBrushFeathering -> state.copy(brushFeathering = intent.value.coerceInFinite(0f, 1f, state.brushFeathering))
+        is EditorIntent.SetBrushOpacity -> state.copy(brushOpacity = intent.value.coerceInFinite(0f, 1f, state.brushOpacity))
+        is EditorIntent.SetBrushFlow -> state.copy(brushFlow = intent.value.coerceInFinite(0f, 1f, state.brushFlow))
         is EditorIntent.SetStabilizerLevel -> state.copy(stabilizerLevel = intent.level.coerceIn(0, 100))
         is EditorIntent.SetStabilizerAlgorithm -> state.copy(stabilizerAlgorithm = intent.algorithm)
         // 240 Hz is above any panel's report rate, so it doubles as "unthrottled" without a
@@ -429,7 +429,7 @@ internal object EditorReducer {
         is EditorIntent.SetInputSampleRateHz -> state.copy(inputSampleRateHz = intent.hz.coerceIn(0, 240))
         // Floored at a quarter: below that the artwork is visibly soft, and the memory saved is
         // already 94% of what any scale can save.
-        is EditorIntent.SetCanvasRenderScale -> state.copy(canvasRenderScale = intent.scale.coerceIn(0.25f, 1f))
+        is EditorIntent.SetCanvasRenderScale -> state.copy(canvasRenderScale = intent.scale.coerceInFinite(0.25f, 1f, state.canvasRenderScale))
         EditorIntent.ToggleWrapAroundMode -> state.copy(wrapAroundMode = !state.wrapAroundMode)
         EditorIntent.ToggleTimeLapseRecording -> state.copy(isTimeLapseRecording = !state.isTimeLapseRecording)
         EditorIntent.ToggleAnimationMode -> state.copy(

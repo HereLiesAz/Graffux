@@ -493,6 +493,9 @@ fun EditorScreen(
                                     st.viewportOffset, st.viewportZoom, st.viewportRotation, st.sceneCamera, density,
                                 ) == st.activeLayerId
                             var movingObject = false
+                            // try/finally: a cancelled pointer scope (recomposition, back) throws out of
+                            // awaitPointerEvent, which skipped onGestureEnd and left the bracket open.
+                            try {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.count { it.pressed }
@@ -532,7 +535,9 @@ fun EditorScreen(
                                     event.changes.forEach { it.consume() }
                                 }
                             }
-                            if (movingObject) vm.onGestureEnd()
+                            } finally {
+                                if (movingObject) vm.onGestureEnd()
+                            }
                         }
                     }
             )
@@ -1472,7 +1477,7 @@ internal fun SelectionHandles(
                 if (!onRotateHandle && !onResizeHandle && !onMoveGrip) return@awaitEachGesture
 
                 down.consume()
-                onGestureStart()
+                gestureBracket(onGestureStart, onGestureEnd) {
                 var prevPos = down.position
                 var prevDist = (down.position - pivot).getDistance().coerceAtLeast(1f)
                 while (true) {
@@ -1496,7 +1501,7 @@ internal fun SelectionHandles(
                     prevPos = change.position
                     change.consume()
                 }
-                onGestureEnd()
+                }
             }
         },
     ) {

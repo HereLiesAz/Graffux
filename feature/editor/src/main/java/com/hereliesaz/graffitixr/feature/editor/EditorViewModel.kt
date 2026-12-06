@@ -6646,7 +6646,7 @@ class EditorViewModel @Inject constructor(
     fun onViewportPanZoom(panDelta: Offset, zoomFactor: Float, focus: Offset, rotationDelta: Float = 0f) {
         val st = _uiState.value
         val oldZoom = st.viewportZoom
-        val newZoom = (oldZoom * zoomFactor).coerceIn(0.1f, 10f)
+        val newZoom = (oldZoom * zoomFactor).coerceInFinite(0.1f, 10f, oldZoom)
         val k = newZoom / oldZoom
         val old = st.viewportOffset
         val rad = Math.toRadians(rotationDelta.toDouble())
@@ -7312,7 +7312,7 @@ class EditorViewModel @Inject constructor(
         val st = _uiState.value
         val active = st.layers.find { it.id == st.activeLayerId } ?: return
         if (active.shapes.isEmpty()) return
-        val w = width.coerceIn(0f, 100f)
+        val w = width.coerceInFinite(0f, 100f, 0f)
         val seedArgb = st.activeColor.toArgb().toLong() and 0xFFFFFFFFL
         val updated = active.shapes.map { s ->
             val argb = if (s.strokeWidth > 0f) s.strokeArgb else seedArgb
