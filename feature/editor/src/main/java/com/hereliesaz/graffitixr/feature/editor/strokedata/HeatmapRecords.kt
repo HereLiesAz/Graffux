@@ -78,8 +78,13 @@ internal class HeatmapRecordReader(private val input: InputStream) {
         need(p, FRAME_FIXED)
         if ((p.get(OFF_DTYPE).toInt() and BYTE_MASK) != DTYPE_INT16) corrupt("unsupported dtype ${p.get(OFF_DTYPE)}")
         val grid = grid(p)
-        val cells = ShortArray(grid.cells)
-        need(p, FRAME_FIXED + cells.size * Short.SIZE_BYTES)
+        // Bound the cell count by the payload before allocating: width * height can reach ~4e9
+        // (overflowing Int), and a corrupt header must not size a multi-GB array.
+        val cellCount = grid.width.toLong() * grid.height.toLong()
+        if (cellCount * Short.SIZE_BYTES + FRAME_FIXED > p.capacity()) {
+            corrupt("short payload ${p.capacity()} < ${FRAME_FIXED + cellCount * Short.SIZE_BYTES}")
+        }
+        val cells = ShortArray(cellCount.toInt())
         p.position(FRAME_FIXED)
         p.asShortBuffer().get(cells)
         return HeatmapRecord.Frame(
