@@ -39,7 +39,10 @@ object OffsetSerializer : KSerializer<Offset> {
         val parts = string.split(",")
         return if (parts.size == 2) {
             try {
-                Offset(parts[0].toFloat(), parts[1].toFloat())
+                val x = parts[0].toFloat()
+                val y = parts[1].toFloat()
+                // "NaN"/"Infinity" parse as floats; serialize never writes them, so they are not valid input.
+                if (x.isFinite() && y.isFinite()) Offset(x, y) else Offset.Zero
             } catch (e: NumberFormatException) {
                 Offset.Zero
             }

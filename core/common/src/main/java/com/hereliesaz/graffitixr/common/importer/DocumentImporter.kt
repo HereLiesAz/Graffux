@@ -44,13 +44,15 @@ object DocumentImporter {
     fun detect(fileName: String?, header: ByteArray): DocumentFormat {
         val ext = fileName?.substringAfterLast('.', "")?.lowercase().orEmpty()
         return when {
-            starts(header, '8'.code, 'B'.code, 'P'.code, 'S'.code) || ext == "psd" || ext == "psb" -> DocumentFormat.PSD
+            starts(header, '8'.code, 'B'.code, 'P'.code, 'S'.code) -> DocumentFormat.PSD
             starts(header, '%'.code, 'P'.code, 'D'.code, 'F'.code) -> DocumentFormat.PDF
+            isRasterImage(header) -> DocumentFormat.IMAGE
+            ext == "psd" || ext == "psb" -> DocumentFormat.PSD
             ext == "ai" || ext == "pdf" -> DocumentFormat.PDF
             ext == "procreate" -> DocumentFormat.PROCREATE
             ext == "stencilpack" -> DocumentFormat.STENCILPACK
             ext == "canva" -> DocumentFormat.CANVA
-            isRasterImage(header) || ext in IMAGE_EXTS -> DocumentFormat.IMAGE
+            ext in IMAGE_EXTS -> DocumentFormat.IMAGE
             else -> DocumentFormat.UNKNOWN
         }
     }

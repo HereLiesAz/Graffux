@@ -105,10 +105,18 @@ class ProjectManager @Inject constructor(
     suspend fun <T> writeIfWritable(context: Context, projectId: String, write: () -> T): T? =
         withProjectLock(projectId) {
             val root = File(context.filesDir, "projects/$projectId")
-            if (isWritable(projectId, root)) {
+            // An unreadable project.json is "can't tell", which this method treats as read-only (see above);
+            // isWritable throws for it so that saveProject can report the failure instead.
+            val writable = try {
+                isWritable(projectId, root)
+            } catch (e: java.io.IOException) {
+                Log.w("ProjectManager", "Can't read $projectId's project.json to check its format: ${e.message}")
+                false
+            }
+            if (writable) {
                 write()
             } else {
-                Log.w("ProjectManager", "Not writing into $projectId: read-only (newer format)")
+                Log.w("ProjectManager", "Not writing into $projectId: read-only (newer format or unreadable)")
                 null
             }
         }
@@ -222,9 +230,10 @@ class ProjectManager @Inject constructor(
             ?: LEGACY_FORMAT_VERSION
 
     /**
-     * Writes [text] to [target] atomically: stream into a sibling temp file then rename
-     * over the target, so a crash/kill/IO-error mid-write can never leave a truncated
-     * project.json that would fail to parse and silently drop the project on next load.
+     * Writes [text] to [target] by streaming into a sibling temp file then renaming over the target, so a
+     * crash/kill/IO-error mid-write leaves the old file in place instead of a truncated project.json. Not
+     * fsynced, so a power loss can still lose the write; and if the rename fails the fallback is a
+     * truncating copy, which is not atomic.
      */
     private fun atomicWriteText(target: File, text: String) {
         // A unique temp name per write: unlocked writers (import, migration) must never share one.
@@ -525,7 +534,9 @@ class ProjectManager @Inject constructor(
         if (!sourceFolder.exists()) {
             throw java.io.FileNotFoundException("Project $projectId has nothing saved to write")
         }
-        val out = context.contentResolver.openOutputStream(uri)
+        // "wt" truncates: without it some providers keep the old bytes past the new zip's end when overwriting a
+        // larger file.
+        val out = context.contentResolver.openOutputStream(uri, "wt")
             ?: throw java.io.IOException("Couldn't open the chosen location for writing")
         out.use { os ->
             ZipOutputStream(os).use { zos ->

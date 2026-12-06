@@ -23,6 +23,10 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ProjectRepositoryImplTest {
+    /** A relaxed manager that saves: a relaxed Boolean is false, which now (rightly) reads as a refused write. */
+    private fun savingManager() = mockk<ProjectManager>(relaxed = true).also {
+        coEvery { it.saveProject(any(), any(), any(), any()) } returns true
+    }
 
     @get:Rule
     val tmp = TemporaryFolder()
@@ -31,7 +35,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `createProject by name adds to state and calls manager`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         val repo = ProjectRepositoryImpl(context, mockManager)
 
@@ -43,7 +47,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `getProject calls manager and returns project`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         val repo = ProjectRepositoryImpl(context, mockManager)
         
@@ -55,7 +59,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `deleteProject calls manager and updates state`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         val repo = ProjectRepositoryImpl(context, mockManager)
 
@@ -65,7 +69,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `an in-flight transform saves its own project when another is opened meanwhile`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         val repo = ProjectRepositoryImpl(context, mockManager)
         every { mockManager.isSafeProjectId(any()) } returns true
@@ -95,7 +99,7 @@ class ProjectRepositoryImplTest {
         val files = tmp.newFolder("files")
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns files
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         every { mockManager.isSafeProjectId(any()) } returns true
         every { mockManager.resolveInside(any(), any()) } answers { File(firstArg<File>(), secondArg<String>()) }
         coEvery { mockManager.writeIfWritable<String>(any(), any(), any()) } answers {
@@ -116,7 +120,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `a save queued for a project that was then deleted writes nothing`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         val repo = ProjectRepositoryImpl(context, mockManager)
         every { mockManager.isSafeProjectId(any()) } returns true
@@ -133,7 +137,7 @@ class ProjectRepositoryImplTest {
 
     @Test
     fun `a refused save throws and leaves the in-memory project as it was`() = runTest(testDispatcher) {
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         every { mockManager.isSafeProjectId(any()) } returns true
         val repo = ProjectRepositoryImpl(context, mockManager)
@@ -156,7 +160,7 @@ class ProjectRepositoryImplTest {
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns files
         every { context.cacheDir } returns cache
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         every { mockManager.isSafeProjectId(any()) } returns true
         every { mockManager.resolveInside(any(), any()) } answers { File(firstArg<File>(), secondArg<String>()) }
         coEvery { mockManager.writeIfWritable<String>(any(), any(), any()) } returns null
@@ -172,7 +176,7 @@ class ProjectRepositoryImplTest {
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns files
         every { context.cacheDir } returns cache
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         every { mockManager.isSafeProjectId(any()) } returns true
         every { mockManager.resolveInside(any(), any()) } answers { File(firstArg<File>(), secondArg<String>()) }
         coEvery { mockManager.writeIfWritable<String>(any(), any(), any()) } returns null
@@ -212,7 +216,7 @@ class ProjectRepositoryImplTest {
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns files
         every { context.cacheDir } returns cache
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         every { mockManager.isSafeProjectId(any()) } returns true
         every { mockManager.resolveInside(any(), any()) } answers { File(firstArg<File>(), secondArg<String>()) }
         // one stub for every result type (the generic is erased at runtime)
@@ -239,7 +243,7 @@ class ProjectRepositoryImplTest {
         val files = tmp.newFolder("files")
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns files
-        val mockManager = mockk<ProjectManager>(relaxed = true)
+        val mockManager = savingManager()
         every { mockManager.isSafeProjectId(any()) } returns true
         every { mockManager.resolveInside(any(), any()) } returns null
         val repo = ProjectRepositoryImpl(context, mockManager)
@@ -266,5 +270,20 @@ class ProjectRepositoryImplTest {
         val path = repo.saveArtifact("p", "a.bin", byteArrayOf(2, 3))
         assertEquals(listOf<Byte>(2, 3), File(path).readBytes().toList())
         assertTrue(File(files, "projects/p").list()!!.none { it.endsWith(".tmp") })
+    }
+
+    @Test
+    fun `createProject throws and does not make the project current when nothing was written`() = runTest(testDispatcher) {
+        val mockManager = savingManager()
+        val context = mockk<Context>(relaxed = true)
+        every { mockManager.isSafeProjectId(any()) } returns true
+        coEvery { mockManager.saveProject(any(), any(), any(), any()) } returns false
+        val repo = ProjectRepositoryImpl(context, mockManager)
+
+        val named = runCatching { repo.createProject("New") }.exceptionOrNull()
+        assertTrue(named is com.hereliesaz.graffitixr.domain.repository.ProjectNotSavedException)
+        val given = runCatching { repo.createProject(GraffitiProject(id = "B", name = "B")) }.exceptionOrNull()
+        assertTrue(given is com.hereliesaz.graffitixr.domain.repository.ProjectNotSavedException)
+        assertEquals(null, repo.currentProject.value)
     }
 }

@@ -64,4 +64,22 @@ class ProjectFileScannerPeekTest {
         val read = counting.count
         org.junit.Assert.assertTrue("read $read of ${bytes.size} bytes", read < bytes.size - junk.size / 2)
     }
+
+    @Test
+    fun `a deflate bomb ahead of the manifest stops the scan instead of inflating it whole`() {
+        val baos = ByteArrayOutputStream()
+        ZipOutputStream(baos).use { zos ->
+            zos.putNextEntry(ZipEntry("bomb.bin"))
+            val zeros = ByteArray(64 * 1024)
+            repeat(5_000) { zos.write(zeros) } // ~320 MB inflated, a few hundred KB stored
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("project.json"))
+            zos.write("""{"name":"Wall"}""".toByteArray())
+            zos.closeEntry()
+        }
+        val peeked = scanner.peek(ByteArrayInputStream(baos.toByteArray()))
+        // The inflate budget ran out inside the bomb: the scan gives up with nothing rather than keep going.
+        assertNull(peeked.name)
+        assertNull(peeked.thumbnail)
+    }
 }

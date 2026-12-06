@@ -87,11 +87,11 @@ object PsdReader {
         }
 
         // ---- Colour Mode Data + Image Resources: length-prefixed, skipped ----
-        c.skip(c.u32().toInt()) // colour mode data
-        c.skip(c.u32().toInt()) // image resources
+        c.skip(c.len()) // colour mode data
+        c.skip(c.len()) // image resources
 
         // ---- Layer and Mask Information ----
-        val layerMaskLen = c.u32().toInt()
+        val layerMaskLen = c.len()
         val layerMaskEnd = c.pos + layerMaskLen
         val layers = if (layerMaskLen > 0) {
             try {
@@ -127,7 +127,7 @@ object PsdReader {
     // ------------------------------------------------------------------------------------------
 
     private fun readLayers(c: Cursor, layerMaskEnd: Int, docW: Int, docH: Int): List<ImportedLayer> {
-        val layerInfoLen = c.u32().toInt()
+        val layerInfoLen = c.len()
         if (layerInfoLen <= 0) return emptyList()
         val layerInfoEnd = c.pos + layerInfoLen
 
@@ -157,7 +157,7 @@ object PsdReader {
         val channels = ArrayList<ChannelInfo>(numChannels)
         repeat(numChannels) {
             val id = c.i16()
-            val len = c.u32().toInt()
+            val len = c.len()
             channels += ChannelInfo(id, len)
         }
         if (c.u32() != SIGNATURE_8BIM) throw PsdFormatException("Bad layer blend signature")
@@ -167,10 +167,10 @@ object PsdReader {
         val flags = c.u8()
         c.u8() // filler
 
-        val extraLen = c.u32().toInt()
+        val extraLen = c.len()
         val extraEnd = c.pos + extraLen
-        c.skip(c.u32().toInt()) // layer mask / adjustment data
-        c.skip(c.u32().toInt()) // layer blending ranges
+        c.skip(c.len()) // layer mask / adjustment data
+        c.skip(c.len()) // layer blending ranges
 
         // Pascal name: 1 length byte + bytes, padded so the whole thing is a multiple of 4.
         val nameLen = c.u8()
@@ -186,11 +186,12 @@ object PsdReader {
             val sig = c.u32()
             if (sig != SIGNATURE_8BIM) { c.pos -= 4; break }
             val key = c.ascii(4)
-            val len = c.u32().toInt()
-            // A negative declared length (e.g. from a corrupted/hostile file) would otherwise send
+            val declared = c.u32()
+            // A declared length that does not fit (>= 2^31 wraps negative as an Int) would otherwise send
             // blockEnd backward past the position we just read sig/key/len from, re-parsing the same
             // bytes forever. Bail out of the scan rather than loop indefinitely.
-            if (len < 0) break
+            if (declared > Int.MAX_VALUE - c.pos - 1) break
+            val len = declared.toInt()
             val blockEnd = c.pos + len + (len and 1) // padded to even
             when (key) {
                 "luni" -> unicodeName = readUnicodeName(c)
@@ -215,7 +216,7 @@ object PsdReader {
 
     /** Reads a "luni" block: a 4-byte UTF-16 unit count followed by that many big-endian chars. */
     private fun readUnicodeName(c: Cursor): String {
-        val chars = c.u32().toInt()
+        val chars = c.u32().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         // Clamp before allocating too: the raw (attacker-controlled) count was previously only
         // clamped for the read loop, but StringBuilder(chars) itself was sized off the unclamped
         // value — a declared length like 0x7FFFFFFF attempted a multi-gigabyte allocation and
@@ -283,13 +284,30 @@ object PsdReader {
 
     /** Reads a single `w*h` channel plane (compression flag + data) into a byte array. */
     private fun readChannelPlane(c: Cursor, w: Int, h: Int): ByteArray {
+        val compression = c.u16()
+        requirePlaneFits(c, w, h, compression, 1)
         val plane = newByteArray(w * h)
-        when (val compression = c.u16()) {
+        when (compression) {
             0 -> c.readInto(plane, 0, w * h) // raw
             1 -> decodeRleChannel(c, plane, w, h)
             else -> throw PsdFormatException("Unsupported channel compression $compression")
         }
         return plane
+    }
+
+    /**
+     * Fails before allocating when the bytes left cannot hold [planes] planes of `w*h`: raw needs one byte per pixel;
+     * PackBits at best packs 128 bytes into 2, so RLE needs at least 1/64 byte per pixel. A tiny file declaring a
+     * huge canvas is rejected here instead of forcing the allocation first.
+     */
+    private fun requirePlaneFits(c: Cursor, w: Int, h: Int, compression: Int, planes: Int) {
+        val pixels = w.toLong() * h * planes
+        val fits = when (compression) {
+            0 -> pixels <= c.remaining
+            1 -> pixels <= c.remaining.toLong() * 64
+            else -> true // rejected by the caller's compression check
+        }
+        if (!fits) throw IndexOutOfBoundsException("${w}x$h pixels exceed the remaining ${c.remaining} bytes")
     }
 
     /** RLE channel: an `h`-entry scanline byte-count table, then PackBits rows of `w` bytes each. */
@@ -307,12 +325,19 @@ object PsdReader {
 
     private fun readMergedImage(c: Cursor, w: Int, h: Int, channels: Int): ImportedLayer {
         val n = channels.coerceIn(1, 4)
+        val compression = c.u16()
+        requirePlaneFits(c, w, h, compression, n)
         val planes = Array(n) { newByteArray(w * h) }
-        when (val compression = c.u16()) {
+        when (compression) {
             0 -> for (p in planes) c.readInto(p, 0, w * h)
             1 -> {
-                // All scanline counts for all channels come first, then all packed data.
-                val counts = IntArray(n * h) { c.u16() }
+                // All scanline counts for every stored channel (not just the n composed) come first, then the
+                // packed data, channel by channel; extra channels trail the composed ones.
+                val stored = channels.coerceAtLeast(1)
+                if (stored.toLong() * h * 2 > c.remaining) {
+                    throw IndexOutOfBoundsException("$stored scanline count tables exceed the remaining bytes")
+                }
+                val counts = IntArray(stored * h) { c.u16() }
                 for (ci in 0 until n) {
                     val plane = planes[ci]
                     for (row in 0 until h) {
@@ -387,6 +412,19 @@ object PsdReader {
         fun i16(): Int = u16().toShort().toInt()
         fun u32(): Long = (u16().toLong() shl 16) or u16().toLong()
         fun i32(): Int = (u16() shl 16) or u16()
+
+        /**
+         * A u32 length field as an Int. Lengths of 2^31 and up would wrap negative (sending a later `pos`
+         * backwards) and no PSD buffer can hold them; `pos + len` (+1 padding) must also stay an Int.
+         */
+        fun len(): Int {
+            val v = u32()
+            if (v > Int.MAX_VALUE - pos - 1) throw PsdFormatException("Corrupt PSD: length $v at pos=$pos exceeds buffer")
+            return v.toInt()
+        }
+
+        /** Bytes left after [pos]. */
+        val remaining: Int get() = (bytes.size - pos).coerceAtLeast(0)
 
         // A negative or oversized `n` (declared lengths straight from the file, e.g. "colour mode
         // data"/"image resources" section lengths) used to be applied with no bounds check, silently

@@ -27,7 +27,8 @@ object PaletteCodec {
             .mapNotNull { entry ->
                 // Parsed as Long then narrowed: an ARGB value with the alpha bit set overflows a
                 // signed Int, so toIntOrNull() would reject exactly the opaque colours we store.
-                entry.trim().takeIf { it.isNotEmpty() }?.toLongOrNull(16)?.toInt()
+                entry.trim().takeIf { it.isNotEmpty() }?.toLongOrNull(16)
+                    ?.takeIf { it in Int.MIN_VALUE.toLong()..0xFFFFFFFFL }?.toInt()
             }
             .take(MAX_SWATCHES)
     }

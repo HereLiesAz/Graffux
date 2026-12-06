@@ -1002,4 +1002,30 @@ class ProjectManagerTest {
         assertNull(loaded?.canvasBackground)
         assertEquals(CURRENT_FORMAT_VERSION, loaded?.formatVersion)
     }
+
+    @Test
+    fun `writeIfWritable returns null and runs nothing when project json cannot be parsed`() = runTest {
+        val dir = File(tempFilesDir, "projects/broken").also { it.mkdirs() }
+        File(dir, "project.json").writeText("not json {")
+        var ran = false
+        val result = manager.writeIfWritable(mockContext, "broken") { ran = true; 1 }
+        assertNull(result)
+        assertFalse(ran)
+    }
+
+    @Test
+    fun `writeProjectArchive opens the destination truncating`() {
+        val dir = File(tempFilesDir, "projects/p1").also { it.mkdirs() }
+        File(dir, "project.json").writeText("""{"id":"p1","name":"P"}""")
+        val resolver = mockk<android.content.ContentResolver>(relaxed = true)
+        every { mockContext.contentResolver } returns resolver
+        val out = java.io.ByteArrayOutputStream()
+        val uri = mockk<Uri>(relaxed = true)
+        every { resolver.openOutputStream(uri, "wt") } returns out
+
+        manager.writeProjectArchive(mockContext, "p1", uri)
+
+        io.mockk.verify { resolver.openOutputStream(uri, "wt") }
+        assertTrue(out.size() > 0)
+    }
 }

@@ -26,12 +26,16 @@ interface ProjectRepository {
      * Creates a new project with the given name.
      * @param name The name of the new project.
      * @return The created [GraffitiProject] instance.
+     * @throws ProjectNotSavedException when nothing could be written (a newer format already on disk); the
+     *   project does not become current.
      */
     suspend fun createProject(name: String): GraffitiProject
 
     /**
      * Saves a new project instance to the repository.
      * @param project The project to save.
+     * @throws ProjectNotSavedException when nothing could be written (a newer format already on disk); the
+     *   project does not become current.
      */
     suspend fun createProject(project: GraffitiProject)
 

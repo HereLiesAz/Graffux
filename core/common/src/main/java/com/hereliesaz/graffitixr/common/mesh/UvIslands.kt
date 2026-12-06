@@ -49,8 +49,8 @@ class UvIslands private constructor(
 
     /**
      * The UV corners (`u0,v0, u1,v1, u2,v2` per triangle) of [island]'s triangles whose UV bounding
-     * box overlaps [area]. Only the triangles a dab could reach, so clipping a stroke to its island
-     * costs the size of the brush, not of the island.
+     * box overlaps [area]. Only the triangles a dab could reach are returned, but every triangle of the
+     * island is tested, so the cost scales with the island, not with the brush.
      */
     fun trianglesNear(island: Int, area: UvBox): FloatArray {
         val tris = trianglesOfIsland.getOrNull(island) ?: return FloatArray(0)
@@ -71,7 +71,7 @@ class UvIslands private constructor(
     /**
      * The UV corners of the triangles of every island EXCEPT [island] that overlap [area]: the texels
      * that belong to some other part of the model, which a dab must never reach (not even through
-     * the padding gutter, see `PaintableTexture.GUTTER_TEXELS`).
+     * the padding gutter, see `PaintableTexture.GUTTER_TEXELS`). Every triangle of the mesh is tested.
      */
     fun neighbourTrianglesNear(island: Int, area: UvBox): FloatArray {
         val out = ArrayList<Float>()

@@ -444,4 +444,13 @@ class ObjParserTest {
         assertEquals(2, mesh.triangleCount)
         assertEquals(4, mesh.vertexCount)
     }
+
+    @Test
+    fun `generated normals survive a small-triangle model`() {
+        // A 0.5 mm triangle: its cross product (~2.5e-7) is far below any absolute threshold.
+        val mesh = ObjParser.parse("v 0 0 0\nv 0.0005 0 0\nv 0 0.0005 0\nf 1 2 3\n")
+        val n = normal(mesh, 0)
+        assertEquals(1f, n[2], 1e-4f)
+        assertEquals(0f, n[1], 1e-4f)
+    }
 }

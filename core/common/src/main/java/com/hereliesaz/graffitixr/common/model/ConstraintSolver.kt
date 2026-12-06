@@ -47,16 +47,6 @@ internal object ConstraintSolver {
     }
 
     /**
-     * Scales [layer]'s size by [fx] horizontally and [fy] vertically, writing it to wherever this
-     * kind of layer keeps its size:
-     *  - a vector layer: its shapes' width / height (and a path's points and handles), so a
-     *    non-uniform stretch really is non-uniform. The layer's own `scale` is left alone.
-     *  - a frame or any layer with a declared layout size: [Layer.layoutWidth] / [Layer.layoutHeight].
-     *  - anything else (a raster, text or imported image layer): only the uniform [Layer.scale]
-     *    exists, so the smaller of the axis factors that changed is applied. The layer keeps its
-     *    aspect and sits centred in the box its constraints asked for.
-     */
-    /**
      * [resize], for [LayoutOps.resizeLayer]: an explicit size edit. The size chosen on an axis sets
      * new margins there, so any collapsed STRETCH extent recorded for that axis no longer applies.
      */
@@ -74,6 +64,16 @@ internal object ConstraintSolver {
         )
     }
 
+    /**
+     * Scales [layer]'s size by [fx] horizontally and [fy] vertically, writing it to wherever this
+     * kind of layer keeps its size:
+     *  - a vector layer: its shapes' width / height (and a path's points and handles), so a
+     *    non-uniform stretch really is non-uniform. The layer's own `scale` is left alone.
+     *  - a frame or any layer with a declared layout size: [Layer.layoutWidth] / [Layer.layoutHeight].
+     *  - anything else (a raster, text or imported image layer): only the uniform [Layer.scale]
+     *    exists, so the smaller of the axis factors that changed is applied. The layer keeps its
+     *    aspect and sits centred in the box its constraints asked for.
+     */
     private fun resize(layer: Layer, fx: Float, fy: Float): Layer = when {
         fx == 1f && fy == 1f -> layer
         layer.shapes.isNotEmpty() -> layer.copy(shapes = layer.shapes.map { resize(it, fx, fy) })
@@ -141,7 +141,9 @@ internal object ConstraintSolver {
             ConstraintAnchor.SCALE -> if (old.extent <= 0f) {
                 AxisResult(new.origin + startGap + size / 2f, 1f)
             } else {
-                val ratio = new.extent / old.extent
+                // Floored like STRETCH: a frame shrunk to nothing must not zero the child, because a zero extent
+                // can never be scaled back up (and the frame, at zero, is skipped by LayoutOps.applyResize).
+                val ratio = new.extent.coerceAtLeast(MIN_STRETCH_EXTENT) / old.extent
                 AxisResult(new.origin + startGap * ratio + size * ratio / 2f, ratio)
             }
         }
