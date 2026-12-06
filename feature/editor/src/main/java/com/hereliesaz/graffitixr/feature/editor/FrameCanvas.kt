@@ -169,6 +169,11 @@ internal fun FrameToolCanvas(
                     var last = start
                     var current = start
                     var multiTouch = false
+                    // Set once the loop ends normally; the finally then only has the cancelled-scope
+                    // cleanup left to do (awaitPointerEvent throws on cancellation, which used to skip
+                    // dragEnd and leave the chrome gate stuck on).
+                    var loopDone = false
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.changes.count { it.pressed } > 1) {
@@ -195,6 +200,7 @@ internal fun FrameToolCanvas(
                         }
                         last = current
                     }
+                    loopDone = true
                     when {
                         // A move or resize already under way still ends (one undo step, saved).
                         dragging && target != null -> actions.dragEnd(target, moved = handle == null)
@@ -203,8 +209,12 @@ internal fun FrameToolCanvas(
                         st.shapeToolMode.drawsShape -> actions.commitShape(st.shapeToolMode, start, current, w, h)
                         else -> actions.commitFrame(start, current, w, h)
                     }
-                    drawing = null
-                    gate?.strokeActive = false
+                    } finally {
+                        // Cancelled mid-drag: close the move/resize bracket without committing a shape.
+                        if (!loopDone && dragging && target != null) actions.dragEnd(target, moved = handle == null)
+                        drawing = null
+                        gate?.strokeActive = false
+                    }
                 }
             },
     ) {
