@@ -50,6 +50,72 @@ internal class EditHistory(
     }
 
     /**
+     * [pushProperty] for a drag that may be taken straight back (a Move or Transform drag cancelled
+     * before anything is kept): the redo stack is set aside rather than discarded, exactly as a
+     * tentative stroke does ([pushDraw]), so [restoreAsideRedo] can bring it back after the entry is
+     * dropped. [commitAside] makes the push final and discards the set-aside redo. Without this a
+     * cancelled drag removed its own undo entry but had already thrown away the redo stack, so the
+     * user lost Redo for an edit that never happened. Like [pushProperty] it returns whether an
+     * entry was added (false when it equalled the newest one); the redo stack is set aside either way.
+     */
+    fun pushPropertyAside(
+        layersWithoutBitmaps: List<Layer>,
+        crop: com.hereliesaz.graffitixr.common.photo.DocumentCrop? = null,
+    ): Boolean {
+        setAsideRedo()
+        val last = undoStack.lastOrNull()
+        val same = last is EditCommand.PropertyChange && last.oldLayers == layersWithoutBitmaps && last.crop == crop
+        if (same) return false
+        undoStack.addLast(EditCommand.PropertyChange(layersWithoutBitmaps, crop))
+        trim(maxStackSize)
+        return true
+    }
+
+    /** Brings back the redo stack [pushPropertyAside] set aside; nothing when none is held (it was made final). */
+    fun restoreAsideRedo() {
+        val aside = setAsideRedo ?: return
+        setAsideRedo = null
+        redoStack.discardAll(onGpuUndoDiscarded)
+        redoStack.addAll(aside)
+    }
+
+    /** Makes a [pushPropertyAside] push final: the redo stack it set aside is discarded for good. */
+    fun commitAside() = dropSetAside()
+
+    /**
+     * Forgets every stroke entry of [layerId] (both stacks): its base was replaced wholesale and its
+     * stroke list reset (a filter, curves or an extension's pixel write), so those strokes no longer
+     * replay onto anything. Left in, undo popped them as no-ops and a redo painted an old stroke onto
+     * the new base. Chained entries lose the flag that tied them to a removed partner, so undoing
+     * one never drags an unrelated stroke with it.
+     */
+    fun dropLayerDraws(layerId: String) {
+        for (stack in listOf(undoStack, redoStack)) {
+            val kept = ArrayList<EditCommand>(stack.size)
+            var unchainNext = false
+            for (cmd in stack) {
+                if (cmd is EditCommand.Draw && cmd.layerId == layerId) {
+                    cmd.gpuUndo?.let(onGpuUndoDiscarded)
+                    if (cmd.chainedToPrevious) {
+                        val previous = kept.lastOrNull()
+                        if (previous is EditCommand.Draw && previous.chainedNext) {
+                            kept[kept.lastIndex] = previous.copy(chainedNext = false)
+                        }
+                    }
+                    unchainNext = cmd.chainedNext
+                } else {
+                    kept.add(if (unchainNext && cmd is EditCommand.Draw) cmd.copy(chainedToPrevious = false) else cmd)
+                    unchainNext = false
+                }
+            }
+            if (kept.size != stack.size) {
+                stack.clear()
+                stack.addAll(kept)
+            }
+        }
+    }
+
+    /**
      * Records a completed brush stroke. Pushing clears the redo stack.
      *
      * A [chunkable] stroke joins the newest entry's undo chunk instead of starting its own when that
