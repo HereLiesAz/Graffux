@@ -97,6 +97,9 @@ fun PathEditOverlay(
 
                     var previous = startLocal
                     var started = false
+                    // try/finally: a cancelled pointer scope throws out of awaitPointerEvent and must
+                    // still close the edit bracket opened by onEditStart.
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.changes.count { it.pressed } > 1) break
@@ -117,7 +120,9 @@ fun PathEditOverlay(
                         previous = local
                         change.consume()
                     }
-                    if (started) onEditEnd()
+                    } finally {
+                        if (started) onEditEnd()
+                    }
                 }
             },
     ) {
