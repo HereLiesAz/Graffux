@@ -524,6 +524,16 @@ class ReliefSurfaceTest {
         assertTrue("${xs.max()}", xs.max() < rect[2] + 80f)
         assertTrue(ys.min() > rect[1] - 80f && ys.max() < rect[3] + 80f)
     }
+
+    @Test
+    fun `a grid whose cell count overflows an Int is not valid`() {
+        // 65536 * 65536 wraps to 0 in Int math, which an empty heightData then matched; height() would throw.
+        val relief = ReliefSurface(
+            cols = 65_536, rows = 65_536, heightData = "", left = 0f, top = 0f, spanU = 1f, spanT = 1f,
+            photoWidth = 1, photoHeight = 1, displacement = 0f,
+        )
+        assertFalse(relief.isValid)
+    }
 }
 
 class ReliefStrengthTest {

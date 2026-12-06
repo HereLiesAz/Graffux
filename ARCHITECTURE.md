@@ -538,7 +538,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   colour, opacity and the stabilizer but not softness. Ink's `pencilUnstable` (restricted API,
   needs a client texture) and `emojiHighlighter` (needs an emoji texture) are not offered. See
   `docs/Native Rendering Engine Design.md`, "Jetpack Ink utensils".
-- **Multipass drying is an experiment in the wgpu engine, off by default** (design doc §2b,
+- **Multipass drying is an experiment in the wgpu engine, on by default on Android (`GraffuxApplication`; the Settings switch turns it off)** (design doc §2b,
   "Multipass drying"). Each stamp call renders a low-resolution draft of the same stamp at once and
   its full-quality dab later, in whatever time is left of each frame; the display eases between
   them per tile. The draft is a hard guarantee, never behind refinement. The committed layer is the

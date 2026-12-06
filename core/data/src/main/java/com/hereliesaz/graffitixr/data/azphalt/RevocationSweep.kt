@@ -35,7 +35,7 @@ class RevocationSweep @Inject constructor(
         if (due && (feed != null || installed.isEmpty())) {
             prefs.edit()
                 .putLong(KEY_LAST_RUN, nowMs)
-                .apply { feed?.maxOfOrNull { it.revokedAt }?.let { putString(KEY_SINCE, it) } }
+                .apply { cursorAfter(feed, revoked)?.let { putString(KEY_SINCE, it) } }
                 .apply()
         }
         return revoked
@@ -46,6 +46,17 @@ class RevocationSweep @Inject constructor(
         private const val KEY_LAST_RUN = "last_run"
         private const val KEY_SINCE = "since"
         private const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /**
+         * The `since` cursor to store after fetching [feed], of which [revoked] were installed: the newest
+         * `revokedAt`, but only when every entry was acted on. An entry for a version that is not installed now
+         * must stay in the next fetch, or installing that version later would never match it.
+         */
+        internal fun cursorAfter(feed: List<RevocationEntry>?, revoked: List<RevocationEntry>): String? {
+            if (feed.isNullOrEmpty()) return null
+            val acted = revoked.map { it.id to it.version }.toSet()
+            return if (feed.all { (it.id to it.version) in acted }) feed.maxOf { it.revokedAt } else null
+        }
 
         /** The feed entries naming an installed (id, version) exactly. */
         fun matching(installed: List<Pair<String, String>>, feed: List<RevocationEntry>): List<RevocationEntry> {

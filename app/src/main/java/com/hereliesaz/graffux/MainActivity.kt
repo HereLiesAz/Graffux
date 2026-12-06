@@ -260,10 +260,9 @@ private fun incomingImageUri(intent: Intent?): Uri? {
 }
 
 /**
- * Extracts an azphalt package download URL from an `azphalt://install` deep link, or null if this
- * launch isn't one or the URL isn't an acceptable `https` address (see [parseAzphaltInstallTarget]).
- * The web storefront redirects here after a purchase; the URI's `url` query parameter carries the
- * HTTPS download URL for the `.azp` package.
+ * Extracts a single stencil-pack [Uri] from an inbound `ACTION_SEND` share of a stencil pack
+ * (`application/vnd.hereliesaz.stencilpack+zip`), or null if this launch isn't one. Only `content://`
+ * streams are taken, as for [incomingImageUri].
  */
 private fun incomingStencilPackUri(intent: Intent?): Uri? {
     if (intent?.action != Intent.ACTION_SEND ||
@@ -273,6 +272,12 @@ private fun incomingStencilPackUri(intent: Intent?): Uri? {
         ?.takeIf { it.scheme == "content" }
 }
 
+/**
+ * Extracts an azphalt package download URL from an `azphalt://install` deep link, or null if this
+ * launch isn't one or the URL isn't an acceptable `https` address (see [parseAzphaltInstallTarget]).
+ * The web storefront redirects here after a purchase; the URI's `url` query parameter carries the
+ * HTTPS download URL for the `.azp` package.
+ */
 private fun azphaltInstallUrl(intent: Intent?): String? {
     if (intent?.action != Intent.ACTION_VIEW) return null
     val data = intent.data ?: return null
@@ -539,10 +544,18 @@ private fun GraffuxApp(
     }
     val designTarget = if (designMode) designTargetIn(uiState) { vm.designBox(it) } else null
     // Picking up the Frame tool opens the sheet on the design tab (unless the side panel has them).
+    // Once per arming: saved, so a rotation (which recomposes with the frame still armed) does not reopen a
+    // sheet the user closed.
+    var designSheetOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(designMode, panelDocked) {
         if (designMode && !panelDocked) {
-            showCarousel = true
-            carouselUi = carouselUi.copy(sheetOpen = true, showingCarousel = true)
+            if (!designSheetOpened) {
+                showCarousel = true
+                carouselUi = carouselUi.copy(sheetOpen = true, showingCarousel = true)
+            }
+            designSheetOpened = true
+        } else {
+            designSheetOpened = false
         }
     }
     // Selecting a main-rail tool group must reveal its carousel, even if an editor panel is open.
@@ -787,7 +800,10 @@ private fun GraffuxApp(
     // fetching, and hands back a package this app still verifies itself — installExtensionFromUri runs
     // the exact same AzpInstaller check it would on a file the user picked by hand. RESULT_CANCELED
     // (the user backed out) is a clean no-op per the spec.
-    var pendingStoreHandoff by remember { mutableStateOf<StoreHandoffInstall?>(null) }
+    // Saveable, like the azphalt prompt below: the store's answer is not redelivered after a rotation.
+    var pendingStoreHandoff by rememberSaveable(stateSaver = StoreHandoffInstallSaver) {
+        mutableStateOf<StoreHandoffInstall?>(null)
+    }
     val storeBrowser = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -834,7 +850,13 @@ private fun GraffuxApp(
     // by one — it opens on all files and the importer rejects anything that isn't a project.
     val projectOpener = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> uri?.let { vm.openProjectFile(it) } }
+    ) { uri ->
+        uri?.let {
+            // The Open window stayed up behind the picker; the project is loading now, so it goes.
+            showOpenDialog = false
+            vm.openProjectFile(it)
+        }
+    }
 
     // OBJ has no registered MIME type on most devices, so the picker can't filter by one — it
     // opens on all files and the parser rejects anything that isn't a model.
@@ -2741,10 +2763,38 @@ private fun animationToolbox(vm: EditorViewModel, uiState: EditorUiState, lit: S
 }
 
 /** A store app's answer, held until the user confirms the install. */
-private data class StoreHandoffInstall(
+internal data class StoreHandoffInstall(
     val packages: List<Uri>,
     val metadata: com.hereliesaz.graffitixr.data.azphalt.AzphaltStoreHandoff.StoreResult?,
 )
+
+/**
+ * Keeps a pending [StoreHandoffInstall] across a rotation. A flat list: the eight metadata fields in order
+ * (the first is "1" when there is metadata, else every one is null), then the package URIs.
+ */
+private const val STORE_METADATA_FIELDS = 8
+
+internal val StoreHandoffInstallSaver: androidx.compose.runtime.saveable.Saver<StoreHandoffInstall?, List<String?>> =
+    androidx.compose.runtime.saveable.Saver(
+        save = { pending ->
+            pending?.let {
+                val m = it.metadata
+                listOf(
+                    if (m != null) "1" else "0", m?.id, m?.version, m?.integrity, m?.signed?.toString(),
+                    m?.signerKey, m?.entitlement, m?.reportToken,
+                ) + it.packages.map(Uri::toString)
+            }
+        },
+        restore = { saved ->
+            val metadata = if (saved[0] == "1") {
+                com.hereliesaz.graffitixr.data.azphalt.AzphaltStoreHandoff.StoreResult(
+                    id = saved[1], version = saved[2], integrity = saved[3], signed = saved[4]?.toBooleanStrictOrNull(),
+                    signerKey = saved[5], entitlement = saved[6], reportToken = saved[7],
+                )
+            } else null
+            StoreHandoffInstall(saved.drop(STORE_METADATA_FIELDS).mapNotNull { it?.let(Uri::parse) }, metadata)
+        },
+    )
 
 /** The Activity behind a Compose [android.content.Context], unwrapping ContextWrappers. */
 private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {

@@ -46,7 +46,13 @@ fun rememberStrokeDataRecorder(uiState: EditorUiState): StrokeDataRecorder? {
         StrokeDataRecorder(
             sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager,
             context = { canvasContext(latestState.value, view.display?.rotation ?: 0) },
-            sink = { record -> runCatching { store.append(record) { sessionHeader(context, view, heatmap) } } },
+            // Consent is re-read per record: turning the switch off in Settings (an overlay over the live
+            // canvas) must stop writing now, not when the canvas leaves composition.
+            sink = { record ->
+                if (StrokeContributionConsent.isContributing(prefs)) {
+                    runCatching { store.append(record) { sessionHeader(context, view, heatmap) } }
+                }
+            },
         ).also { it.heatmap = heatmap }
     }
     DisposableEffect(recorder) {

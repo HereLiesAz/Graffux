@@ -238,7 +238,7 @@ internal fun DesignNumberField(
     fun commit() {
         val entry = text.trim()
         if (entry == committed) return
-        val parsed = entry.replace(',', '.').toFloatOrNull()
+        val parsed = parseDesignNumber(entry)
         if (parsed != null && parsed != value) {
             committed = entry
             onCommit(parsed)

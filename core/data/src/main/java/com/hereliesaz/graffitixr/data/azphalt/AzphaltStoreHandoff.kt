@@ -76,8 +76,8 @@ object AzphaltStoreHandoff {
      * The bare domain, which is where the store answers. `www.` 301-redirects every path to the
      * bare domain's home page, so an API call sent there comes back as HTML, not JSON, and the in-app
      * store reports it can't be reached. (The direction has flipped before; if it flips again, change
-     * this one constant: [RepositoryApiClient]'s `HttpURLConnection` calls never follow 307/308, and a
-     * redirect that drops the path can't be followed at all.)
+     * this one constant: [RepositoryApiClient] stops at redirects only for a download carrying an entitlement
+     * token, and a redirect that drops the path can't be followed at all.)
      */
     const val WEB_STORE_URL: String = "https://azphalt.store"
 

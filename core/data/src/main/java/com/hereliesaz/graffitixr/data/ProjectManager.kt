@@ -99,8 +99,9 @@ class ProjectManager @Inject constructor(
     /**
      * Runs [write] (an artifact write into `projects/<projectId>/`: a layer bitmap, a sidecar, a
      * thumbnail) under the project's lock, only if the project is writable. Returns null, running
-     * nothing, for a newer-format or unreadable project.json — the same rule as [saveProject], so a
-     * read-only project keeps every file the newer build wrote.
+     * nothing, for a newer-format project.json — the same rule as [saveProject], so a read-only
+     * project keeps every file the newer build wrote. Throws [java.io.IOException] (running nothing)
+     * when project.json can't be read or parsed to check: a failure to report or retry, not a verdict.
      */
     suspend fun <T> writeIfWritable(context: Context, projectId: String, write: () -> T): T? =
         withProjectLock(projectId) {
@@ -222,9 +223,10 @@ class ProjectManager @Inject constructor(
             ?: LEGACY_FORMAT_VERSION
 
     /**
-     * Writes [text] to [target] atomically: stream into a sibling temp file then rename
-     * over the target, so a crash/kill/IO-error mid-write can never leave a truncated
-     * project.json that would fail to parse and silently drop the project on next load.
+     * Writes [text] to [target] by streaming into a sibling temp file then renaming over the target, so a
+     * crash/kill/IO-error mid-write leaves the old file in place instead of a truncated project.json. Not
+     * fsynced, so a power loss can still lose the write; and if the rename fails the fallback is a
+     * truncating copy, which is not atomic.
      */
     private fun atomicWriteText(target: File, text: String) {
         // A unique temp name per write: unlocked writers (import, migration) must never share one.
@@ -525,7 +527,9 @@ class ProjectManager @Inject constructor(
         if (!sourceFolder.exists()) {
             throw java.io.FileNotFoundException("Project $projectId has nothing saved to write")
         }
-        val out = context.contentResolver.openOutputStream(uri)
+        // "wt" truncates: without it some providers keep the old bytes past the new zip's end when overwriting a
+        // larger file.
+        val out = context.contentResolver.openOutputStream(uri, "wt")
             ?: throw java.io.IOException("Couldn't open the chosen location for writing")
         out.use { os ->
             ZipOutputStream(os).use { zos ->

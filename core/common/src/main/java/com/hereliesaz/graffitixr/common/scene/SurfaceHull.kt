@@ -24,7 +24,7 @@ enum class SurfaceView {
     /**
      * The scene camera that looks at the group along this view's axis, keeping [base]'s distance and
      * pan: the front is the default view, the side turns a quarter about the vertical, the top
-     * tilts to the camera's pitch limit (a degree and a half short of straight down, which
+     * tilts to the camera's pitch limit (about a degree short of straight down: `SceneCamera.MAX_PITCH`, 1.5533 rad, which
      * [SurfaceHull] does not mind: a view's direction is whatever it was drawn along).
      */
     fun camera(base: SceneCamera): SceneCamera = when (this) {
@@ -942,8 +942,12 @@ class SurfaceHull private constructor(
             val raw = (0 until profile.count).map { profile.point(it) }.toMutableList()
             if (raw.size > 1 && distance(raw.first(), raw.last()) < 1e-3f) raw.removeAt(raw.lastIndex)
             val thin = if (raw.size > MAX_MESH_POINTS) simplifyClosed(raw) else raw
+            // Judged before normalising: SceneMath.normalize turns a zero vector into +Z, which would extrude a
+            // zero sweep along +Z instead of rejecting it.
+            val sweepLen2 = dot(profile.sweep, profile.sweep)
+            if (!sweepLen2.isFinite() || sweepLen2 < 1e-24f) return null
             val sw = SceneMath.normalize(profile.sweep)
-            if (sw.any { !it.isFinite() } || dot(sw, sw) < 0.5f) return null
+            if (sw.any { !it.isFinite() }) return null
             val ref = if (abs(sw[0]) <= abs(sw[1]) && abs(sw[0]) <= abs(sw[2])) floatArrayOf(1f, 0f, 0f) else if (abs(sw[1]) <= abs(sw[2])) floatArrayOf(0f, 1f, 0f) else floatArrayOf(0f, 0f, 1f)
             val a = SceneMath.normalize(SceneMath.cross(sw, ref))
             val b = SceneMath.cross(sw, a)

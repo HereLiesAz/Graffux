@@ -43,6 +43,8 @@ object ColorHarmony {
     /** Wraps any hue into [0, 360), including negatives. */
     fun normalizeHue(hue: Float): Float {
         val wrapped = hue % 360f
-        return if (wrapped < 0f) wrapped + 360f else wrapped
+        val result = if (wrapped < 0f) wrapped + 360f else wrapped
+        // A tiny negative hue rounds up to exactly 360f in float; the range is half-open.
+        return if (result >= 360f) 0f else result
     }
 }

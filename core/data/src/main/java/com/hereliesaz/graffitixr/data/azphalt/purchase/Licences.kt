@@ -131,8 +131,14 @@ internal class Licences(
                 is EntitlementCheck.Expired -> report(e.packageId, PurchaseState.RenewalNeeded(RENEWAL_NEEDED))
                 // A changed trust store is not proof the token is bad; only a signature that fails is.
                 is EntitlementCheck.Invalid -> if (check.reason.contains(EntitlementVerifier.SIGNATURE_FAILS)) {
-                    locked(e.packageId) { remove(e.packageId, "licence no longer verifies") }
-                    removed++
+                    locked(e.packageId) {
+                        // [store.all] is a snapshot from before the lock: a valid replacement stored since must
+                        // not be removed for the old token's failure (PurchaseRestorer re-checks the same way).
+                        if (store.get(e.packageId)?.token == e.token) {
+                            remove(e.packageId, "licence no longer verifies")
+                            removed++
+                        }
+                    }
                 }
             }
         }

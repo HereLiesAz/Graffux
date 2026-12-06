@@ -506,4 +506,13 @@ class LayoutOpsTest {
         assertNull(LayoutOps.hugContentsSize(listOf(frame("F", row)), "F"))
         assertNull(LayoutOps.hugContentsSize(emptyList(), "F"))
     }
+
+    @Test
+    fun `SCALE does not collapse a child when the frame shrinks to nothing`() {
+        val a = resize(
+            listOf(frame("F"), boxed("a", left = 100f, top = 0f, constraints = h(ConstraintAnchor.SCALE))),
+            to = Rect(0f, 0f, 0f, 200f),
+        ).byId("a")
+        assertTrue("width ${a.w}", a.w > 0f)
+    }
 }

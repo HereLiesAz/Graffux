@@ -222,7 +222,7 @@ internal enum class CropHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT,
 
 /**
  * The crop rectangle (fractions of the crop bounds, `EditorViewModel.cropBoundsRect`, which the export shares) after
- * dragging [handle] by ([dx], [dy]) such fractions; with an aspect ratio, a corner keeps it (the width leads). Never
+ * dragging [handle] by ([dx], [dy]) such fractions; with an aspect ratio, a corner or side edge keeps it (the width leads), and a top/bottom edge keeps it with the height leading. Never
  * smaller than [MIN_CROP] of the reference on a side.
  */
 internal fun dragCrop(crop: DocumentCrop, handle: CropHandle, dx: Float, dy: Float, ratio: Float?, docAspect: Float): DocumentCrop {
@@ -242,11 +242,19 @@ internal fun dragCrop(crop: DocumentCrop, handle: CropHandle, dx: Float, dy: Flo
         CropHandle.BOTTOM_LEFT -> { l = (l + dx).coerceAtMost(r - MIN_CROP); b = (b + dy).coerceAtLeast(t + MIN_CROP) }
     }
     if (ratio != null && handle != CropHandle.MOVE) {
-        // Height (in fractions) for the width, in document proportions: h = w * docAspect / ratio.
-        val h = (r - l) * docAspect / ratio
-        when (handle) {
-            CropHandle.TOP_LEFT, CropHandle.TOP_RIGHT, CropHandle.TOP -> t = b - h
-            else -> b = t + h
+        if (handle == CropHandle.TOP || handle == CropHandle.BOTTOM) {
+            // A top/bottom edge drag leads with the height; the width follows about the frame's centre.
+            val w = (b - t) * ratio / docAspect
+            val cx = (l + r) / 2f
+            l = cx - w / 2f
+            r = cx + w / 2f
+        } else {
+            // Height (in fractions) for the width, in document proportions: h = w * docAspect / ratio.
+            val h = (r - l) * docAspect / ratio
+            when (handle) {
+                CropHandle.TOP_LEFT, CropHandle.TOP_RIGHT -> t = b - h
+                else -> b = t + h
+            }
         }
     }
     return crop.copy(left = l, top = t, right = r, bottom = b)
@@ -308,7 +316,10 @@ internal fun CropOverlay(
                         else -> null
                     }
                     down.consume()
-                    actions.gestureStart()
+                    // The history step is pushed on the first change, not on touch-down: a tap that never moves
+                    // the frame must not clear the redo stack.
+                    var started = false
+                    fun begin() { if (!started) { started = true; actions.gestureStart() } }
                     dragging = true
                     val ratio = CropGeometry.ratioOf(c0.aspect, boundsW, boundsH)
                     var total = Offset.Zero
@@ -325,11 +336,13 @@ internal fun CropOverlay(
                             val b = pressed[1].position
                             val angle = Math.toDegrees(atan2((b.y - a.y).toDouble(), (b.x - a.x).toDouble())).toFloat()
                             val start = twist ?: angle.also { twist = it; startStraighten = latestCrop.straighten }
+                            begin()
                             actions.set(latestCrop.copy(straighten = CropSliders.STRAIGHTEN.snap(startStraighten + angle - start)))
                             continue
                         }
                         if (handle == null || twist != null) continue
                         total += pressed[0].positionChangeIgnoreConsumed()
+                        begin()
                         actions.set(dragCrop(c0, handle, total.x / art.width, total.y / art.height, ratio, boundsW.toFloat() / boundsH))
                     }
                     dragging = false

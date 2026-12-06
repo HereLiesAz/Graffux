@@ -98,11 +98,15 @@ impl Engine {
         if self.selection.is_none() || tool.kind > RETOUCH_CLONE {
             return false;
         }
+        // A non-finite dab is dropped here, not only from the region: the shader would otherwise
+        // read NaN coverage as full and paint a hard square over every pixel in the dispatch.
+        let dabs: Vec<[f32; 4]> = dabs
+            .iter()
+            .copied()
+            .filter(|d| d.iter().all(|v| v.is_finite()))
+            .collect();
         let mut region = Rect::default();
-        for d in dabs {
-            if !(d[0].is_finite() && d[1].is_finite() && d[2].is_finite()) {
-                continue;
-            }
+        for d in &dabs {
             let r = d[2].clamp(0.5, 1.0e6);
             let x0 = (d[0] - r).floor() as i32;
             let y0 = (d[1] - r).floor() as i32;
@@ -140,7 +144,7 @@ impl Engine {
             frame_h,
             _p: [0; 3],
         };
-        let dab_bytes: &[u8] = bytemuck::cast_slice(dabs);
+        let dab_bytes: &[u8] = bytemuck::cast_slice(&dabs);
         self.dab_buffer.ensure(&self.device, dab_bytes.len() as u64);
         self.queue
             .write_buffer(&self.dab_buffer.buffer, 0, dab_bytes);
@@ -186,6 +190,7 @@ impl Engine {
         }
         queue.submit([encoder.finish()]);
         self.note_write(region);
+        self.mp_synced(region);
         self.ok()
     }
 }

@@ -70,7 +70,11 @@ object NearestEdge {
         hasContent: (Layer) -> Boolean,
     ): List<List<FloatArray>> {
         val byId = layers.associateBy { it.id }
-        fun shown(l: Layer): Boolean = generateSequence(l) { byId[it.parentId] }.all { it.isVisible }
+        fun shown(l: Layer): Boolean {
+            // A parent cycle (a layer parented to itself, or two layers to each other) would otherwise never end.
+            val seen = HashSet<String>()
+            return generateSequence(l) { byId[it.parentId] }.takeWhile { seen.add(it.id) }.all { it.isVisible }
+        }
         return layers.filter(::shown).mapNotNull { layer ->
             when {
                 layer.isContainer -> SurfaceMath.ownerOf(byId, layer.id)?.takeIf { it.group.id == layer.id }

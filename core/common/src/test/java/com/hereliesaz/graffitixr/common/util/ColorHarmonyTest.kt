@@ -67,4 +67,10 @@ class ColorHarmonyTest {
             )
         }
     }
+
+    @Test
+    fun `a hue just below zero stays inside the half-open range`() {
+        assertTrue(ColorHarmony.normalizeHue(-1e-8f) < 360f)
+        assertEquals(0f, ColorHarmony.normalizeHue(-1e-8f), 0f)
+    }
 }

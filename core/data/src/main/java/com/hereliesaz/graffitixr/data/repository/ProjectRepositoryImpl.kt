@@ -97,7 +97,7 @@ class ProjectRepositoryImpl @Inject constructor(
     override suspend fun createProject(name: String): GraffitiProject {
         val newProject = GraffitiProject(name = name)
         saveMutex.withLock {
-            projectManager.saveProject(context, newProject)
+            if (!projectManager.saveProject(context, newProject)) throw ProjectNotSavedException(newProject.id)
             deletedIds.remove(newProject.id)
             switchTo(newProject)
             refreshProject(newProject.id)
@@ -108,7 +108,7 @@ class ProjectRepositoryImpl @Inject constructor(
     override suspend fun createProject(project: GraffitiProject) {
         require(projectManager.isSafeProjectId(project.id)) { "Unsafe project id: ${project.id}" }
         saveMutex.withLock {
-            projectManager.saveProject(context, project)
+            if (!projectManager.saveProject(context, project)) throw ProjectNotSavedException(project.id)
             deletedIds.remove(project.id)
             switchTo(project)
             refreshProject(project.id)

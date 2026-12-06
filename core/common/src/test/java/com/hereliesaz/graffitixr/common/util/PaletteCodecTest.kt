@@ -66,4 +66,9 @@ class PaletteCodecTest {
         assertEquals(-1, result.last())
         assertTrue("the oldest swatch should have been dropped", !result.contains(0))
     }
+
+    @Test
+    fun `skips entries wider than 32 bits instead of truncating them`() {
+        assertEquals(listOf(0xFF00FF), PaletteCodec.decode("1ffffffff,ff00ff"))
+    }
 }

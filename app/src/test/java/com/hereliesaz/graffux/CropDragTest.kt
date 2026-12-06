@@ -27,4 +27,18 @@ class CropDragTest {
         val tiny = dragCrop(full, CropHandle.LEFT, 2f, 0f, null, 1f)
         assertEquals(1f - MIN_CROP, tiny.left, 1e-6f)
     }
+
+    @Test
+    fun `with an aspect a top or bottom edge moves and the width follows about the centre`() {
+        // Regression: the ratio block used to overwrite the dragged edge from the unchanged width.
+        val top = dragCrop(full, CropHandle.TOP, 0f, 0.2f, 1f, 1f)
+        assertEquals(0.2f, top.top, 1e-6f)
+        assertEquals(1f, top.bottom, 1e-6f)
+        assertEquals(0.8f, top.right - top.left, 1e-6f)
+        assertEquals(0.5f, (top.left + top.right) / 2f, 1e-6f)
+        val bottom = dragCrop(full, CropHandle.BOTTOM, 0f, -0.2f, 1f, 1f)
+        assertEquals(0.8f, bottom.bottom, 1e-6f)
+        assertEquals(0f, bottom.top, 1e-6f)
+        assertEquals(0.8f, bottom.right - bottom.left, 1e-6f)
+    }
 }
