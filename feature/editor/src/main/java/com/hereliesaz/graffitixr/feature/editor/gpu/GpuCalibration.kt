@@ -4,12 +4,15 @@ import com.hereliesaz.graffitixr.common.crash.Breadcrumbs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
 
@@ -204,7 +207,15 @@ class CalibrationCoordinator(
     private fun start(force: Boolean) {
         if (job?.isActive == true) return
         _state.value = CalibrationState.RUNNING
+        // A cancelled run (rerun, onUserDrawing) stops being active at once but its native step is still running
+        // and holds an engine until its own `finally`. The new run waits that out, uncancellably, so the stop
+        // contract (stopForCanvas joins this job) still covers the old engine and two never coexist.
+        val previous = job
         job = scope.launch {
+            if (previous != null) {
+                withContext(NonCancellable) { previous.join() }
+                ensureActive()
+            }
             Breadcrumbs.record("calibration start")
             try {
                 calibrate(force)
