@@ -70,4 +70,18 @@ class LayerRailPlanTest {
             railSelectedClassifiers(linked, setOf("a", "b"), selecting = true),
         )
     }
+
+    @Test
+    fun `siblings leave out hidden surface-view images, which have no rail row`() {
+        // Regression: a hidden image counted as a sibling with no centre, so a drop landed one place
+        // off and Move up/down swapped with the invisible layer.
+        val layers = listOf(
+            lyr("b"), Layer(id = "i", name = "i", surfaceViewOf = "p", isVisible = false), lyr("p"), lyr("a"),
+        )
+        assertEquals(listOf("layer.a", "layer.p", "layer.b"), layerSiblingsTopFirst(layers, layers[0]))
+        assertEquals(
+            listOf("layer.a", "layer.b", "layer.p"),
+            droppedSiblingOrder(layerSiblingsTopFirst(layers, layers[0]), "layer.b", 5f, mapOf("layer.a" to 0f, "layer.p" to 10f)),
+        )
+    }
 }

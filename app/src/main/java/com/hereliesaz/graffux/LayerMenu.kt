@@ -5,6 +5,7 @@ package com.hereliesaz.graffux
 import com.hereliesaz.graffitixr.common.model.legacyHeight
 import com.hereliesaz.graffitixr.common.model.legacyWidth
 import com.hereliesaz.graffitixr.common.model.isContainer
+import com.hereliesaz.graffitixr.common.model.isSurfaceViewImage
 import com.hereliesaz.graffitixr.common.scene.SurfaceView
 import com.hereliesaz.graffitixr.common.model.ConstraintAnchor
 import com.hereliesaz.graffitixr.common.model.EditorUiState
@@ -120,9 +121,13 @@ internal fun MenuBuilder.layerMenu(layer: Layer, uiState: EditorUiState, env: La
     destructiveItem(strings.editor.delete) { if (isGroup) vm.onDeleteGroup(layer.id) else vm.onLayerRemoved(layer.id) }
 }
 
-/** [layer]'s siblings (itself included), top of the stack first, as rail ids. */
+/**
+ * [layer]'s siblings (itself included), top of the stack first, as rail ids. Surface-view images are left out, as they
+ * are from the rail ([layerRailRows]): with no row they have no centre to drop against, and Move up/down would swap
+ * with one, changing nothing visible. A reorder that omits them leaves their slots alone ([LayerListOps.reorderSubset]).
+ */
 internal fun layerSiblingsTopFirst(layers: List<Layer>, layer: Layer): List<String> =
-    layers.filter { it.parentId == layer.parentId }.reversed().map { layerRailId(it.id) }
+    layers.filter { it.parentId == layer.parentId && !it.isSurfaceViewImage }.reversed().map { layerRailId(it.id) }
 
 /** A constraint's readable name on the [horizontal] or vertical axis ("Left", "Top & bottom"...). */
 internal fun constraintLabel(anchor: ConstraintAnchor, horizontal: Boolean, m: LayerMenuStrings): String = when (anchor) {

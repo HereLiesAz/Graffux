@@ -230,6 +230,8 @@ enum class RunDock {
  * Nothing is composed until the host's own position is known (one frame) when a registry is provided; with none
  * (a standalone preview) the content is laid out across the whole parent. Only the horizontal safe area
  * and the top bar bound it: the content owns any other inset (navigation bar, keyboard) itself.
+ * Last resort: when obstacles cover the whole band ([clearRun] finds no width), the content takes the whole safe
+ * area over them rather than not showing at all.
  */
 @Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod")
 @Composable

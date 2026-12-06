@@ -82,7 +82,7 @@ object Gx {
             val offset: Dp = Space.s2
         }
 
-        /** The count badge: a disc (not a touch target, so [Hit] does not apply); [MAX_COUNT] and over reads `99+`. */
+        /** The count badge: a disc (not a touch target, so [Hit] does not apply); the number up to [MAX_COUNT], above it `99+`. */
         object Badge {
             val size: Dp = 16.dp
             const val MAX_COUNT = 99

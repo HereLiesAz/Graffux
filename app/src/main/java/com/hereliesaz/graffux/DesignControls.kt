@@ -213,6 +213,10 @@ internal fun designNumber(value: Float): String {
     return if (rounded == rounded.roundToInt().toFloat()) rounded.roundToInt().toString() else rounded.toString()
 }
 
+/** An entry as a number: a comma reads as a point; NaN and infinities (which parse, and then throw in [designNumber]) are not numbers. */
+internal fun parseDesignNumber(entry: String): Float? =
+    entry.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
+
 /**
  * A numeric field: [label] then the value in mono. Typing does nothing until Done or the field
  * loses focus, then [onCommit] gets the parsed number (an entry that does not parse is dropped and
@@ -238,7 +242,7 @@ internal fun DesignNumberField(
     fun commit() {
         val entry = text.trim()
         if (entry == committed) return
-        val parsed = entry.replace(',', '.').toFloatOrNull()
+        val parsed = parseDesignNumber(entry)
         if (parsed != null && parsed != value) {
             committed = entry
             onCommit(parsed)

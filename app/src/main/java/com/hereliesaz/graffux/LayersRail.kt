@@ -381,7 +381,7 @@ internal fun LayersRail(
             val id = layerRailId(layer.id)
             val isGroup = row.isGroup
             val expanded = groupExpanded(expansion, id)
-            val siblings = layers.filter { it.parentId == layer.parentId }.reversed().map { layerRailId(it.id) }
+            val siblings = layerSiblingsTopFirst(layers, layer)
             val latestSiblings by rememberUpdatedState(siblings)
             // The gesture's coroutine outlives recompositions: the parent it reorders within is read through
             // this too, so a reparent (GroupLayers, a co-op move) mid-session is not acted on with the old one.

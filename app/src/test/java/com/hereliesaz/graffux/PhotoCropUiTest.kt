@@ -125,6 +125,16 @@ class PhotoCropUiTest {
     }
 
     @Test
+    fun `a tap that never moves the frame pushes no history step`() {
+        // Regression: gestureStart on touch-down cleared the redo stack for a tap.
+        compose()
+        val d = rule.density.density
+        rule.onNodeWithTag("photo.crop.overlay").performTouchInput { down(Offset(311f * d, 328f * d)); up() }
+        rule.waitForIdle()
+        assertEquals(false, calls.contains("start"))
+    }
+
+    @Test
     fun `the crop tab and its frame, a corner held`() {
         compose()
         rule.onNodeWithTag("photo.title").assertTextEquals("Crop · 4:5")

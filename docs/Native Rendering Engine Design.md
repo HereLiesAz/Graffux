@@ -512,7 +512,7 @@ telemetry format and the calibration orchestration, and a Robolectric UI test co
 choice helps, the tier thresholds, ADPF behaviour, and the Vulkan and GLES native changes, which
 compile but are not exercised by any host test.
 
-#### Multipass drying (experimental, wgpu only, off by default)
+#### Multipass drying (experimental, wgpu only; on by default on Android, off by default on desktop)
 
 **Goal.** Full-quality rendering must never hold the user back, on any hardware. The user must never
 look at where the finger just was and wait for anything to appear. There is no deadline for full

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -491,7 +492,7 @@ private fun BrushSwipeLibrary(
                     contentPadding = PaddingValues(Gx.Space.s4),
                     verticalArrangement = Arrangement.spacedBy(Gx.Space.s2),
                 ) {
-                    items(rows, key = { if (it is CarouselTabGroup) it.key else "section.$it" }) { row ->
+                    itemsIndexed(rows, key = { index, row -> carouselRowKey(index, row) }) { _, row ->
                         if (row !is CarouselTabGroup) {
                             Text(
                                 row.toString(),
@@ -501,7 +502,7 @@ private fun BrushSwipeLibrary(
                                 modifier = Modifier.padding(start = Gx.Space.s8, top = Gx.Space.s8, bottom = Gx.Space.s2)
                                     .testTag("carousel.section.$row"),
                             )
-                            return@items
+                            return@itemsIndexed
                         }
                         val group = row
                         TextButton(
@@ -1106,3 +1107,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.CardIdentity(
         }
     }
 }
+
+/**
+ * LazyColumn key for a set-list row. Heading rows are not deduped (only group keys are), and two
+ * sections can share a name (`INSTALLED` in brushes and effects), so a heading's key carries its
+ * position; a repeated key throws on composition.
+ */
+internal fun carouselRowKey(index: Int, row: Any): String =
+    if (row is CarouselTabGroup) row.key else "section.$index.$row"

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -84,7 +85,12 @@ internal class MessageController {
             return
         }
         messages += ChromeMessage(nextId++, kind, title, message, actionLabel, onAction)
-        while (messages.size > MAX_SHOWN) messages.removeAt(0)
+        // Over the limit the oldest transient notice goes first; a message that waits for OK (or an
+        // action) is only evicted when nothing transient is left.
+        while (messages.size > MAX_SHOWN) {
+            val victim = messages.indexOfFirst { it.importance == PopupImportance.TRANSIENT }
+            messages.removeAt(if (victim >= 0) victim else 0)
+        }
     }
 
     fun dismiss(id: Long) {
@@ -113,6 +119,8 @@ internal fun MessageHost(controller: MessageController, modifier: Modifier = Mod
         modifier = modifier,
     ) {
         controller.messages.filter { importance == null || it.importance == importance }.forEach { message ->
+          // Keyed by id: dismissing an earlier message must not shift later ones into its slot and restart their timers.
+          key(message.id) {
             val ms = PopupPolicy.autoDismissMillis(
                 (message.title?.length ?: 0) + message.text.length,
                 actionable = message.importance == PopupImportance.IMPORTANT,
@@ -125,6 +133,7 @@ internal fun MessageHost(controller: MessageController, modifier: Modifier = Mod
                 }
             }
             MessageCard(message, okLabel, countLabel) { controller.dismiss(message.id) }
+          }
         }
     }
 }
