@@ -57,11 +57,12 @@ abstract class ToolSurfaceContainersTest(private val phone: Boolean) {
     private fun expect(phoneTag: String, tabletTag: String) = if (phone) phoneTag else tabletTag
 
     @Test
-    fun `single value opens in an anchored popover and applies when Back closes it`() {
+    fun `single value opens in an anchored popover and Back closes it without applying an untouched value`() {
         var applied: Float? = null
         host { dismiss -> CornerRadiusDialog(currentRadius = 12f, onApply = { applied = it }, onDismiss = dismiss) }
         assertOpensInThenBackCloses("surface.popover")
-        assertEquals(12f, applied)
+        // Closing applies only a value the user moved; an untouched seed is not written back.
+        assertEquals(null, applied)
     }
 
     @Test
