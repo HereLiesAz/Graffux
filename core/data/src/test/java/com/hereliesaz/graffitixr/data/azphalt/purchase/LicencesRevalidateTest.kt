@@ -17,8 +17,10 @@ class LicencesRevalidateTest {
         val store = EntitlementStore(File(tmp.root, EntitlementStore.FILE_NAME))
         store.put(StoredEntitlement("pkg", "old", EntitlementSource.STRIPE))
         val verifier = mockk<EntitlementVerifier>()
-        every { verifier.verify(any(), any(), any()) } returns EntitlementCheck.Invalid(EntitlementVerifier.SIGNATURE_FAILS)
-        val licences = Licences(verifier, store, PurchaseHooks({ _, _ -> }, { _, _ -> }, { false }), PurchaseTuning(), { _, s -> s })
+        every { verifier.verify(any(), any(), any()) } returns
+            EntitlementCheck.Invalid(EntitlementVerifier.SIGNATURE_FAILS)
+        val hooks = PurchaseHooks({ _, _ -> }, { _, _ -> }, { false })
+        val licences = Licences(verifier, store, hooks, PurchaseTuning(), { _, s -> s })
 
         val removed = licences.revalidate { id, body ->
             // A restore lands between the snapshot and the lock.

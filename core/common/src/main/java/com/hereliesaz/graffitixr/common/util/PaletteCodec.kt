@@ -14,6 +14,7 @@ package com.hereliesaz.graffitixr.common.util
 object PaletteCodec {
 
     private const val SEPARATOR = ","
+    private const val MAX_UINT32 = 0xFFFFFFFFL
 
     /** Palettes are capped so a runaway writer can't grow the preference blob without bound. */
     const val MAX_SWATCHES = 120
@@ -28,7 +29,7 @@ object PaletteCodec {
                 // Parsed as Long then narrowed: an ARGB value with the alpha bit set overflows a
                 // signed Int, so toIntOrNull() would reject exactly the opaque colours we store.
                 entry.trim().takeIf { it.isNotEmpty() }?.toLongOrNull(16)
-                    ?.takeIf { it in Int.MIN_VALUE.toLong()..0xFFFFFFFFL }?.toInt()
+                    ?.takeIf { it in Int.MIN_VALUE.toLong()..MAX_UINT32 }?.toInt()
             }
             .take(MAX_SWATCHES)
     }

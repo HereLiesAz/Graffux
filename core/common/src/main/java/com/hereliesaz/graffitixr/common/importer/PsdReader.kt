@@ -25,6 +25,8 @@ object PsdReader {
 
     private const val SIGNATURE_8BPS = 0x38425053L // "8BPS"
     private const val SIGNATURE_8BIM = 0x3842494DL // "8BIM"
+    /** PackBits' best case: 128 bytes from 2. */
+    private const val MAX_PACKBITS_RATIO = 64
     private const val MAX_DIMENSION = 30000 // Photoshop's own canvas cap; guards against junk sizes.
 
     /** Channel ids composed into a layer: red, green, blue and transparency (-1). */
@@ -304,7 +306,7 @@ object PsdReader {
         val pixels = w.toLong() * h * planes
         val fits = when (compression) {
             0 -> pixels <= c.remaining
-            1 -> pixels <= c.remaining.toLong() * 64
+            1 -> pixels <= c.remaining.toLong() * MAX_PACKBITS_RATIO
             else -> true // rejected by the caller's compression check
         }
         if (!fits) throw IndexOutOfBoundsException("${w}x$h pixels exceed the remaining ${c.remaining} bytes")
@@ -419,7 +421,9 @@ object PsdReader {
          */
         fun len(): Int {
             val v = u32()
-            if (v > Int.MAX_VALUE - pos - 1) throw PsdFormatException("Corrupt PSD: length $v at pos=$pos exceeds buffer")
+            if (v > Int.MAX_VALUE - pos - 1) {
+                throw PsdFormatException("Corrupt PSD: length $v at pos=$pos exceeds buffer")
+            }
             return v.toInt()
         }
 

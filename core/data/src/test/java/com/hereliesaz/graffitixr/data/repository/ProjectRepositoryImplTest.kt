@@ -273,7 +273,7 @@ class ProjectRepositoryImplTest {
     }
 
     @Test
-    fun `createProject throws and does not make the project current when nothing was written`() = runTest(testDispatcher) {
+    fun `createProject throws and leaves no current project when nothing was written`() = runTest(testDispatcher) {
         val mockManager = savingManager()
         val context = mockk<Context>(relaxed = true)
         every { mockManager.isSafeProjectId(any()) } returns true

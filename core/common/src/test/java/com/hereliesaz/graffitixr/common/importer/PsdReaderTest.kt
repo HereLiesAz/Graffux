@@ -240,7 +240,8 @@ class PsdReaderTest {
             w(be32(0))             // no layers
             w(be16(1))             // merged compression = RLE
             repeat(5) { w(be16(3)) } // count table: 5 channels x 1 row
-            for (v in listOf(10, 20, 30, 255, 99)) { write(0x01); write(v); write(minOf(v + 1, 255)) } // R, G, B, A, extra
+            // R, G, B, A, extra
+            for (v in listOf(10, 20, 30, 255, 99)) { write(0x01); write(v); write(minOf(v + 1, 255)) }
         }.toByteArray()
         val l = PsdReader.read(bytes).layers.single()
         assertEquals(0xFF0A141E.toInt(), l.pixel(0, 0))

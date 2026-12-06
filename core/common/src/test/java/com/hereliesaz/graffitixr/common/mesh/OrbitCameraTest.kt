@@ -172,7 +172,8 @@ class OrbitCameraTest {
     fun `framing a model larger than the distance clamp keeps its front face inside the near plane`() {
         val mesh = meshSpanning(5000f)
         val cam = OrbitCamera.framing(mesh)
-        assertTrue("near=${cam.near} must reach the front face at ${cam.distance - mesh.radius()}", cam.near <= cam.distance - mesh.radius())
+        val front = cam.distance - mesh.radius()
+        assertTrue("near=${cam.near} must reach the front face at $front", cam.near <= front)
         assertTrue(cam.far > cam.distance + mesh.radius())
     }
 
