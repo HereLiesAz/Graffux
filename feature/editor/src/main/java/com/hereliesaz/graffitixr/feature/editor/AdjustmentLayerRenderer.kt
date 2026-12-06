@@ -301,15 +301,26 @@ internal class AdjustmentLayerRenderer(
     private val exportLock = Any()
     private var exportGpu: WgpuPhotoAdjuster? = null
 
+    /** True once [close]'s teardown has run on the render thread; for tests. */
+    @Volatile internal var tornDown: Boolean = false
+        private set
+
+    /**
+     * Frees the GPU adjusters and the render thread. The teardown runs on its own scope over
+     * [thread], not [scope]: the editor calls this from `onCleared`, where `viewModelScope` is
+     * already cancelled, and a launch into a cancelled scope never runs its body, so the GPU
+     * would have been left open and only the thread closed.
+     */
     fun close() {
         synchronized(exportLock) {
             exportGpu?.close()
             exportGpu = null
         }
-        scope.launch(thread) {
+        CoroutineScope(thread).launch {
             gpu?.close()
             gpu = null
             slots.clear()
+            tornDown = true
         }.invokeOnCompletion { thread.close() }
     }
 

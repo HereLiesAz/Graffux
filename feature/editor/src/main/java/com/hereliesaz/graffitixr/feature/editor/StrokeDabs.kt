@@ -58,7 +58,9 @@ internal object StrokeDabs {
     /**
      * [movement] and [held] split back into the live stroke's stamping calls: for each recorded
      * (movement, held) pair, that many movement dabs, then that many held dabs. Anything the
-     * record doesn't cover (none, or a legacy command) follows as one last batch.
+     * record doesn't cover (none, or a legacy command) follows as one last batch. A negative
+     * recorded count (a corrupt or hand-edited command) counts as zero, so it can never make a
+     * range run backwards and throw out of replay.
      */
     fun batches(movement: List<Dab>, held: List<Dab>, recorded: List<Int>?): List<Pair<List<Dab>, List<Dab>>> {
         // Grouping matters beyond the airbrush too: a masked tip without build-up combines dabs
@@ -68,8 +70,8 @@ internal object StrokeDabs {
         var m = 0
         var h = 0
         for (i in 0 until recorded.size / 2) {
-            val mEnd = (m + recorded[2 * i]).coerceAtMost(movement.size)
-            val hEnd = (h + recorded[2 * i + 1]).coerceAtMost(held.size)
+            val mEnd = (m + recorded[2 * i].coerceAtLeast(0)).coerceAtMost(movement.size)
+            val hEnd = (h + recorded[2 * i + 1].coerceAtLeast(0)).coerceAtMost(held.size)
             out.add(movement.subList(m, mEnd) to held.subList(h, hEnd))
             m = mEnd
             h = hEnd

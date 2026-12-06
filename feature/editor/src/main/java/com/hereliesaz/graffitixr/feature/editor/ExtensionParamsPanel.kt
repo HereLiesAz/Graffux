@@ -13,6 +13,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -126,8 +130,7 @@ private fun ControlRow(
         "slider" -> {
             val current = (params[control.key] as? ParamValue.Num)?.value
                 ?: control.default?.let { 0.0 } ?: 0.0
-            val min = (control.min ?: 0.0).toFloat()
-            val max = (control.max ?: 1.0).toFloat()
+            val (min, max) = sliderBounds(control.min, control.max)
             val step = control.step?.toFloat()?.takeIf { it > 0f }
             val steps = step?.let { ((max - min) / it).toInt() - 1 }?.coerceAtLeast(0) ?: 0
             Column(Modifier.padding(vertical = Gx.Space.s4)) {
@@ -147,11 +150,14 @@ private fun ControlRow(
 
         "number" -> {
             val current = (params[control.key] as? ParamValue.Num)?.value ?: 0.0
-            var text = formatParam(current)
+            // The typed text is state of its own: "1." and "-" are not yet numbers, so the param
+            // can't carry them. It follows the param only once the param stops matching it.
+            var typed by remember(control.key) { mutableStateOf(formatParam(current)) }
+            val text = reconcileNumberText(typed, current)
             OutlinedTextField(
                 value = text,
                 onValueChange = { new ->
-                    text = new
+                    typed = new
                     new.toDoubleOrNull()?.let { onParamChanged(control.key, ParamValue.Num(it)) }
                 },
                 label = { Text(control.label) },
@@ -284,6 +290,27 @@ private fun ControlRow(
         // render for it; the rest of the panel still works.
         else -> {}
     }
+}
+
+/**
+ * The slider's `min..max`, safe to hand to `coerceIn`/`valueRange` whatever a third-party schema
+ * declares: a missing bound defaults to 0 / 1, a non-finite one likewise, and an inverted pair
+ * (`min > max`, which would throw in `coerceIn`) is swapped.
+ */
+internal fun sliderBounds(min: Double?, max: Double?): Pair<Float, Float> {
+    val lo = (min ?: 0.0).takeIf { it.isFinite() } ?: 0.0
+    val hi = (max ?: 1.0).takeIf { it.isFinite() } ?: 1.0
+    return if (lo <= hi) lo.toFloat() to hi.toFloat() else hi.toFloat() to lo.toFloat()
+}
+
+/**
+ * What a number field shows: the [typed] text while it still means [current] (or isn't a number
+ * yet, like "-" or ""), otherwise [current] as formatted, so an outside change to the param still
+ * lands in the field.
+ */
+internal fun reconcileNumberText(typed: String, current: Double): String {
+    val parsed = typed.toDoubleOrNull() ?: return typed
+    return if (parsed == current) typed else formatParam(current)
 }
 
 private fun snapTo(value: Float, min: Float, step: Float?): Float {

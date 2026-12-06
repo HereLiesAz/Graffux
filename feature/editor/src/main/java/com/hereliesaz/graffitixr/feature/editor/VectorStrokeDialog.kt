@@ -19,7 +19,9 @@ import kotlin.math.roundToInt
  * Sets the outline (stroke) width for every shape on the active vector layer. 0 = no outline
  * (fill only). Seeded from [currentWidth]. No Apply button: dragging the slider only updates the
  * local preview, and [onApply] fires once with the final value when the window closes — closing
- * the dialog (however it closes) *is* applying it, rather than a separate step on top of it.
+ * the dialog (however it closes) *is* applying it, rather than a separate step on top of it. A
+ * close with the value left at its seed applies nothing (the seed is clamped, so writing it back
+ * would change a width the user never touched).
  */
 @Composable
 fun VectorStrokeDialog(
@@ -27,9 +29,11 @@ fun VectorStrokeDialog(
     onApply: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var width by remember { mutableFloatStateOf(currentWidth.coerceIn(0f, 100f)) }
+    val seed = currentWidth.coerceIn(0f, 100f)
+    var width by remember { mutableFloatStateOf(seed) }
 
-    ToolSurface(kind = SurfaceKind.VALUE, title = "Stroke width", onDismiss = { onApply(width); onDismiss() }) {
+    // Applies only a value the user moved: dismissing untouched must not write the clamped seed back.
+    ToolSurface(kind = SurfaceKind.VALUE, title = "Stroke width", onDismiss = { if (width != seed) onApply(width); onDismiss() }) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(if (width < 0.5f) "No outline" else "${width.roundToInt()} px")
             Slider(
