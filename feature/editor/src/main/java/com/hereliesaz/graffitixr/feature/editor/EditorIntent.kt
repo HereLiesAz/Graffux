@@ -142,6 +142,8 @@ internal sealed interface EditorIntent {
     data class ToggleDrawingGuideVisible(val id: String) : EditorIntent
     /** Opens (a state) or closes (null) the curve-copy session. */
     data class SetCurveCopy(val state: com.hereliesaz.graffitixr.common.model.CurveCopyState?) : EditorIntent
+    /** Opens or closes the revolve sketch. */
+    data class SetRevolveOpen(val open: Boolean) : EditorIntent
     /** Sets the paint bucket's gradient angle in degrees, or null for a flat fill. */
     data class SetFillGradient(val angleDeg: Float?) : EditorIntent
 

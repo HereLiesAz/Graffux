@@ -6394,6 +6394,12 @@ class EditorViewModel @Inject constructor(
         for (curve in copiedCurves) replayCurve(layerId, curve)
     }
 
+    /** Opens the revolve sketch: draw a profile, trace the axis, insert the lathe (spec/revolve-guide.md). */
+    fun onOpenRevolve() = dispatch(EditorIntent.SetRevolveOpen(true))
+
+    /** Closes the revolve sketch without inserting. */
+    fun onCloseRevolve() = dispatch(EditorIntent.SetRevolveOpen(false))
+
     /** The Curve copy control: opens a session on the active layer, or ends the open one. */
     fun onToggleCurveCopy() {
         if (_uiState.value.curveCopy != null) onEndCurveCopy() else onBeginCurveCopy()

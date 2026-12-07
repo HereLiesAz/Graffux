@@ -817,6 +817,8 @@ data class EditorUiState(
     // Symmetry (spec/drawing-guides.md): each stroke is repeated about a centre when it ends. Session state.
     /** The curve-copy session (spec/curve-copy.md), or null when none is open. Session state, never saved. */
     val curveCopy: CurveCopyState? = null,
+    /** The revolve sketch (profile, then axis) is open (spec/revolve-guide.md). */
+    val revolveOpen: Boolean = false,
     val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings =
         com.hereliesaz.graffitixr.common.guides.SymmetrySettings(),
     /** The focal-length panel is open (the 3D rail's Focal length control). Session state. */

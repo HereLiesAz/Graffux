@@ -27,12 +27,13 @@ class RailLayoutTest {
         val expected = listOf(
             RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
             RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
+            RailControls.CURVE_COPY,
         )
         assertEquals(expected, threeD.controls)
         // Every other tool is in the drop-down, in the order it always listed them.
         assertEquals(
             listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid",
-                "tool.gradient", "tool.curvecopy"),
+                "tool.gradient"),
             d.unassigned,
         )
         assertTrue(d.isDefault)
@@ -167,7 +168,7 @@ class RailLayoutTest {
         assertEquals(listOf("tool.fill", "brush.size", "tool.text"), nudged)
         assertSame(l, l.nudge(RailControls.BRUSH_SIZE, -1))
         assertSame(l, l.nudge(RailControls.TEXT, 1))
-        assertSame(l, l.nudge(RailControls.VIEW, 1))
+        assertSame(l, l.nudge(RailControls.CURVE_COPY, 1))
     }
 
     @Test

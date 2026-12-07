@@ -82,13 +82,29 @@ private fun BuiltInShapes(vm: EditorViewModel, onDismiss: () -> Unit) {
                 onDismiss()
             }
         }
+        RevolveRow(vm, onDismiss)
         val torus = (SurfaceRevolve.torus("Torus", TORUS_MAJOR, TORUS_MINOR) as? SurfaceParse.Ok)?.payload
         if (torus != null) {
-            ShapeRow(torus.name, "Built in, revolved (outer disc)", torus, "surface.picker.builtin.torus") {
+            ShapeRow(torus.name, "Built in, revolved", torus, "surface.picker.builtin.torus") {
                 vm.onInsertSurface(torus)
                 onDismiss()
             }
         }
+    }
+}
+
+@Composable
+private fun RevolveRow(vm: EditorViewModel, onDismiss: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable { vm.onOpenRevolve(); onDismiss() }
+            .padding(vertical = Gx.Space.s8).testTag("surface.picker.revolve"),
+    ) {
+        Text(androidx.compose.ui.res.stringResource(R.string.revolve_row), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            androidx.compose.ui.res.stringResource(R.string.revolve_row_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

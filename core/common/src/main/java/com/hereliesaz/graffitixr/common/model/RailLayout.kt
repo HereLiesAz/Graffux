@@ -234,6 +234,7 @@ data class RailLayout(val rails: List<Rail>) {
             listOf(
                 RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
                 RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
+                RailControls.CURVE_COPY,
             )
 
         /**
