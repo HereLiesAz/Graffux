@@ -810,6 +810,8 @@ data class EditorUiState(
     // pull is only a picture of one, and the panel's switch turns it off.
     val guideSnap: Boolean = true,
     // Symmetry (spec/drawing-guides.md): each stroke is repeated about a centre when it ends. Session state.
+    /** The curve-copy session (spec/curve-copy.md), or null when none is open. Session state, never saved. */
+    val curveCopy: CurveCopyState? = null,
     val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings =
         com.hereliesaz.graffitixr.common.guides.SymmetrySettings(),
     // The Guides panel (the 3D rail's Guides control) is open, and the guide whose handles are showing.
@@ -930,3 +932,9 @@ val EditorUiState.effectiveSelectedLayerIds: Set<String>
         val active = activeLayerId
         return if (live.isNotEmpty() && (active == null || active in live)) live else setOfNotNull(active)
     }
+
+/**
+ * An open curve-copy session: the curves drawn on [sourceLayerId] since it began can be copied ([copied] is how many
+ * the last copy took) and pasted onto another layer.
+ */
+data class CurveCopyState(val sourceLayerId: String, val copied: Int = 0)

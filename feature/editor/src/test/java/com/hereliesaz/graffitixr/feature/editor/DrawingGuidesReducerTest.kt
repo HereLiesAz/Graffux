@@ -126,4 +126,12 @@ class DrawingGuidesReducerTest {
         assertEquals(20f, copies[0][0].y, 1e-3f)
         assertEquals(-30f, copies[0][1].x, 1e-3f)
     }
+
+    @Test
+    fun `curve copy session opens and closes`() {
+        val open = com.hereliesaz.graffitixr.common.model.CurveCopyState("layer", copied = 2)
+        val on = reduce(EditorUiState(), EditorIntent.SetCurveCopy(open))
+        assertEquals(open, on.curveCopy)
+        assertEquals(null, reduce(on, EditorIntent.SetCurveCopy(null)).curveCopy)
+    }
 }
