@@ -589,8 +589,8 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
     @Synchronized
     fun uploadSubstrateHeight(heightR8: ByteArray, width: Int, height: Int): Boolean {
         if (!isInitialized || width <= 0 || height <= 0) return false
-        require(heightR8.size >= width * height) {
-            "heightR8 too small: need ${width * height}, got ${heightR8.size}"
+        require(heightR8.size >= width.toLong() * height) {
+            "heightR8 too small: need ${width.toLong() * height}, got ${heightR8.size}"
         }
         val ok = onGpu { nativeUploadSubstrateHeight(nativeHandle, heightR8, width, height) }
         substrateHeightUploaded = ok
@@ -621,8 +621,8 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
     @Synchronized
     fun uploadPaintHeight(heightMap: FloatArray, width: Int, height: Int): Boolean {
         if (!isInitialized || width <= 0 || height <= 0) return false
-        require(heightMap.size >= width * height) {
-            "heightMap too small: need ${width * height}, got ${heightMap.size}"
+        require(heightMap.size >= width.toLong() * height) {
+            "heightMap too small: need ${width.toLong() * height}, got ${heightMap.size}"
         }
         val ok = onGpu { nativeUploadPaintHeight(nativeHandle, heightMap, width, height) }
         paintHeightUploaded = ok
@@ -802,13 +802,13 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         if (!isInitialized || dabs.isEmpty()) return false
         if (substrate != null && !substrateHeightUploaded) return false
         require(maskWidth > 0 && maskHeight > 0) { "maskWidth/maskHeight must be positive" }
-        require(maskAlpha8.size >= maskWidth * maskHeight) {
-            "maskAlpha8 too small: need ${maskWidth * maskHeight}, got ${maskAlpha8.size}"
+        require(maskAlpha8.size >= maskWidth.toLong() * maskHeight) {
+            "maskAlpha8 too small: need ${maskWidth.toLong() * maskHeight}, got ${maskAlpha8.size}"
         }
         if (grainAlpha8 != null) {
             require(grainWidth > 0 && grainHeight > 0) { "grainWidth/grainHeight must be positive when grainAlpha8 is supplied" }
-            require(grainAlpha8.size >= grainWidth * grainHeight) {
-                "grainAlpha8 too small: need ${grainWidth * grainHeight}, got ${grainAlpha8.size}"
+            require(grainAlpha8.size >= grainWidth.toLong() * grainHeight) {
+                "grainAlpha8 too small: need ${grainWidth.toLong() * grainHeight}, got ${grainAlpha8.size}"
             }
         }
         if (secondaryDabs.isNotEmpty()) {
@@ -818,8 +818,9 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
             require(secondaryMaskAlpha8 != null && secondaryMaskWidth > 0 && secondaryMaskHeight > 0) {
                 "secondaryMaskAlpha8/secondaryMaskWidth/secondaryMaskHeight must be supplied when secondaryDabs is non-empty"
             }
-            require(secondaryMaskAlpha8.size >= secondaryMaskWidth * secondaryMaskHeight) {
-                "secondaryMaskAlpha8 too small: need ${secondaryMaskWidth * secondaryMaskHeight}, got ${secondaryMaskAlpha8.size}"
+            val secondaryNeeded = secondaryMaskWidth.toLong() * secondaryMaskHeight
+            require(secondaryMaskAlpha8.size >= secondaryNeeded) {
+                "secondaryMaskAlpha8 too small: need $secondaryNeeded, got ${secondaryMaskAlpha8.size}"
             }
         }
         val flat = DabPacking.packMasked(dabs)
@@ -842,7 +843,12 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         val cfg = substrate?.sanitized()
         val maskId = maskedContentId(maskAlpha8)
         val grainId = maskedContentId(grainAlpha8)
-        val secondaryId = maskedContentId(secondaryMaskAlpha8)
+        // An empty secondaryDabs disables dual-brush: its mask must not be forwarded either (the JNI
+        // treats a mask without dabs as an inconsistent request and fails the whole call).
+        val secondaryMask = secondaryMaskAlpha8.takeIf { secondaryFlat != null }
+        val secondaryMaskW = if (secondaryMask != null) secondaryMaskWidth else 0
+        val secondaryMaskH = if (secondaryMask != null) secondaryMaskHeight else 0
+        val secondaryId = maskedContentId(secondaryMask)
         return timed(PassKind.STAMP) { onGpu {
             nativeSetMaskedContentIds(nativeHandle, maskId, grainId, secondaryId)
             // The tile applies to this call only; a null pattern clears any left from a failed one.
@@ -854,7 +860,7 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
             nativeStampMaskedDabs(
             nativeHandle, flat, hardness, maskAlpha8, maskWidth, maskHeight,
             grainAlpha8, grainWidth, grainHeight, grainCanvasLocked, grainScale, grainPhaseX, grainPhaseY,
-            secondaryFlat, secondaryMaskAlpha8, secondaryMaskWidth, secondaryMaskHeight,
+            secondaryFlat, secondaryMask, secondaryMaskW, secondaryMaskH,
             cfg != null, cfg != null && paintHeightUploaded,
             cfg?.baseHeight ?: 0f, cfg?.heightScale ?: 0f, cfg?.textureScale ?: 1f,
             cfg?.textureOffsetX ?: 0f, cfg?.textureOffsetY ?: 0f,
@@ -916,6 +922,9 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         // A supplied but unusable Sample Merged source fails the stroke instead of silently
         // smudging from the active layer (which would paint the wrong colours and report success).
         val sampleSourceRgba8 = if (sampleSource != null) {
+            require(sampleSourceWidth.toLong() * sampleSourceHeight * 4 <= Int.MAX_VALUE) {
+                "sample source ${sampleSourceWidth}x$sampleSourceHeight is too large to copy"
+            }
             val pixelCount = sampleSourceWidth * sampleSourceHeight
             val bytes = ByteArray(pixelCount * 4)
             for (i in 0 until pixelCount) {

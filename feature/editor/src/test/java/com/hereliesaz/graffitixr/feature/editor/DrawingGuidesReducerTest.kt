@@ -63,7 +63,11 @@ class DrawingGuidesReducerTest {
     // ── the stroke hook ──
 
     private val sample = { x: Float, y: Float -> BrushSample(x = x, y = y) }
-    private val withAxis = EditorUiState(drawingGuides = listOf(guide("a", x = 100f)))
+    // The default viewport offset is not zero; the guide maths here is easiest read with the view at the origin.
+    private val withAxis = EditorUiState(
+        drawingGuides = listOf(guide("a", x = 100f)),
+        viewportOffset = Offset.Zero,
+    )
 
     @Test
     fun `a stroke starting near an axis guide is pulled onto it`() {
@@ -114,6 +118,7 @@ class DrawingGuidesReducerTest {
         replay.add(sample(30f, 40f))
         assertTrue(replay.copies().isEmpty())
         val st = EditorUiState(
+            viewportOffset = Offset.Zero,
             symmetry = com.hereliesaz.graffitixr.common.guides.SymmetrySettings(
                 mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.MIRROR_VERTICAL,
             ),
@@ -125,5 +130,23 @@ class DrawingGuidesReducerTest {
         assertEquals(-10f, copies[0][0].x, 1e-3f)
         assertEquals(20f, copies[0][0].y, 1e-3f)
         assertEquals(-30f, copies[0][1].x, 1e-3f)
+    }
+
+    @Test
+    fun `curve copy session opens and closes`() {
+        val open = com.hereliesaz.graffitixr.common.model.CurveCopyState("layer", copied = 2)
+        val on = reduce(EditorUiState(), EditorIntent.SetCurveCopy(open))
+        assertEquals(open, on.curveCopy)
+        assertEquals(null, reduce(on, EditorIntent.SetCurveCopy(null)).curveCopy)
+    }
+
+    @Test
+    fun `fill gradient is set as an angle in range and cleared with null`() {
+        assertEquals(null, EditorUiState().fillGradientAngle)
+        assertEquals(90f, reduce(EditorUiState(), EditorIntent.SetFillGradient(90f)).fillGradientAngle)
+        assertEquals(10f, reduce(EditorUiState(), EditorIntent.SetFillGradient(370f)).fillGradientAngle)
+        val on = EditorUiState(fillGradientAngle = 45f)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(null)).fillGradientAngle)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(Float.NaN)).fillGradientAngle)
     }
 }

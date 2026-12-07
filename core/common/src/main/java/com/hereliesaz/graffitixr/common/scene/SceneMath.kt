@@ -163,15 +163,16 @@ object SceneMath {
     /** Spatial-ink units per scene pixel inverse: one stroke unit is `focal / 3` pixels. */
     const val STROKE_UNITS_AT_DEFAULT_DISTANCE = 3f
 
-    fun focalLength(height: Float): Float =
-        (height / 2f) / tan(SceneCamera.FOV_Y_DEGREES * PI.toFloat() / 360f)
+    /** The focal length in pixels for a canvas [height] and a vertical field of view of [fovYDegrees]. */
+    fun focalLength(height: Float, fovYDegrees: Float = SceneCamera.FOV_Y_DEGREES): Float =
+        (height / 2f) / tan(fovYDegrees * PI.toFloat() / 360f)
 
     fun nearPlane(focal: Float): Float = focal * 0.02f
 
     fun farPlane(focal: Float): Float = focal * 200f
 
     fun frame(camera: SceneCamera, width: Float, height: Float): CameraFrame {
-        val focal = focalLength(height)
+        val focal = focalLength(height, camera.fovY)
         val cp = cos(camera.pitch)
         val forward = floatArrayOf(cp * sin(camera.yaw), sin(camera.pitch), cp * cos(camera.yaw))
         val right = normalize(floatArrayOf(forward[2], 0f, -forward[0]))

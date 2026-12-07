@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <algorithm>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <vector>
 #include <shared_mutex>
@@ -289,8 +290,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_LiquifyEngine_nativeApplyLiquify(JNI
     if (!gImageWarper) return;
     jsize len = env->GetArrayLength(strokeArr);
     if (len < 2) return;
-    jfloat* ptr = env->GetFloatArrayElements(strokeArr, nullptr);
-    if (!ptr) return;
+    JniPinned<jfloatArray, jfloat> pin(env, strokeArr);
+    if (!pin) return;
+    const jfloat* ptr = pin.get();
     std::vector<glm::vec2> stroke;
     // len & ~1: an odd length would otherwise read ptr[len], one element past the JNI-owned buffer.
     jsize pairCount = len & ~1;
@@ -298,7 +300,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_LiquifyEngine_nativeApplyLiquify(JNI
         stroke.push_back({ptr[i], ptr[i+1]});
     }
     gImageWarper->applyLiquify(stroke, brushSize, intensity);
-    env->ReleaseFloatArrayElements(strokeArr, ptr, JNI_ABORT);
     JNI_CATCH()
 }
 
@@ -348,12 +349,9 @@ JNIEXPORT jlong JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeInit(
     JNIEnv*, jobject, jint width, jint height) {
     JNI_TRY
-    auto* engine = graffux::createStampEngine();
-    if (!engine->init(width, height)) {
-        delete engine;
-        return 0;
-    }
-    return reinterpret_cast<jlong>(engine);
+    std::unique_ptr<graffux::StampEngine> engine(graffux::createStampEngine());
+    if (!engine->init(width, height)) return 0;  // unique_ptr also frees it if init() throws
+    return reinterpret_cast<jlong>(engine.release());
     JNI_CATCH(jlong())
 }
 
@@ -404,8 +402,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampDabs(
     jsize len = env->GetArrayLength(dabData);
     if (len <= 0 || len % 5 != 0) return JNI_FALSE;
     jsize dabCount = len / 5;
-    jfloat* ptr = env->GetFloatArrayElements(dabData, nullptr);
-    if (!ptr) return JNI_FALSE;
+    JniPinned<jfloatArray, jfloat> dabPin(env, dabData);
+    if (!dabPin) return JNI_FALSE;
+    const jfloat* ptr = dabPin.get();
 
     std::vector<graffux::GpuDab> dabs;
     dabs.reserve(static_cast<size_t>(dabCount));
@@ -413,7 +412,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampDabs(
         const jfloat* d = ptr + i * 5;
         dabs.push_back(graffux::GpuDab{d[0], d[1], d[2], d[3], d[4], 0.0f, 0.0f, 0.0f});
     }
-    env->ReleaseFloatArrayElements(dabData, ptr, JNI_ABORT);
 
     bool ok = engine->stampDabs(dabs, static_cast<uint32_t>(colorArgb), hardness);
     return ok ? JNI_TRUE : JNI_FALSE;
@@ -617,15 +615,19 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeSetStampPattern
     JNI_TRY
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !engine->isInitialized()) return JNI_FALSE;
-    if (rgba == nullptr || width <= 0 || height <= 0 ||
-        static_cast<int64_t>(env->GetArrayLength(rgba)) < static_cast<int64_t>(width) * height * 4) {
+    if (rgba == nullptr) {
         return engine->setStampPattern(nullptr, 0, 0, 1.f, 0.f, 0.f, false, 0.f) ? JNI_TRUE : JNI_FALSE;
     }
-    jbyte* bytes = env->GetByteArrayElements(rgba, nullptr);
-    if (bytes == nullptr) return JNI_FALSE;
-    const bool ok = engine->setStampPattern(reinterpret_cast<const uint8_t*>(bytes), width, height, scale,
+    // A supplied but unusable tile FAILS (it is not silently "no pattern": the stroke would paint
+    // untextured while reporting success).
+    if (width <= 0 || height <= 0 ||
+        static_cast<int64_t>(env->GetArrayLength(rgba)) < static_cast<int64_t>(width) * height * 4) {
+        return JNI_FALSE;
+    }
+    JniPinned<jbyteArray, jbyte> bytes(env, rgba);
+    if (!bytes) return JNI_FALSE;
+    const bool ok = engine->setStampPattern(reinterpret_cast<const uint8_t*>(bytes.get()), width, height, scale,
                                             phaseX, phaseY, canvasLocked == JNI_TRUE, tint);
-    env->ReleaseByteArrayElements(rgba, bytes, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }

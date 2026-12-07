@@ -27,7 +27,8 @@ private:
     // Body of draw(); caller must hold mMutex (which is non-recursive, so
     // bakeToBitmap can't call the public draw() while holding the lock).
     void drawLocked(int viewportWidth, int viewportHeight);
-    void initShaders();
+    /** Returns false (and leaves the program deleted) if a shader failed to compile or link. */
+    bool initShaders();
 
     int mWidth = 0;
     int mHeight = 0;

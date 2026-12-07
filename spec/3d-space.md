@@ -327,6 +327,17 @@ through its planes, not by redrawing a profile. Existing surfaces load, render a
 The text above that describes those entries is what is built today and is superseded by the design when it is built.
 Full design: `spec/guided-surface.md`; nothing there is implemented.
 
+## Focal length
+
+`SceneCamera.fovY` (degrees, default 45) is the lens. The 3D rail's Focal length control opens `FocalLengthPanel`: a slider
+from 14 to 200 mm with the lens as a 35 mm full-frame equivalent (24 mm sensor height, so 45 degrees reads about 29 mm).
+`SceneMath.frame` takes the focal length in pixels from `fovY`, and the eye distance is that focal length times
+`distanceScale`, so at the default view the canvas plane still projects pixel for pixel whatever the lens: a longer lens
+only flattens the depth perspective of tilted planes and models. Spatial-ink units (`strokeToLocal`) keep the default
+lens, so ink does not rescale. A changed lens makes the camera non-default (Fit puts it back). Format 20 stores `fovY` in
+the project's camera, never while it is the default, so older builds open a newer file read-only rather than dropping it.
+The glTF export writes the camera's `yfov`.
+
 ## 2D and 3D layers
 
 The two stay distinct, and 3D is a property of the layer's **group** (spec "Group surfaces"

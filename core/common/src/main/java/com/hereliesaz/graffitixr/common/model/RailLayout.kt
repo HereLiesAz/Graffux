@@ -79,9 +79,21 @@ object RailControls {
     /** Loft: opens the guided surface (outline, then rings) with its Cancel / Done bar. 3D-capable, empty projects. */
     const val LOFT = "tool.loft"
 
+    /** Render: lighting, ground shadow and toon bands in the 3D view. A no-op on a flat document. */
+    const val RENDER = "tool.render"
+
+    /** Depth of field: a blurred backdrop in the 3D view. A no-op on a flat document. */
+    const val DOF = "tool.dof"
+
+    /** Focal length: the 3D camera's lens in millimetres. Needs a 3D group. */
+    const val FOCAL = "tool.focal"
+
     /** Every control, in the order the menu lists the ones no rail holds. */
     val ALL: List<String> =
-        listOf(BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW, GUIDES, SYMMETRY, LOFT)
+        listOf(
+            BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW,
+            GUIDES, SYMMETRY, LOFT, RENDER, DOF, FOCAL,
+        )
 
     fun isKnown(id: String): Boolean = id in ALL
 }
@@ -101,8 +113,9 @@ data class Rail(
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is two rails on the hand-away side at the top: [TOOLS_ID] holding the brush size, and under it
- * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides, Symmetry, Loft and Fit / View). A layout the user has stored is
- * never rewritten to match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
+ * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides, Symmetry, Loft, Render, Depth of field, Focal length and Fit /
+ * View). A layout the user has stored is never rewritten to match, so it keeps exactly the rails it was saved with;
+ * every other tool is in the menu.
  */
 @Suppress("TooManyFunctions")
 data class RailLayout(val rails: List<Rail>) {
@@ -213,7 +226,8 @@ data class RailLayout(val rails: List<Rail>) {
          */
         val TOOLS_3D_CONTROLS: List<String> =
             listOf(
-                RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT, RailControls.VIEW,
+                RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
+                RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
             )
 
         /**

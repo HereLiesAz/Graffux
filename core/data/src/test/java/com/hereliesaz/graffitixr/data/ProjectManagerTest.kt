@@ -173,7 +173,7 @@ class ProjectManagerTest {
     @Test
     fun `a format 18 file has no guides and a format 19 file keeps its guides, kinds it does not know included`() {
         val old = manager.decodeProject("""{"formatVersion":18,"id":"g"}""")
-        assertEquals(19, old.formatVersion)
+        assertEquals(CURRENT_FORMAT_VERSION, old.formatVersion)
         assertEquals(emptyList<com.hereliesaz.graffitixr.common.guides.DrawingGuide>(), old.guides)
         val text = """{"formatVersion":19,"id":"g","guides":[""" +
             """{"id":"a","kind":"axis","x":10.0,"y":20.0,"angle":90.0},""" +

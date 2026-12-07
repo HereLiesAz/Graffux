@@ -63,4 +63,14 @@
     <string name="rail_designer_control_loft">Loft</string>
     <string name="rail_designer_note_loft">Draw an outline, then ovals across it, and keep the solid. Empty 3D projects.</string>
     <string name="rail_loft">Loft</string>
+    <string name="rail_designer_control_render">Render</string>
+    <string name="rail_designer_note_render">Lighting, ground shadow and toon bands in the 3D view. Needs a 3D group.</string>
+    <string name="rail_designer_control_dof">Depth of field</string>
+    <string name="rail_designer_note_dof">Blurs what is far from the focus in the 3D view. Needs a 3D group.</string>
+    <string name="rail_render">Render</string>
+    <string name="rail_dof">Depth of field</string>
+    <string name="rail_designer_control_focal">Focal length</string>
+    <string name="rail_designer_note_focal">The 3D camera\'s lens in millimetres. Needs a 3D group.</string>
+    <string name="rail_focal">Focal length</string>
+    <string name="rail_focal_label">Focal length: %1$d mm</string>
 </resources>

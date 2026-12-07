@@ -164,6 +164,19 @@ interface SettingsRepository {
     suspend fun resetRailLayout(): Boolean = false
 
     /**
+     * The user's saved guide sets as stored text (decode with `GuideLibrary.decode`), or null for none
+     * (spec/drawing-guides.md, "Library"). Default (fakes): none.
+     */
+    val guideLibrary: Flow<String?> get() = kotlinx.coroutines.flow.flowOf(null)
+
+    /**
+     * Rewrites the stored guide library in one read-modify-write: [transform] gets the stored text (null for none) and
+     * returns the text to store, or null to store nothing. True only if it was really persisted. Default (fakes):
+     * false.
+     */
+    suspend fun updateGuideLibrary(transform: (String?) -> String?): Boolean = false
+
+    /**
      * The bottom carousel's starred entries, as the entries' stable keys (`builtin.<name>`,
      * `custom.<id>`, `ink.<id>`, a tool id, `stabilizer.<level>`, ...), in the order they were
      * starred. A list rather than a set, because the order *is* the arrangement: a favourites

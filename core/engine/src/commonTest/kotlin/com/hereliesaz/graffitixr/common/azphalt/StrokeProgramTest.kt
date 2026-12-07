@@ -179,6 +179,52 @@ class StrokeProgramTest {
         assertTrue(out.none { it.radius == 2.5f })
     }
 
+    // GLEE slice 2 regressions.
+
+    @Test
+    fun aLoopBoundTooLargeForAnIntIsACompileErrorNotACrash() {
+        assertTrue("too large" in error("for i in 0..99999999999 { sizeMul = 1; }"))
+    }
+
+    @Test
+    fun divideAssignByZeroIsZeroLikeDivide() {
+        val out = dabs(brush("s /= 0; hide = 1; emit { x: s, size: 2 };", state = mapOf("s" to 5f)))
+        assertTrue(out.isNotEmpty())
+        assertTrue(out.all { it.x == 0f }, "x=${out.first().x}")
+    }
+
+    /** A step that overruns its budget on the first dab only (index 0). */
+    private val overrunFirstStep =
+        "if (index == 0) { for a in 0..64 { for b in 0..64 { for c in 0..64 { n += 1; } } } }"
+
+    @Test
+    fun initRunsAgainWhenTheFirstStepOverruns() {
+        val b = brush(
+            "$overrunFirstStep hide = 1; emit { x: seeded, size: 2 };",
+            init = "seeded = 7;",
+            state = mapOf("seeded" to 0f, "n" to 0f),
+        )
+        val out = dabs(b)
+        assertTrue(out.size > 1)
+        assertEquals(7f, out.last().x)
+    }
+
+    @Test
+    fun abortedStepsDoNotSpendTheStrokeEmitBudget() {
+        // Dabs 0..199 queue 256 emits each, then overrun and are discarded. Had they spent the
+        // 40_000-emit stroke budget (200 x 256 = 51_200), the later, valid emits would be refused.
+        val spec = """
+            if (index < 200) {
+              for i in 0..64 { for j in 0..64 { emit { size: 2 }; } }
+              for a in 0..64 { for b in 0..64 { for c in 0..64 { n += 1; } } }
+            }
+            emit { x: 1, y: 0, size: 3 };
+        """.trimIndent()
+        val long = line(length = 2400, stepPx = 1)
+        val out = LiveStrokeDabs.movementDabs(long, 16f, brush(spec, state = mapOf("n" to 0f)), 3L)
+        assertTrue(out.any { it.radius == 1.5f }, "no later emit survived; dabs=${out.size}")
+    }
+
     @Test
     fun emitsAreCappedPerStepAndPerStroke() {
         val perStep = dabs(brush("for i in 0..64 { for j in 0..64 { emit { size: 2 }; } }"))

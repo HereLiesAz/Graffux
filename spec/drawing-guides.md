@@ -54,6 +54,23 @@ ends, each copy is fed through the same stroke feed after it, a stroke of its ow
 the 3D camera is orbited. Pressure and speed are the pen's; the tilt angle is not mirrored. The axes are drawn dashed
 by `GuidesLayer`. The centre has no handle yet (it is set when symmetry is turned on).
 
+## Library
+
+`GuideLibrary` (`common/guides/GuideLibrary.kt`): up to 20 named sets of guides, kept across projects in the app's
+settings (`SettingsRepository.guideLibrary`, key `guide_library_v1`, one JSON text; `updateGuideLibrary` is one
+read-modify-write). The Guides panel's "Saved sets" section saves the project's guides as "Set N", adds a set back (fresh
+ids, visible, as many as fit under the 24-guide cap) or deletes it. A full library keeps what it has (no set is dropped to
+make room); damaged text reads as empty; unknown guide kinds round-trip. Not in a project file, so no format bump.
+
 ## Not yet
 
-Ring / loft authoring, a guide library, the joystick: later PRs of the same series (`tasks/todo.md`).
+## Joystick
+
+With a guide selected the Guides panel shows a pad and, for a guide that has an orientation, two turn buttons.
+Holding the thumb off the pad centre creeps the guide in that screen direction (`GuideJoystick.velocity`: 12% dead
+zone, speed squared in the deflection, 240 px/s at the rim, mapped to world units through the view). The turn buttons
+rotate at 45 degrees per second while held (`GuideEdit.rotate`: axis lines and ellipses about their anchor, rulers and
+two-point perspective about their midpoint; one-point perspective and isometric have no orientation, so no buttons).
+The project saves when the thumb or button lifts.
+
+The remaining pieces of the series are in `tasks/todo.md`.

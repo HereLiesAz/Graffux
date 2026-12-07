@@ -35,12 +35,15 @@ internal fun railControlContext(uiState: EditorUiState): RailControlContext = Ra
  * Whether control [id] is drawn now. The axis slot and the grid toggle swap places with the top bar's (it shows
  * the axis on a 2D layer and the grid on a 3D one), so each is drawn only while the bar is not showing it, wherever
  * it was placed; Fit / View is there in a 3D-group project, else only while the view has moved. [combined] is the
- * standalone preview, which shows both. Every other control always applies.
+ * standalone preview, which shows both. The render, depth-of-field and focal-length controls need a 3D group. Every
+ * other control always applies.
  */
 internal fun RailControlContext.shows(id: String, combined: Boolean = false): Boolean = when (id) {
     RailControls.AXIS -> combined || active3D
     RailControls.GRID -> combined || !active3D
     RailControls.VIEW -> hasThreeDGroup || viewMoved
+    // The render pass and depth of field act on the 3D scene: drawn once the project has a 3D group.
+    RailControls.RENDER, RailControls.DOF, RailControls.FOCAL -> combined || hasThreeDGroup
     else -> true
 }
 

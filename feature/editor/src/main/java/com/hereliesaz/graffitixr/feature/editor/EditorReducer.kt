@@ -344,9 +344,11 @@ internal object EditorReducer {
         )
         is EditorIntent.AddDrawingGuide -> {
             val next = GuideOps.add(state.drawingGuides, intent.guide)
+            // Selects only a guide that was really added: a repeated id or the cap leaves the selection alone.
+            val added = next.size > state.drawingGuides.size
             state.copy(
                 drawingGuides = next,
-                selectedGuideId = if (next.any { it.id == intent.guide.id }) intent.guide.id else state.selectedGuideId,
+                selectedGuideId = if (added) intent.guide.id else state.selectedGuideId,
             )
         }
         is EditorIntent.UpdateDrawingGuide ->
@@ -358,6 +360,10 @@ internal object EditorReducer {
         is EditorIntent.ToggleDrawingGuideVisible ->
             state.copy(drawingGuides = GuideOps.toggleVisible(state.drawingGuides, intent.id))
         is EditorIntent.SetGuideSnap -> state.copy(guideSnap = intent.on)
+        is EditorIntent.SetCurveCopy -> state.copy(curveCopy = intent.state)
+        is EditorIntent.SetFillGradient -> state.copy(
+            fillGradientAngle = intent.angleDeg?.takeIf { it.isFinite() }?.mod(360f),
+        )
         is EditorIntent.SetSymmetry -> state.copy(
             symmetry = intent.symmetry.copy(
                 radialCount = intent.symmetry.radialCount.coerceIn(
@@ -368,6 +374,8 @@ internal object EditorReducer {
                 cy = intent.symmetry.cy.takeIf { it.isFinite() } ?: 0f,
             ),
         )
+        is EditorIntent.SetFocalPanelOpen -> state.copy(focalPanelOpen = intent.open)
+        is EditorIntent.SetFocalMm -> state.copy(sceneCamera = state.sceneCamera.withFocalMm(intent.mm))
         is EditorIntent.SetGuidePanelOpen -> state.copy(
             guidePanelOpen = intent.open,
             selectedGuideId = if (intent.open) state.selectedGuideId else null,

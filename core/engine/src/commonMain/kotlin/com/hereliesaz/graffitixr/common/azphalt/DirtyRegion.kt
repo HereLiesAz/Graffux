@@ -49,17 +49,21 @@ data class DirtyRegion(val left: Int, val top: Int, val right: Int, val bottom: 
             var right = Float.NEGATIVE_INFINITY
             var bottom = Float.NEGATIVE_INFINITY
             for (d in dabs) {
+                // min/max with NaN yield NaN, which would make the whole region empty; a dab with a
+                // non-finite position or size paints nothing, so it contributes nothing.
+                if (!(d.x.isFinite() && d.y.isFinite() && d.radius.isFinite())) continue
                 left = min(left, d.x - d.radius)
                 top = min(top, d.y - d.radius)
                 right = max(right, d.x + d.radius)
                 bottom = max(bottom, d.y + d.radius)
-                d.mask?.let { m ->
+                d.mask?.takeIf { it.x.isFinite() && it.y.isFinite() && it.radius.isFinite() }?.let { m ->
                     left = min(left, m.x - m.radius)
                     top = min(top, m.y - m.radius)
                     right = max(right, m.x + m.radius)
                     bottom = max(bottom, m.y + m.radius)
                 }
             }
+            if (left > right || top > bottom) return null
             return DirtyRegion(
                 floor(left).toInt(),
                 floor(top).toInt(),

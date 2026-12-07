@@ -211,6 +211,9 @@ data class StrokeCommand(
     val brushColor: Int,
     /** Background/secondary brush colour snapshotted for Krita Source/Mix replay. */
     val secondaryBrushColor: Int = android.graphics.Color.BLACK,
+    // Tool.FILL only: when set, the region is ramped from [brushColor] to [secondaryBrushColor] at this angle in
+    // degrees (GradientFill) instead of filled flat. Null = a flat fill. Snapshotted so undo/redo replays it.
+    val fillGradientAngle: Float? = null,
     val intensity: Float,
     val feathering: Float = 0f,
     // Stroke-level opacity ceiling for [Tool.BRUSH] (0..1, default fully opaque — every other tool
@@ -371,6 +374,7 @@ internal const val HISTORY_DEPTH = 20
  */
 /** Characters of a random id a new drawing guide gets after its "guide-" prefix. */
 private const val GUIDE_ID_CHARS = 8
+private const val GUIDE_LIBRARY_KEEPALIVE_MS = 5_000L
 
 private const val BAKE_BATCH = 8
 
@@ -5180,7 +5184,14 @@ class EditorViewModel @Inject constructor(
             }
             // Return only once the currentProject collector has published it into uiState, so a caller that
             // adds a layer next isn't clobbered by LoadedProject landing behind it.
-            val projectId = _uiState.first { it.projectId != null }.projectId!!
+            // Bounded: an unbounded wait here would hold ensureProjectMutex and hang every later implicit create.
+            val published = withTimeoutOrNull(PROJECT_PUBLISH_TIMEOUT_MS) { _uiState.first { it.projectId != null } }
+            val projectId = published?.projectId ?: run {
+                // Callers are fire-and-forget launches, most with no handler: tell the user, then end the caller
+                // quietly (a CancellationException cancels the launch without crashing the app).
+                reportSaveFailure("Create project", IllegalStateException("The new project never opened"))
+                throw kotlinx.coroutines.CancellationException("The new project never opened")
+            }
             // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
             // this path has successfully created and published a project, that gate is stale and would
             // otherwise sit over the imported work and force a second project choice.
@@ -6326,6 +6337,92 @@ class EditorViewModel @Inject constructor(
 
     fun onDrawingGuideEditEnd() = saveProject()
 
+    // ── Curve copy (spec/curve-copy.md) ──
+
+    /** The brush curves drawn recently, per layer; what a copy session reads. Replaceable (see [CurveTrail]). */
+    private val curveTrail = com.hereliesaz.graffitixr.common.util.CurveTrail<StrokeCommand>()
+
+    /** The curves the last copy took, replayed by [onPasteCurves]. */
+    private var copiedCurves: List<StrokeCommand> = emptyList()
+
+    /** Opens a curve-copy session on the active layer: the curves drawn on it from now on can be copied. */
+    fun onBeginCurveCopy() {
+        val id = _uiState.value.activeLayerId ?: return
+        curveTrail.begin()
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(com.hereliesaz.graffitixr.common.model.CurveCopyState(id)))
+    }
+
+    /** Takes the curves drawn on the session's layer since it began, and says how many ("2 curves copied"). */
+    fun onCopyCurves() {
+        val session = _uiState.value.curveCopy ?: return
+        copiedCurves = curveTrail.since(session.sourceLayerId)
+        val n = copiedCurves.size
+        dispatch(EditorIntent.SetCurveCopy(session.copy(copied = n)))
+        notify(context.resources.getQuantityString(R.plurals.curve_copy_copied, n, n))
+    }
+
+    /**
+     * Replays the copied curves onto the active layer (a different plane layer than the one copied from), each as its
+     * own undo step. The curves keep their layer-space points, so on a tilted plane they land where the same
+     * strokes would have if drawn on it. Does nothing with nothing copied, the source layer, or a layer with no paint.
+     */
+    fun onPasteCurves() {
+        val state = _uiState.value
+        val session = state.curveCopy ?: return
+        val layerId = state.activeLayerId ?: return
+        if (copiedCurves.isEmpty() || layerId == session.sourceLayerId) return
+        val layer = state.layers.find { it.id == layerId } ?: return
+        if (layer.bitmap == null) return
+        for (curve in copiedCurves) replayCurve(layerId, curve)
+    }
+
+    /** Ends the session and forgets what was copied. */
+    fun onEndCurveCopy() {
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(null))
+    }
+
+    /** One copied [curve] committed on [layerId] under that layer's own transform, the way a bucket fill commits. */
+    private fun replayCurve(layerId: String, curve: StrokeCommand) {
+        invalidateResident(layerId)
+        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
+        val base = layer.bitmap ?: return
+        val command = curve.copy(
+            layerScale = layer.scale,
+            layerOffset = layer.offset,
+            layerRotationZ = layer.rotationZ,
+        )
+        layerStore.addStroke(layerId, command)
+        pushDrawNotingInk(layerId, command)
+        updateHistoryCounts()
+        maybeBakeOldStrokes(layerId)
+        launchLayerCommit(layerId) {
+            val from = publishedBitmap(layerId) ?: base
+            val target = try {
+                drawingEngine.applySingleStroke(from, command, frame = layer.frame(from.width, from.height))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    abandonFailedCommit(layerId, command, e)
+                }
+                return@launchLayerCommit
+            }
+            withContext(dispatchers.main) {
+                updateUi { s ->
+                    s.copy(layers = s.layers.map { if (it.id == layerId) it.copy(bitmap = target) else it })
+                }
+                scheduleDiskSave(layerId, target, layer.uri)
+            }
+            if (opEmitter.isActive) {
+                opEmitter.emit(Op.LayerBitmapReplace(layerId, ImageUtils.bitmapToByteArray(target)))
+            }
+        }
+    }
+    /** The paint bucket's gradient: an angle in degrees (0 = left to right, 90 = top to bottom), or null for flat. */
+    fun onSetFillGradient(angleDeg: Float?) = dispatch(EditorIntent.SetFillGradient(angleDeg))
+
     fun onRemoveDrawingGuide(id: String) {
         dispatch(EditorIntent.RemoveDrawingGuide(id))
         saveProject()
@@ -6337,6 +6434,48 @@ class EditorViewModel @Inject constructor(
     }
 
     fun onSelectDrawingGuide(id: String?) = dispatch(EditorIntent.SelectDrawingGuide(id))
+
+    /** The user's saved guide sets (spec/drawing-guides.md, "Library"): in the app's settings, not in a project. */
+    val guideLibrary: kotlinx.coroutines.flow.StateFlow<com.hereliesaz.graffitixr.common.guides.GuideLibrary> =
+        settingsRepository.guideLibrary
+            .map { com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(it) }
+            .stateIn(
+                viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(GUIDE_LIBRARY_KEEPALIVE_MS),
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary(),
+            )
+
+    /** Saves the project's guides as a new set ("Set 3"). Nothing when there are none or the library is full. */
+    fun onSaveGuideSet() {
+        val guides = _uiState.value.drawingGuides
+        if (guides.isEmpty()) return
+        val id = "set-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                val lib = com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw)
+                lib.saved(id, "Set ${lib.sets.size + 1}", guides).encode()
+            }
+        }
+    }
+
+    /** Adds the guides of set [id] to the project, fresh ids, as many as fit. */
+    fun onReuseGuideSet(id: String) {
+        val st = _uiState.value
+        val next = guideLibrary.value.reused(id, st.drawingGuides) {
+            "guide-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        }
+        if (next.size == st.drawingGuides.size) return
+        dispatch(EditorIntent.SetDrawingGuides(next))
+        saveProject()
+    }
+
+    /** Deletes the saved set [id]. */
+    fun onDeleteGuideSet(id: String) {
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw).removed(id).encode()
+            }
+        }
+    }
     fun onSetGuideSnap(on: Boolean) = dispatch(EditorIntent.SetGuideSnap(on))
 
     /**
@@ -6360,6 +6499,14 @@ class EditorViewModel @Inject constructor(
     }
     fun onSetGuidePanelOpen(open: Boolean) = dispatch(EditorIntent.SetGuidePanelOpen(open))
     fun onToggleGuidePanel() = dispatch(EditorIntent.SetGuidePanelOpen(!_uiState.value.guidePanelOpen))
+
+    /** The Focal length control: opens or shuts the lens panel. */
+    fun onToggleFocalPanel() = dispatch(EditorIntent.SetFocalPanelOpen(!_uiState.value.focalPanelOpen))
+
+    fun onSetFocalPanelOpen(open: Boolean) = dispatch(EditorIntent.SetFocalPanelOpen(open))
+
+    /** The scene camera's lens, millimetres, shown at once; saved when the slider lets go ([onSceneCameraSettled]). */
+    fun onSetFocalMm(mm: Float) = dispatch(EditorIntent.SetFocalMm(mm))
 
     /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */
     private fun savedCanvasBackground(): Int? =
@@ -11705,6 +11852,8 @@ class EditorViewModel @Inject constructor(
             tool = Tool.FILL,
             brushSize = 0f,
             brushColor = tappedColor ?: state.activeColor.toArgb(),
+            secondaryBrushColor = state.secondaryColor.toArgb(),
+            fillGradientAngle = state.fillGradientAngle.takeIf { tappedColor == null },
             intensity = 1f,
             layerScale = layer.scale,
             layerOffset = layer.offset,
@@ -11923,6 +12072,7 @@ class EditorViewModel @Inject constructor(
         command: StrokeCommand,
         chunkable: Boolean = false,
     ): Boolean {
+        if (command.tool == Tool.BRUSH) curveTrail.record(layerId, command)
         if (command.tool != Tool.BRUSH) inkLedger.taint(layerId)
         // The view plane this stroke's layer adopted at its start joins the stroke's undo entry.
         val plane = pendingPlaneAdoption?.takeIf { it.first == layerId }?.second

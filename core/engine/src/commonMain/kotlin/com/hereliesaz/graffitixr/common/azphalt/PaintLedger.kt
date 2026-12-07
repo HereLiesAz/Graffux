@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.common.azphalt
 
+import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -31,8 +32,15 @@ class PaintLedger(val dryMs: Float = DEFAULT_DRY_MS) {
         for (i in film.keys.indices) cells[film.keys[i]] = Cell(film.h[i], film.t[i])
     }
 
-    /** The film still wet at [nowMs], as an immutable record; dry cells are left out. */
-    fun snapshot(nowMs: Long): PaintSnapshot = snapshotOf(cells, nowMs, dryMs)
+    /**
+     * The film still wet at [nowMs], as an immutable record; dry cells are left out, and are also
+     * forgotten here (a dry cell and an absent one read the same), so the ledger does not grow
+     * with every cell ever touched.
+     */
+    fun snapshot(nowMs: Long): PaintSnapshot {
+        cells.entries.removeAll { decayed(it.value, nowMs, dryMs) < NEGLIGIBLE_UM }
+        return snapshotOf(cells, nowMs, dryMs, keepDry = false)
+    }
 
     /** A new stroke's view of this ledger as it stands; the ledger itself is never written by a stroke. */
     fun beginStroke(): StrokeLedger = StrokeLedger(this, dryMs)
@@ -59,7 +67,9 @@ class PaintLedger(val dryMs: Float = DEFAULT_DRY_MS) {
 
         internal fun decayed(cell: Cell, nowMs: Long, dryMs: Float): Float {
             val dt = (nowMs - cell.t).coerceAtLeast(0L).toFloat()
-            return if (dt <= 0f || dryMs <= 0f) cell.h else cell.h * exp(-dt / dryMs)
+            if (dt <= 0f) return cell.h
+            // A non-positive drying time is "dries at once", not "never dries".
+            return if (dryMs <= 0f) 0f else cell.h * exp(-dt / dryMs)
         }
     }
 }
@@ -80,8 +90,15 @@ class PaintSnapshot(val keys: LongArray, val h: FloatArray, val t: LongArray) {
     override fun hashCode(): Int = keys.contentHashCode() * 31 + h.contentHashCode()
 }
 
-private fun snapshotOf(cells: Map<Long, PaintLedger.Cell>, nowMs: Long, dryMs: Float): PaintSnapshot {
-    val wet = cells.entries.filter { PaintLedger.decayed(it.value, nowMs, dryMs) >= PaintLedger.NEGLIGIBLE_UM }
+/**
+ * [keepDry] keeps cells that have fallen below [PaintLedger.NEGLIGIBLE_UM]. A stroke's own film must,
+ * because "this stroke drained that cell to nothing" is information: dropped, the host's
+ * [PaintLedger.overlay] would leave the earlier, wetter cell in place and the drained paint would
+ * come back.
+ */
+private fun snapshotOf(cells: Map<Long, PaintLedger.Cell>, nowMs: Long, dryMs: Float, keepDry: Boolean): PaintSnapshot {
+    val wet = cells.entries
+        .filter { keepDry || PaintLedger.decayed(it.value, nowMs, dryMs) >= PaintLedger.NEGLIGIBLE_UM }
         .sortedBy { it.key }
     return PaintSnapshot(
         LongArray(wet.size) { wet[it].key },
@@ -129,7 +146,7 @@ class StrokeLedger internal constructor(private val prior: PaintLedger?, private
     }
 
     /** Every cell this stroke touched, as it stands at [nowMs], for the stroke that follows. */
-    fun film(nowMs: Long): PaintSnapshot = snapshotOf(overlay, nowMs, dryMs)
+    fun film(nowMs: Long): PaintSnapshot = snapshotOf(overlay, nowMs, dryMs, keepDry = true)
 
     private fun writable(key: Long, nowMs: Long): PaintLedger.Cell = overlay.getOrPut(key) {
         val base = prior?.cells?.get(key)
@@ -145,6 +162,7 @@ class StrokeLedger internal constructor(private val prior: PaintLedger?, private
         val y0 = PaintLedger.cellIndex(y - reach)
         val y1 = PaintLedger.cellIndex(y + reach)
         var budget = maxCells
+        var visited = false
         for (cy in y0..y1) {
             for (cx in x0..x1) {
                 if (budget-- <= 0) return
@@ -153,8 +171,15 @@ class StrokeLedger internal constructor(private val prior: PaintLedger?, private
                 val d = hypot(dx, dy) / reach
                 if (d >= 1f) continue
                 val falloff = 1f - d * d
+                visited = true
                 visit(PaintLedger.cellKey(cx, cy), falloff * falloff)
             }
+        }
+        if (!visited) {
+            // A footprint smaller than a cell can miss every cell centre. It still lands on the cell
+            // under its centre, weighted by the share of that cell it covers.
+            val share = (PI.toFloat() * reach * reach) / (PaintLedger.CELL_PX * PaintLedger.CELL_PX)
+            visit(PaintLedger.cellKey(PaintLedger.cellIndex(x), PaintLedger.cellIndex(y)), share.coerceAtMost(1f))
         }
     }
 

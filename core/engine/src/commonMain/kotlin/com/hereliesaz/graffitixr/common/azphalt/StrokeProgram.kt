@@ -484,7 +484,7 @@ class StrokeProgram private constructor(
                 "+=" -> Stmt { vm -> vm.tick(); vm.mem[slot] = vm.mem[slot] + rhs.eval(vm) }
                 "-=" -> Stmt { vm -> vm.tick(); vm.mem[slot] = vm.mem[slot] - rhs.eval(vm) }
                 "*=" -> Stmt { vm -> vm.tick(); vm.mem[slot] = vm.mem[slot] * rhs.eval(vm) }
-                else -> Stmt { vm -> vm.tick(); vm.mem[slot] = vm.mem[slot] / rhs.eval(vm) }
+                else -> Stmt { vm -> vm.tick(); vm.mem[slot] = safeDiv(vm.mem[slot], rhs.eval(vm)) }
             }
         }
 
@@ -540,7 +540,8 @@ class StrokeProgram private constructor(
         private fun integerLiteral(): Int {
             val t = next()
             if (t.type != T.NUM || t.text.any { !it.isDigit() }) fail("loop bounds must be whole-number literals", t)
-            return t.text.toInt()
+            // Digits only (checked above) but maybe too many for an Int: a compile error, not a crash.
+            return t.text.toIntOrNull() ?: fail("loop bound '${t.text}' is too large", t)
         }
 
         private fun emitStatement(): Stmt {
@@ -959,15 +960,20 @@ class StrokeProgramRunner internal constructor(
         vm.ops = 0
         vm.nowMs = frame.nowMs
         vm.emitsThisStep = 0
+        val emitsBefore = vm.emitsThisStroke
         vm.emitted.clear()
         try {
-            if (!started) {
-                started = true
-                program.runInit(vm)
-            }
+            val firstRun = !started
+            if (firstRun) program.runInit(vm)
             program.runStep(vm)
+            // Only once init AND the step ran to completion: an aborted first step rolls the state
+            // back (init's assignments included), so init must run again on the next step instead
+            // of being lost for the whole stroke.
+            started = true
         } catch (_: StrokeProgram.BudgetExceeded) {
             snapshot.copyInto(mem, program.stateBase)
+            // The aborted step's emits are discarded, so they must not spend the stroke's emit budget.
+            vm.emitsThisStroke = emitsBefore
             if (loadSnapshot != null) vm.load?.restore(loadSnapshot)
             vm.emitted.clear()
             overruns++

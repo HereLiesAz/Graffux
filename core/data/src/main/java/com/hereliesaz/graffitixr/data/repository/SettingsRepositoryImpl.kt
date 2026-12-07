@@ -124,6 +124,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val swatchesMigratedKey = booleanPreferencesKey("swatches_migrated_to_recipes")
     // The layout's own text carries its version too (RailLayout.HEADER); a new format gets a new key, never this one.
     private val railLayoutKey = stringPreferencesKey("rail_layout_v1")
+    private val guideLibraryKey = stringPreferencesKey("guide_library_v1")
 
     override val isRightHanded: Flow<Boolean> = context.dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -348,6 +349,22 @@ class SettingsRepositoryImpl @Inject constructor(
             val next = transform(prefs[savedRecipesKey])
             if (next != null) {
                 prefs[savedRecipesKey] = next
+                wrote = true
+            }
+        }
+        return persisted && wrote
+    }
+
+    override val guideLibrary: Flow<String?> = context.dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[guideLibraryKey] }
+
+    override suspend fun updateGuideLibrary(transform: (String?) -> String?): Boolean {
+        var wrote = false
+        val persisted = update { prefs ->
+            val next = transform(prefs[guideLibraryKey])
+            if (next != null) {
+                prefs[guideLibraryKey] = next
                 wrote = true
             }
         }

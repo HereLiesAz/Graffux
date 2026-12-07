@@ -173,8 +173,10 @@ enum class Maturity(val wire: String) {
             encoder.encodeString(value.wire)
 
         override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): Maturity {
-            val raw = decoder.decodeString()
-            return entries.firstOrNull { it.wire == raw } ?: GENERAL
+            // Case/whitespace-insensitive: "Mature" must not fall through to GENERAL and fail the
+            // age gate open. Genuinely unknown values still map to the documented default.
+            val raw = decoder.decodeString().trim()
+            return entries.firstOrNull { it.wire.equals(raw, ignoreCase = true) } ?: GENERAL
         }
     }
 }
