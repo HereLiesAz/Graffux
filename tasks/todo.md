@@ -70,6 +70,7 @@ JUnit; Compose / app / editor tests are written but not run.
 - [x] 9. Revolve guide: `SurfaceRevolve` (lathe, torus with its hole), `RevolveSketch` and the draw-profile-then-axis overlay; a hull approximation, not an exact lathe (spec/revolve-guide.md).
 - [x] 10. Built-in primitive shapes (cube, cone, sphere, torus) in the surface picker.
 - [x] 11. Gradient fill (engine, state, intent and the Gradient menu/rail control done): unverified; first check whether an existing fill tool covers it, build only the gap.
+- [x] 12. Hold to shape (smart smooth and shape on a held stroke end): `ShapeGuess` (line, arc, circle, ellipse, polygon, polyline, smoothing), preview and one-stroke replacement in `DrawingCanvas` (spec/hold-to-shape.md).
 - [x] Render and DOF toggles (`toggleSceneRender()` / `toggleSceneDof()`, `uiState.sceneRender.enabled` / `sceneDof.enabled`;
   PR #970, #972): added to the 3D rail once those merge. No-ops on flat documents.
 - Joystick (6) and curve copy (8) are confirmed by more videos.
