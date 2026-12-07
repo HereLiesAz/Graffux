@@ -1,7 +1,6 @@
 package com.hereliesaz.graffitixr.nativebridge
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -10,7 +9,7 @@ class InkStrokePredictorEstimateTest {
 
     @Test
     fun aCompleteFiniteEstimateIsKept() {
-        val e = assertNotNull(estimateOf(good))
+        val e = estimateOf(good)!!
         assertEquals(900L, e.uptimeMillis)
         assertEquals(0.5f, e.pressure, 0f)
     }
