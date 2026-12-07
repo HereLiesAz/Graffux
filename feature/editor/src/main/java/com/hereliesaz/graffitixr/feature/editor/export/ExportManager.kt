@@ -37,6 +37,14 @@ import kotlin.math.roundToInt
 @Suppress("TooManyFunctions")
 class ExportManager @Inject constructor() {
     /**
+     * The 3D view's depth of field (spec/3d-depth-of-field.md), so an export matches the canvas. Set by
+     * `EditorViewModel.setSceneDof`; the default is off, which exports exactly as before.
+     */
+    @Volatile
+    var sceneDof: com.hereliesaz.graffitixr.common.scene.DofSettings =
+        com.hereliesaz.graffitixr.common.scene.DofSettings()
+
+    /**
      * The 3D view's render pass (spec/3d-render-pass.md), so an export matches the canvas. Set by
      * `EditorViewModel.setSceneRender`; the default is off, which exports exactly as before.
      */
