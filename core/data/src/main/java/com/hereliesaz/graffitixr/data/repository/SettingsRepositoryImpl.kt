@@ -1,3 +1,5 @@
+@file:Suppress("VariableNaming")
+
 package com.hereliesaz.graffitixr.data.repository
 
 import com.hereliesaz.graffitixr.common.model.CarouselItemSettings

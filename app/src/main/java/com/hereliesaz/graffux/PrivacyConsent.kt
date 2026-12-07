@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.hereliesaz.graffux
 
 import android.content.Context

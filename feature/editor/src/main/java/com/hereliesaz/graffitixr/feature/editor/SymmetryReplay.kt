@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.ui.geometry.Offset

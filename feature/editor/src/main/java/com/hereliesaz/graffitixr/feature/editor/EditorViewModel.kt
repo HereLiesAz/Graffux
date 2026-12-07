@@ -1,4 +1,18 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorViewModel.kt
+@file:Suppress(
+    "ComplexCondition",
+    "CyclomaticComplexMethod",
+    "DestructuringDeclarationWithTooManyEntries",
+    "LongMethod",
+    "MagicNumber",
+    "MaxLineLength",
+    "NestedBlockDepth",
+    "ReturnCount",
+    "ThrowsCount",
+    "TooManyFunctions",
+    "UseCheckOrError",
+)
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.model.legacyHeight

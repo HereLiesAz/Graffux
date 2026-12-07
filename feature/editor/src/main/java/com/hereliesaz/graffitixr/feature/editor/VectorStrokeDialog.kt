@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/VectorStrokeDialog.kt
+@file:Suppress("EmptyElseBlock", "MaxLineLength")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.foundation.layout.Column

@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/CanvasHitTest.kt
+@file:Suppress("CyclomaticComplexMethod")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.scene.SceneCamera

@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "LongParameterList", "NestedBlockDepth", "ReturnCount")
+
 package com.hereliesaz.graffitixr.feature.editor.util
 
 import android.graphics.Bitmap

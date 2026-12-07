@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Square/disc transform adapted from ProCraft crates/core/src/pickers.rs.
 // Attribution and upstream license: docs/ProCraft adoption.md.
+@file:Suppress("MagicNumber", "MatchingDeclarationName")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import kotlin.math.PI

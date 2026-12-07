@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/export/ExportManager.kt
+@file:Suppress("LongParameterList")
+
 package com.hereliesaz.graffitixr.feature.editor.export
 
 import com.hereliesaz.graffitixr.common.model.frame

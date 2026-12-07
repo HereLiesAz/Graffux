@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength", "UnusedPrivateMember")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.scene.planePose

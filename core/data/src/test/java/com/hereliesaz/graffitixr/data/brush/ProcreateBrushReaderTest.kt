@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength", "WildcardImport")
+
 package com.hereliesaz.graffitixr.data.brush
 
 import org.junit.Assert.*

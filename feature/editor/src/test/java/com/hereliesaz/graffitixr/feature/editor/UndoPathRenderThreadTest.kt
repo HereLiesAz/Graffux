@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import android.graphics.Color

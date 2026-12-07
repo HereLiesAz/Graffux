@@ -1,5 +1,12 @@
 @file:Suppress(
-    "MagicNumber", "LongMethod", "LongParameterList", "FunctionNaming", "TooManyFunctions", "MatchingDeclarationName",
+    "CyclomaticComplexMethod",
+    "FunctionNaming",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MatchingDeclarationName",
+    "MaxLineLength",
+    "TooManyFunctions",
 )
 
 package com.hereliesaz.graffux

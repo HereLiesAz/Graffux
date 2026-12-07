@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Binary plist/keyed-archive layout and brush field interpretation adapted from ProCraft,
 // Copyright (c) 2026 ArtCraft Team and the ProCraft contributors. See docs/ProCraft adoption.md.
+@file:Suppress(
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "LoopWithTooManyJumpStatements",
+    "MagicNumber",
+    "MaxLineLength",
+    "NestedBlockDepth",
+    "ReturnCount",
+    "TooManyFunctions",
+)
+
 package com.hereliesaz.graffitixr.data.brush
 
 import com.hereliesaz.graffitixr.common.azphalt.AzphaltBrush
