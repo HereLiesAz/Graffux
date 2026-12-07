@@ -87,6 +87,12 @@ class ModelTexture private constructor(private var bitmap: Bitmap?, private var 
     fun pixels(): Bitmap? {
         bitmap?.takeUnless { it.isRecycled }?.let { return it }
         val bytes = png ?: return null
+        // Bounds first: a PNG header can declare a canvas far larger than its bytes, and the decode allocates it.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
+            bounds.outWidth.toLong() * bounds.outHeight > MAX_TEXTURE_PIXELS
+        ) return null
         bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
             inMutable = false
             inPremultiplied = true
@@ -110,6 +116,9 @@ class ModelTexture private constructor(private var bitmap: Bitmap?, private var 
     }
 
     companion object {
+        /** The most pixels a stored texture may declare (16384 x 4096 = 256 MB of RGBA): past it the PNG is not decoded. */
+        const val MAX_TEXTURE_PIXELS = 64L * 1024 * 1024
+
         /** A revision from pixels the caller no longer mutates. */
         fun ofPixels(bitmap: Bitmap) = ModelTexture(bitmap, null)
 

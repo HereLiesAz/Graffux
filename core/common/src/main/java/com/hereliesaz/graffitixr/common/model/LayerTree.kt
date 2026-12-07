@@ -6,6 +6,9 @@ data class LayerNode(
     val children: List<LayerNode>
 )
 
+/** The deepest nesting [buildLayerTree] descends before it re-roots the rest. */
+const val MAX_TREE_DEPTH = 256
+
 /**
  * Builds a hierarchical tree from a flat list of layers.
  */
@@ -19,7 +22,10 @@ fun buildLayerTree(layers: List<Layer>): List<LayerNode> {
                 null
             } else {
                 visitedIds.add(layer.id)
-                LayerNode(layer, depth, build(layer.id, depth + 1, ancestry + layer.id))
+                // Past the cap the walk stops descending, so a crafted parent chain thousands deep cannot overflow
+                // the stack; the layers below are left unvisited and the orphan pass below promotes them to roots.
+                val children = if (depth >= MAX_TREE_DEPTH) emptyList() else build(layer.id, depth + 1, ancestry + layer.id)
+                LayerNode(layer, depth, children)
             }
         }
     }
