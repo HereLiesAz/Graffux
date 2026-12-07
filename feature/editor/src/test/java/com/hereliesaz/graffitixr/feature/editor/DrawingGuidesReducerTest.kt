@@ -63,7 +63,11 @@ class DrawingGuidesReducerTest {
     // ── the stroke hook ──
 
     private val sample = { x: Float, y: Float -> BrushSample(x = x, y = y) }
-    private val withAxis = EditorUiState(drawingGuides = listOf(guide("a", x = 100f)))
+    // The default viewport offset is not zero; the guide maths here is easiest read with the view at the origin.
+    private val withAxis = EditorUiState(
+        drawingGuides = listOf(guide("a", x = 100f)),
+        viewportOffset = Offset.Zero,
+    )
 
     @Test
     fun `a stroke starting near an axis guide is pulled onto it`() {
@@ -114,6 +118,7 @@ class DrawingGuidesReducerTest {
         replay.add(sample(30f, 40f))
         assertTrue(replay.copies().isEmpty())
         val st = EditorUiState(
+            viewportOffset = Offset.Zero,
             symmetry = com.hereliesaz.graffitixr.common.guides.SymmetrySettings(
                 mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.MIRROR_VERTICAL,
             ),

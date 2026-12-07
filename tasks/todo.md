@@ -63,7 +63,7 @@ JUnit; Compose / app / editor tests are written but not run.
       isometric), pure snap math, project format bump; editor overlay + snap in stroke path (`SnapEngine`).
 - [x] 3. Symmetry / mirror drawing (3c): shares the snap hook.
 - [x] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
-- [ ] 5. Guide library: save / reuse (13).
+- [x] 5. Guide library: save / reuse (13).
 - [x] 6. Guide joystick (12).
 - [x] 7. Focal length control + mm readout (10b, 19).
 - [ ] 8. Curve copy between planes (20).

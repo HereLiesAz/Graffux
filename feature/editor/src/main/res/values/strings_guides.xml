@@ -45,4 +45,9 @@
     <string name="focal_readout">%1$d mm</string>
     <string name="focal_slider">Focal length</string>
     <string name="focal_reset">Reset</string>
+    <string name="guides_library_title">Saved sets</string>
+    <string name="guides_save_set">Save guides as a set</string>
+    <string name="guides_library_empty">No saved sets. Save these guides to reuse them in any project.</string>
+    <string name="guides_set_add">Add</string>
+    <string name="guides_set_add_named">Add set %1$s to this project</string>
 </resources>

@@ -50,7 +50,7 @@ sound finished — see each claim's own verification note.
   **Verified in this GPU-less container** on Mesa: the real app under Xvfb logs
   `Graffux canvas: GPU wgpu -- Vulkan: llvmpipe ...` and paints a scripted drag. `GpuStrokeParityTest`
   compares the GPU path with the CPU path through JNI on both wgpu backends (lavapipe Vulkan,
-  llvmpipe GL): alpha within 1 level, premultiplied colour within 2. **Not verified:** a real GPU,
+  llvmpipe GL): alpha within 2 levels, premultiplied colour within 3 (`ALPHA_TOLERANCE`/`COLOR_TOLERANCE` in the test). **Not verified:** a real GPU,
   Windows (DX12/Vulkan), and speed against the CPU path on real hardware.
 - **Tile-parallel CPU compositing** (the fallback): `compositeTileParallel` splits a stroke's
   dirty region (`DirtyRegion.fromDabs` + `TileGrid`) into tiles and composites them concurrently via
@@ -73,12 +73,16 @@ sound finished — see each claim's own verification note.
   SVGs Android's `GraffuxIcons.kt` generates its `@DrawableRes` set from
   (`branding/icons/masters/*.svg` — undo, redo, clear-history, document-save, brush), copied into
   `desktop/src/main/resources/icons` and rendered via `androidx.compose.ui.res.loadSvgPainter`.
-  Every rail item (brush presets, Undo, Redo, Clear, Save, the new "Tool Options" toggle) now shows
-  its real icon instead of a text-only label. Not exhaustive: only the icons this app's existing
+  The rail's action items (Undo, Redo, Clear, Save, the "Tool Options" toggle) show their real icon
+  instead of a text-only label; the brush-set buttons and About remain two-letter text. Not exhaustive: only the icons this app's existing
   six rail actions needed were ported, not the full 400+-icon set.
 - **Real app icon.** The desktop window/taskbar now uses `branding/icon-512.png` — the same
   launcher icon Android ships — via `Window(icon = ...)`, instead of the unbranded default JVM
   coffee-cup icon.
+- **Panels overlay the canvas.** The panels and the canvas share one `Box` (canvas first, panels drawn
+  over it with `zIndex`), so opening or closing a panel never changes the canvas size or crops the
+  committed bitmap. A repeated identical save failure re-shows its toast (`SaveOutcome` is compared by
+  identity). Neither is run-verified here: no Compose or Gradle run was possible.
 - **Floating, draggable tool-option panels — the actual layout paradigm change, not just a
   mechanical recolor.** The fixed top-toolbar `Row` (brush size/flow sliders, inline swatches) is
   gone. `desktop/.../FloatingWindow.kt` began as a copy of `core:design`'s former `FloatingWindow`

@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -67,6 +68,9 @@ internal object GuideTags {
     const val PANEL = "guides.panel"
     const val SNAP = "guides.snap"
     const val CLOSE = "guides.close"
+    const val SAVE_SET = "guides.library.save"
+    fun reuseSet(id: String) = "guides.library.add.$id"
+    fun deleteSet(id: String) = "guides.library.delete.$id"
     fun add(kind: GuideKind) = "guides.add.${kind.key}"
     fun row(id: String) = "guides.row.$id"
     fun delete(id: String) = "guides.delete.$id"
@@ -156,6 +160,41 @@ private fun DrawScope.drawGuide(g: DrawingGuide, selected: Boolean) {
 }
 
 private const val MAX_ISO_LINES = 40
+
+/** The saved sets (spec/drawing-guides.md, "Library"): save the project's guides, add a set back, delete one. */
+@Suppress("FunctionNaming")
+@Composable
+private fun GuideLibrarySection(canSave: Boolean, vm: EditorViewModel) {
+    val library by vm.guideLibrary.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.guides_library_title), Modifier.weight(1f))
+        TextButton(
+            onClick = vm::onSaveGuideSet, enabled = canSave,
+            modifier = Modifier.testTag(GuideTags.SAVE_SET),
+        ) { Text(stringResource(R.string.guides_save_set)) }
+    }
+    if (library.sets.isEmpty()) {
+        Text(stringResource(R.string.guides_library_empty))
+    } else {
+        Column(Modifier.heightIn(max = LIST_MAX_DP.dp).verticalScroll(rememberScrollState())) {
+            for (set in library.sets) {
+                val addSetLabel = stringResource(R.string.guides_set_add_named, set.name)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(set.name, Modifier.weight(1f))
+                    TextButton(
+                        onClick = { vm.onReuseGuideSet(set.id) },
+                        modifier = Modifier.testTag(GuideTags.reuseSet(set.id))
+                            .semantics { contentDescription = addSetLabel },
+                    ) { Text(stringResource(R.string.guides_set_add)) }
+                    TextButton(
+                        onClick = { vm.onDeleteGuideSet(set.id) },
+                        modifier = Modifier.testTag(GuideTags.deleteSet(set.id)),
+                    ) { Text(stringResource(R.string.guides_delete)) }
+                }
+            }
+        }
+    }
+}
 
 /**
  * The symmetry's axes (spec/drawing-guides.md, "Symmetry"): dashed, through the centre, following the view's rotation.
@@ -279,6 +318,7 @@ private fun GuidesPanel(state: EditorUiState, vm: EditorViewModel, modifier: Mod
                     }
                 }
             }
+            GuideLibrarySection(state.drawingGuides.isNotEmpty(), vm)
         }
     }
 }
