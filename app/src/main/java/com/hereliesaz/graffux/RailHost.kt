@@ -101,7 +101,10 @@ internal fun railInnerInset(slot: RailSlot, around: RailSurroundings): Dp = when
     else -> 0.dp
 }
 
-/** How far a top or bottom rail's row stays from [side]: past the vertical rails there (and a docked panel, and the layers rail). */
+/**
+ * How far a top or bottom rail's row stays from [side]: past the vertical rails there (and a docked panel, and the
+ * layers rail).
+ */
 internal fun railRowClearance(side: RailSlot, around: RailSurroundings): Dp =
     RailSideInset * 2 + RailWidth + around.railGrowth +
         (if (side == around.panelSlot) PropertiesPanelWidth else 0.dp) +
