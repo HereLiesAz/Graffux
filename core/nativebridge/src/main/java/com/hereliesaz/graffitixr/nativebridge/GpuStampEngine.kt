@@ -795,6 +795,7 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         secondaryMaskWidth: Int = 0,
         secondaryMaskHeight: Int = 0,
         substrate: SubstrateStampParams? = null,
+        pattern: StampPattern? = null,
     ): Boolean {
         if (!isInitialized || dabs.isEmpty()) return false
         if (substrate != null && !substrateHeightUploaded) return false
@@ -842,6 +843,12 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         val secondaryId = maskedContentId(secondaryMaskAlpha8)
         return timed(PassKind.STAMP) { onGpu {
             nativeSetMaskedContentIds(nativeHandle, maskId, grainId, secondaryId)
+            // The tile applies to this call only; a null pattern clears any left from a failed one.
+            nativeSetStampPattern(
+                nativeHandle, pattern?.rgba, pattern?.width ?: 0, pattern?.height ?: 0,
+                pattern?.scale ?: 1f, pattern?.phaseX ?: 0f, pattern?.phaseY ?: 0f,
+                pattern?.canvasLocked ?: false, pattern?.tint ?: 0f,
+            )
             nativeStampMaskedDabs(
             nativeHandle, flat, hardness, maskAlpha8, maskWidth, maskHeight,
             grainAlpha8, grainWidth, grainHeight, grainCanvasLocked, grainScale, grainPhaseX, grainPhaseY,
@@ -1259,6 +1266,10 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
         substrateOffsetX: Float, substrateOffsetY: Float, strokeMax: Boolean,
     ): Boolean
     private external fun nativeSetMaskedContentIds(handle: Long, mask: Long, grain: Long, secondary: Long)
+    private external fun nativeSetStampPattern(
+        handle: Long, rgba: ByteArray?, width: Int, height: Int, scale: Float,
+        phaseX: Float, phaseY: Float, canvasLocked: Boolean, tint: Float,
+    ): Boolean
     private external fun nativeStampMaskedDabs(
         handle: Long,
         dabData: FloatArray,
@@ -1385,6 +1396,35 @@ data class ColorSmudgeBenchmarkInfo(
     val nanos8: Long,
     val nanos16: Long,
 )
+
+/**
+ * The texture-fill brush's tile ([GpuStampEngine.stampMaskedDabs] `pattern`): straight (not
+ * premultiplied) RGBA8, `width * height * 4` bytes. Each covered pixel takes the tile's colour
+ * instead of the stroke colour and its alpha is the tip coverage times the tile's alpha, so the
+ * tile shows only inside the stroke's silhouette (bark, foliage, roof tiles).
+ *
+ * @property scale canvas pixels per tile texel.
+ * @property phaseX tile offset in texels (likewise [phaseY]).
+ * @property canvasLocked true: the tile is fixed to the layer and runs on unbroken across dabs;
+ *   false: it is fixed to, and turns with, each dab (one leaf per dab).
+ * @property tint 0 = the tile's own colours, 1 = the tile multiplied by the stroke colour.
+ */
+class StampPattern(
+    val rgba: ByteArray,
+    val width: Int,
+    val height: Int,
+    val scale: Float = 1f,
+    val phaseX: Float = 0f,
+    val phaseY: Float = 0f,
+    val canvasLocked: Boolean = true,
+    val tint: Float = 0f,
+) {
+    init {
+        require(width > 0 && height > 0) { "width/height must be positive" }
+        val need = width.toLong() * height.toLong() * 4L
+        require(rgba.size.toLong() >= need) { "rgba too small: need $need, got ${rgba.size}" }
+    }
+}
 
 data class SubstrateStampParams(
     val baseHeight: Float = 0f,

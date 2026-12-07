@@ -95,6 +95,8 @@ public:
     bool docOpen() override;
     bool undoOpen() override;
     void setMaskedContentIds(uint64_t mask, uint64_t grain, uint64_t secondary) override;
+    bool setStampPattern(const uint8_t* rgba, int width, int height, float scale, float phaseX, float phaseY,
+                         bool canvasLocked, float tint) override;
     uint64_t docLayer(int op, uint64_t key, uint64_t other, const int* rect, const uint8_t* rgba,
                       size_t len) override;
     bool docLayerDrop(uint64_t key) override;
