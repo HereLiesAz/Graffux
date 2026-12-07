@@ -11,6 +11,8 @@ object SurfacePrimitives {
     private const val LO = 0.02f
     private const val HI = 0.98f
     private const val MID = 0.5f
+    private const val ARC_STEPS = 16
+    private const val ARC_RADIUS = 0.48f
 
     /** The [kind] as a surface payload. */
     fun of(kind: Kind): SurfacePayload {
@@ -28,10 +30,9 @@ object SurfacePrimitives {
     }
 
     private fun semicircle(): List<Pair<Float, Float>> {
-        val steps = 16
-        return (0..steps).map {
-            val a = Math.PI * it / steps
-            (MID + 0.48f * kotlin.math.sin(a).toFloat()) to (MID - 0.48f * kotlin.math.cos(a).toFloat())
+        return (0..ARC_STEPS).map {
+            val a = Math.PI * it / ARC_STEPS
+            (MID + ARC_RADIUS * kotlin.math.sin(a).toFloat()) to (MID - ARC_RADIUS * kotlin.math.cos(a).toFloat())
         }
     }
 }

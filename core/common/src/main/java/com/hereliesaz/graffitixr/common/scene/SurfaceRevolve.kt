@@ -21,6 +21,7 @@ object SurfaceRevolve {
     const val RING_POINTS = 32
 
     private const val HALF = 0.5f
+    private const val TORUS_STEPS = 24
     private const val MARGIN = 0.98f
     private const val MAX_SIDE = SurfacePayload.MAX_POINTS / 2
 
@@ -29,25 +30,29 @@ object SurfaceRevolve {
      * flat (no height) or lies on the axis (no radius). Profiles longer than the point limit are thinned.
      */
     fun lathe(name: String, profile: List<Pair<Float, Float>>, axisX: Float): SurfaceParse {
-        if (profile.size < 2) return SurfaceParse.Rejected("profile needs at least 2 points")
-        val thinned = thin(profile)
-        val radii = thinned.map { abs(it.first - axisX) }
+        val json = if (profile.size < 2) null else latheJson(name, thin(profile), axisX)
+        return if (json == null) SurfaceParse.Rejected("profile has no area to revolve") else SurfacePayload.parse(json)
+    }
+
+    /** The payload JSON for an already thinned [profile], or null when it has no height or no radius. */
+    private fun latheJson(name: String, profile: List<Pair<Float, Float>>, axisX: Float): String? {
+        val radii = profile.map { abs(it.first - axisX) }
         val widest = radii.max()
-        val top = thinned.minOf { it.second }
-        val bottom = thinned.maxOf { it.second }
+        val top = profile.minOf { it.second }
+        val bottom = profile.maxOf { it.second }
         val height = bottom - top
-        if (!(widest > 0f) || !(height > 0f)) return SurfaceParse.Rejected("profile has no area to revolve")
+        if (!(widest > 0f) || !(height > 0f)) return null
         // Uniform scale so the solid fits the unit box, aspect kept.
         val k = MARGIN * min(1f / (2f * widest), 1f / height)
         val cy = (top + bottom) / 2f
-        val right = thinned.indices.map { (HALF + k * radii[it]) to (HALF + k * (thinned[it].second - cy)) }
-        val left = thinned.indices.reversed().map { (HALF - k * radii[it]) to (HALF + k * (thinned[it].second - cy)) }
+        val right = profile.indices.map { (HALF + k * radii[it]) to (HALF + k * (profile[it].second - cy)) }
+        val left = profile.indices.reversed().map { (HALF - k * radii[it]) to (HALF + k * (profile[it].second - cy)) }
         val outline = right + left + right.first()
         val ring = (0 until RING_POINTS).map {
             val a = 2.0 * PI * it / RING_POINTS
             (HALF + k * widest * cos(a).toFloat()) to (HALF + k * widest * sin(a).toFloat())
         }
-        return SurfacePayload.parse(json(name, outline, outline, ring + ring.first()))
+        return json(name, outline, outline, ring + ring.first())
     }
 
     /**
@@ -56,9 +61,8 @@ object SurfaceRevolve {
      */
     fun torus(name: String, major: Float, minor: Float): SurfaceParse {
         if (!(major > 0f) || !(minor > 0f)) return SurfaceParse.Rejected("torus radii must be positive")
-        val steps = 24
-        val circle = (0..steps).map {
-            val a = 2.0 * PI * it / steps
+        val circle = (0..TORUS_STEPS).map {
+            val a = 2.0 * PI * it / TORUS_STEPS
             (major + minor * cos(a).toFloat()) to (HALF + minor * sin(a).toFloat())
         }
         return lathe(name, circle, 0f)
@@ -80,8 +84,10 @@ object SurfaceRevolve {
     ): String {
         fun arr(p: List<Pair<Float, Float>>) =
             p.joinToString(",", "[", "]") { "[${clamp(it.first)},${clamp(it.second)}]" }
+        val safe = name.filter { it != '"' && it != '\\' }
         return "{\"format\":\"${SurfacePayload.FORMAT}\",\"version\":${SurfacePayload.VERSION}," +
-            "\"name\":\"${name.filter { it != '"' && it != '\\' }}\",\"front\":${arr(front)},\"side\":${arr(side)},\"top\":${arr(top)}}"
+            "\"name\":\"$safe\",\"front\":${arr(front)},\"side\":${arr(side)}," +
+            "\"top\":${arr(top)}}"
     }
 
     private fun clamp(v: Float): Float = max(0f, min(1f, v))
