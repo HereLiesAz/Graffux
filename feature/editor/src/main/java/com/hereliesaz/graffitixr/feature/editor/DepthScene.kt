@@ -117,7 +117,8 @@ internal object DepthScene {
 
     /**
      * The ground the render pass casts shadows onto: [RenderSettings.groundY] if set, else the lowest
-     * point (largest y; scene y runs down) of every plane and model, since a shadow rests under the
+     * point (largest y; scene y runs down) of every plane and model (a surface by the corners of its
+     * local box, so a rotated one may sit a little low), since a shadow rests under the
      * work. 3D ink does not count and casts none. Null when the scene has nothing to cast.
      */
     internal fun groundOf(render: RenderSettings, planes: List<DepthCompositor.Plane>, models: List<DepthCompositor.Model>): Float? {
@@ -125,8 +126,8 @@ internal object DepthScene {
             for (p in planes) {
                 val s = p.surface
                 if (s != null) {
-                    var i = 0
-                    while (i + 4 < s.size) { yield(p.model.apply(s[i], s[i + 1], s[i + 2])[1]); i += 5 }
+                    // The surface's local box, scanned once per mesh; its corners bound the ground.
+                    for (c in SceneLighting.boxCorners(localBounds(s), p.model)) yield(c[1])
                 } else {
                     val (l, t, r, b) = p.rect.toList()
                     for ((x, y) in listOf(l to t, r to t, r to b, l to b)) yield(p.model.apply(x, y, 0f)[1])
@@ -138,6 +139,26 @@ internal object DepthScene {
             }
         }
         return SceneLighting.groundY(render, ys)
+    }
+
+    private val surfaceBounds = java.util.WeakHashMap<FloatArray, FloatArray>()
+
+    /** (minX, minY, minZ, maxX, maxY, maxZ) of a surface mesh (x, y, z, u, v per vertex), cached by mesh identity. */
+    private fun localBounds(mesh: FloatArray): FloatArray {
+        synchronized(surfaceBounds) { surfaceBounds[mesh]?.let { return it } }
+        val b = floatArrayOf(
+            Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE,
+        )
+        var i = 0
+        while (i + 4 < mesh.size) {
+            for (k in 0..2) {
+                b[k] = minOf(b[k], mesh[i + k])
+                b[k + 3] = maxOf(b[k + 3], mesh[i + k])
+            }
+            i += 5
+        }
+        synchronized(surfaceBounds) { surfaceBounds[mesh] = b }
+        return b
     }
 
     /**

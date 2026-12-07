@@ -58,7 +58,7 @@ Light is parallel, so the shadow is an affine map: every point drops along the l
 drawn again through it in black at `shadowOpacity` times its own paint alpha, so a painted cut-out
 casts its own silhouette, not its rectangle. It follows edits live because it is redrawn every frame.
 
-- GL_MAX blending: overlapping shadows stay as dark as one.
+- Black source-over blending (`ZERO, ONE_MINUS_SRC_ALPHA`; alpha `ONE, ONE_MINUS_SRC_ALPHA`): a shadow darkens paint and keeps premultiplied alpha. Overlapping shadows compound.
 - Depth-tested against the opaque members, never depth-writing, drawn before the translucent run.
 - No shadow when the light is below 2 degrees (it would run to infinity).
 

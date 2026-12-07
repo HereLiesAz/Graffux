@@ -320,16 +320,18 @@ class DepthCompositor : GLSurfaceView.Renderer {
     /**
      * The render pass's ground shadow: every plane and model in [order] dropped along the light onto
      * the ground and drawn in black at the shadow opacity, in the shape of its own paint (the
-     * fragment shaders keep the paint's alpha). GL_MAX blending, so overlapping shadows stay as dark
-     * as one, not darker. Depth-tested, never depth-writing.
+     * fragment shaders keep the paint's alpha). Black source-over: the shadow darkens what is under it
+     * (paint or not) and keeps premultiplied alpha; overlapping shadows compound. Depth-tested, never
+     * depth-writing.
      */
     private fun drawShadows(order: List<Draw>, cam: CameraFrame, include: (String) -> Boolean) {
         val r = render
         if (!r.enabled || !r.groundShadow || r.shadowOpacity <= 0f) return
         val ground = groundY ?: return
         val map = SceneLighting.shadowMap(r, ground) ?: return
-        GLES30.glBlendEquation(GLES30.GL_MAX)
-        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
+        GLES30.glBlendFuncSeparate(
+            GLES30.GL_ZERO, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+        )
         GLES30.glDepthMask(false)
         GLES30.glEnable(GLES30.GL_POLYGON_OFFSET_FILL)
         for (d in order) {
@@ -344,7 +346,6 @@ class DepthCompositor : GLSurfaceView.Renderer {
             }
         }
         GLES30.glDisable(GLES30.GL_POLYGON_OFFSET_FILL)
-        GLES30.glBlendEquation(GLES30.GL_FUNC_ADD)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glDepthMask(true)
     }
@@ -561,7 +562,9 @@ class DepthCompositor : GLSurfaceView.Renderer {
     /** What the group's target shows: the view and every layer's pixels, placement, opacity and surface. */
     private fun isolatedKey(u: Isolated, cam: CameraFrame): Any? {
         val stamps = u.planes.map { memberKey(it) ?: return null }
-        return listOf(cameraKey(cam), viewportW, viewportH, stamps)
+        // The render pass shades and shadows the group's paint, so its settings and ground are part of it.
+        val look = if (render.enabled) listOf(render, groundY) else null
+        return listOf(cameraKey(cam), viewportW, viewportH, stamps, look)
     }
 
     private fun cameraKey(c: CameraFrame): List<Any> =
