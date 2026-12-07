@@ -167,69 +167,77 @@ fun DesktopStampCanvas(
                     displayBitmap = frame.toComposeImageBitmap()
                 }
 
-                detectStampGestures(
-                    onStart = { position, pressure ->
-                        val base = state.committed
-                        if (base != null) {
-                            strokeBase = BufferedImage(base.width, base.height, BufferedImage.TYPE_INT_ARGB).apply {
-                                createGraphics().apply { drawImage(base, 0, 0, null); dispose() }
+                try {
+                    detectStampGestures(
+                        onStart = { position, pressure ->
+                            val base = state.committed
+                            if (base != null) {
+                                state.beginStroke()
+                                strokeBase = BufferedImage(base.width, base.height, BufferedImage.TYPE_INT_ARGB).apply {
+                                    createGraphics().apply { drawImage(base, 0, 0, null); dispose() }
+                                }
+                                samples.clear()
+                                gpuStroke = null
+                                strokeContentKey = base
+                                strokeSeed = Random.nextLong()
+                                samples.add(
+                                    sampleBuilder.add(
+                                        x = position.x,
+                                        y = position.y,
+                                        uptimeMillis = System.nanoTime() / 1_000_000L,
+                                        pressure = pressure,
+                                    ),
+                                )
+                                renderStroke(strokeBase!!)
                             }
+                        },
+                        onMove = { position, pressure ->
+                            val base = strokeBase
+                            if (base != null) {
+                                samples.add(
+                                    sampleBuilder.add(
+                                        x = position.x,
+                                        y = position.y,
+                                        uptimeMillis = System.nanoTime() / 1_000_000L,
+                                        pressure = pressure,
+                                    ),
+                                )
+                                renderStroke(base)
+                            }
+                        },
+                        onEnd = {
+                            // Multipass: land the stroke's queued refinement and render the committed
+                            // frame exactly as the plain path would (off the UI thread; see
+                            // GpuStrokeRenderer.finishStroke). The draft stays on screen meanwhile.
+                            val base = strokeBase
+                            if (gpuStroke == true && base != null && gpu.multipassStroke) {
+                                val dabs = BrushStamps.dynamicDabs(samples, brushRadiusPx * 2f, brush, strokeSeed)
+                                finishMultipassStroke(gpu, base, dabs, colorArgb, flow)?.let { frame ->
+                                    lastRenderedFrame = frame
+                                    displayBitmap = frame.toComposeImageBitmap()
+                                }
+                            }
+                            // The last `onMove`'s renderStroke call has already been awaited by the time
+                            // this runs (see the class doc comment), so `lastRenderedFrame` is exactly
+                            // what's on screen -- bake it in as the next stroke's starting point.
+                            lastRenderedFrame?.let { frame ->
+                                state.commitStroke(frame)
+                                // Keeps the GPU's resident canvas equal to `frame` for the next stroke
+                                // (or forgets it when this stroke did not end on a GPU frame).
+                                withContext(Dispatchers.Default) { gpu.commitStroke(frame) }
+                            }
+                            strokeContentKey = null
+                            strokeBase = null
+                            lastRenderedFrame = null
                             samples.clear()
-                            gpuStroke = null
-                            strokeContentKey = base
-                            strokeSeed = Random.nextLong()
-                            samples.add(
-                                sampleBuilder.add(
-                                    x = position.x,
-                                    y = position.y,
-                                    uptimeMillis = System.nanoTime() / 1_000_000L,
-                                    pressure = pressure,
-                                ),
-                            )
-                            renderStroke(strokeBase!!)
-                        }
-                    },
-                    onMove = { position, pressure ->
-                        val base = strokeBase
-                        if (base != null) {
-                            samples.add(
-                                sampleBuilder.add(
-                                    x = position.x,
-                                    y = position.y,
-                                    uptimeMillis = System.nanoTime() / 1_000_000L,
-                                    pressure = pressure,
-                                ),
-                            )
-                            renderStroke(base)
-                        }
-                    },
-                    onEnd = {
-                        // Multipass: land the stroke's queued refinement and render the committed
-                        // frame exactly as the plain path would (off the UI thread; see
-                        // GpuStrokeRenderer.finishStroke). The draft stays on screen meanwhile.
-                        val base = strokeBase
-                        if (gpuStroke == true && base != null && gpu.multipassStroke) {
-                            val dabs = BrushStamps.dynamicDabs(samples, brushRadiusPx * 2f, brush, strokeSeed)
-                            finishMultipassStroke(gpu, base, dabs, colorArgb, flow)?.let { frame ->
-                                lastRenderedFrame = frame
-                                displayBitmap = frame.toComposeImageBitmap()
-                            }
-                        }
-                        // The last `onMove`'s renderStroke call has already been awaited by the time
-                        // this runs (see the class doc comment), so `lastRenderedFrame` is exactly
-                        // what's on screen -- bake it in as the next stroke's starting point.
-                        lastRenderedFrame?.let { frame ->
-                            state.commitStroke(frame)
-                            // Keeps the GPU's resident canvas equal to `frame` for the next stroke
-                            // (or forgets it when this stroke did not end on a GPU frame).
-                            withContext(Dispatchers.Default) { gpu.commitStroke(frame) }
-                        }
-                        strokeContentKey = null
-                        strokeBase = null
-                        lastRenderedFrame = null
-                        samples.clear()
-                    },
-                )
+                            state.endStroke()
+                        },
+                    )
+                } finally {
+                    // Cancelled mid-stroke (brush or colour changed, window closed): never leave the
+                    // history frozen.
+                    state.endStroke()
+                }
             }
             // A separate, passive pointerInput: mouse hover has no equivalent on Android's
             // touch/stylus input, so this is a real desktop-only addition (see DESKTOP.md), not a
@@ -289,10 +297,11 @@ private fun MultipassTicker(gpu: GpuStrokeRenderer, onFrame: (ImageBitmap) -> Un
 
 /** One idle refinement step as an image, or null when nothing changed. */
 private fun GpuStrokeRenderer.tickImage(): BufferedImage? {
-    val size = canvasSize ?: return null
-    return tick()?.let { px ->
-        val (w, h) = size
-        BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, w, h, px, 0, w) }
+    // One lock hold for size and pixels (see GpuStrokeRenderer.tickFrame): reading `canvasSize`
+    // and calling `tick()` separately let a resize land between them.
+    val tick = tickFrame() ?: return null
+    return BufferedImage(tick.width, tick.height, BufferedImage.TYPE_INT_ARGB).apply {
+        setRGB(0, 0, tick.width, tick.height, tick.pixels, 0, tick.width)
     }
 }
 

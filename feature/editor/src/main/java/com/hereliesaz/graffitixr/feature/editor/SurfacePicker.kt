@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.scene.SurfaceParse
 import com.hereliesaz.graffitixr.common.scene.SurfacePayload
+import com.hereliesaz.graffitixr.common.scene.SurfacePrimitives
+import com.hereliesaz.graffitixr.common.scene.SurfaceRevolve
 import com.hereliesaz.graffitixr.data.azphalt.ExtensionRepository
 import com.hereliesaz.graffitixr.data.azphalt.ExtensionRepository.InstalledSurfaceAsset
 import com.hereliesaz.graffitixr.design.components.SurfaceKind
@@ -43,6 +45,7 @@ fun SurfacePicker(vm: EditorViewModel, onDismiss: () -> Unit) {
     val inventory by vm.surfaceInventory.collectAsState(initial = ExtensionRepository.SurfaceInventory.Scanning)
     val items = (inventory as? ExtensionRepository.SurfaceInventory.Ready)?.items.orEmpty()
     ToolSurface(kind = SurfaceKind.PICKER, title = "Insert surface", onDismiss = onDismiss) {
+        BuiltInShapes(vm, onDismiss)
         if (inventory is ExtensionRepository.SurfaceInventory.Scanning) {
             Text(
                 "Looking for installed surfaces\u2026",
@@ -69,6 +72,60 @@ fun SurfacePicker(vm: EditorViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/** Built-in shapes (cube, cone, sphere, torus) ahead of any pack's surfaces. */
+@Composable
+private fun BuiltInShapes(vm: EditorViewModel, onDismiss: () -> Unit) {
+    Column {
+        SurfacePrimitives.Kind.values().forEach { kind ->
+            ShapeRow(kind.label, "Built in", SurfacePrimitives.of(kind), "surface.picker.builtin.${kind.name.lowercase()}") {
+                vm.onInsertSurface(SurfacePrimitives.of(kind))
+                onDismiss()
+            }
+        }
+        val torus = (SurfaceRevolve.torus("Torus", TORUS_MAJOR, TORUS_MINOR) as? SurfaceParse.Ok)?.payload
+        if (torus != null) {
+            ShapeRow(torus.name, "Built in, revolved (outer disc)", torus, "surface.picker.builtin.torus") {
+                vm.onInsertSurface(torus)
+                onDismiss()
+            }
+        }
+    }
+}
+
+private const val TORUS_MAJOR = 0.3f
+private const val TORUS_MINOR = 0.12f
+
+@Composable
+private fun ShapeRow(title: String, subtitle: String, payload: SurfacePayload, tag: String, onPick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = Gx.Space.s8).testTag(tag),
+    ) {
+        OutlineThumb(payload)
+        Column(Modifier.padding(start = Gx.Space.s12)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun OutlineThumb(payload: SurfacePayload?) {
+    val line = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(56.dp)) {
+        val pts = payload?.front ?: return@Canvas
+        val pad = 6.dp.toPx()
+        val k = size.minDimension - 2 * pad
+        val path = Path()
+        pts.forEachIndexed { i, (x, y) ->
+            val o = Offset(pad + x * k, pad + y * k)
+            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+        }
+        if (SurfacePayload.isClosedOutline(pts)) path.close()
+        drawPath(path, line, style = Stroke(width = Gx.Space.s2.toPx()))
+    }
+}
+
 @Composable
 private fun SurfaceRow(vm: EditorViewModel, item: InstalledSurfaceAsset, onPick: () -> Unit) {
     // Read off the main thread; a payload that fails validation shows no outline and says why on insert.
@@ -84,19 +141,7 @@ private fun SurfaceRow(vm: EditorViewModel, item: InstalledSurfaceAsset, onPick:
             .padding(vertical = Gx.Space.s8)
             .testTag("surface.picker.item"),
     ) {
-        val line = MaterialTheme.colorScheme.primary
-        Canvas(Modifier.size(56.dp)) {
-            val pts = payload?.front ?: return@Canvas
-            val pad = 6.dp.toPx()
-            val k = size.minDimension - 2 * pad
-            val path = Path()
-            pts.forEachIndexed { i, (x, y) ->
-                val o = Offset(pad + x * k, pad + y * k)
-                if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-            }
-            if (SurfacePayload.isClosedOutline(pts)) path.close()
-            drawPath(path, line, style = Stroke(width = Gx.Space.s2.toPx()))
-        }
+        OutlineThumb(payload)
         Column(Modifier.padding(start = Gx.Space.s12)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             Text(

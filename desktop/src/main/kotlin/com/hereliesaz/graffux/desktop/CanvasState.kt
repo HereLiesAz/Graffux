@@ -24,8 +24,24 @@ class CanvasState {
     private val undoStack = mutableStateListOf<BufferedImage>()
     private val redoStack = mutableStateListOf<BufferedImage>()
 
-    val canUndo: Boolean get() = undoStack.isNotEmpty()
-    val canRedo: Boolean get() = redoStack.isNotEmpty()
+    /**
+     * True between a stroke's first touch and its commit. History edits (undo, redo, clear) are
+     * refused meanwhile: the stroke is being rendered over the base it started from, so an undo
+     * mid-stroke would swap `committed` underneath it and [commitStroke] would then push the
+     * already-undone state and overwrite it with a frame built on the old base -- the undo silently
+     * lost and the redo history wiped (Ctrl+Z reaches here through the window key handler while
+     * the pointer is still down).
+     */
+    var strokeInProgress by mutableStateOf(false)
+        private set
+
+    fun beginStroke() { strokeInProgress = true }
+
+    /** Idempotent; also called when the gesture coroutine is cancelled so the flag cannot stick. */
+    fun endStroke() { strokeInProgress = false }
+
+    val canUndo: Boolean get() = undoStack.isNotEmpty() && !strokeInProgress
+    val canRedo: Boolean get() = redoStack.isNotEmpty() && !strokeInProgress
 
     /** Called once per finished stroke (see [DesktopStampCanvas]'s `onEnd`). A newly committed
      *  stroke invalidates any redo history -- same convention every undo/redo stack uses: redo
@@ -34,15 +50,18 @@ class CanvasState {
         committed?.let { undoStack.add(it) }
         committed = frame
         redoStack.clear()
+        strokeInProgress = false
     }
 
     fun undo() {
+        if (strokeInProgress) return
         val previous = undoStack.removeLastOrNull() ?: return
         committed?.let { redoStack.add(it) }
         committed = previous
     }
 
     fun redo() {
+        if (strokeInProgress) return
         val next = redoStack.removeLastOrNull() ?: return
         committed?.let { undoStack.add(it) }
         committed = next
@@ -57,6 +76,7 @@ class CanvasState {
     /** Wipes the canvas back to blank, same size as the current one -- pushes the current content
      *  onto the undo stack first, so "Clear" is itself undoable like any other edit. */
     fun clear() {
+        if (strokeInProgress) return
         val current = committed ?: return
         undoStack.add(current)
         redoStack.clear()
