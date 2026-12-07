@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,14 +85,13 @@ fun main() = application {
     // Hoisted here (rather than inside GraffuxDesktopApp, where every other piece of UI state
     // lives) purely so Window's own onKeyEvent below -- Ctrl+Z / Ctrl+Y, a desktop convention
     // Android's touch-only editor has no equivalent shortcut for -- can reach it directly. Same
-    // reason `lastSavedPath` (Ctrl+S's own feedback label) lives here too.
+    // reason `saveOutcome` (Ctrl+S's own feedback label) lives here too.
     val canvasState = remember { CanvasState() }
-    var lastSavedPath by remember { mutableStateOf<String?>(null) }
+    var saveOutcome by remember { mutableStateOf<SaveOutcome?>(null) }
     // exportPng() can throw (unwritable directory, full disk) -- IOException from ImageIO.write
     // propagating out of this composable's key-event handler would crash the whole app, and the
     // Save button's onClick below is just as unguarded, so both wrap the call and surface the
     // failure here instead of letting it crash or silently vanish.
-    var saveError by remember { mutableStateOf<String?>(null) }
     // The same app icon Android's launcher uses (`branding/icon-512.png`) instead of the
     // unbranded default JVM coffee-cup icon — part of UI parity, not just the in-window theme.
     val windowIcon = remember {
@@ -113,11 +111,9 @@ fun main() = application {
                 event.key == Key.Y -> { canvasState.redo(); true }
                 event.key == Key.S -> {
                     try {
-                        lastSavedPath = canvasState.exportPng()?.absolutePath
-                        saveError = null
+                        saveOutcome = SaveOutcome.saved(canvasState.exportPng()?.absolutePath)
                     } catch (e: Exception) {
-                        lastSavedPath = null
-                        saveError = e.message ?: "Failed to save image"
+                        saveOutcome = SaveOutcome.failed(e.message ?: "Failed to save image")
                     }
                     true
                 }
@@ -133,10 +129,8 @@ fun main() = application {
             ) {
                 GraffuxDesktopApp(
                     canvasState = canvasState,
-                    lastSavedPath = lastSavedPath,
-                    saveError = saveError,
-                    onSaved = { lastSavedPath = it; saveError = null },
-                    onSaveError = { lastSavedPath = null; saveError = it },
+                    saveOutcome = saveOutcome,
+                    onSaveOutcome = { saveOutcome = it },
                 )
             }
         }
@@ -146,10 +140,8 @@ fun main() = application {
 @Composable
 private fun GraffuxDesktopApp(
     canvasState: CanvasState,
-    lastSavedPath: String?,
-    saveError: String?,
-    onSaved: (String?) -> Unit,
-    onSaveError: (String?) -> Unit,
+    saveOutcome: SaveOutcome?,
+    onSaveOutcome: (SaveOutcome) -> Unit,
 ) {
     var brushRadius by remember { mutableFloatStateOf(24f) }
     var brushFlow by remember { mutableFloatStateOf(1f) }
@@ -178,7 +170,28 @@ private fun GraffuxDesktopApp(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // A Box, not a Column: the floating panels overlay the canvas. In a Column they took layout
+        // height, so opening one shrank the canvas and the resize cropped the committed bitmap.
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Declared first so the panels (zIndex 10) draw over it.
+            // The save result floats over the canvas and goes away, instead of a text row above
+            // it that pushed the canvas down for good.
+            Box(Modifier.fillMaxSize().padding(top = 12.dp)) {
+                CompositionLocalProvider(LocalMultipassSettings provides multipass) {
+                    DesktopStampCanvas(
+                        state = canvasState,
+                        brush = selectedBrush,
+                        brushRadiusPx = brushRadius,
+                        colorArgb = selectedColor.toArgb(),
+                        flow = brushFlow,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    )
+                }
+                SaveResultToast(
+                    outcome = saveOutcome,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                )
+            }
             // Procreate-style floating, draggable panel in place of the old fixed top toolbar
             // Row -- matches Android's own `FloatingWindow`-based tool-option panels (both wrap
             // the same `AzWindow`/`AzWindowState` primitive; see FloatingWindow.kt).
@@ -271,33 +284,13 @@ private fun GraffuxDesktopApp(
                 FloatingWindow(
                     title = "Colour",
                     onDismiss = { showColorWheel = false },
-                    initialOffset = Offset(120f, 340f),
+                    initialOffset = Offset(460f, 80f), // beside Tool Options: panels overlay, they no longer stack
                 ) {
                     ColorWheel(
                         currentColor = selectedColor,
                         onColorSelected = { selectedColor = it },
                     )
                 }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            // The save result floats over the canvas and goes away, instead of a text row above
-            // it that pushed the canvas down for good.
-            Box(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalMultipassSettings provides multipass) {
-                    DesktopStampCanvas(
-                        state = canvasState,
-                        brush = selectedBrush,
-                        brushRadiusPx = brushRadius,
-                        colorArgb = selectedColor.toArgb(),
-                        flow = brushFlow,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                    )
-                }
-                SaveResultToast(
-                    savedPath = lastSavedPath,
-                    error = saveError,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                )
             }
         }
         }
@@ -324,9 +317,9 @@ private fun GraffuxDesktopApp(
                     "Save",
                     {
                         try {
-                            onSaved(canvasState.exportPng()?.absolutePath)
+                            onSaveOutcome(SaveOutcome.saved(canvasState.exportPng()?.absolutePath))
                         } catch (e: Exception) {
-                            onSaveError(e.message ?: "Failed to save image")
+                            onSaveOutcome(SaveOutcome.failed(e.message ?: "Failed to save image"))
                         }
                     },
                     icon = saveIcon,
@@ -373,14 +366,13 @@ private const val SAVE_TOAST_MS = 4_000L
 
 /** Ctrl+S's result over the canvas for a few seconds: where the PNG went, or why it didn't. */
 @Composable
-private fun SaveResultToast(savedPath: String?, error: String?, modifier: Modifier = Modifier) {
-    val text = when {
-        error != null -> "Save failed: $error"
-        savedPath != null -> "Saved to $savedPath"
-        else -> null
-    }
-    var shown by remember(text) { mutableStateOf(text != null) }
-    LaunchedEffect(text) {
+private fun SaveResultToast(outcome: SaveOutcome?, modifier: Modifier = Modifier) {
+    val text = outcome?.text
+    val error = outcome?.error
+    // Keyed on the outcome itself (identity), not its text: a repeated identical failure must
+    // show the toast again.
+    var shown by remember(outcome) { mutableStateOf(text != null) }
+    LaunchedEffect(outcome) {
         if (text != null) {
             kotlinx.coroutines.delay(SAVE_TOAST_MS)
             shown = false

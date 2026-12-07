@@ -81,6 +81,10 @@ def parse(d: str):
         else:
             # An implicit repeat. M repeats as L (m as l); everything else repeats as itself.
             cmd = {"M": "L", "m": "l"}.get(cmd, cmd)
+            if ARITY[cmd.upper()] == 0:
+                # Z takes no arguments, so a number after it is not a repeat. Without this
+                # nothing is consumed and the loop would append ("Z", []) forever.
+                raise BadPath(f"unexpected number after Z at offset {i} in {d!r}")
 
         want = ARITY[cmd.upper()]
         args = []
@@ -101,9 +105,6 @@ def parse(d: str):
             args.append(float(m.group()))
             i = m.end()
         out.append((cmd, args))
-        if want == 0:
-            # Z takes no arguments and does not repeat.
-            cmd = {"Z": "Z", "z": "z"}[cmd]
     return out
 
 
@@ -117,8 +118,11 @@ def transform(segs, scale: float, dx: float, dy: float):
     happen to use an arc.
     """
     out = []
-    for cmd, args in segs:
-        rel = cmd.islower()
+    for index, (cmd, args) in enumerate(segs):
+        # The first command of a path is a moveto, and SVG reads a leading lowercase `m` as
+        # absolute (there is no current point to be relative to), so it takes the translation.
+        # Its implicit-repeat `l`s stay relative.
+        rel = cmd.islower() and not (index == 0 and cmd == "m")
         layout = _LAYOUT[cmd.upper()]
         moved = []
         for kind, v in zip(layout, args):
