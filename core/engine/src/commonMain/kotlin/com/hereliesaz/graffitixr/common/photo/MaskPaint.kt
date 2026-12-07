@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.common.photo
 
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -30,7 +32,17 @@ object MaskPaint {
             val i = py * w + px
             val m = (mask[i].toInt() and 0xFF) / 255f
             val next = if (erase) m * (1f - f) else m + (1f - m) * f
-            mask[i] = (next * 255f).roundToInt().coerceIn(0, 255).toByte()
+            // The mask is one byte a pixel, so a nearest-rounded step smaller than half a byte is lost
+            // and low flow stalls short of full coverage (flow 0.01 stopped at 205). A dab that is
+            // meant to register (f >= one byte) therefore rounds toward its target, so every such
+            // dab moves the pixel by at least one byte; fainter dabs still round to nearest.
+            val target = next * 255f
+            val q = when {
+                f < 1f / 255f -> target.roundToInt()
+                erase -> floor(target).toInt()
+                else -> ceil(target).toInt()
+            }
+            mask[i] = q.coerceIn(0, 255).toByte()
         }
         return intArrayOf(l, t, rr, b)
     }

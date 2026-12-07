@@ -43,4 +43,16 @@ class RetouchCacheTest {
         val d = c.dirty!!
         assertEquals(listOf(34, 24, 47, 37), d.toList())
     }
+
+    @Test
+    fun `spots centred off the image never throw and leave the same pixels as a fresh render`() {
+        // GLEE slice 2: box() returned right < left for an off-image spot and clear() threw.
+        val far = listOf(spot(500f, 10f), spot(-300f, 20f), spot(10f, 900f), spot(20f, -900f))
+        val c = RetouchCache(w, h)
+        c.render(src, 1, far, emptyList(), true, null, 0, false)
+        // Remove one: takes the clear-and-redraw path, which is where the inverted box threw.
+        val fewer = far.drop(1) + spot(30f, 30f)
+        c.render(src, 1, fewer, emptyList(), true, null, 0, false)
+        assertContentEquals(fresh(fewer, emptyList(), null), c.out)
+    }
 }

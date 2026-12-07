@@ -57,11 +57,48 @@ class BrushSampleBuilder {
     private var smoothedPressure: Float? = null
     private val telemetryInterpreter = BrushTelemetryInterpreter()
 
+    /**
+     * Non-finite readings (a driver glitch, a divide-by-zero upstream) are replaced before they can
+     * enter the running filters: one NaN pressure or position would otherwise poison the smoothed
+     * state, every later sample's distance/speed, and the stroke's dirty region. A bad position
+     * holds the last good one; a bad pressure reads as full pressure (the "no sensor" default); a bad
+     * tilt, orientation or contact size reads as zero.
+     */
     fun add(
         x: Float,
         y: Float,
         uptimeMillis: Long,
         pressure: Float = 1f,
+        tiltRadians: Float = 0f,
+        orientationRadians: Float = 0f,
+        predicted: Boolean = false,
+        touchMajorPx: Float = 0f,
+        touchMinorPx: Float = 0f,
+        tool: BrushInputTool = BrushInputTool.UNKNOWN,
+        pressureAvailable: Boolean = true,
+        tiltAvailable: Boolean = false,
+        orientationAvailable: Boolean = false,
+    ): BrushSample = addFinite(
+        x = if (x.isFinite()) x else previous?.x ?: 0f,
+        y = if (y.isFinite()) y else previous?.y ?: 0f,
+        uptimeMillis = uptimeMillis,
+        pressure = if (pressure.isFinite()) pressure else 1f,
+        tiltRadians = if (tiltRadians.isFinite()) tiltRadians else 0f,
+        orientationRadians = if (orientationRadians.isFinite()) orientationRadians else 0f,
+        predicted = predicted,
+        touchMajorPx = if (touchMajorPx.isFinite()) touchMajorPx else 0f,
+        touchMinorPx = if (touchMinorPx.isFinite()) touchMinorPx else 0f,
+        tool = tool,
+        pressureAvailable = pressureAvailable,
+        tiltAvailable = tiltAvailable,
+        orientationAvailable = orientationAvailable,
+    )
+
+    private fun addFinite(
+        x: Float,
+        y: Float,
+        uptimeMillis: Long,
+        pressure: Float,
         tiltRadians: Float = 0f,
         orientationRadians: Float = 0f,
         predicted: Boolean = false,

@@ -19,6 +19,40 @@ class StrokeProgramLedgerTest {
         assertTrue(ledger.filmAt(100f, 100f, 120_000L) < 0.01f)
     }
 
+    // GLEE slice 2 regressions.
+
+    @Test
+    fun paintDrainedToNothingStaysDrainedAfterTheStrokeIsApplied() {
+        val ledger = PaintLedger()
+        val a = ledger.beginStroke()
+        a.spray(50f, 50f, 30f, 80f, 0L)
+        ledger.overlay(a.film(0L))
+        assertTrue(ledger.filmAt(50f, 50f, 0L) > 20f)
+        val b = ledger.beginStroke()
+        b.drain(50f, 50f, 30f, 10_000f, 0L)
+        ledger.overlay(b.film(0L))
+        assertEquals(0f, ledger.filmAt(50f, 50f, 0L))
+    }
+
+    @Test
+    fun aNonPositiveDryingTimeMeansDryAtOnceNotNeverDry() {
+        val ledger = PaintLedger(dryMs = 0f)
+        val s = ledger.beginStroke()
+        s.spray(50f, 50f, 30f, 80f, 0L)
+        ledger.overlay(s.film(0L))
+        assertTrue(ledger.filmAt(50f, 50f, 0L) > 20f)
+        assertEquals(0f, ledger.filmAt(50f, 50f, 1L))
+        assertTrue(ledger.snapshot(1L).isEmpty)
+    }
+
+    @Test
+    fun aFootprintSmallerThanACellStillLandsOnIt() {
+        val stroke = PaintLedger().beginStroke()
+        stroke.spray(0.1f, 0.1f, 2f, 50f, 0L)  // the nearest cell centre (4, 4) is out of reach
+        assertTrue(stroke.wetAt(0.1f, 0.1f, 2f, 0L) > 0f)
+        assertTrue(!stroke.film(0L).isEmpty)
+    }
+
     @Test
     fun aStrokesWritesStayPrivateUntilApplied() {
         val ledger = PaintLedger()
