@@ -1,0 +1,88 @@
+package com.hereliesaz.graffitixr.common.scene
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Revolve guide: a profile curve turned about a vertical axis gives a lathe solid, delivered as a
+ * [SurfacePayload] so it inserts through the same path as any pack surface ([SurfacePayload.toProfile]).
+ *
+ * The profile is `(x, y)` points in the unit box (y down) and [axisX] the axis's x. The solid's radius at a
+ * point is its distance from the axis. The front and side outlines are the profile mirrored about the axis;
+ * the top outline is the circle of the widest radius. A silhouette hull cannot carve a hole, so a torus
+ * ([torus]) comes out as its outer disc: the hole is not represented. Documented in spec/revolve-guide.md.
+ */
+object SurfaceRevolve {
+    /** Points on the top circle. */
+    const val RING_POINTS = 32
+
+    private const val HALF = 0.5f
+    private const val MARGIN = 0.98f
+    private const val MAX_SIDE = SurfacePayload.MAX_POINTS / 2
+
+    /**
+     * The lathe of [profile] about the vertical line x = [axisX], named [name]. Rejected when the profile is
+     * flat (no height) or lies on the axis (no radius). Profiles longer than the point limit are thinned.
+     */
+    fun lathe(name: String, profile: List<Pair<Float, Float>>, axisX: Float): SurfaceParse {
+        if (profile.size < 2) return SurfaceParse.Rejected("profile needs at least 2 points")
+        val thinned = thin(profile)
+        val radii = thinned.map { abs(it.first - axisX) }
+        val widest = radii.max()
+        val top = thinned.minOf { it.second }
+        val bottom = thinned.maxOf { it.second }
+        val height = bottom - top
+        if (!(widest > 0f) || !(height > 0f)) return SurfaceParse.Rejected("profile has no area to revolve")
+        // Uniform scale so the solid fits the unit box, aspect kept.
+        val k = MARGIN * min(1f / (2f * widest), 1f / height)
+        val cy = (top + bottom) / 2f
+        val right = thinned.indices.map { (HALF + k * radii[it]) to (HALF + k * (thinned[it].second - cy)) }
+        val left = thinned.indices.reversed().map { (HALF - k * radii[it]) to (HALF + k * (thinned[it].second - cy)) }
+        val outline = right + left + right.first()
+        val ring = (0 until RING_POINTS).map {
+            val a = 2.0 * PI * it / RING_POINTS
+            (HALF + k * widest * cos(a).toFloat()) to (HALF + k * widest * sin(a).toFloat())
+        }
+        return SurfacePayload.parse(json(name, outline, outline, ring + ring.first()))
+    }
+
+    /**
+     * A torus: a circle of radius [minor] whose centre is [major] from the axis, revolved. Outer disc only
+     * (see the class note). Rejected unless both are positive.
+     */
+    fun torus(name: String, major: Float, minor: Float): SurfaceParse {
+        if (!(major > 0f) || !(minor > 0f)) return SurfaceParse.Rejected("torus radii must be positive")
+        val steps = 24
+        val circle = (0..steps).map {
+            val a = 2.0 * PI * it / steps
+            (major + minor * cos(a).toFloat()) to (HALF + minor * sin(a).toFloat())
+        }
+        return lathe(name, circle, 0f)
+    }
+
+    private fun thin(p: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
+        if (p.size <= MAX_SIDE) return p
+        val step = (p.size + MAX_SIDE - 1) / MAX_SIDE
+        val out = p.filterIndexed { i, _ -> i % step == 0 }.toMutableList()
+        if (out.last() != p.last()) out.add(p.last())
+        return out.take(MAX_SIDE)
+    }
+
+    internal fun json(
+        name: String,
+        front: List<Pair<Float, Float>>,
+        side: List<Pair<Float, Float>>,
+        top: List<Pair<Float, Float>>,
+    ): String {
+        fun arr(p: List<Pair<Float, Float>>) =
+            p.joinToString(",", "[", "]") { "[${clamp(it.first)},${clamp(it.second)}]" }
+        return "{\"format\":\"${SurfacePayload.FORMAT}\",\"version\":${SurfacePayload.VERSION}," +
+            "\"name\":\"${name.filter { it != '"' && it != '\\' }}\",\"front\":${arr(front)},\"side\":${arr(side)},\"top\":${arr(top)}}"
+    }
+
+    private fun clamp(v: Float): Float = max(0f, min(1f, v))
+}
