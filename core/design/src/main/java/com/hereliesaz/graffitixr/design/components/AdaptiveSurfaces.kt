@@ -184,7 +184,18 @@ private val TriggerHalfSize = Gx.Space.s24
  */
 class SurfaceAnchor {
     var lastPress: Offset? = null
-        internal set
+        internal set(value) {
+            field = value
+            // Every write is a press: stamped here so no caller (or test) can set a position without its time.
+            lastPressAtMs = android.os.SystemClock.uptimeMillis()
+        }
+    internal var lastPressAtMs: Long = Long.MIN_VALUE
+        private set
+
+    /** [lastPress] while it is recent ([pressIsFresh]); null for a surface opened without a press. */
+    fun freshPress(): Offset? =
+        lastPress?.takeIf { pressIsFresh(lastPressAtMs, android.os.SystemClock.uptimeMillis()) }
+
     internal var origin: Offset = Offset.Zero
 }
 
@@ -331,7 +342,7 @@ fun AnchoredValuePopover(
     val triggerBounds = rememberTriggerBounds()
     val anchorHolder = LocalSurfaceAnchor.current
     // Read once: the popover stays where it opened while the user works in it.
-    val anchor = remember { anchorHolder.lastPress?.let(::pressAnchor) }
+    val anchor = remember { anchorHolder.freshPress()?.let(::pressAnchor) }
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }.testTag("surface.popover.host")) {
         Scrim()
