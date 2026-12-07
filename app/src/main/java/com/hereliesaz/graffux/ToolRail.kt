@@ -107,6 +107,10 @@ internal interface ToolRailActions {
     fun onCycleSymmetry() = Unit
     /** The Loft control: opens or cancels the guided surface (outline and rings). */
     fun onToggleSurfaceGuide() = Unit
+    /** The Render control: turns the scene render pass on or off (a no-op on a flat document). */
+    fun toggleSceneRender() = Unit
+    /** The Depth of field control: turns the scene depth of field on or off (a no-op on a flat document). */
+    fun toggleSceneDof() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -131,6 +135,8 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onToggleGuidePanel() = this@toolRailActions.onToggleGuidePanel()
     override fun onCycleSymmetry() = this@toolRailActions.onCycleSymmetry()
     override fun onToggleSurfaceGuide() = this@toolRailActions.onToggleSurfaceGuide()
+    override fun toggleSceneRender() = this@toolRailActions.toggleSceneRender()
+    override fun toggleSceneDof() = this@toolRailActions.toggleSceneDof()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -348,6 +354,18 @@ internal fun ToolRail(
                 testTag = "rail.$GUIDES_RAIL_ID",
                 onClick = { vm.onToggleGuidePanel() },
             ) { RailGlyph(GraffuxIcons.GridOverlay, active = uiState.guidePanelOpen) }
+            RailControls.RENDER -> RailButton(
+                label = stringResource(R.string.rail_render),
+                light = RailLight(active = uiState.sceneRender.enabled),
+                testTag = "rail.$RENDER_RAIL_ID",
+                onClick = { vm.toggleSceneRender() },
+            ) { RailGlyph(GraffuxIcons.FilterShadowDrop, active = uiState.sceneRender.enabled) }
+            RailControls.DOF -> RailButton(
+                label = stringResource(R.string.rail_dof),
+                light = RailLight(active = uiState.sceneDof.enabled),
+                testTag = "rail.$DOF_RAIL_ID",
+                onClick = { vm.toggleSceneDof() },
+            ) { RailGlyph(GraffuxIcons.FilterBlurLens, active = uiState.sceneDof.enabled) }
             RailControls.LOFT -> RailButton(
                 label = stringResource(R.string.rail_loft),
                 light = RailLight(active = uiState.surfaceGuide != null),
@@ -505,6 +523,12 @@ internal const val SYMMETRY_RAIL_ID = "tool.symmetry"
 
 /** The Loft button's rail id: `rail.tool.loft`. */
 internal const val LOFT_RAIL_ID = "tool.loft"
+
+/** The Render button's rail id: `rail.tool.render`. */
+internal const val RENDER_RAIL_ID = "tool.render"
+
+/** The Depth of field button's rail id: `rail.tool.dof`. */
+internal const val DOF_RAIL_ID = "tool.dof"
 
 /** The string naming a symmetry mode, for the button's description and the menu row. */
 @androidx.annotation.StringRes

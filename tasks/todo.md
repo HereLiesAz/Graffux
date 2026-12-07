@@ -57,9 +57,9 @@ JUnit; Compose / app / editor tests are written but not run.
 
 ## PRs, in order (one per feature)
 
-- [ ] 1. 3D tools rail: new default rail `tools3d` (HAND edge, START), stacked under the brush-size rail. Holds Axis, View;
+- [x] 1. 3D tools rail: new default rail `tools3d` (HAND edge, START), stacked under the brush-size rail. Holds Axis, View;
       later PRs add Guides, Symmetry, Focal. Stored layouts untouched. Docs: spec/rail-designer.md.
-- [ ] 2. Drawing guides + snapping (gap 3b): `core/common` guide model (axis line, ellipse, ruler, 1-pt / 2-pt perspective,
+- [x] 2. Drawing guides + snapping (gap 3b): `core/common` guide model (axis line, ellipse, ruler, 1-pt / 2-pt perspective,
       isometric), pure snap math, project format bump; editor overlay + snap in stroke path (`SnapEngine`).
 - [x] 3. Symmetry / mirror drawing (3c): shares the snap hook.
 - [x] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
@@ -70,7 +70,7 @@ JUnit; Compose / app / editor tests are written but not run.
 - [ ] 9. Revolve guide: profile + axis gives lathe or torus (`core/common` SurfaceProfile + guide UI) (gap rows 25-34).
 - [ ] 10. Built-in primitive shapes (cube, cone, sphere) in a shapes menu.
 - [ ] 11. Gradient fill: unverified; first check whether an existing fill tool covers it, build only the gap.
-- Render and DOF toggles (`toggleSceneRender()` / `toggleSceneDof()`, `uiState.sceneRender.enabled` / `sceneDof.enabled`;
+- [x] Render and DOF toggles (`toggleSceneRender()` / `toggleSceneDof()`, `uiState.sceneRender.enabled` / `sceneDof.enabled`;
   PR #970, #972): added to the 3D rail once those merge. No-ops on flat documents.
 - Joystick (6) and curve copy (8) are confirmed by more videos.
 
