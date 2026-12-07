@@ -144,6 +144,7 @@ class DepthCompositor : GLSurfaceView.Renderer {
          * inactive-layer cache is bypassed (a cached render holds no depth).
          */
         val dof: DofSettings = DofSettings(),
+        /**
          * The render pass (spec/3d-render-pass.md): lighting, toon banding and a ground shadow. Off
          * by default; when on the inactive-layer cache is bypassed (a cached render holds no light).
          */
