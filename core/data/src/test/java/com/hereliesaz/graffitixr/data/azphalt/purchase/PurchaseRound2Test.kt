@@ -226,4 +226,14 @@ class PurchaseRound2Test {
         direct.loadPrices(listOf(PAID))
         assertEquals(BuyPrice.Repository, direct.prices.value[PAID])
     }
+
+    @Test
+    fun `an edge cookie is never taken for the buyer cookie`() {
+        assertEquals(
+            "buyer=abc",
+            PurchaseReplies.buyerCookie(listOf("__cf_bm=zzz; Path=/; HttpOnly", "buyer=abc; Secure", "_cfuvid=q")),
+        )
+        assertNull(PurchaseReplies.buyerCookie(listOf("__cf_bm=zzz; Path=/")))
+        assertNull(PurchaseReplies.buyerCookie(emptyList()))
+    }
 }
