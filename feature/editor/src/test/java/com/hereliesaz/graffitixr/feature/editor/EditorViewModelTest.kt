@@ -285,6 +285,11 @@ class EditorViewModelTest {
     @Test
     fun `saveProject calls createProject when no project exists`() = runTest {
         currentProjectFlow.value = null
+        // The real repository publishes the project it creates; ensureProjectId waits for that (bounded).
+        io.mockk.coEvery { projectRepository.createProject(any<GraffitiProject>()) } coAnswers {
+            currentProjectFlow.value = firstArg<GraffitiProject>()
+            Unit
+        }
         val uri = Uri.parse("content://test/image.png")
         viewModel.onAddLayer(uri)
         testDispatcher.scheduler.advanceUntilIdle()
