@@ -5,6 +5,7 @@
 #include "include/StampEngine.h"
 
 namespace {
+constexpr int kSecondaryStride = 8;  // x,y,radius,tipRatio,alpha,angle,flowMultiplier,keepInside
 using graffux::GpuDab;
 using graffux::GpuSecondaryDab;
 using graffux::SubstrateStampParams;
@@ -32,10 +33,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeUploadSubstrate
     if (!engine || !heightR8 || width <= 0 || height <= 0) return JNI_FALSE;
     const jsize count = env->GetArrayLength(heightR8);
     if (static_cast<jlong>(count) < static_cast<jlong>(width) * height) return JNI_FALSE;
-    jbyte* data = env->GetByteArrayElements(heightR8, nullptr);
+    JniPinned<jbyteArray, jbyte> data(env, heightR8);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->uploadSubstrateHeight(reinterpret_cast<const uint8_t*>(data), width, height);
-    env->ReleaseByteArrayElements(heightR8, data, JNI_ABORT);
+    const bool ok = engine->uploadSubstrateHeight(reinterpret_cast<const uint8_t*>(data.get()), width, height);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -48,10 +48,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeUploadPaintHeig
     if (!engine || !heightMap || width <= 0 || height <= 0) return JNI_FALSE;
     const jsize count = env->GetArrayLength(heightMap);
     if (static_cast<jlong>(count) < static_cast<jlong>(width) * height) return JNI_FALSE;
-    jfloat* data = env->GetFloatArrayElements(heightMap, nullptr);
+    JniPinned<jfloatArray, jfloat> data(env, heightMap);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->uploadPaintHeight(data, width, height);
-    env->ReleaseFloatArrayElements(heightMap, data, JNI_ABORT);
+    const bool ok = engine->uploadPaintHeight(data.get(), width, height);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -69,8 +68,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampResolvedDa
     constexpr int kStride = 15;  // old 11 fields + contactDepth,load,depositionRate,substrateResponse
     if (count <= 0 || count % kStride != 0) return JNI_FALSE;
 
-    jfloat* data = env->GetFloatArrayElements(dabData, nullptr);
-    if (!data) return JNI_FALSE;
+    JniPinned<jfloatArray, jfloat> dabPin(env, dabData);
+    if (!dabPin) return JNI_FALSE;
+    const jfloat* data = dabPin.get();
     std::vector<GpuDab> dabs;
     dabs.reserve(static_cast<size_t>(count / kStride));
     for (jsize i = 0; i < count; i += kStride) {
@@ -96,7 +96,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampResolvedDa
         d.substrateResponse = std::clamp(data[i + 14], 0.0f, 1.0f);
         dabs.push_back(d);
     }
-    env->ReleaseFloatArrayElements(dabData, data, JNI_ABORT);
     // pc.hardness is unused by the shader for every dab in this call (all resolved=1, so each
     // reads its own d.tipRatio-as-hardness instead) -- the value passed here is a placeholder.
     const auto substrate = substrateParams(
@@ -129,8 +128,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampMaskedDabs
     constexpr int kStride = 15;  // old 11 fields + contactDepth,load,depositionRate,substrateResponse
     if (count <= 0 || count % kStride != 0) return JNI_FALSE;
 
-    jfloat* data = env->GetFloatArrayElements(dabData, nullptr);
-    if (!data) return JNI_FALSE;
+    JniPinned<jfloatArray, jfloat> dabPin(env, dabData);
+    if (!dabPin) return JNI_FALSE;
+    const jfloat* data = dabPin.get();
     std::vector<GpuDab> dabs;
     dabs.reserve(static_cast<size_t>(count / kStride));
     for (jsize i = 0; i < count; i += kStride) {
@@ -153,78 +153,65 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampMaskedDabs
         d.substrateResponse = std::clamp(data[i + 14], 0.0f, 1.0f);
         dabs.push_back(d);
     }
-    env->ReleaseFloatArrayElements(dabData, data, JNI_ABORT);
 
-    jbyte* maskData = env->GetByteArrayElements(maskAlpha8, nullptr);
-    if (!maskData) return JNI_FALSE;
+    JniPinned<jbyteArray, jbyte> maskPin(env, maskAlpha8);
+    if (!maskPin) return JNI_FALSE;
+    const jbyte* maskData = maskPin.get();
 
     // Grain (item 15 follow-up) is optional -- a null grainAlpha8 (or non-positive dims) disables
     // it for this call, same "null disables" contract stampMaskedDabs() already documents.
-    jbyte* grainData = nullptr;
     bool hasGrainArray = grainAlpha8 != nullptr && grainWidth > 0 && grainHeight > 0;
     if (hasGrainArray) {
         const jsize grainLen = env->GetArrayLength(grainAlpha8);
         if (static_cast<jlong>(grainLen) < static_cast<jlong>(grainWidth) * grainHeight) {
-            env->ReleaseByteArrayElements(maskAlpha8, maskData, JNI_ABORT);
-            return JNI_FALSE;
-        }
-        grainData = env->GetByteArrayElements(grainAlpha8, nullptr);
-        if (!grainData) {
-            env->ReleaseByteArrayElements(maskAlpha8, maskData, JNI_ABORT);
             return JNI_FALSE;
         }
     }
+    JniPinned<jbyteArray, jbyte> grainPin(env, hasGrainArray ? grainAlpha8 : nullptr);
+    if (hasGrainArray && !grainPin) return JNI_FALSE;
+    const jbyte* grainData = grainPin.get();
 
     // Masked/dual-brush (item 15 follow-up), same optionality pattern as grain above: a null
     // secondaryDabData or secondaryMaskAlpha8 (or non-positive secondary mask dims) disables it
     // for this call. Per stampMaskedDabs()'s contract, a non-empty secondaryDabs must be exactly
     // dabs.size() long -- checked here (stride-and-count) before native code ever sees a mismatch.
-    jfloat* secondaryData = nullptr;
-    jbyte* secondaryMaskData = nullptr;
     std::vector<GpuSecondaryDab> secondaryDabs;
     // Either array supplied means a dual-brush tip was requested: any inconsistency FAILS the call
     // (stamping the primary tip alone would report success for a brush that was never drawn).
     const bool secondaryRequested = secondaryDabData != nullptr || secondaryMaskAlpha8 != nullptr;
-    bool hasSecondaryArrays = secondaryRequested;
-    auto failSecondary = [&]() {
-        if (grainData) env->ReleaseByteArrayElements(grainAlpha8, grainData, JNI_ABORT);
-        env->ReleaseByteArrayElements(maskAlpha8, maskData, JNI_ABORT);
-        return JNI_FALSE;
-    };
+    const bool hasSecondaryArrays = secondaryRequested;
     if (secondaryRequested && (secondaryDabData == nullptr || secondaryMaskAlpha8 == nullptr ||
                                secondaryMaskWidth <= 0 || secondaryMaskHeight <= 0)) {
-        return failSecondary();
+        return JNI_FALSE;
     }
     if (hasSecondaryArrays) {
-        constexpr int kSecondaryStride = 8;  // x,y,radius,tipRatio,alpha,angle,flowMultiplier,keepInside
         const jsize secondaryCount = env->GetArrayLength(secondaryDabData);
         const jsize expectedCount = static_cast<jsize>(dabs.size()) * kSecondaryStride;
         const jsize secondaryMaskLen = env->GetArrayLength(secondaryMaskAlpha8);
-        bool secondarySizesOk = secondaryCount == expectedCount &&
-            static_cast<jlong>(secondaryMaskLen) >= static_cast<jlong>(secondaryMaskWidth) * secondaryMaskHeight;
-        if (!secondarySizesOk) {
-            return failSecondary();
-        } else {
-            secondaryData = env->GetFloatArrayElements(secondaryDabData, nullptr);
-            secondaryMaskData = secondaryData ? env->GetByteArrayElements(secondaryMaskAlpha8, nullptr) : nullptr;
-            if (!secondaryData || !secondaryMaskData) {
-                if (secondaryData) env->ReleaseFloatArrayElements(secondaryDabData, secondaryData, JNI_ABORT);
-                return failSecondary();
-            } else {
-                secondaryDabs.reserve(dabs.size());
-                for (jsize i = 0; i < secondaryCount; i += kSecondaryStride) {
-                    GpuSecondaryDab sd{};
-                    sd.x = secondaryData[i];
-                    sd.y = secondaryData[i + 1];
-                    sd.radius = secondaryData[i + 2];
-                    sd.tipRatio = std::clamp(secondaryData[i + 3], 0.05f, 1.0f);
-                    sd.alpha = secondaryData[i + 4];
-                    sd.angleDeg = secondaryData[i + 5];
-                    sd.flowMultiplier = std::max(secondaryData[i + 6], 0.0f);
-                    sd.keepInside = secondaryData[i + 7];
-                    secondaryDabs.push_back(sd);
-                }
-            }
+        if (secondaryCount != expectedCount ||
+            static_cast<jlong>(secondaryMaskLen) < static_cast<jlong>(secondaryMaskWidth) * secondaryMaskHeight) {
+            return JNI_FALSE;
+        }
+    }
+    JniPinned<jfloatArray, jfloat> secondaryPin(env, hasSecondaryArrays ? secondaryDabData : nullptr);
+    JniPinned<jbyteArray, jbyte> secondaryMaskPin(env, hasSecondaryArrays ? secondaryMaskAlpha8 : nullptr);
+    if (hasSecondaryArrays && (!secondaryPin || !secondaryMaskPin)) return JNI_FALSE;
+    const jbyte* secondaryMaskData = secondaryMaskPin.get();
+    if (hasSecondaryArrays) {
+        const jfloat* secondaryData = secondaryPin.get();
+        const jsize secondaryCount = static_cast<jsize>(dabs.size()) * kSecondaryStride;
+        secondaryDabs.reserve(dabs.size());
+        for (jsize i = 0; i < secondaryCount; i += kSecondaryStride) {
+            GpuSecondaryDab sd{};
+            sd.x = secondaryData[i];
+            sd.y = secondaryData[i + 1];
+            sd.radius = secondaryData[i + 2];
+            sd.tipRatio = std::clamp(secondaryData[i + 3], 0.05f, 1.0f);
+            sd.alpha = secondaryData[i + 4];
+            sd.angleDeg = secondaryData[i + 5];
+            sd.flowMultiplier = std::max(secondaryData[i + 6], 0.0f);
+            sd.keepInside = secondaryData[i + 7];
+            secondaryDabs.push_back(sd);
         }
     }
 
@@ -240,10 +227,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampMaskedDabs
         substrateParams(hasSubstrate, hasPaintHeight, substrateBaseHeight, substrateHeightScale,
                         substrateTextureScale, substrateOffsetX, substrateOffsetY));
 
-    if (secondaryMaskData) env->ReleaseByteArrayElements(secondaryMaskAlpha8, secondaryMaskData, JNI_ABORT);
-    if (secondaryData) env->ReleaseFloatArrayElements(secondaryDabData, secondaryData, JNI_ABORT);
-    if (grainData) env->ReleaseByteArrayElements(grainAlpha8, grainData, JNI_ABORT);
-    env->ReleaseByteArrayElements(maskAlpha8, maskData, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -257,10 +240,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeUploadImpastoHe
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !heights) return JNI_FALSE;
     const jsize count = env->GetArrayLength(heights);
-    jfloat* data = env->GetFloatArrayElements(heights, nullptr);
+    JniPinned<jfloatArray, jfloat> data(env, heights);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->uploadImpastoHeight(data, static_cast<size_t>(count));
-    env->ReleaseFloatArrayElements(heights, data, JNI_ABORT);
+    const bool ok = engine->uploadImpastoHeight(data.get(), static_cast<size_t>(count));
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -272,11 +254,11 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeReadImpastoHeig
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !out) return JNI_FALSE;
     const jsize count = env->GetArrayLength(out);
-    jfloat* data = env->GetFloatArrayElements(out, nullptr);
+    JniPinned<jfloatArray, jfloat> data(env, out);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->readImpastoHeight(data, static_cast<size_t>(count));
-    // Copy back only on success; abandon the buffer otherwise.
-    env->ReleaseFloatArrayElements(out, data, ok ? 0 : JNI_ABORT);
+    const bool ok = engine->readImpastoHeight(data.get(), static_cast<size_t>(count));
+    // Copy back only on success; abandon the buffer otherwise (an exception also abandons it).
+    if (ok) data.commit();
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -289,10 +271,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeDepositImpastoH
     if (!engine || !dabs) return JNI_FALSE;
     const jsize count = env->GetArrayLength(dabs);
     if (count % 4 != 0) return JNI_FALSE;
-    jfloat* data = env->GetFloatArrayElements(dabs, nullptr);
+    JniPinned<jfloatArray, jfloat> data(env, dabs);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->depositImpastoHeight(data, static_cast<size_t>(count / 4), hardness, thickness);
-    env->ReleaseFloatArrayElements(dabs, data, JNI_ABORT);
+    const bool ok = engine->depositImpastoHeight(data.get(), static_cast<size_t>(count / 4), hardness, thickness);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -322,22 +303,17 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuWetSimulation_nativeWetBegin(
     if (env->GetArrayLength(height) < count || env->GetArrayLength(wetness) < count) return JNI_FALSE;
     const jsize tiles = env->GetArrayLength(active);
     const jsize mediaCount = env->GetArrayLength(media);
-    jint* rawData = env->GetIntArrayElements(raw, nullptr);
-    jfloat* heightData = env->GetFloatArrayElements(height, nullptr);
-    jfloat* wetData = env->GetFloatArrayElements(wetness, nullptr);
-    jint* activeData = env->GetIntArrayElements(active, nullptr);
-    jfloat* mediaData = env->GetFloatArrayElements(media, nullptr);
+    JniPinned<jintArray, jint> rawData(env, raw);
+    JniPinned<jfloatArray, jfloat> heightData(env, height);
+    JniPinned<jfloatArray, jfloat> wetData(env, wetness);
+    JniPinned<jintArray, jint> activeData(env, active);
+    JniPinned<jfloatArray, jfloat> mediaData(env, media);
     const bool ok = rawData && heightData && wetData && activeData && mediaData &&
-                    engine->wetBegin(reinterpret_cast<const uint32_t*>(rawData), heightData, wetData,
-                                     static_cast<size_t>(count),
-                                     reinterpret_cast<const uint32_t*>(activeData),
-                                     static_cast<size_t>(tiles), tileSize, mediaData,
+                    engine->wetBegin(reinterpret_cast<const uint32_t*>(rawData.get()), heightData.get(),
+                                     wetData.get(), static_cast<size_t>(count),
+                                     reinterpret_cast<const uint32_t*>(activeData.get()),
+                                     static_cast<size_t>(tiles), tileSize, mediaData.get(),
                                      static_cast<size_t>(mediaCount));
-    if (mediaData) env->ReleaseFloatArrayElements(media, mediaData, JNI_ABORT);
-    if (activeData) env->ReleaseIntArrayElements(active, activeData, JNI_ABORT);
-    if (wetData) env->ReleaseFloatArrayElements(wetness, wetData, JNI_ABORT);
-    if (heightData) env->ReleaseFloatArrayElements(height, heightData, JNI_ABORT);
-    if (rawData) env->ReleaseIntArrayElements(raw, rawData, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -350,10 +326,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuWetSimulation_nativeWetBuffer(
     if (!engine) return JNI_FALSE;
     if (!data) return engine->wetBuffer(which, nullptr, 0) ? JNI_TRUE : JNI_FALSE;
     const jsize count = env->GetArrayLength(data);
-    jfloat* values = env->GetFloatArrayElements(data, nullptr);
+    JniPinned<jfloatArray, jfloat> values(env, data);
     if (!values) return JNI_FALSE;
-    const bool ok = engine->wetBuffer(which, values, static_cast<size_t>(count));
-    env->ReleaseFloatArrayElements(data, values, JNI_ABORT);
+    const bool ok = engine->wetBuffer(which, values.get(), static_cast<size_t>(count));
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -366,10 +341,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuWetSimulation_nativeWetOp(
     if (!engine) return JNI_FALSE;
     if (!args) return engine->wetOp(op, nullptr, 0) ? JNI_TRUE : JNI_FALSE;
     const jsize count = env->GetArrayLength(args);
-    jfloat* values = env->GetFloatArrayElements(args, nullptr);
+    JniPinned<jfloatArray, jfloat> values(env, args);
     if (!values) return JNI_FALSE;
-    const bool ok = engine->wetOp(op, values, static_cast<size_t>(count));
-    env->ReleaseFloatArrayElements(args, values, JNI_ABORT);
+    const bool ok = engine->wetOp(op, values.get(), static_cast<size_t>(count));
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -382,17 +356,14 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuWetSimulation_nativeWetRead(
     if (!engine || !raw || !height || !wetness) return JNI_FALSE;
     const jsize count = env->GetArrayLength(raw);
     if (env->GetArrayLength(height) < count || env->GetArrayLength(wetness) < count) return JNI_FALSE;
-    jint* rawData = env->GetIntArrayElements(raw, nullptr);
-    jfloat* heightData = env->GetFloatArrayElements(height, nullptr);
-    jfloat* wetData = env->GetFloatArrayElements(wetness, nullptr);
+    JniPinned<jintArray, jint> rawData(env, raw);
+    JniPinned<jfloatArray, jfloat> heightData(env, height);
+    JniPinned<jfloatArray, jfloat> wetData(env, wetness);
     const bool ok = rawData && heightData && wetData &&
-                    engine->wetRead(reinterpret_cast<uint32_t*>(rawData), heightData, wetData,
-                                    static_cast<size_t>(count));
-    // Copy back only on success; abandon the buffers otherwise.
-    const jint mode = ok ? 0 : JNI_ABORT;
-    if (wetData) env->ReleaseFloatArrayElements(wetness, wetData, mode);
-    if (heightData) env->ReleaseFloatArrayElements(height, heightData, mode);
-    if (rawData) env->ReleaseIntArrayElements(raw, rawData, mode);
+                    engine->wetRead(reinterpret_cast<uint32_t*>(rawData.get()), heightData.get(),
+                                    wetData.get(), static_cast<size_t>(count));
+    // Copy back only on success; abandon the buffers otherwise (an exception also abandons them).
+    if (ok) { rawData.commit(); heightData.commit(); wetData.commit(); }
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -404,10 +375,10 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuWetSimulation_nativeWetReadFlags(
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !out) return JNI_FALSE;
     const jsize count = env->GetArrayLength(out);
-    jint* data = env->GetIntArrayElements(out, nullptr);
+    JniPinned<jintArray, jint> data(env, out);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->wetReadFlags(reinterpret_cast<uint32_t*>(data), static_cast<size_t>(count));
-    env->ReleaseIntArrayElements(out, data, ok ? 0 : JNI_ABORT);
+    const bool ok = engine->wetReadFlags(reinterpret_cast<uint32_t*>(data.get()), static_cast<size_t>(count));
+    if (ok) data.commit();
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
@@ -461,10 +432,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuSelection_nativeSetSelection(
     if (!engine) return JNI_FALSE;
     if (!coverage) return engine->setSelection(nullptr, 0) ? JNI_TRUE : JNI_FALSE;
     const jsize len = env->GetArrayLength(coverage);
-    jbyte* data = env->GetByteArrayElements(coverage, nullptr);
+    JniPinned<jbyteArray, jbyte> data(env, coverage);
     if (!data) return JNI_FALSE;
-    const bool ok = engine->setSelection(reinterpret_cast<const uint8_t*>(data), static_cast<size_t>(len));
-    env->ReleaseByteArrayElements(coverage, data, JNI_ABORT);
+    const bool ok = engine->setSelection(reinterpret_cast<const uint8_t*>(data.get()), static_cast<size_t>(len));
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }

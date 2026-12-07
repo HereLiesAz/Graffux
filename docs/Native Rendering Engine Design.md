@@ -815,6 +815,19 @@ generation): the transform outline and hit box hug the paint, on or off the artb
 its handles show only while Move / Transform is open. Frame and origin persist in project.json
 (`OverlayLayer.frameWidth` …); older saves load with frame = bitmap, origin 0.
 
+### 2e. Native robustness contracts (Liquify warper, JNI arrays, heatmap helper)
+
+- `ImageWarper` measures the Liquify brush radius in bitmap **pixels** (`brushSize` is a radius), so the brush
+  is round on non-square bitmaps. A shader compile or program link failure leaves it uninitialized
+  (`init()` does not set `mInitialized`), so `draw()` and `bakeToBitmap()` no-op / return false.
+- `LiquifyEngine.destroy()` frees the native warper on the Liquify GL thread (its destructor issues
+  `glDelete*`), then tears the context down (`LiquifyGlContext.release(beforeTeardown)`, blocking).
+- JNI primitive arrays are pinned with `JniPinned` (`include/JniGuard.h`), which releases in its destructor, so a C++
+  exception caught by `JNI_CATCH` no longer leaks the pin. `nativeInit` owns the new engine with a `unique_ptr`.
+- `heatmap_helper` treats `POLLERR`/`POLLHUP`/`POLLNVAL` on the v4l2 fd (device unplugged) as fatal instead of
+  spinning on an always-ready `poll`.
+- Host tests (no Android, GL stubbed): `scripts/ci/run-native-host-tests.sh`.
+
 ## 3. Front-buffer / low-latency presentation
 
 **Retired (2026-09, §2c): `LiveStrokeOverlay`,** the Vulkan/GLES direct display below. The

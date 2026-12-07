@@ -147,15 +147,30 @@ internal class LiquifyGlContext(private val onContextReady: () -> Unit) {
     /**
      * Tears down the EGL context and stops the dedicated thread. Safe to call more than once; a
      * later [runOnGlThread] starts a fresh thread and context.
+     *
+     * [beforeTeardown] runs on the GL thread with the context still current, and this call blocks
+     * until it and the teardown have finished, so GL-owning native objects can be freed (their
+     * glDelete* calls need a current context) before the next session can start a new context.
+     * Returns false, running nothing, when no GL thread is alive.
      */
-    fun release() {
+    fun release(beforeTeardown: () -> Unit = {}): Boolean {
+        val latch = CountDownLatch(1)
         synchronized(threadLock) {
-            val h = handler ?: return
+            val h = handler ?: return false
             val t = thread
             handler = null
             thread = null
-            h.post { teardownContext() }
+            h.post {
+                try {
+                    runCatching { if (contextReady) beforeTeardown() }
+                } finally {
+                    teardownContext()
+                    latch.countDown()
+                }
+            }
             t?.quitSafely()
         }
+        latch.await()
+        return true
     }
 }

@@ -47,6 +47,17 @@ class WgpuDirectDisplayTest {
     }
 
     @Test
+    fun anEarlyRejectedBeginClearsShowing() {
+        // GLEE slice 2: begin() returned before clearing `showing`, so a stale true let present() pass.
+        display.setSurface("s", 100, 50)
+        assertTrue(display.begin(1L))
+        assertTrue(display.showing)
+        assertFalse(display.begin(0L))
+        assertFalse(display.showing)
+        assertFalse(display.present(1L, m))
+    }
+
+    @Test
     fun strokeLifecycleOnOneHandle() {
         display.setSurface("s", 100, 50)
         assertTrue(display.begin(1L))

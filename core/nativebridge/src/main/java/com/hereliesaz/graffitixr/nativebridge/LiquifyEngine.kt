@@ -44,8 +44,11 @@ class LiquifyEngine @Inject constructor() {
      * whether or not Liquify was ever used.
      */
     fun destroy() {
-        nativeDestroy()
-        if (liquifyGlLazy.isInitialized()) liquifyGl.release()
+        // ~ImageWarper issues glDelete*, which needs the GL context current, so when a GL thread
+        // is alive the native delete runs there, before its context is torn down. With no GL
+        // thread (never used, or already released) no GL objects exist and it is a plain delete.
+        val ranOnGlThread = liquifyGlLazy.isInitialized() && liquifyGl.release { nativeDestroy() }
+        if (!ranOnGlThread) nativeDestroy()
     }
 
     private external fun nativeInitImageWarper()

@@ -59,12 +59,14 @@ internal class WgpuDirectDisplay<S : Any>(private val natives: Natives<S>) {
      * previous owner), snapshot the base, clear. False = keep the readback display this stroke.
      */
     fun begin(handle: Long): Boolean {
+        // Cleared first: an early return must not leave a previous stroke's `showing` set, or present()
+        // would keep passing its guard while this stroke is on the readback display.
+        showing = false
         val target = surface?.takeIf { handle != 0L && width > 0 && height > 0 } ?: return false
         if (owner != 0L && owner != handle) {
             natives.detach(owner)
             owner = 0L
         }
-        showing = false
         if (natives.attach(handle, target, width, height)) {
             owner = handle
             showing = natives.begin(handle)
