@@ -333,7 +333,7 @@ object ImageProcessor {
                 if (py > maxY) maxY = py
             }
             if (maxX < 0) return
-            val bounds = intArrayOf(minX, minY, maxX, maxY)
+            val bounds = com.hereliesaz.graffitixr.common.util.Bounds(minX, minY, maxX, maxY)
             for (i in seen.indices) {
                 if (seen[i]) pixels[i] = gradient.colorAt(gradient.t(i % w, i / w, bounds))
             }

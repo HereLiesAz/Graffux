@@ -6,7 +6,7 @@ import org.junit.Test
 class GradientFillTest {
     private val black = 0xFF000000.toInt()
     private val white = 0xFFFFFFFF.toInt()
-    private val bounds = intArrayOf(10, 20, 110, 220)
+    private val bounds = Bounds(10, 20, 110, 220)
 
     @Test fun `top to bottom ramps with y`() {
         val g = GradientFill(black, white, 90f)
@@ -28,7 +28,7 @@ class GradientFillTest {
     }
 
     @Test fun `a one pixel region does not divide by zero`() {
-        assertEquals(0f, GradientFill(black, white).t(5, 5, intArrayOf(5, 5, 5, 5)), 0f)
+        assertEquals(0f, GradientFill(black, white).t(5, 5, Bounds(5, 5, 5, 5)), 0f)
     }
 
     @Test fun `colours interpolate and clamp`() {

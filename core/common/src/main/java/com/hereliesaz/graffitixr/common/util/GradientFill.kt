@@ -4,6 +4,9 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** The bounding box of a filled region, in pixels, edges inclusive. */
+data class Bounds(val minX: Int, val minY: Int, val maxX: Int, val maxY: Int)
+
 /**
  * A linear colour ramp for the paint bucket: the filled region runs from [startArgb] to [endArgb] along
  * [angleDeg] (0 = left to right, 90 = top to bottom, y grows down), edge to edge of the region's bounding box.
@@ -15,8 +18,11 @@ data class GradientFill(
     val angleDeg: Float = DEFAULT_ANGLE,
 ) {
     /** Position of pixel ([x], [y]) along the ramp (0 start edge, 1 end edge) for a region with [bounds]. */
-    fun t(x: Int, y: Int, bounds: IntArray): Float {
-        val (minX, minY, maxX, maxY) = bounds
+    fun t(x: Int, y: Int, bounds: Bounds): Float {
+        val minX = bounds.minX
+        val minY = bounds.minY
+        val maxX = bounds.maxX
+        val maxY = bounds.maxY
         val r = angleDeg * (PI.toFloat() / HALF_TURN)
         val dx = cos(r)
         val dy = sin(r)
@@ -25,7 +31,7 @@ data class GradientFill(
         )
         val lo = corners.min()
         val hi = corners.max()
-        if (hi - lo < 1e-3f) return 0f
+        if (hi - lo < EPSILON) return 0f
         return ((x * dx + y * dy - lo) / (hi - lo)).coerceIn(0f, 1f)
     }
 
@@ -48,7 +54,6 @@ data class GradientFill(
         private const val ALPHA = 24
         private const val RED = 16
         private const val GREEN = 8
-
-        private operator fun IntArray.component4() = this[3]
+        private const val EPSILON = 1e-3f
     }
 }
