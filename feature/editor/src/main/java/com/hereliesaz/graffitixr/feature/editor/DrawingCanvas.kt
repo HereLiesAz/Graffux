@@ -2,6 +2,7 @@
 
 package com.hereliesaz.graffitixr.feature.editor
 
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -33,10 +34,18 @@ import com.hereliesaz.graffitixr.common.azphalt.BrushSampleBuilder
 import com.hereliesaz.graffitixr.common.azphalt.BrushTipGeometryConfig
 import com.hereliesaz.graffitixr.common.azphalt.BrushTipTopology
 import com.hereliesaz.graffitixr.common.model.Tool
+import com.hereliesaz.graffitixr.common.util.Pt
+import com.hereliesaz.graffitixr.common.util.ShapeGuess
 import com.hereliesaz.graffitixr.feature.editor.prediction.GestureSample
 import com.hereliesaz.graffitixr.feature.editor.prediction.rememberPredictionSession
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
+
+/** How long a stroke must rest at its end before the shape is guessed (spec/hold-to-shape.md). */
+internal const val HOLD_TO_SHAPE_MS = 450L
+
+/** Pen-time spacing of the replayed points; the replacement is a stroke like any other. */
+private const val REPLAY_STEP_MS = 8L
 
 @Composable
 fun DrawingCanvas(
@@ -75,6 +84,8 @@ fun DrawingCanvas(
     predictionLeadMs: () -> Long? = { null },
     /** Every raw MotionEvent, before gesture handling (stroke-model training capture). */
     onRawMotionEvent: (MotionEvent) -> Unit = {},
+    /** Hold at the end of a Brush or Eraser stroke to have it guessed and made (spec/hold-to-shape.md). */
+    holdToShape: Boolean = true,
 ) {
     // Read through rememberUpdatedState: the gesture loop below is keyed on tool state only, so
     // closures captured at its start (EditorScreen's activePlane, remembered on camera/layer keys)
@@ -90,6 +101,8 @@ fun DrawingCanvas(
     var liquifyPending by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var brushCursorPosition by remember { mutableStateOf<Offset?>(null) }
+    // The guessed shape while the stroke is held, drawn as a preview; empty when nothing is held.
+    var holdPreview by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
     val view = LocalView.current
     // The Eraser is the Brush in reverse: same tip pose, hover cursor and input handling.
@@ -262,7 +275,7 @@ fun DrawingCanvas(
             // whenever Settings changes the solo model or Ink profile, and without restarting here
             // the gesture loop kept feeding the discarded one while every report read the new,
             // empty one -- "f1: no data" on every horizon (#470-#476).
-            .pointerInput(activeTool, nextFrameMs, pickingCloneSource, predictionTournament, heldTickMs) {
+            .pointerInput(activeTool, nextFrameMs, pickingCloneSource, predictionTournament, heldTickMs, holdToShape) {
                 gate.strokeActive = false
                 if (activeTool == Tool.NONE) return@pointerInput
                 val slop = viewConfiguration.touchSlop
@@ -275,6 +288,27 @@ fun DrawingCanvas(
                     var last = down.position
                     var lastPressure = down.pressure
                     val sprays = heldTickMs > 0L && brushLike && !pickingCloneSource
+                    val shapes = holdToShape && brushLike && !pickingCloneSource && !sprays
+                    // Hold-to-shape: the stroke's points, where it last moved, when, and what the hold guessed.
+                    val strokePts = ArrayList<Pt>()
+                    strokePts.add(Pt(down.position.x, down.position.y))
+                    var restAt = down.position
+                    // Pointer time throughout, so a hold is measured on the same clock the events are stamped on.
+                    var restSince = down.uptimeMillis
+                    var lastEventAt = down.uptimeMillis
+                    var held = false
+                    var guessed: List<Pt>? = null
+                    var pressureSum = down.pressure
+                    var pressureCount = 1
+                    fun hold() {
+                        held = true
+                        val guess = ShapeGuess.guess(strokePts)?.points
+                        guessed = guess
+                        if (guess != null) {
+                            holdPreview = guess.map { Offset(it.x, it.y) }
+                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        }
+                    }
                     if (sprays) {
                         began = true
                         gate.strokeActive = true
@@ -287,11 +321,20 @@ fun DrawingCanvas(
                     }
 
                     while (true) {
-                        val event = if (sprays) {
-                            withTimeoutOrNull(heldTickMs) { awaitPointerEvent() }
+                        val waiting = shapes && began && !held
+                        val waitMs = when {
+                            sprays -> heldTickMs
+                            waiting -> (HOLD_TO_SHAPE_MS - (lastEventAt - restSince)).coerceAtLeast(1L)
+                            else -> 0L
+                        }
+                        val event = if (waitMs > 0L) {
+                            withTimeoutOrNull(waitMs) { awaitPointerEvent() }
                         } else {
                             awaitPointerEvent()
                         }
+
+                        // The pen rested at the end of the stroke for the whole hold: guess it and show it.
+                        if (event == null && waiting) hold()
 
                         if (event == null && sprays) {
                             // Held still: repeat the last position on the pen clock.
@@ -302,6 +345,7 @@ fun DrawingCanvas(
 
                         if (event.changes.count { it.pressed } > 1) {
                             cancelled = true
+                            holdPreview = emptyList()
                             if (began) {
                                 gate.markCancelled()
                                 if (activeTool == Tool.LIQUIFY) {
@@ -315,8 +359,59 @@ fun DrawingCanvas(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: continue
                         last = change.position
                         lastPressure = change.pressure
+                        lastEventAt = change.uptimeMillis
+
+                        if (shapes && began) {
+                            if ((change.position - restAt).getDistance() > slop) {
+                                // Moved on: whatever was guessed is dropped and the stroke goes on as drawn.
+                                restAt = change.position
+                                restSince = change.uptimeMillis
+                                if (held) {
+                                    held = false
+                                    guessed = null
+                                    holdPreview = emptyList()
+                                }
+                            } else if (!held && change.pressed && change.uptimeMillis - restSince >= HOLD_TO_SHAPE_MS) {
+                                hold()
+                                change.consume()
+                                continue
+                            } else if (held && change.pressed) {
+                                // Resting within the slop: the pen's jitter is not part of the stroke.
+                                change.consume()
+                                continue
+                            }
+                        }
 
                         if (!change.pressed) {
+                            val replacement = guessed.takeIf { shapes && began && held }
+                            if (replacement != null) {
+                                // Lifted on a held guess: the drawn stroke gives way to the shape, as one stroke.
+                                holdPreview = emptyList()
+                                latestOnStrokeCancel()
+                                brushSampleBuilder.reset()
+                                val pressure = pressureSum / pressureCount
+                                var t = down.uptimeMillis
+                                latestOnStrokeStart(
+                                    recordRealPoint(
+                                        Offset(replacement.first().x, replacement.first().y), t, pressure,
+                                        BrushContactPhase.TOUCHDOWN,
+                                    ),
+                                    canvasSize,
+                                )
+                                for (i in 1 until replacement.size) {
+                                    t += REPLAY_STEP_MS
+                                    latestOnStrokePoint(
+                                        recordRealPoint(
+                                            Offset(replacement[i].x, replacement[i].y), t, pressure,
+                                            if (i == replacement.lastIndex) BrushContactPhase.LIFT_OFF
+                                            else BrushContactPhase.CONTACT,
+                                        ),
+                                    )
+                                }
+                                gate.strokeActive = false
+                                latestOnStrokeEnd()
+                                break
+                            }
                             when {
                                 pickingCloneSource -> latestOnPickCloneSource(change.position)
                                 activeTool == Tool.FILL -> latestOnFillTap(change.position, canvasSize)
@@ -367,6 +462,8 @@ fun DrawingCanvas(
                         if (!began && moved && activeTool != Tool.FILL && !pickingCloneSource) {
                             began = true
                             gate.strokeActive = true
+                            restAt = change.position
+                            restSince = change.uptimeMillis
                             if (activeTool == Tool.LIQUIFY) {
                                 liquifyPoints.clear()
                                 liquifyPoints.add(down.position)
@@ -386,11 +483,15 @@ fun DrawingCanvas(
                                     liquifyPoints.add(hist.position)
                                 }
                                 latestOnStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
+                                strokePts.add(Pt(hist.position.x, hist.position.y))
                             }
                             if (activeTool == Tool.LIQUIFY) {
                                 liquifyPoints.add(change.position)
                             }
                             latestOnStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
+                            strokePts.add(Pt(change.position.x, change.position.y))
+                            pressureSum += change.pressure
+                            pressureCount++
                             change.consume()
                         } else if (began) {
                             change.historical.forEach { hist ->
@@ -398,15 +499,20 @@ fun DrawingCanvas(
                                     liquifyPoints.add(hist.position)
                                 }
                                 latestOnStrokePoint(recordRealPoint(hist.position, hist.uptimeMillis, change.pressure))
+                                strokePts.add(Pt(hist.position.x, hist.position.y))
                             }
                             if (activeTool == Tool.LIQUIFY) {
                                 liquifyPoints.add(change.position)
                             }
                             latestOnStrokePoint(recordRealPoint(change.position, change.uptimeMillis, change.pressure))
+                            strokePts.add(Pt(change.position.x, change.position.y))
+                            pressureSum += change.pressure
+                            pressureCount++
                             change.consume()
                         }
                     }
 
+                    holdPreview = emptyList()
                     if (cancelled) gate.strokeActive = false
                 }
             }
@@ -430,6 +536,21 @@ fun DrawingCanvas(
             )
         }
 
+
+        if (holdPreview.size > 1) {
+            val shape = Path().apply {
+                moveTo(holdPreview.first().x, holdPreview.first().y)
+                for (i in 1 until holdPreview.size) lineTo(holdPreview[i].x, holdPreview[i].y)
+            }
+            // The guess, as the stroke will be made: a wide soft body under a hairline, readable on any artwork.
+            drawPath(
+                path = shape,
+                color = activeColor.copy(alpha = 0.35f),
+                style = Stroke(width = brushSize, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            drawPath(path = shape, color = Color.Black.copy(alpha = 0.72f), style = Stroke(width = 3f))
+            drawPath(path = shape, color = Color.White.copy(alpha = 0.92f), style = Stroke(width = 1.25f))
+        }
 
         if (brushLike) {
             brushCursorPosition?.let { cursor ->
