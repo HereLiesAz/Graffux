@@ -338,9 +338,11 @@ internal object EditorReducer {
         )
         is EditorIntent.AddDrawingGuide -> {
             val next = GuideOps.add(state.drawingGuides, intent.guide)
+            // Selects only a guide that was really added: a repeated id or the cap leaves the selection alone.
+            val added = next.size > state.drawingGuides.size
             state.copy(
                 drawingGuides = next,
-                selectedGuideId = if (next.any { it.id == intent.guide.id }) intent.guide.id else state.selectedGuideId,
+                selectedGuideId = if (added) intent.guide.id else state.selectedGuideId,
             )
         }
         is EditorIntent.UpdateDrawingGuide ->
