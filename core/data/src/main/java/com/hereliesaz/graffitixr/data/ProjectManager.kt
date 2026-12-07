@@ -359,6 +359,7 @@ class ProjectManager @Inject constructor(
         }
         if (version < FORMAT_PER_AXIS_SCALE) version = FORMAT_PER_AXIS_SCALE
         if (version < FORMAT_GUIDES) version = FORMAT_GUIDES
+        if (version < FORMAT_LENS) version = FORMAT_LENS
         // The hand-placed rotation point (format 13) is retired: dropped on load, so no save, rename or import
         // path that copies this project can carry it forward.
         return migrated.copy(orbitPivot = null, formatVersion = maxOf(version, CURRENT_FORMAT_VERSION))
@@ -915,3 +916,6 @@ private const val FORMAT_PER_AXIS_SCALE = 18
 
 /** 18 -> 19: [GraffitiProject.guides], the drawing guides; the step only records the version. */
 private const val FORMAT_GUIDES = 19
+
+/** 19 -> 20: `SceneCamera.fovY`, the lens (focal length); the step only records the version. */
+private const val FORMAT_LENS = 20
