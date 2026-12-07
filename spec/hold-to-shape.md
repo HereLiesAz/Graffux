@@ -12,7 +12,8 @@ Feather 3D's smart smooth-and-shape: draw a stroke, hold at its end, and the str
   and the shape is replayed through the same `onStrokeStart/Point/End` callbacks. One stroke, one undo step.
 - Move on during the hold (past the slop): the guess is dropped and the stroke carries on as drawn. The hold timer restarts.
 - Lift before the hold, a second finger, or no guess: nothing changes.
-- `DrawingCanvas(holdToShape = ...)` turns it off; the default is on.
+- Settings > Interface: a Hold to shape switch (default on) and a Hold time choice (300, 450, 700, 1000 ms), stored by
+  `HoldToShapeSettings` and read when the canvas is next composed. `DrawingCanvas(holdToShape = ...)` also turns it off.
 
 Replaying through the callbacks, rather than painting directly, is what keeps every existing stroke feature working on the
 shape: drawing guides pull its points, symmetry repeats it, and the plane mapping puts it on the active 3D plane or hull
@@ -39,7 +40,6 @@ Fewer than 8 points, or a stroke shorter than 24 px, is not guessed.
 
 ## Not built
 
-- A setting to switch it off from the UI (the parameter exists).
 - Rectangle and ellipse beziers for the vector pen.
 
 ## Tests

@@ -27,6 +27,11 @@
     <string name="settings_hz">%1$d Hz</string>
     <string name="settings_render_scale">Canvas resolution</string>
     <string name="settings_render_scale_hint">New layers only. Halving it quarters a layer\'s memory.</string>
+    <string name="settings_hold_to_shape">Hold to shape</string>
+    <string name="settings_hold_to_shape_hint">Rest at the end of a brush stroke and it becomes the shape it was. Next canvas open.</string>
+    <string name="settings_hold_time">Hold time</string>
+    <string name="settings_hold_time_hint">How long to rest before the shape is guessed.</string>
+    <string name="settings_millis">%1$d ms</string>
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_gesture_off_hint"></string>

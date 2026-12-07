@@ -105,6 +105,8 @@ fun DrawingCanvas(
     var holdPreview by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
     val view = LocalView.current
+    val holdSetting = remember(view) { HoldToShapeSettings.read(view.context) }
+    val holdMs = holdSetting.holdMs
     // The Eraser is the Brush in reverse: same tip pose, hover cursor and input handling.
     val brushLike = activeTool == Tool.BRUSH || activeTool == Tool.ERASER
     // Pen-time tick of the active brush's stroke program (0 = none). A brush that sprays where it is
@@ -275,7 +277,7 @@ fun DrawingCanvas(
             // whenever Settings changes the solo model or Ink profile, and without restarting here
             // the gesture loop kept feeding the discarded one while every report read the new,
             // empty one -- "f1: no data" on every horizon (#470-#476).
-            .pointerInput(activeTool, nextFrameMs, pickingCloneSource, predictionTournament, heldTickMs, holdToShape) {
+            .pointerInput(activeTool, nextFrameMs, pickingCloneSource, predictionTournament, heldTickMs, holdToShape, holdSetting) {
                 gate.strokeActive = false
                 if (activeTool == Tool.NONE) return@pointerInput
                 val slop = viewConfiguration.touchSlop
@@ -288,7 +290,7 @@ fun DrawingCanvas(
                     var last = down.position
                     var lastPressure = down.pressure
                     val sprays = heldTickMs > 0L && brushLike && !pickingCloneSource
-                    val shapes = holdToShape && brushLike && !pickingCloneSource && !sprays
+                    val shapes = holdToShape && holdSetting.enabled && brushLike && !pickingCloneSource && !sprays
                     // Hold-to-shape: the stroke's points, where it last moved, when, and what the hold guessed.
                     val strokePts = ArrayList<Pt>()
                     strokePts.add(Pt(down.position.x, down.position.y))
@@ -324,7 +326,7 @@ fun DrawingCanvas(
                         val waiting = shapes && began && !held
                         val waitMs = when {
                             sprays -> heldTickMs
-                            waiting -> (HOLD_TO_SHAPE_MS - (lastEventAt - restSince)).coerceAtLeast(1L)
+                            waiting -> (holdMs - (lastEventAt - restSince)).coerceAtLeast(1L)
                             else -> 0L
                         }
                         val event = if (waitMs > 0L) {
@@ -371,7 +373,7 @@ fun DrawingCanvas(
                                     guessed = null
                                     holdPreview = emptyList()
                                 }
-                            } else if (!held && change.pressed && change.uptimeMillis - restSince >= HOLD_TO_SHAPE_MS) {
+                            } else if (!held && change.pressed && change.uptimeMillis - restSince >= holdMs) {
                                 hold()
                                 change.consume()
                                 continue
