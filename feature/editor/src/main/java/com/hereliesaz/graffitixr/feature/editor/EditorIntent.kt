@@ -140,6 +140,8 @@ internal sealed interface EditorIntent {
     data class UpdateDrawingGuide(val guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) : EditorIntent
     data class RemoveDrawingGuide(val id: String) : EditorIntent
     data class ToggleDrawingGuideVisible(val id: String) : EditorIntent
+    /** Opens (a state) or closes (null) the curve-copy session. */
+    data class SetCurveCopy(val state: com.hereliesaz.graffitixr.common.model.CurveCopyState?) : EditorIntent
     /** Sets the paint bucket's gradient angle in degrees, or null for a flat fill. */
     data class SetFillGradient(val angleDeg: Float?) : EditorIntent
 

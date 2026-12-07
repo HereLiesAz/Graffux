@@ -6337,6 +6337,89 @@ class EditorViewModel @Inject constructor(
 
     fun onDrawingGuideEditEnd() = saveProject()
 
+    // ── Curve copy (spec/curve-copy.md) ──
+
+    /** The brush curves drawn recently, per layer; what a copy session reads. Replaceable (see [CurveTrail]). */
+    private val curveTrail = com.hereliesaz.graffitixr.common.util.CurveTrail<StrokeCommand>()
+
+    /** The curves the last copy took, replayed by [onPasteCurves]. */
+    private var copiedCurves: List<StrokeCommand> = emptyList()
+
+    /** Opens a curve-copy session on the active layer: the curves drawn on it from now on can be copied. */
+    fun onBeginCurveCopy() {
+        val id = _uiState.value.activeLayerId ?: return
+        curveTrail.begin()
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(com.hereliesaz.graffitixr.common.model.CurveCopyState(id)))
+    }
+
+    /** Takes the curves drawn on the session's layer since it began, and says how many ("2 curves copied"). */
+    fun onCopyCurves() {
+        val session = _uiState.value.curveCopy ?: return
+        copiedCurves = curveTrail.since(session.sourceLayerId)
+        val n = copiedCurves.size
+        dispatch(EditorIntent.SetCurveCopy(session.copy(copied = n)))
+        notify(context.resources.getQuantityString(R.plurals.curve_copy_copied, n, n))
+    }
+
+    /**
+     * Replays the copied curves onto the active layer (a different plane layer than the one copied from), each as its
+     * own undo step. The curves keep their layer-space points, so on a tilted plane they land where the same
+     * strokes would have if drawn on it. Does nothing with nothing copied, the source layer, or a layer with no paint.
+     */
+    fun onPasteCurves() {
+        val state = _uiState.value
+        val session = state.curveCopy ?: return
+        val layerId = state.activeLayerId ?: return
+        if (copiedCurves.isEmpty() || layerId == session.sourceLayerId) return
+        val layer = state.layers.find { it.id == layerId } ?: return
+        if (layer.bitmap == null) return
+        for (curve in copiedCurves) replayCurve(layerId, curve)
+    }
+
+    /** Ends the session and forgets what was copied. */
+    fun onEndCurveCopy() {
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(null))
+    }
+
+    /** One copied [curve] committed on [layerId] under that layer's own transform, the way a bucket fill commits. */
+    private fun replayCurve(layerId: String, curve: StrokeCommand) {
+        invalidateResident(layerId)
+        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
+        val base = layer.bitmap ?: return
+        val command = curve.copy(
+            layerScale = layer.scale,
+            layerOffset = layer.offset,
+            layerRotationZ = layer.rotationZ,
+        )
+        layerStore.addStroke(layerId, command)
+        pushDrawNotingInk(layerId, command)
+        updateHistoryCounts()
+        maybeBakeOldStrokes(layerId)
+        launchLayerCommit(layerId) {
+            val from = publishedBitmap(layerId) ?: base
+            val target = try {
+                drawingEngine.applySingleStroke(from, command, frame = layer.frame(from.width, from.height))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    abandonFailedCommit(layerId, command, e)
+                }
+                return@launchLayerCommit
+            }
+            withContext(dispatchers.main) {
+                updateUi { s ->
+                    s.copy(layers = s.layers.map { if (it.id == layerId) it.copy(bitmap = target) else it })
+                }
+                scheduleDiskSave(layerId, target, layer.uri)
+            }
+            if (opEmitter.isActive) {
+                opEmitter.emit(Op.LayerBitmapReplace(layerId, ImageUtils.bitmapToByteArray(target)))
+            }
+        }
+    }
     /** The paint bucket's gradient: an angle in degrees (0 = left to right, 90 = top to bottom), or null for flat. */
     fun onSetFillGradient(angleDeg: Float?) = dispatch(EditorIntent.SetFillGradient(angleDeg))
 
@@ -11989,6 +12072,7 @@ class EditorViewModel @Inject constructor(
         command: StrokeCommand,
         chunkable: Boolean = false,
     ): Boolean {
+        if (command.tool == Tool.BRUSH) curveTrail.record(layerId, command)
         if (command.tool != Tool.BRUSH) inkLedger.taint(layerId)
         // The view plane this stroke's layer adopted at its start joins the stroke's undo entry.
         val plane = pendingPlaneAdoption?.takeIf { it.first == layerId }?.second

@@ -133,6 +133,14 @@ class DrawingGuidesReducerTest {
     }
 
     @Test
+    fun `curve copy session opens and closes`() {
+        val open = com.hereliesaz.graffitixr.common.model.CurveCopyState("layer", copied = 2)
+        val on = reduce(EditorUiState(), EditorIntent.SetCurveCopy(open))
+        assertEquals(open, on.curveCopy)
+        assertEquals(null, reduce(on, EditorIntent.SetCurveCopy(null)).curveCopy)
+    }
+
+    @Test
     fun `fill gradient is set as an angle in range and cleared with null`() {
         assertEquals(null, EditorUiState().fillGradientAngle)
         assertEquals(90f, reduce(EditorUiState(), EditorIntent.SetFillGradient(90f)).fillGradientAngle)

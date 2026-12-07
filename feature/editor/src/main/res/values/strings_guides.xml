@@ -41,6 +41,15 @@
     <string name="surface_guide_next">Next</string>
     <string name="surface_guide_cancel">Cancel</string>
     <string name="surface_guide_done">Done</string>
+    <plurals name="curve_copy_copied">
+        <item quantity="one">%1$d curve copied</item>
+        <item quantity="other">%1$d curves copied</item>
+    </plurals>
+    <string name="curve_copy_title">Copy curves</string>
+    <string name="curve_copy_prompt">Draw on this layer, tap Copy, pick another plane layer, tap Paste.</string>
+    <string name="curve_copy_copy">Copy</string>
+    <string name="curve_copy_paste">Paste here</string>
+    <string name="curve_copy_done">Done</string>
     <string name="focal_title">Focal length</string>
     <string name="focal_readout">%1$d mm</string>
     <string name="focal_slider">Focal length</string>
