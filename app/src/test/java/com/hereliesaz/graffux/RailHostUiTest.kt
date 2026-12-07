@@ -501,14 +501,24 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `the 3D tools rail draws nothing on a flat project and is no obstacle there`() {
+    fun `on a flat project the 3D tools rail holds only Guides, and the axis slot joins it on a 3D layer`() {
         h.layout = RailLayout.DEFAULT
         show()
-        assertEquals(0, count("rail.${RailLayout.TOOLS_3D_ID}"))
-        assertEquals(1, count("rail.tools"))
+        assertEquals(1, count("rail.${RailLayout.TOOLS_3D_ID}"))
+        assertTrue(onRail("rail.$GUIDES_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        assertFalse(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
         h.ui = h.ui.copy(layers = threeD)
         rule.waitForIdle()
-        assertEquals(1, count("rail.${RailLayout.TOOLS_3D_ID}"))
+        assertTrue(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
+    }
+
+    @Test
+    fun `the Guides button opens the panel through the view-model`() {
+        h.layout = RailLayout.DEFAULT
+        show()
+        rule.onNodeWithTag("rail.$GUIDES_RAIL_ID").performClick()
+        rule.waitForIdle()
+        assertEquals(1, h.guideToggles)
     }
 
     @Test

@@ -35,6 +35,7 @@ internal class MenuControlLabels(
     val viewPad: String,
     val shown: String,
     val hidden: String,
+    val guides: String = "",
 )
 
 @Composable
@@ -52,6 +53,7 @@ internal fun rememberMenuControlLabels(brushSize: Int, hardnessPercent: Int): Me
         viewPad = stringResource(R.string.menu_row_view_pad),
         shown = stringResource(R.string.menu_row_state_on),
         hidden = stringResource(R.string.menu_row_state_off),
+        guides = stringResource(R.string.rail_guides),
     )
 }
 
@@ -92,6 +94,7 @@ internal fun menuControlEntries(
                 id, TOOL_CATALOG.getValue(Tool.TEXT).label, GraffuxIcons.Type,
                 uiState.activeTool == Tool.TEXT, CarouselAction.PickTool(Tool.TEXT),
             )
+            RailControls.GUIDES -> row(id, labels.guides, GraffuxIcons.GridOverlay, uiState.guidePanelOpen)
             else -> null
         }
     }
@@ -151,6 +154,7 @@ internal class MenuControls(
         when (controlOf(entry)) {
             RailControls.BRUSH_SIZE -> callbacks.onToolOptions()
             RailControls.AXIS -> vm.onAxisSlotTapped()
+            RailControls.GUIDES -> vm.onToggleGuidePanel()
             RailControls.GRID ->
                 if (hasThreeDGroup(uiState.layers)) vm.onToggleSurfaceGrid() else vm.onToggleCanvasGrid()
             RailControls.VIEW -> if (hasThreeDGroup(uiState.layers)) viewPadOpen = true else vm.resetViewport()

@@ -24,7 +24,7 @@ class RailLayoutTest {
         val threeD = d.rails[1]
         assertEquals(tools.edge, threeD.edge)
         assertEquals(tools.align, threeD.align)
-        assertEquals(listOf(RailControls.AXIS, RailControls.VIEW), threeD.controls)
+        assertEquals(listOf(RailControls.AXIS, RailControls.GUIDES, RailControls.VIEW), threeD.controls)
         // Every other tool is in the drop-down, in the order it always listed them.
         assertEquals(
             listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid"),
@@ -194,7 +194,7 @@ class RailLayoutTest {
         assertEquals(listOf("start", "center", "end"), RailAlign.entries.map { it.key })
         assertEquals(
             listOf("brush.size", "tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects",
-                "view.axis", "view.grid", "view.fit"),
+                "view.axis", "view.grid", "view.fit", "tool.guides"),
             RailControls.ALL,
         )
     }

@@ -56,6 +56,7 @@ internal class RailTestHarness(initial: RailLayout = LegacyRails) {
     var brushMenus = 0
     var meshMenus = 0
     var resets = 0
+    var guideToggles = 0
 
     val registry = ChromeObstacles()
     val anchors = SideRailAnchors()
@@ -69,6 +70,7 @@ internal class RailTestHarness(initial: RailLayout = LegacyRails) {
         override fun onRedoClicked() = Unit
         override fun setBrushSize(size: Float) = Unit
         override fun setBrushFeathering(feathering: Float) = Unit
+        override fun onToggleGuidePanel() { guideToggles++ }
     }
 
     /** What MainActivity builds, minus the sheet and the menus the rails open (recorded instead). */
