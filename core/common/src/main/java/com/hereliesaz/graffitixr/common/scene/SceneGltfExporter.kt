@@ -248,7 +248,7 @@ object SceneGltfExporter {
             val up = vector(floatArrayOf(-frame.down[0], -frame.down[1], -frame.down[2]))
             val back = vector(floatArrayOf(-frame.forward[0], -frame.forward[1], -frame.forward[2]))
             val q = quaternion(right, up, back)
-            val yfov = SceneCamera.FOV_Y_DEGREES * PI.toFloat() / 180f
+            val yfov = camera.fovY * PI.toFloat() / 180f
             val near = SceneMath.nearPlane(focal) / unit
             cameras = ""","cameras":[{"type":"perspective","perspective":{"yfov":$yfov,""" +
                 """"aspectRatio":${scene.width / scene.height},"znear":$near}}]"""

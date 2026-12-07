@@ -6411,6 +6411,14 @@ class EditorViewModel @Inject constructor(
     fun onSetGuidePanelOpen(open: Boolean) = dispatch(EditorIntent.SetGuidePanelOpen(open))
     fun onToggleGuidePanel() = dispatch(EditorIntent.SetGuidePanelOpen(!_uiState.value.guidePanelOpen))
 
+    /** The Focal length control: opens or shuts the lens panel. */
+    fun onToggleFocalPanel() = dispatch(EditorIntent.SetFocalPanelOpen(!_uiState.value.focalPanelOpen))
+
+    fun onSetFocalPanelOpen(open: Boolean) = dispatch(EditorIntent.SetFocalPanelOpen(open))
+
+    /** The scene camera's lens, millimetres, shown at once; saved when the slider lets go ([onSceneCameraSettled]). */
+    fun onSetFocalMm(mm: Float) = dispatch(EditorIntent.SetFocalMm(mm))
+
     /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */
     private fun savedCanvasBackground(): Int? =
         if (projectHasBackground) _uiState.value.canvasBackground.toArgb() else null

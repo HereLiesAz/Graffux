@@ -370,6 +370,8 @@ internal object EditorReducer {
                 cy = intent.symmetry.cy.takeIf { it.isFinite() } ?: 0f,
             ),
         )
+        is EditorIntent.SetFocalPanelOpen -> state.copy(focalPanelOpen = intent.open)
+        is EditorIntent.SetFocalMm -> state.copy(sceneCamera = state.sceneCamera.withFocalMm(intent.mm))
         is EditorIntent.SetGuidePanelOpen -> state.copy(
             guidePanelOpen = intent.open,
             selectedGuideId = if (intent.open) state.selectedGuideId else null,

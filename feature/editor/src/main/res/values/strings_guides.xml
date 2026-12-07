@@ -38,6 +38,10 @@
     <string name="surface_guide_next">Next</string>
     <string name="surface_guide_cancel">Cancel</string>
     <string name="surface_guide_done">Done</string>
+    <string name="focal_title">Focal length</string>
+    <string name="focal_readout">%1$d mm</string>
+    <string name="focal_slider">Focal length</string>
+    <string name="focal_reset">Reset</string>
     <string name="guides_library_title">Saved sets</string>
     <string name="guides_save_set">Save guides as a set</string>
     <string name="guides_library_empty">No saved sets. Save these guides to reuse them in any project.</string>
