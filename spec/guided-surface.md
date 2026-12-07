@@ -1,7 +1,7 @@
 # Guided surface drawing: first, second and third surface, one step at a time
 
 Status: phase 1 is implemented (the model, the format bump, the pure rules and the guide's state machine, with no
-panel yet); everything else is design only. **Done:** the surface model's `base`, `front` and `solid` (section 6a) with
+panel yet); everything else is design only, except **rings and the Cancel / Done bar** (section 6b). **Done:** the surface model's `base`, `front` and `solid` (section 6a) with
 `SurfaceHull` labelling the root by its base, and project format **15** (the next free number when this was built: 15
 and 16 were only reserved by the puppetry and thickness designs, which take "the next free number at the time"
 when they land); `SurfaceGuide` (section 2's emptiness and availability rules, the target, the first
@@ -518,6 +518,22 @@ admitting a single closed prism when `solid` is set.
   `SurfacePayload.toProfile` (ready-made surfaces put the front as the root: unchanged, base FRONT).
 - Surface drawings chooser state (`surfaceViewsMenuOpen`) and the layer menu's Redraw items: removed (section 2).
 - Shape tools: `ShapeOps` gains a pure outline-points function per mode (no layer), used by the guide.
+
+## 6b. Rings: a volume from an outline and ovals (built)
+
+With a closed front outline the guide offers **Ring**: the next stroke is an oval drawn across the outline. `LoftRing`
+(`common/scene/RingLoft.kt`) keeps its height up the outline (the oval's vertical middle) and its depth (half the oval's
+height as drawn); the oval's width is not kept, it is the outline's width there. `RingLoft.sideOutline` turns the rings
+into the SIDE outline (a closed outline, near edge and far edge, linear between rings and held beyond the first and last),
+so the existing hull makes the solid. That outline is the SIDE draft, marked `GuideMark.LOFTED`; every ring added or
+removed lofts it again, a redrawn front keeps the rings, and the last ring removed takes the draft away. A side the user
+draws replaces the loft (the rings are forgotten) and Ring is then not offered. Cancel drops the rings with every draft.
+
+`SurfaceGuideBar` (`feature/editor`) is the bar: step and view, Draw, Ring, the rings (tap one to remove it), Back, Next,
+Cancel and Done, one polite live region over a box that takes no touch. It does not yet have the design's perspective
+choice, tool choice, reference colours, thumbnail or "Discard your drawings?" confirm; Cancel discards at once. The
+Loft rail control (`tool.loft`) opens it, on a 3D-capable project with no content, as `onOpenSurfaceGuide` already gates.
+Rings are drawn in the front view only; depth is symmetric about the outline's plane.
 
 ## 7. Re-entering and editing
 

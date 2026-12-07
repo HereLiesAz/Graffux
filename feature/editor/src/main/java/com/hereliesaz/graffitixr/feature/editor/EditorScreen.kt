@@ -828,6 +828,7 @@ fun EditorScreen(
         // The drawing guides (spec/drawing-guides.md): drawn over the paint, never taking a touch except on a handle
         // of the selected guide and on the panel, so drawing is not blocked.
         GuidesLayer(uiState, vm, Modifier.fillMaxSize())
+        SurfaceGuideBar(uiState, vm, Modifier.fillMaxSize())
 
         // 3a-bis. Lasso capture layer — traces a new selection, or moves the pixels of the current
         // one when the drag starts inside it. Raw screen coordinates, like the brush layer above,

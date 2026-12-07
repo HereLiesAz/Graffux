@@ -37,6 +37,7 @@ internal class MenuControlLabels(
     val hidden: String,
     val guides: String = "",
     val symmetry: String = "",
+    val loft: String = "",
 )
 
 @Composable
@@ -56,6 +57,7 @@ internal fun rememberMenuControlLabels(brushSize: Int, hardnessPercent: Int): Me
         hidden = stringResource(R.string.menu_row_state_off),
         guides = stringResource(R.string.rail_guides),
         symmetry = stringResource(R.string.rail_symmetry),
+        loft = stringResource(R.string.rail_loft),
     )
 }
 
@@ -98,6 +100,7 @@ internal fun menuControlEntries(
             )
             RailControls.GUIDES -> row(id, labels.guides, GraffuxIcons.GridOverlay, uiState.guidePanelOpen)
             RailControls.SYMMETRY -> row(id, labels.symmetry, GraffuxIcons.Rotate, uiState.symmetry.on)
+            RailControls.LOFT -> row(id, labels.loft, GraffuxIcons.ShapeSpiral, uiState.surfaceGuide != null)
             else -> null
         }
     }
@@ -159,6 +162,7 @@ internal class MenuControls(
             RailControls.AXIS -> vm.onAxisSlotTapped()
             RailControls.GUIDES -> vm.onToggleGuidePanel()
             RailControls.SYMMETRY -> vm.onCycleSymmetry()
+            RailControls.LOFT -> vm.onToggleSurfaceGuide()
             RailControls.GRID ->
                 if (hasThreeDGroup(uiState.layers)) vm.onToggleSurfaceGrid() else vm.onToggleCanvasGrid()
             RailControls.VIEW -> if (hasThreeDGroup(uiState.layers)) viewPadOpen = true else vm.resetViewport()
