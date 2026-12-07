@@ -61,7 +61,17 @@ class MenuSectionsTest {
 
     @Test
     fun `Render, Depth of field and Focal length are Tools rows on a 3D document`() {
-        val keys = keysOf("group.TOOLS", sections(threeD))
+        val group = EditorUiState(
+            layers = listOf(
+                Layer(
+                    "g", "G", type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP,
+                    surface = com.hereliesaz.graffitixr.common.scene.SurfaceProfile(listOf(0f, 800f, 0f, 600f, 800f, 0f)),
+                ),
+                Layer("a", "A", parentId = "g"),
+            ),
+            activeLayerId = "a",
+        )
+        val keys = keysOf("group.TOOLS", sections(group))
         assertTrue("ctl.tool.render" in keys)
         assertTrue("ctl.tool.dof" in keys)
         assertTrue("ctl.tool.focal" in keys)
