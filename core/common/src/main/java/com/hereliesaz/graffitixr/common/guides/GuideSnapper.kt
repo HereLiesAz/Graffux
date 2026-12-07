@@ -25,7 +25,8 @@ class GuideSnapper(
     private val releaseRadius: Float = captureRadius * RELEASE_FACTOR,
     private val decideDistance: Float = captureRadius,
 ) {
-    private val curves: List<DrawingGuide> = guides.filter { it.visible && it.type?.constrains == GuideKind.Constraint.CURVE }
+    private val curves: List<DrawingGuide> =
+        guides.filter { it.visible && it.type?.constrains == GuideKind.Constraint.CURVE }
     private val ambient: DrawingGuide? =
         guides.firstOrNull { it.visible && it.type?.constrains == GuideKind.Constraint.DIRECTIONS }
 

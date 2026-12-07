@@ -66,5 +66,7 @@ object GuideEdit {
 
     /** The index of the handle of [g] nearest [at] and within [radius], or null. */
     fun hitHandle(g: DrawingGuide, at: GuidePoint, radius: Float): Int? =
-        handles(g).withIndex().filter { it.value.distanceTo(at) <= radius }.minByOrNull { it.value.distanceTo(at) }?.index
+        handles(g).withIndex()
+            .filter { it.value.distanceTo(at) <= radius }
+            .minByOrNull { it.value.distanceTo(at) }?.index
 }

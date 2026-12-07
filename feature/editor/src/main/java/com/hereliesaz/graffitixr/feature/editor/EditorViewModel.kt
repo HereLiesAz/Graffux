@@ -6297,7 +6297,7 @@ class EditorViewModel @Inject constructor(
         saveProject()
     }
 
-    // ── Drawing guides (spec/drawing-guides.md) ──────────────────────────────────────────────
+    // ── Drawing guides (spec/drawing-guides.md) ─────────────────────────────────────────
 
     /**
      * Adds a guide of [kind] in the middle of what the user is looking at (the canvas centre, through the view's

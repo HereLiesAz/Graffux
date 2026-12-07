@@ -95,8 +95,8 @@ data class Rail(
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is two rails on the hand-away side at the top: [TOOLS_ID] holding the brush size, and under it
- * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides and Fit / View). A layout the user has stored is never rewritten to
- * match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
+ * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides and Fit / View). A layout the user has stored is never
+ * rewritten to match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
  */
 @Suppress("TooManyFunctions")
 data class RailLayout(val rails: List<Rail>) {

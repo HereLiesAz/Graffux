@@ -19,12 +19,16 @@ import com.hereliesaz.graffitixr.common.model.EditorUiState
 internal class GuideStroke {
     private var snapper: GuideSnapper? = null
 
-    /** The first sample of a stroke, under the camera and guides of [state], with a capture radius of [captureRadiusPx]. */
+    /**
+     * The first sample of a stroke, under the camera and guides of [state], with a capture radius of [captureRadiusPx].
+     */
     fun start(state: EditorUiState, sample: BrushSample, captureRadiusPx: Float): BrushSample {
         snapper = null
         if (!state.guideSnap || !state.sceneCamera.isDefault || state.drawingGuides.none { it.visible }) return sample
         val guides = state.drawingGuides.map {
-            GuideOps.toScreen(it, state.viewportOffset.x, state.viewportOffset.y, state.viewportZoom, state.viewportRotation)
+            GuideOps.toScreen(
+                it, state.viewportOffset.x, state.viewportOffset.y, state.viewportZoom, state.viewportRotation,
+            )
         }
         val s = GuideSnapper(guides, captureRadiusPx)
         snapper = s
