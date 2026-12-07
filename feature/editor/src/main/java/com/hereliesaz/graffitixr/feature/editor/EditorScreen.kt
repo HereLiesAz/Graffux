@@ -744,6 +744,7 @@ fun EditorScreen(
                 )
             }
             val guideStroke = remember { GuideStroke() }
+            val symmetryReplay = remember { SymmetryReplay() }
             val density = LocalDensity.current
             DrawingCanvas(
                 activeTool = uiState.activeTool,
@@ -767,20 +768,32 @@ fun EditorScreen(
                     // The drawing guides pull the raw screen point first (spec/drawing-guides.md); everything
                     // after this, the plane mapping included, sees the pulled point.
                     val pulled = guideStroke.start(vm.uiState.value, sample, with(density) { GUIDE_CAPTURE_DP.dp.toPx() })
+                    symmetryReplay.start(vm.uiState.value, pulled)
                     if (strokeOnHull.value) viewFeed.onStart(pulled) else strokeFeed.onStart(pulled)
                 },
                 onStrokePoint = { sample ->
                     val pulled = guideStroke.move(sample)
+                    symmetryReplay.add(pulled)
                     if (strokeOnHull.value) viewFeed.onPoint(pulled) else strokeFeed.onPoint(pulled)
                 },
                 onStrokeEnd = {
                     if (strokeOnHull.value) viewFeed.onEnd() else strokeFeed.onEnd()
                     guideStroke.end()
+                    // Symmetry: each repeat is painted after the original, a stroke of its own (its own undo step).
+                    for (copy in symmetryReplay.copies()) {
+                        if (strokeOnHull.value) viewFeed.onStart(copy.first()) else strokeFeed.onStart(copy.first())
+                        for (i in 1 until copy.size) {
+                            if (strokeOnHull.value) viewFeed.onPoint(copy[i]) else strokeFeed.onPoint(copy[i])
+                        }
+                        if (strokeOnHull.value) viewFeed.onEnd() else strokeFeed.onEnd()
+                    }
+                    symmetryReplay.clear()
                     strokePlane.value = null
                 },
                 onStrokeCancel = {
                     if (strokeOnHull.value) viewFeed.onCancel() else strokeFeed.onCancel()
                     guideStroke.end()
+                    symmetryReplay.clear()
                     strokePlane.value = null
                 },
                 onFillTap = { offset, size ->

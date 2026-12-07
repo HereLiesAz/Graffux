@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.guides.SymmetryMode
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -79,6 +81,7 @@ internal fun GuidesLayer(state: EditorUiState, vm: EditorViewModel, modifier: Mo
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().testTag("guides.canvas")) {
             for (g in screenGuides) if (g.visible) drawGuide(g, selected = g.id == state.selectedGuideId)
+            drawSymmetry(state)
         }
         if (state.guidePanelOpen) {
             val selected = screenGuides.firstOrNull { it.id == state.selectedGuideId }
@@ -136,6 +139,30 @@ private fun DrawScope.drawGuide(g: DrawingGuide, selected: Boolean) {
 }
 
 private const val MAX_ISO_LINES = 40
+
+/** The symmetry's axes (spec/drawing-guides.md, "Symmetry"): dashed, through the centre, following the view's rotation. */
+private fun DrawScope.drawSymmetry(state: EditorUiState) {
+    val s = state.symmetry
+    if (!s.on) return
+    val c = CanvasHitTest.worldToScreen(Offset(s.cx, s.cy), state.viewportOffset, state.viewportZoom, state.viewportRotation)
+    val ink = Color.White.copy(alpha = INK_ALPHA)
+    val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
+    val reach = hypot(size.width, size.height) * 2f
+    fun axis(deg: Float, both: Boolean = true) {
+        val d = GuideGeometry.unit(deg)
+        val a = if (both) Offset(c.x - d.x * reach, c.y - d.y * reach) else c
+        drawLine(ink, a, Offset(c.x + d.x * reach, c.y + d.y * reach), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
+    }
+    val rot = state.viewportRotation
+    when (s.mode) {
+        SymmetryMode.MIRROR_VERTICAL -> axis(90f + rot)
+        SymmetryMode.MIRROR_HORIZONTAL -> axis(rot)
+        SymmetryMode.QUADRANT -> { axis(90f + rot); axis(rot) }
+        SymmetryMode.RADIAL -> for (k in 0 until s.radialCount) axis(rot + 360f * k / s.radialCount, both = false)
+        SymmetryMode.OFF -> Unit
+    }
+    drawCircle(ink, 4.dp.toPx(), c)
+}
 
 /** The draggable handles of [selected] (a screen-space guide). Each is a 48dp box that alone takes touches. */
 @Suppress("FunctionNaming")

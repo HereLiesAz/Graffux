@@ -6338,6 +6338,26 @@ class EditorViewModel @Inject constructor(
 
     fun onSelectDrawingGuide(id: String?) = dispatch(EditorIntent.SelectDrawingGuide(id))
     fun onSetGuideSnap(on: Boolean) = dispatch(EditorIntent.SetGuideSnap(on))
+
+    /**
+     * The Symmetry control: steps off -> vertical -> horizontal -> quadrant -> radial -> off. Turning it on from off
+     * puts the centre in the middle of what the user is looking at (the view centre, through the view's inverse map).
+     */
+    fun onCycleSymmetry() {
+        val st = _uiState.value
+        val next = st.symmetry.mode.next()
+        val centre = if (st.symmetry.mode == com.hereliesaz.graffitixr.common.guides.SymmetryMode.OFF &&
+            st.canvasSize.width > 0 && st.canvasSize.height > 0
+        ) {
+            CanvasHitTest.screenToWorld(
+                Offset(st.canvasSize.width / 2f, st.canvasSize.height / 2f),
+                st.viewportOffset, st.viewportZoom, st.viewportRotation,
+            )
+        } else {
+            Offset(st.symmetry.cx, st.symmetry.cy)
+        }
+        dispatch(EditorIntent.SetSymmetry(st.symmetry.copy(mode = next, cx = centre.x, cy = centre.y)))
+    }
     fun onSetGuidePanelOpen(open: Boolean) = dispatch(EditorIntent.SetGuidePanelOpen(open))
     fun onToggleGuidePanel() = dispatch(EditorIntent.SetGuidePanelOpen(!_uiState.value.guidePanelOpen))
 

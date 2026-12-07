@@ -352,6 +352,16 @@ internal object EditorReducer {
         is EditorIntent.ToggleDrawingGuideVisible ->
             state.copy(drawingGuides = GuideOps.toggleVisible(state.drawingGuides, intent.id))
         is EditorIntent.SetGuideSnap -> state.copy(guideSnap = intent.on)
+        is EditorIntent.SetSymmetry -> state.copy(
+            symmetry = intent.symmetry.copy(
+                radialCount = intent.symmetry.radialCount.coerceIn(
+                    com.hereliesaz.graffitixr.common.guides.SymmetrySettings.MIN_RADIAL,
+                    com.hereliesaz.graffitixr.common.guides.SymmetrySettings.MAX_RADIAL,
+                ),
+                cx = intent.symmetry.cx.takeIf { it.isFinite() } ?: 0f,
+                cy = intent.symmetry.cy.takeIf { it.isFinite() } ?: 0f,
+            ),
+        )
         is EditorIntent.SetGuidePanelOpen -> state.copy(
             guidePanelOpen = intent.open,
             selectedGuideId = if (intent.open) state.selectedGuideId else null,

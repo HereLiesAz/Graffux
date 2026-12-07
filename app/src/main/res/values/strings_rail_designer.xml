@@ -51,4 +51,13 @@
     <string name="rail_designer_control_guides">Drawing guides</string>
     <string name="rail_designer_note_guides">Axis, ellipse, ruler, perspective and isometric guides that pull strokes onto them.</string>
     <string name="rail_guides">Drawing guides</string>
+    <string name="rail_designer_control_symmetry">Symmetry</string>
+    <string name="rail_designer_note_symmetry">Tap to step: vertical, horizontal, quadrant, radial, off.</string>
+    <string name="rail_symmetry">Symmetry</string>
+    <string name="rail_symmetry_label">Symmetry: %1$s</string>
+    <string name="symmetry_off">off</string>
+    <string name="symmetry_vertical">vertical mirror</string>
+    <string name="symmetry_horizontal">horizontal mirror</string>
+    <string name="symmetry_quadrant">four-way mirror</string>
+    <string name="symmetry_radial">radial</string>
 </resources>

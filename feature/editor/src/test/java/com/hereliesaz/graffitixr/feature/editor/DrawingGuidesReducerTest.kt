@@ -92,4 +92,37 @@ class DrawingGuidesReducerTest {
         val out = GuideStroke().start(state, sample(215f, 40f), 24f)
         assertEquals(210f, out.x, 1e-3f)
     }
+
+    @Test
+    fun `symmetry is set with its count clamped and a bad centre zeroed`() {
+        val on = com.hereliesaz.graffitixr.common.guides.SymmetrySettings(
+            mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.RADIAL, radialCount = 99, cx = Float.NaN, cy = 5f,
+        )
+        val s = reduce(EditorUiState(), EditorIntent.SetSymmetry(on)).symmetry
+        assertEquals(com.hereliesaz.graffitixr.common.guides.SymmetrySettings.MAX_RADIAL, s.radialCount)
+        assertEquals(0f, s.cx, 0f)
+        assertEquals(5f, s.cy, 0f)
+        assertTrue(s.on)
+    }
+
+    @Test
+    fun `symmetry replay records nothing when off and mirrors a stroke across the vertical axis when on`() {
+        val replay = SymmetryReplay()
+        val a = sample(10f, 20f)
+        replay.start(EditorUiState(), a)
+        replay.add(sample(30f, 40f))
+        assertTrue(replay.copies().isEmpty())
+        val st = EditorUiState(
+            symmetry = com.hereliesaz.graffitixr.common.guides.SymmetrySettings(
+                mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.MIRROR_VERTICAL,
+            ),
+        )
+        replay.start(st, a)
+        replay.add(sample(30f, 40f))
+        val copies = replay.copies()
+        assertEquals(1, copies.size)
+        assertEquals(-10f, copies[0][0].x, 1e-3f)
+        assertEquals(20f, copies[0][0].y, 1e-3f)
+        assertEquals(-30f, copies[0][1].x, 1e-3f)
+    }
 }
