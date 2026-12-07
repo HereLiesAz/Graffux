@@ -318,6 +318,8 @@ class ProjectManager @Inject constructor(
      * [TextLayerParams.align]) gives every text layer auto width and centre alignment, as it was
      * always drawn ([migrateTextToBox]); its bitmap and frame are left as saved.
      * 16 -> 17 (infinite workspace): the legacy document size becomes an explicit [ExportRegion].
+     * 17 -> 18 (per-axis plane scale) and 18 -> 19 (drawing guides, [GraffitiProject.guides]) add only optional
+     * fields, so they record the version and change nothing else.
      * Never lowers a newer version.
      */
     internal fun migrateFormat(project: GraffitiProject, fromVersion: Int): GraffitiProject {
@@ -356,6 +358,7 @@ class ProjectManager @Inject constructor(
             version = FORMAT_INFINITE
         }
         if (version < FORMAT_PER_AXIS_SCALE) version = FORMAT_PER_AXIS_SCALE
+        if (version < FORMAT_GUIDES) version = FORMAT_GUIDES
         // The hand-placed rotation point (format 13) is retired: dropped on load, so no save, rename or import
         // path that copies this project can carry it forward.
         return migrated.copy(orbitPivot = null, formatVersion = maxOf(version, CURRENT_FORMAT_VERSION))
@@ -909,3 +912,6 @@ private const val FORMAT_INFINITE = 17
 
 /** 17 -> 18: `OverlayLayer.scaleX` and `.scaleY` (per-axis plane scale); the step only records the version. */
 private const val FORMAT_PER_AXIS_SCALE = 18
+
+/** 18 -> 19: [GraffitiProject.guides], the drawing guides; the step only records the version. */
+private const val FORMAT_GUIDES = 19

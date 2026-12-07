@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** The project.json format version this build writes; see [GraffitiProject.formatVersion]. */
-const val CURRENT_FORMAT_VERSION = 18
+const val CURRENT_FORMAT_VERSION = 19
 
 /**
  * True when [formatVersion] is newer than this build writes. Such a project is opened read-only:
@@ -94,6 +94,9 @@ data class GraffitiProject(
      *   version 17 layer has neither, which is a uniform scale, so the step only records the version. The bump is what
      *   protects a stretched layer: a build that predates the fields drops them on save, so it opens a version 18
      *   project read-only ([isNewerFormat]) instead of flattening the stretch.
+     * - 19: [guides], the drawing guides (spec/drawing-guides.md). A version 18 file has none, which is no guides, so
+     *   the step only records the version. The bump is what protects the guides: a build that predates the field
+     *   drops it on save, so it opens a version 19 project read-only instead of losing them.
      */
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
     val id: String = UUID.randomUUID().toString(),
@@ -206,4 +209,8 @@ data class GraffitiProject(
     // pixel; the canvas and the export draw them through this.
     val documentCrop: com.hereliesaz.graffitixr.common.photo.DocumentCrop =
         com.hereliesaz.graffitixr.common.photo.DocumentCrop(),
+
+    // The drawing guides (format 19): axis lines, ellipses, rulers, perspective and isometric, in world space.
+    // Absent = none. Read through GuideOps.sanitized by the editor.
+    val guides: List<com.hereliesaz.graffitixr.common.guides.DrawingGuide> = emptyList(),
 )

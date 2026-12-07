@@ -802,6 +802,15 @@ data class EditorUiState(
     val canvasBackground: Color = DEFAULT_CANVAS_BACKGROUND,
     // The only bounded size: the part of the infinite workspace an export renders (spec/infinite-workspace.md).
     val exportRegion: ExportRegion = ExportRegion.DEFAULT,
+    // The drawing guides (spec/drawing-guides.md): the project's axis lines, ellipses, rulers, perspective and
+    // isometric guides, in world space. Saved with the project (format 19). Not the layer-alignment snap lines.
+    val drawingGuides: List<com.hereliesaz.graffitixr.common.guides.DrawingGuide> = emptyList(),
+    // Whether strokes are pulled onto the drawing guides. A session setting, on by default: a guide that does not
+    // pull is only a picture of one, and the panel's switch turns it off.
+    val guideSnap: Boolean = true,
+    // The Guides panel (the 3D rail's Guides control) is open, and the guide whose handles are showing.
+    val guidePanelOpen: Boolean = false,
+    val selectedGuideId: String? = null,
     // The project's canvas surface (SubstratePreset.id in core/engine): the tooth every stamp brush
     // with a non-zero substrate response deposits against. "smooth" is the historical, tooth-free path.
     val canvasSubstrateId: String = "smooth",
