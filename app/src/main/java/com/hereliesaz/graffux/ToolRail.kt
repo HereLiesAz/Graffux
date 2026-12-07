@@ -113,6 +113,10 @@ internal interface ToolRailActions {
     fun toggleSceneDof() = Unit
     /** The Focal length control: opens or shuts the lens panel. */
     fun onToggleFocalPanel() = Unit
+    /** The Gradient control: turns the gradient fill on (to the default angle) or off. */
+    fun onToggleFillGradient() = Unit
+    /** The Curve copy control: opens a copy session on the active layer, or ends the open one. */
+    fun onToggleCurveCopy() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -140,6 +144,8 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun toggleSceneRender() = this@toolRailActions.toggleSceneRender()
     override fun toggleSceneDof() = this@toolRailActions.toggleSceneDof()
     override fun onToggleFocalPanel() = this@toolRailActions.onToggleFocalPanel()
+    override fun onToggleFillGradient() = this@toolRailActions.onToggleFillGradient()
+    override fun onToggleCurveCopy() = this@toolRailActions.onToggleCurveCopy()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -375,6 +381,18 @@ internal fun ToolRail(
                 testTag = "rail.$FOCAL_RAIL_ID",
                 onClick = { vm.onToggleFocalPanel() },
             ) { RailGlyph(GraffuxIcons.ZoomFit, active = uiState.focalPanelOpen) }
+            RailControls.GRADIENT -> RailButton(
+                label = stringResource(R.string.rail_gradient),
+                light = RailLight(active = uiState.fillGradientAngle != null),
+                testTag = "rail.$GRADIENT_RAIL_ID",
+                onClick = { vm.onToggleFillGradient() },
+            ) { RailGlyph(GraffuxIcons.Gradient, active = uiState.fillGradientAngle != null) }
+            RailControls.CURVE_COPY -> RailButton(
+                label = stringResource(R.string.rail_curve_copy),
+                light = RailLight(active = uiState.curveCopy != null),
+                testTag = "rail.$CURVE_COPY_RAIL_ID",
+                onClick = { vm.onToggleCurveCopy() },
+            ) { RailGlyph(GraffuxIcons.Layers, active = uiState.curveCopy != null) }
             RailControls.LOFT -> RailButton(
                 label = stringResource(R.string.rail_loft),
                 light = RailLight(active = uiState.surfaceGuide != null),
@@ -541,6 +559,12 @@ internal const val DOF_RAIL_ID = "tool.dof"
 
 /** The Focal length button's rail id: `rail.tool.focal`. */
 internal const val FOCAL_RAIL_ID = "tool.focal"
+
+/** The Gradient button's rail id: `rail.tool.gradient`. */
+internal const val GRADIENT_RAIL_ID = "tool.gradient"
+
+/** The Curve copy button's rail id: `rail.tool.curvecopy`. */
+internal const val CURVE_COPY_RAIL_ID = "tool.curvecopy"
 
 /** The string naming a symmetry mode, for the button's description and the menu row. */
 @androidx.annotation.StringRes

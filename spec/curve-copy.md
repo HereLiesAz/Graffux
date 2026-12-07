@@ -19,3 +19,8 @@ Strokes are pixels once committed, so there is no per-layer curve list to select
 - No format change: the session is not saved.
 
 `CurveCopyBar` is the bar. The rail/menu entry that calls `onBeginCurveCopy` follows once the open rail PRs have landed.
+
+## Control
+
+The Curve copy control (`tool.curvecopy`) opens a copy session on the active layer, or ends the open one. It is on the
+3D tools rail by default and draws only with a 3D group.

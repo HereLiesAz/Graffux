@@ -66,10 +66,10 @@ JUnit; Compose / app / editor tests are written but not run.
 - [x] 5. Guide library: save / reuse (13).
 - [x] 6. Guide joystick (12).
 - [x] 7. Focal length control + mm readout (10b, 19).
-- [~] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the rail entry follows once the rail PRs land.
+- [x] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the Curve copy control is on the 3D rail and in the menu.
 - [~] 9. Revolve guide: `SurfaceRevolve` (lathe, torus outer disc) done and tested; the draw-profile-then-axis gesture follows (spec/revolve-guide.md).
 - [x] 10. Built-in primitive shapes (cube, cone, sphere, torus) in the surface picker.
-- [~] 11. Gradient fill (engine, state and intent done; a control to turn it on follows once the rail PRs land): unverified; first check whether an existing fill tool covers it, build only the gap.
+- [x] 11. Gradient fill (engine, state, intent and the Gradient menu/rail control done): unverified; first check whether an existing fill tool covers it, build only the gap.
 - [x] Render and DOF toggles (`toggleSceneRender()` / `toggleSceneDof()`, `uiState.sceneRender.enabled` / `sceneDof.enabled`;
   PR #970, #972): added to the 3D rail once those merge. No-ops on flat documents.
 - Joystick (6) and curve copy (8) are confirmed by more videos.

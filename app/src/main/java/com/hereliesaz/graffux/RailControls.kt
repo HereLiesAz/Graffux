@@ -43,7 +43,7 @@ internal fun RailControlContext.shows(id: String, combined: Boolean = false): Bo
     RailControls.GRID -> combined || !active3D
     RailControls.VIEW -> hasThreeDGroup || viewMoved
     // The render pass and depth of field act on the 3D scene: drawn once the project has a 3D group.
-    RailControls.RENDER, RailControls.DOF, RailControls.FOCAL -> combined || hasThreeDGroup
+    RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.CURVE_COPY -> combined || hasThreeDGroup
     else -> true
 }
 

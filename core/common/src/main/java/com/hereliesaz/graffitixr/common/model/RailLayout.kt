@@ -88,11 +88,17 @@ object RailControls {
     /** Focal length: the 3D camera's lens in millimetres. Needs a 3D group. */
     const val FOCAL = "tool.focal"
 
+    /** Gradient fill: the paint bucket ramps the region from the brush colour to the second colour. */
+    const val GRADIENT = "tool.gradient"
+
+    /** Curve copy: copy the curves just drawn on one plane and paste them onto another. Needs a 3D group. */
+    const val CURVE_COPY = "tool.curvecopy"
+
     /** Every control, in the order the menu lists the ones no rail holds. */
     val ALL: List<String> =
         listOf(
             BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW,
-            GUIDES, SYMMETRY, LOFT, RENDER, DOF, FOCAL,
+            GUIDES, SYMMETRY, LOFT, RENDER, DOF, FOCAL, GRADIENT, CURVE_COPY,
         )
 
     fun isKnown(id: String): Boolean = id in ALL
@@ -227,7 +233,7 @@ data class RailLayout(val rails: List<Rail>) {
         val TOOLS_3D_CONTROLS: List<String> =
             listOf(
                 RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
-                RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
+                RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.CURVE_COPY, RailControls.VIEW,
             )
 
         /**
