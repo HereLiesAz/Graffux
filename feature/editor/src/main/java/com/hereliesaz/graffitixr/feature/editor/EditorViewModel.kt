@@ -7691,6 +7691,19 @@ class EditorViewModel @Inject constructor(
     @androidx.annotation.VisibleForTesting
     internal fun setSceneCameraForTest(camera: SceneCamera) = updateUi { it.copy(sceneCamera = camera) }
 
+    /**
+     * The 3D rail's Render toggle (spec/3d-render-pass.md): the depth pass lights the scene, toons it
+     * and casts a ground shadow, in the canvas and in an export. A view setting: not saved, not undoable.
+     */
+    fun toggleSceneRender() = setSceneRender(_uiState.value.sceneRender.let { it.copy(enabled = !it.enabled) })
+
+    /** Replaces the render pass's settings (light direction, ambient, toon bands, shadow); out-of-range values are clamped. */
+    fun setSceneRender(settings: com.hereliesaz.graffitixr.common.scene.RenderSettings) {
+        val clean = settings.sanitized()
+        exportManager.sceneRender = clean
+        updateUi { it.copy(sceneRender = clean) }
+    }
+
     /** A commit of [command] on [layerId] that failed, as the GPU-less JVM cannot make one arrive when asked. */
     @androidx.annotation.VisibleForTesting
     internal fun failCommitForTest(layerId: String, command: StrokeCommand) =

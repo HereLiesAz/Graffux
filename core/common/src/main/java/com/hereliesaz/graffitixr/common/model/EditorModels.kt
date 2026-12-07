@@ -837,6 +837,10 @@ data class EditorUiState(
     // scene onto the canvas exactly as the 2D canvas draws. View state, not history.
     val sceneCamera: com.hereliesaz.graffitixr.common.scene.SceneCamera =
         com.hereliesaz.graffitixr.common.scene.SceneCamera(),
+    // The 3D view's render pass: lighting, ground shadow, toon (spec/3d-render-pass.md). Off by default;
+    // a view setting like the camera, never saved with the project.
+    val sceneRender: com.hereliesaz.graffitixr.common.scene.RenderSettings =
+        com.hereliesaz.graffitixr.common.scene.RenderSettings(),
     // A paint stroke on a 3D model layer in progress (its texture being painted), or null.
     // Transient, like the live 2D stroke; the depth pass draws it in place of the saved texture.
     val modelDraft: com.hereliesaz.graffitixr.common.scene.ModelDraft? = null,
