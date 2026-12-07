@@ -102,6 +102,7 @@ internal fun railControlName(id: String): Int = when (id) {
     RailControls.AXIS -> R.string.rail_designer_control_axis
     RailControls.GRID -> R.string.rail_designer_control_grid
     RailControls.VIEW -> R.string.rail_designer_control_view
+    RailControls.GUIDES -> R.string.rail_designer_control_guides
     else -> error("no name for control $id")
 }
 
@@ -110,6 +111,7 @@ private fun railControlNote(id: String): Int? = when (id) {
     RailControls.AXIS -> R.string.rail_designer_note_axis
     RailControls.GRID -> R.string.rail_designer_note_grid
     RailControls.VIEW -> R.string.rail_designer_note_view
+    RailControls.GUIDES -> R.string.rail_designer_note_guides
     RailControls.BRUSH_SIZE -> R.string.rail_designer_note_brush_size
     else -> null
 }

@@ -7,6 +7,7 @@ import com.hereliesaz.graffitixr.common.model.isContainer
 import com.hereliesaz.graffitixr.common.model.isSurfaceViewImage
 import com.hereliesaz.graffitixr.common.model.withLayerProps
 import com.hereliesaz.graffitixr.common.azphalt.SubstratePreset
+import com.hereliesaz.graffitixr.common.guides.GuideOps
 import com.hereliesaz.graffitixr.common.model.ColorStyle
 import com.hereliesaz.graffitixr.common.model.ComponentOps
 import com.hereliesaz.graffitixr.common.model.EditorPanel
@@ -330,6 +331,34 @@ internal object EditorReducer {
             canvasSubstrateId = SubstratePreset.fromId(intent.substrateId).id,
         )
         is EditorIntent.SetExportRegion -> state.copy(exportRegion = intent.region)
+        // Drawing guides (spec/drawing-guides.md). The list rules are GuideOps's, tested in core/common.
+        is EditorIntent.SetDrawingGuides -> state.copy(
+            drawingGuides = GuideOps.sanitized(intent.guides),
+            selectedGuideId = null,
+        )
+        is EditorIntent.AddDrawingGuide -> {
+            val next = GuideOps.add(state.drawingGuides, intent.guide)
+            state.copy(
+                drawingGuides = next,
+                selectedGuideId = if (next.any { it.id == intent.guide.id }) intent.guide.id else state.selectedGuideId,
+            )
+        }
+        is EditorIntent.UpdateDrawingGuide ->
+            state.copy(drawingGuides = GuideOps.update(state.drawingGuides, intent.guide))
+        is EditorIntent.RemoveDrawingGuide -> state.copy(
+            drawingGuides = GuideOps.remove(state.drawingGuides, intent.id),
+            selectedGuideId = state.selectedGuideId.takeUnless { it == intent.id },
+        )
+        is EditorIntent.ToggleDrawingGuideVisible ->
+            state.copy(drawingGuides = GuideOps.toggleVisible(state.drawingGuides, intent.id))
+        is EditorIntent.SetGuideSnap -> state.copy(guideSnap = intent.on)
+        is EditorIntent.SetGuidePanelOpen -> state.copy(
+            guidePanelOpen = intent.open,
+            selectedGuideId = if (intent.open) state.selectedGuideId else null,
+        )
+        is EditorIntent.SelectDrawingGuide -> state.copy(
+            selectedGuideId = intent.id?.takeIf { id -> state.drawingGuides.any { it.id == id } },
+        )
         is EditorIntent.SetViewport -> state.copy(
             viewportOffset = intent.offset,
             viewportZoom = intent.zoom.coerceInFinite(0.1f, 10f, state.viewportZoom),

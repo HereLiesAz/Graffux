@@ -743,6 +743,8 @@ fun EditorScreen(
                     joinOk = { x, y -> viewJoinOk.value(x, y) },
                 )
             }
+            val guideStroke = remember { GuideStroke() }
+            val density = LocalDensity.current
             DrawingCanvas(
                 activeTool = uiState.activeTool,
                 brushSize = uiState.effectiveScreenBrushSize(),
@@ -762,17 +764,24 @@ fun EditorScreen(
                     strokeSize.value = size
                     strokeOnHull.value = (strokePlane.value ?: activePlane).onHull &&
                         uiState.activeTool in HULL_STROKE_TOOLS
-                    if (strokeOnHull.value) viewFeed.onStart(sample) else strokeFeed.onStart(sample)
+                    // The drawing guides pull the raw screen point first (spec/drawing-guides.md); everything
+                    // after this, the plane mapping included, sees the pulled point.
+                    val capturePx = with(density) { GUIDE_CAPTURE_DP.dp.toPx() }
+                    val pulled = guideStroke.start(vm.uiState.value, sample, capturePx)
+                    if (strokeOnHull.value) viewFeed.onStart(pulled) else strokeFeed.onStart(pulled)
                 },
                 onStrokePoint = { sample ->
-                    if (strokeOnHull.value) viewFeed.onPoint(sample) else strokeFeed.onPoint(sample)
+                    val pulled = guideStroke.move(sample)
+                    if (strokeOnHull.value) viewFeed.onPoint(pulled) else strokeFeed.onPoint(pulled)
                 },
                 onStrokeEnd = {
                     if (strokeOnHull.value) viewFeed.onEnd() else strokeFeed.onEnd()
+                    guideStroke.end()
                     strokePlane.value = null
                 },
                 onStrokeCancel = {
                     if (strokeOnHull.value) viewFeed.onCancel() else strokeFeed.onCancel()
+                    guideStroke.end()
                     strokePlane.value = null
                 },
                 onFillTap = { offset, size ->
@@ -802,6 +811,10 @@ fun EditorScreen(
                 onRawMotionEvent = { strokeRecorder?.onMotionEvent(it) },
             )
         }
+
+        // The drawing guides (spec/drawing-guides.md): drawn over the paint, never taking a touch except on a handle
+        // of the selected guide and on the panel, so drawing is not blocked.
+        GuidesLayer(uiState, vm, Modifier.fillMaxSize())
 
         // 3a-bis. Lasso capture layer — traces a new selection, or moves the pixels of the current
         // one when the drag starts inside it. Raw screen coordinates, like the brush layer above,
@@ -2102,3 +2115,6 @@ private fun SnapPlaneHighlight(
 
 /** The tools whose strokes are painted per view image on a multi-view surface. */
 private val HULL_STROKE_TOOLS = setOf(Tool.BRUSH, Tool.ERASER, Tool.CLONE)
+
+/** How near a guide a stroke must start, in dp, to be captured by it. */
+private const val GUIDE_CAPTURE_DP = 24

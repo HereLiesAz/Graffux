@@ -22,8 +22,10 @@ The user decides what goes on which rails, where they sit and how many. Reach it
 
 `RailLayout.TOOLS_3D_ID` (`tools3d`): same edge and place as `tools`, so by the stacking rule below it sits directly
 under the brush-size chip, in both hands. Its controls are `RailLayout.TOOLS_3D_CONTROLS` (the axis slot and Fit / View
-today; the drawing guides, symmetry and focal length are added as they ship). Each keeps its own condition, so a flat
-project shows no 3D rail at all: it draws nothing and registers no chrome obstacle until a control on it applies. It is
+today the axis slot, Guides and Fit / View; symmetry and focal length are added as they ship). Each keeps its own
+condition (the axis slot only on a 3D layer, Fit / View in a 3D group or once the view moves); Guides applies on any
+layer, so the rail is always there with at least the Guides button. A rail whose controls all do not apply draws nothing
+and registers no chrome obstacle. It is
 an ordinary rail: the designer can move, reorder, empty or remove it, and its controls fall back to the menu.
 
 ## Encoding

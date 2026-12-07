@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guides_title">Drawing guides</string>
+    <string name="guides_snap">Strokes follow guides</string>
+    <string name="guides_add_axis">Axis</string>
+    <string name="guides_add_ellipse">Ellipse</string>
+    <string name="guides_add_ruler">Ruler</string>
+    <string name="guides_add_persp1">1-point</string>
+    <string name="guides_add_persp2">2-point</string>
+    <string name="guides_add_iso">Isometric</string>
+    <string name="guides_name_axis">Axis %1$d</string>
+    <string name="guides_name_ellipse">Ellipse %1$d</string>
+    <string name="guides_name_ruler">Ruler %1$d</string>
+    <string name="guides_name_persp1">1-point perspective %1$d</string>
+    <string name="guides_name_persp2">2-point perspective %1$d</string>
+    <string name="guides_name_iso">Isometric %1$d</string>
+    <string name="guides_name_unknown">Guide %1$d</string>
+    <string name="guides_show">Show</string>
+    <string name="guides_hide">Hide</string>
+    <string name="guides_delete">Delete</string>
+    <string name="guides_empty">No guides. Add one above, then drag its handles.</string>
+    <string name="guides_handle">Guide handle %1$d</string>
+    <string name="guides_close">Close</string>
+</resources>

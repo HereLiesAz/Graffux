@@ -48,4 +48,7 @@
     <string name="rail_designer_note_grid">Shows with a flat layer. 3D layers: the top bar.</string>
     <string name="rail_designer_note_view">Shows once the view moves, and always with a 3D group.</string>
     <string name="rail_designer_note_brush_size">Drag for size and hardness. Hold for the brush menu.</string>
+    <string name="rail_designer_control_guides">Drawing guides</string>
+    <string name="rail_designer_note_guides">Axis, ellipse, ruler, perspective and isometric guides that pull strokes onto them.</string>
+    <string name="rail_guides">Drawing guides</string>
 </resources>

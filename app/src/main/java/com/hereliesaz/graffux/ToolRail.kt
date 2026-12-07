@@ -101,6 +101,8 @@ internal interface ToolRailActions {
     fun onSetDrawDepthFraction(fraction: Float) = Unit
     /** One fixed orbit step of the view, the non-gesture stand-in for the two-finger drag (3D-group projects). */
     fun onOrbitStep(step: com.hereliesaz.graffitixr.common.scene.OrbitStep) = Unit
+    /** The Guides control: opens or shuts the drawing guides panel (spec/drawing-guides.md). */
+    fun onToggleGuidePanel() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -122,6 +124,7 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onSetDrawDepthFraction(fraction: Float) = this@toolRailActions.onSetDrawDepthFraction(fraction)
     override fun onOrbitStep(step: com.hereliesaz.graffitixr.common.scene.OrbitStep) =
         this@toolRailActions.onOrbitStep(step)
+    override fun onToggleGuidePanel() = this@toolRailActions.onToggleGuidePanel()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -333,6 +336,12 @@ internal fun ToolRail(
             // While the primary slot is 3D, the existing project/canvas grid remains accessible here.
             RailControls.AXIS -> axis()
             RailControls.GRID -> grid()
+            RailControls.GUIDES -> RailButton(
+                label = stringResource(R.string.rail_guides),
+                light = RailLight(active = uiState.guidePanelOpen),
+                testTag = "rail.$GUIDES_RAIL_ID",
+                onClick = { vm.onToggleGuidePanel() },
+            ) { RailGlyph(GraffuxIcons.GridOverlay, active = uiState.guidePanelOpen) }
             RailControls.VIEW -> if (controlContext.hasThreeDGroup) {
                 // A 3D-group project: the double-tap reset and the two-finger orbit have button twins, always
                 // there (spec/3d-space.md, "Non-gesture alternatives"), so neither needs a gesture.
@@ -465,6 +474,9 @@ internal val AXIS_ARMED_INK = com.hereliesaz.graffitixr.design.theme.Ground
 
 /** The axis cycler's rail id. */
 internal const val AXIS_RAIL_ID = "view.axis"
+
+/** The Guides button's rail id: `rail.tool.guides`. */
+internal const val GUIDES_RAIL_ID = "tool.guides"
 
 /** Each rotation axis's colour, as the "Axis:" chip names them: X ink, Y light grey, Z grey (the axis gizmo also letters them). */
 internal fun RotationAxis.railColor() = when (this) {

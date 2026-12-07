@@ -70,8 +70,12 @@ object RailControls {
     /** Fit the canvas (a moved 2D view) or the View pad (a project with a 3D group). */
     const val VIEW = "view.fit"
 
+    /** The drawing guides: opens the Guides panel (spec/drawing-guides.md). Applies on any layer, flat or 3D. */
+    const val GUIDES = "tool.guides"
+
     /** Every control, in the order the menu lists the ones no rail holds. */
-    val ALL: List<String> = listOf(BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW)
+    val ALL: List<String> =
+        listOf(BRUSH_SIZE, FILL, TEXT, VECTOR, SELECTION, TRANSFORM, RETOUCH, AXIS, GRID, VIEW, GUIDES)
 
     fun isKnown(id: String): Boolean = id in ALL
 }
@@ -91,8 +95,8 @@ data class Rail(
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is two rails on the hand-away side at the top: [TOOLS_ID] holding the brush size, and under it
- * [TOOLS_3D_ID], the 3D tools (the axis slot and Fit / View). A layout the user has stored is never rewritten to
- * match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
+ * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides and Fit / View). A layout the user has stored is never
+ * rewritten to match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
  */
 @Suppress("TooManyFunctions")
 data class RailLayout(val rails: List<Rail>) {
@@ -201,7 +205,7 @@ data class RailLayout(val rails: List<Rail>) {
         /**
          * The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group).
          */
-        val TOOLS_3D_CONTROLS: List<String> = listOf(RailControls.AXIS, RailControls.VIEW)
+        val TOOLS_3D_CONTROLS: List<String> = listOf(RailControls.AXIS, RailControls.GUIDES, RailControls.VIEW)
 
         /**
          * What the editor ships with: the brush size on the hand-away rail, the 3D tools on a rail of their own
