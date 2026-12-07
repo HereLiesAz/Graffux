@@ -208,7 +208,8 @@ data class RailLayout(val rails: List<Rail>) {
         /**
          * The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group).
          */
-        val TOOLS_3D_CONTROLS: List<String> = listOf(RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.VIEW)
+        val TOOLS_3D_CONTROLS: List<String> =
+            listOf(RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.VIEW)
 
         /**
          * What the editor ships with: the brush size on the hand-away rail, the 3D tools on a rail of their own

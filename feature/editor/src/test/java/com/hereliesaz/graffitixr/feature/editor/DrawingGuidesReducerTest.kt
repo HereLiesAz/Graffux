@@ -96,7 +96,8 @@ class DrawingGuidesReducerTest {
     @Test
     fun `symmetry is set with its count clamped and a bad centre zeroed`() {
         val on = com.hereliesaz.graffitixr.common.guides.SymmetrySettings(
-            mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.RADIAL, radialCount = 99, cx = Float.NaN, cy = 5f,
+            mode = com.hereliesaz.graffitixr.common.guides.SymmetryMode.RADIAL,
+            radialCount = 99, cx = Float.NaN, cy = 5f,
         )
         val s = reduce(EditorUiState(), EditorIntent.SetSymmetry(on)).symmetry
         assertEquals(com.hereliesaz.graffitixr.common.guides.SymmetrySettings.MAX_RADIAL, s.radialCount)

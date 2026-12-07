@@ -53,7 +53,13 @@ object SymmetryMath {
      * [p]'s space. The world's vertical axis lies at `90 + viewRotationDeg` on the screen, its horizontal at
      * `viewRotationDeg`. Empty when symmetry is off.
      */
-    fun copies(s: SymmetrySettings, p: GuidePoint, centerX: Float, centerY: Float, viewRotationDeg: Float): List<GuidePoint> {
+    fun copies(
+        s: SymmetrySettings,
+        p: GuidePoint,
+        centerX: Float,
+        centerY: Float,
+        viewRotationDeg: Float,
+    ): List<GuidePoint> {
         val c = GuidePoint(centerX, centerY)
         val vertical = 90f + viewRotationDeg
         val horizontal = viewRotationDeg

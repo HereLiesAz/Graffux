@@ -30,7 +30,8 @@ internal class SymmetryReplay {
         if (!state.symmetry.on || !state.sceneCamera.isDefault) return
         settings = state.symmetry
         rotation = state.viewportRotation
-        // The centre is kept in world space; the screen position follows the camera map (screen = offset + zoom·R·world).
+        // The centre is kept in world space; its screen position follows the camera map
+        // (screen = offset + zoom * R * world).
         val screen = CanvasHitTest.worldToScreen(
             Offset(state.symmetry.cx, state.symmetry.cy),
             state.viewportOffset, state.viewportZoom, state.viewportRotation,
@@ -50,7 +51,9 @@ internal class SymmetryReplay {
         if (samples.isEmpty()) return emptyList()
         val perSample = samples.map { SymmetryMath.copies(s, GuidePoint(it.x, it.y), centre.x, centre.y, rotation) }
         val n = perSample.first().size
-        return (0 until n).map { k -> samples.indices.map { i -> samples[i].copy(x = perSample[i][k].x, y = perSample[i][k].y) } }
+        return (0 until n).map { k ->
+            samples.indices.map { i -> samples[i].copy(x = perSample[i][k].x, y = perSample[i][k].y) }
+        }
     }
 
     /** Forgets the stroke. */

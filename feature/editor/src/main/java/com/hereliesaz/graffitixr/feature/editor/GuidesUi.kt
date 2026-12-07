@@ -145,11 +145,15 @@ private fun DrawScope.drawGuide(g: DrawingGuide, selected: Boolean) {
 
 private const val MAX_ISO_LINES = 40
 
-/** The symmetry's axes (spec/drawing-guides.md, "Symmetry"): dashed, through the centre, following the view's rotation. */
+/**
+ * The symmetry's axes (spec/drawing-guides.md, "Symmetry"): dashed, through the centre, following the view's rotation.
+ */
 private fun DrawScope.drawSymmetry(state: EditorUiState) {
     val s = state.symmetry
     if (!s.on) return
-    val c = CanvasHitTest.worldToScreen(Offset(s.cx, s.cy), state.viewportOffset, state.viewportZoom, state.viewportRotation)
+    val c = CanvasHitTest.worldToScreen(
+        Offset(s.cx, s.cy), state.viewportOffset, state.viewportZoom, state.viewportRotation,
+    )
     val ink = Color.White.copy(alpha = INK_ALPHA)
     val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
     val reach = hypot(size.width, size.height) * 2f
