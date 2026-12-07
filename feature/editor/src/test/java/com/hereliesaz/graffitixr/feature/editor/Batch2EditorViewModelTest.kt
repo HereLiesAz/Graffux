@@ -109,6 +109,10 @@ class Batch2EditorViewModelTest {
         vm.onAddBlankLayer()
         settle() // virtual time runs past the publish timeout
         val ui = vm.uiState.value
+        // The CI log shows only the failing line, so each fact gets its own line to read the cause off it.
+        org.junit.Assert.assertEquals(1, created.size) // the create ran
+        org.junit.Assert.assertNull(current.value) // and never published
+        org.junit.Assert.assertNull(ui.projectId) // so the view-model has no project
         assertEquals(
             "no layer without a project (layers=${ui.layers.map { it.name }}, projectId=${ui.projectId}, " +
                 "created=${created.size}, current=${current.value?.id})",
