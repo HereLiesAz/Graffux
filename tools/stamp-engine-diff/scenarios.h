@@ -34,7 +34,11 @@ using namespace graffux;
 
 static void dump(const char* name, const std::vector<uint8_t>& px) {
     std::string path = std::string(OUTDIR) + "/" + name + ".raw";
-    FILE* f = fopen(path.c_str(), "wb"); fwrite(px.data(), 1, px.size(), f); fclose(f);
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f || fwrite(px.data(), 1, px.size(), f) != px.size() || fclose(f) != 0) {
+        fprintf(stderr, "cannot write %s\n", path.c_str());
+        std::exit(1);
+    }
 }
 
 template <class E>
@@ -89,7 +93,7 @@ int runAll() {
         std::vector<uint8_t> buf(W * H * 4, 0x5A);
         MP_SETTLE();
         // full dirty after upload: readback copies everything touched since last readback
-        if (!e.readback(buf.data(), buf.size())) { fprintf(stderr, "readback failed %s\n", name); }
+        if (!e.readback(buf.data(), buf.size())) { fprintf(stderr, "readback failed %s\n", name); std::exit(1); }
         dump(name, buf);
     };
     // 0: upload/readback roundtrip
@@ -101,7 +105,7 @@ int runAll() {
     // 3: strokeMax across batches
     fresh(); { auto all = mkDabs(90, false); for (int b = 0; b < 3; ++b) { std::vector<GpuDab> part(all.begin()+b*30, all.begin()+(b+1)*30); e.stampDabs(part, 0xFF20A0E0u, 0.2f, false, {}, true); MP_STEP(); } } readAll("s3_strokemax");
     // 3b: strokeMax continues after partial readbacks (dirty-rect behaviour with a reused buffer)
-    fresh(); { std::vector<uint8_t> buf(W*H*4, 0x11); e.readback(buf.data(), buf.size()); auto all = mkDabs(40, true); for (int b = 0; b < 4; ++b) { std::vector<GpuDab> part(all.begin()+b*10, all.begin()+(b+1)*10); e.stampDabs(part, 0xFF102030u, 0.5f, false, {}, true); e.readback(buf.data(), buf.size()); MP_STEP(); } MP_SETTLE(); e.readback(buf.data(), buf.size()); dump("s3b_partial", buf); }
+    fresh(); { std::vector<uint8_t> buf(W*H*4, 0x11); e.readback(buf.data(), buf.size()); auto all = mkDabs(40, true); for (int b = 0; b < 4; ++b) { std::vector<GpuDab> part(all.begin()+b*10, all.begin()+(b+1)*10); e.stampDabs(part, 0xFF102030u, 0.5f, false, {}, true); e.readback(buf.data(), buf.size()); MP_STEP(); } MP_SETTLE(); if (!e.readback(buf.data(), buf.size())) { fprintf(stderr, "readback failed s3b\n"); std::exit(1); } dump("s3b_partial", buf); }
     // 4: substrate + paint height
     { std::vector<uint8_t> tooth(29*31); for (auto& t : tooth) t = rng() % 256; std::vector<float> ph(W*H); for (auto& p : ph) p = U(rng)*0.6f;
       e.uploadSubstrateHeight(tooth.data(), 29, 31);

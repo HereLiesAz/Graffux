@@ -769,6 +769,16 @@ private fun GraffuxApp(
         }
     }
 
+    // A blank project that failed to create must not leave the next project form auto-submitting.
+    LaunchedEffect(vm) { vm.saveErrors.collect { pendingBlank = false } }
+
+    // A layer's menu or text editor outlives the layer (deleted, undone away, co-op): drop the stale id, which would
+    // otherwise keep the menu's back handler and scrim up, or reopen the editor if the layer came back.
+    LaunchedEffect(uiState.layers, layerMenuFor, manualEditTextId) {
+        layerMenuFor = staleLayerRef(layerMenuFor, uiState.layers)
+        manualEditTextId = staleLayerRef(manualEditTextId, uiState.layers)
+    }
+
     val referencePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> uri?.let { referenceImageUri = it } }
@@ -2275,6 +2285,13 @@ private fun GraffuxApp(
                                 }.onFailure {
                                     runCatching {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl)))
+                                    }.onFailure {
+                                        // Neither a Custom Tab nor a browser took the checkout: say so, with the link.
+                                        alerts.show(
+                                            kind = MessageKind.WARNING,
+                                            title = context.getString(R.string.no_browser_title),
+                                            message = context.getString(R.string.no_browser_url, checkoutUrl),
+                                        )
                                     }
                                 }
                             }
@@ -2552,8 +2569,8 @@ private fun GraffuxApp(
                         pendingBlank = true
                         vm.createNewProject()
                     },
-                    onOpenRecent = { id -> showNewSheet = false; vm.openProject(id) },
-                    onMoreOptions = { showNewSheet = false; vm.createNewProject() },
+                    onOpenRecent = { id -> showNewSheet = false; pendingBlank = false; vm.openProject(id) },
+                    onMoreOptions = { showNewSheet = false; pendingBlank = false; vm.createNewProject() },
                     onDismiss = { showNewSheet = false },
                 ),
             )

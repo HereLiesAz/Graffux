@@ -70,6 +70,8 @@ class CarouselHeroAdjustmentsTest {
             assertFalse(heroHasMore(entry(it)))
         }
         assertTrue(heroHasMore(entry(CarouselAction.PickTool(Tool.BLUR))))
+        // heroSections has nothing for a rail control, so the card must not offer a More that opens empty.
+        assertFalse(heroHasMore(entry(CarouselAction.RailControl("x"))))
     }
 
     @Test
@@ -84,5 +86,14 @@ class CarouselHeroAdjustmentsTest {
         assertEquals("Size 42 px", heroAdjustmentText(size))
         val stab = heroAdjustments(entry(CarouselAction.StabilizerLevel(0)), state).single()
         assertEquals(31f, heroSetterValue(stab, 30.6f))
+    }
+
+    @Test
+    fun `the caption rounds to the nearest whole number rather than truncating`() {
+        val a = HeroAdjustment("flow", "Flow", 0f..1f, 0.53f, HeroSetter.BRUSH_FLOW)
+        assertEquals("Flow 53%", heroAdjustmentText(a))
+        assertEquals("Flow 53%", heroAdjustmentText(a.copy(value = 0.5299999f)))
+        val px = a.copy(label = "Size", range = 0f..100f, value = 42.6f, unit = HeroUnit.PX)
+        assertEquals("Size 43 px", heroAdjustmentText(px))
     }
 }

@@ -47,7 +47,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
@@ -170,6 +170,26 @@ internal fun visibleLayerRows(layers: List<Layer>, expansion: Map<String, Boolea
     }
     return layerRailRows(layers).filter { shown(it.layer) }
 }
+
+/** What a finished layer-tile drag does. */
+internal enum class RailDragOutcome { NOTHING, DELETE, RELOCATE, MENU }
+
+/**
+ * What a layer-tile drag does when it ends. A drag the system cancelled ([completed] false: an interrupting
+ * gesture, a lost pointer) does nothing: it must not delete over the trash or reorder where it happened to stop.
+ */
+internal fun railDragOutcome(completed: Boolean, trashed: Boolean, moved: Boolean): RailDragOutcome = when {
+    !completed -> RailDragOutcome.NOTHING
+    trashed -> RailDragOutcome.DELETE
+    moved -> RailDragOutcome.RELOCATE
+    else -> RailDragOutcome.MENU
+}
+
+/**
+ * A tile's centre in root px from its unclipped [top] and [height]. `boundsInRoot()` clips to the scroll viewport,
+ * so a row scrolled out of sight reported a centre of 0 and a drop mis-ordered against it.
+ */
+internal fun railCenterY(top: Float, height: Int): Float = top + height / 2f
 
 /**
  * Where [movedId] lands among its siblings when dropped with its centre at [dropCenterY]: the
@@ -433,7 +453,7 @@ internal fun LayersRail(
                             val start = centers[id] ?: 0f
                             val downInWindow = (windowOrigins[id] ?: Offset.Zero) + press.position
                             fingerY = downInWindow.y
-                            drag(press.id) { change ->
+                            val completed = drag(press.id) { change ->
                                 val delta = change.positionChange()
                                 dragDy += delta.y
                                 dragDx += delta.x
@@ -449,19 +469,20 @@ internal fun LayersRail(
                             dragDx = 0f
                             fingerY = Float.NaN
                             overTrash = false
-                            if (trashed) {
-                                callbacks.onDelete(layer.id)
-                            } else if (moved) {
-                                val order = droppedSiblingOrder(latestSiblings, id, drop, centers)
-                                if (order != latestSiblings) callbacks.onRelocate(order, latestParentId)
-                            } else {
-                                callbacks.onOpenMenu(layer.id)
+                            when (railDragOutcome(completed, trashed, moved)) {
+                                RailDragOutcome.NOTHING -> Unit
+                                RailDragOutcome.DELETE -> callbacks.onDelete(layer.id)
+                                RailDragOutcome.RELOCATE -> {
+                                    val order = droppedSiblingOrder(latestSiblings, id, drop, centers)
+                                    if (order != latestSiblings) callbacks.onRelocate(order, latestParentId)
+                                }
+                                RailDragOutcome.MENU -> callbacks.onOpenMenu(layer.id)
                             }
                         }
                     }
                     .onGloballyPositioned {
                         if (dragging != id) {
-                            centers[id] = it.boundsInRoot().center.y
+                            centers[id] = railCenterY(it.positionInRoot().y, it.size.height)
                             windowOrigins[id] = it.boundsInWindow().topLeft
                         }
                     }
