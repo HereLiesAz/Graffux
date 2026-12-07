@@ -118,7 +118,7 @@ Nothing paints or displays depth yet; the relief surface builds on `DepthEstimat
    (never project data) still selects Frame or an ordinary `VECTOR` shape layer (`ShapeOps`). See `spec/design-tools.md` and
    `spec/shape-tool.md`.
 - Drop-downs and tool surfaces over the chrome are placed from the live `ChromeObstacles` registry (`core:design`: `placeDropDown` for anything anchored, `ChromeRunLayer` for sheets, cards and docked panels), never from a hard-coded side, width or count (spec/chrome-layout.md).
-- **The rails are drawn from a user layout.** `RailLayout` (`core:common`, pure, versioned, serialisable) says how many rails (0..4), where each sits and which controls it holds; `RailHost.kt` (`ConfiguredRails`) renders it and `RailDesigner.kt` edits it, stored through `SettingsRepository.railLayout` (key `rail_layout_v1`). A control no rail holds is in the menu, so none is ever lost; the default layout is the pre-designer chrome. See spec/rail-designer.md.
+- **The rails are drawn from a user layout.** `RailLayout` (`core:common`, pure, versioned, serialisable) says how many rails (0..4), where each sits and which controls it holds; `RailHost.kt` (`ConfiguredRails`) renders it and `RailDesigner.kt` edits it, stored through `SettingsRepository.railLayout` (key `rail_layout_v1`). A control no rail holds is in the menu, so none is ever lost; the default layout is the brush-size rail with the 3D tools rail (`tools3d`) stacked under it; a stored layout is never rewritten to match. See spec/rail-designer.md.
 
 ---
 

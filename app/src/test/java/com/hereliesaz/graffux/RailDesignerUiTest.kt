@@ -303,7 +303,7 @@ class RailDesignerUiTest {
         assertEquals("only Close is live: ${enabled.size}", 1, enabled.size)
         rule.onNodeWithTag(RailDesignerTags.ADD).performScrollTo().assertIsNotEnabled()
         rule.onNodeWithTag(RailDesignerTags.RESET).performScrollTo().assertIsNotEnabled()
-        assertEquals(RailLayout.DEFAULT, h.layout)
+        assertEquals(LegacyRails, h.layout)
         ready = true
         rule.waitForIdle()
         assertEquals(0, count(RailDesignerTags.LOADING))

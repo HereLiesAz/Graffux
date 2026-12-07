@@ -56,12 +56,12 @@ class MenuSectionsTest {
 
     @Test
     fun `a control on a rail is not also a row`() {
-        val layout = RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1")
+        val layout = LegacyRails.addRail().place(RailControls.FILL, "r1")
         val keys = keysOf("group.TOOLS", sections(flat, layout))
         assertFalse("tool.fill" in keys)
         assertTrue("tool.text" in keys)
         // The default layout's rail holds the brush size.
-        assertFalse("ctl.brush.size" in keysOf("group.TOOLS", sections(flat, RailLayout.DEFAULT)))
+        assertFalse("ctl.brush.size" in keysOf("group.TOOLS", sections(flat, LegacyRails)))
     }
 
     @Test
@@ -115,7 +115,7 @@ class MenuSectionsTest {
 
     @Test
     fun `an empty page is left out, the photo pages are not`() {
-        val layout = RailLayout.DEFAULT.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
+        val layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
         val sets = sections(flat, layout).flatMap { it.groups }.map { it.key }
         assertFalse("group.VIEW" in sets)
         for (tab in PHOTO_TABS) assertTrue("${tab.key} listed", tab.key in sets)

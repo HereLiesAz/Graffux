@@ -117,7 +117,7 @@ class RailPresetUiTest {
     }
 
     @Test fun `the preset can be taken back, keeping a custom layout`() {
-        val custom = RailLayout.DEFAULT.addRail()
+        val custom = LegacyRails.addRail()
         h.layout = custom
         show()
         rule.onNodeWithTag(RailDesignerTags.RESTORE).assertDoesNotExist()
@@ -137,7 +137,7 @@ class RailPresetUiTest {
     }
 
     @Test fun `a second press after edits does not overwrite the original, so Restore returns it`() {
-        val a = RailLayout.DEFAULT.addRail()
+        val a = LegacyRails.addRail()
         h.layout = a
         show()
         press(RailDesignerTags.ONE_HAND)
@@ -151,7 +151,7 @@ class RailPresetUiTest {
     }
 
     @Test fun `Reset hides Restore, so nothing undoes the default silently`() {
-        h.layout = RailLayout.DEFAULT.addRail()
+        h.layout = LegacyRails.addRail()
         show()
         press(RailDesignerTags.ONE_HAND)
         rule.onNodeWithTag(RailDesignerTags.RESTORE).assertExists()
@@ -160,7 +160,7 @@ class RailPresetUiTest {
     }
 
     @Test fun `Restore survives a rotation or recreation`() {
-        val custom = RailLayout.DEFAULT.addRail()
+        val custom = LegacyRails.addRail()
         h.layout = custom
         val tester = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
         tester.setContent {

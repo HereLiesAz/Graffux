@@ -44,3 +44,31 @@ planes, ink and models into one depth buffer; wgpu only paints strokes into laye
 - [ ] Post pass over the scene colour + depth targets (separable, CoC-weighted), applied after the
       composite, before blit.
 - [ ] JVM tests for CoC.
+
+---
+
+# 3D tools rail + drawing guides (Feather 3D gaps, editor side)
+
+Source: `/mnt/project-files/feather3d/gap-list.md`. Out of scope (other thread): render pass, texture-fill brush
+(`core:nativebridge`, `core/engine`, `core/wgpu-engine`).
+
+Verification limit: no Android SDK here. Pure `core:common` code is compiled and tested with a standalone `kotlinc` +
+JUnit; Compose / app / editor tests are written but not run.
+
+## PRs, in order (one per feature)
+
+- [ ] 1. 3D tools rail: new default rail `tools3d` (HAND edge, START), stacked under the brush-size rail. Holds Axis, View;
+      later PRs add Guides, Symmetry, Focal. Stored layouts untouched. Docs: spec/rail-designer.md.
+- [ ] 2. Drawing guides + snapping (gap 3b): `core/common` guide model (axis line, ellipse, ruler, 1-pt / 2-pt perspective,
+      isometric), pure snap math, project format bump; editor overlay + snap in stroke path (`SnapEngine`).
+- [ ] 3. Symmetry / mirror drawing (3c): shares the snap hook.
+- [ ] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
+- [ ] 5. Guide library: save / reuse (13).
+- [ ] 6. Guide joystick (12).
+- [ ] 7. Focal length control + mm readout (10b, 19).
+- [ ] 8. Curve copy between planes (20).
+
+## Rules held in every PR
+
+Docs + KDoc updated with the code; regression tests beside it; no behaviour change for stored layouts / projects;
+`version.properties` untouched; new `Tool` entries appended only.
