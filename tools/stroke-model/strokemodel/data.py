@@ -14,6 +14,7 @@ Positions are in pixels divided by POS_SCALE so the network sees O(1) numbers.
 from __future__ import annotations
 
 import gzip
+import zlib
 import warnings
 import json
 import math
@@ -81,7 +82,7 @@ def read_file(path: Path) -> list[Stroke]:
                     if obj.get("pointers"):
                         obj["pointers"] = [p for p in obj["pointers"] if (p.get("samples") or {}).get("t")]
                     strokes.append(Stroke(session, obj))
-    except (EOFError, gzip.BadGzipFile, json.JSONDecodeError) as error:
+    except (EOFError, gzip.BadGzipFile, json.JSONDecodeError, zlib.error) as error:
         # A phone killed mid-append leaves a file that is whole up to its last complete stroke
         # (SCHEMA.md: each append is its own gzip member). Keep those strokes; do not abort the run.
         warnings.warn(f"{path}: truncated or damaged after {len(strokes)} stroke(s): {error}")
@@ -153,6 +154,9 @@ def _hover_distance(samples: dict, n: int) -> np.ndarray:
     return np.clip(np.nan_to_num(np.asarray(v, dtype=np.float64)), 0.0, None)
 
 
+_REQUIRED_COLUMNS = ("x", "y", "pressure", "touchMajor", "touchMinor", "orientation", "tilt", "size")
+
+
 def stroke_examples(stroke: Stroke):
     """Yields (history[HISTORY, PER_SAMPLE], sensors[SENSOR_FEATURES], context[CONTEXT_FEATURES],
     target[HORIZONS, 2], mask[HORIZONS]) for every usable anchor in the stroke."""
@@ -163,6 +167,11 @@ def stroke_examples(stroke: Stroke):
     # the primary pointer by id, so its multi-touch strokes are clean.
     if len(t) < 3 or (rec.get("multiTouch") and int(stroke.session.get("schema", 1)) < 2):
         return
+    # A stroke missing a column (or with a ragged one) cannot be featurised; skip it rather than
+    # let a KeyError abort the whole dataset.
+    for col in _REQUIRED_COLUMNS:
+        if col not in s or len(s[col]) != len(t):
+            return
     xy = np.stack([np.asarray(s["x"], float), np.asarray(s["y"], float)], axis=1)
     pressure = np.asarray(s["pressure"], float)
     major = np.asarray(s["touchMajor"], float)

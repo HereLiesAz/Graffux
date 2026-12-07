@@ -9,7 +9,8 @@ Pigment data is PLACEHOLDER (hand-tuned, not measured), see spec section 6.1.
 import json, math, os, shutil, struct, zlib
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "spec", "painterly-packs")
-LICENSE_SRC = "/home/user/azphalt/LICENSE"
+# The azphalt licence the packs are submitted under; set AZPHALT_LICENSE to point at your checkout.
+LICENSE_SRC = os.environ.get("AZPHALT_LICENSE", "/home/user/azphalt/LICENSE")
 PREFIX = "com.hereliesaz.azphalt.painterly."
 
 def png(path, size, pixel):
