@@ -98,4 +98,20 @@ class Batch4GestureNanExportTest {
         assertEquals(100.4f, r[2], 1e-4f)
         assertEquals(50.6f, r[3], 1e-4f)
     }
+
+    @Test
+    fun `reducer ignores non-finite pan and layer transforms`() {
+        val l = Layer(id = "a", name = "a", offset = Offset(1f, 2f), scale = 2f, rotationX = 3f, rotationY = 4f, rotationZ = 5f)
+        val s = EditorUiState(layers = listOf(l), activeLayerId = "a", viewportOffset = Offset(7f, 8f))
+        assertEquals(Offset(7f, 8f), EditorReducer.reduce(s, EditorIntent.SetViewport(Offset(Float.NaN, 0f), 1f, 0f)).viewportOffset)
+        val off = EditorReducer.reduce(s, EditorIntent.AddOffset(Offset(Float.NaN, 1f))).layers.first()
+        assertEquals(Offset(1f, 2f), off.offset)
+        assertEquals(5f, EditorReducer.reduce(s, EditorIntent.SetRotationZ(Float.NaN)).layers.first().rotationZ, 0f)
+        val t = EditorReducer.reduce(s, EditorIntent.SetLayerTransform(Float.NaN, Offset(Float.NaN, 0f), Float.NaN, 9f, Float.NaN)).layers.first()
+        assertEquals(2f, t.scale, 0f)
+        assertEquals(Offset(1f, 2f), t.offset)
+        assertEquals(3f, t.rotationX, 0f)
+        assertEquals(9f, t.rotationY, 0f)
+        assertEquals(5f, t.rotationZ, 0f)
+    }
 }

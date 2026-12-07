@@ -17,7 +17,19 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONTS = "/root/.claude/skills/canvas-design/canvas-fonts"
+# Directory holding the banner typefaces; set GRAFFUX_BANNER_FONTS to run this anywhere else.
+FONTS = os.environ.get("GRAFFUX_BANNER_FONTS", "/root/.claude/skills/canvas-design/canvas-fonts")
+
+
+def version_label() -> str:
+    """"V major.minor" from version.properties, so the banner never carries a stale number."""
+    props = {}
+    with open(os.path.join(HERE, "..", "version.properties"), encoding="utf-8") as fh:
+        for line in fh:
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                props[k.strip()] = v.strip()
+    return f"V {props['versionMajor']}.{props['versionMinor']}"
 
 W, H = 1024, 500
 S = 3  # supersample
@@ -129,7 +141,7 @@ def build():
     # ── Instrumentation: located, indexed, never explanatory ────────────────────────────────
     top_y = M - 20 * S
     tracked(d, (M, top_y), "FIG. 01 — THE MARK", f_micro, MUTED, 1.6 * S)
-    label = "V 1.37"
+    label = version_label()
     tracked(d, (W * S - M - tracked_width(d, label, f_micro, 1.6 * S), top_y), label, f_micro, MUTED, 1.6 * S)
 
     bot_y = H * S - M + 10 * S

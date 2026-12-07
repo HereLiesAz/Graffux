@@ -1,6 +1,7 @@
 // Read-only probe for the Pixel touch heatmap (/dev/v4l-touch0, V4L2 "heatmap").
 // Prints capabilities and format, then tries to stream a few frames and dumps them as grids.
-// Changes nothing on the device: no controls are set, and the format is only queried.
+// Sets no controls and only queries the format, but it does request buffers (VIDIOC_REQBUFS) and
+// starts the heatmap stream (VIDIOC_STREAMON), so it competes with system_server for the device.
 //
 //   adb push probe /data/local/tmp/ && adb shell su -c /data/local/tmp/probe [/dev/v4l-touch0] [frames]
 #include <errno.h>

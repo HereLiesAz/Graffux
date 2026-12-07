@@ -179,8 +179,10 @@ fun GraffitiXRTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            // A themed or wrapped context (a dialog, a preview host) is not itself the Activity.
+            view.context.hostActivity()?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            }
         }
     }
 
@@ -228,3 +230,10 @@ internal fun ColorScheme.roles(): Map<String, Color> = mapOf(
     "tertiaryFixed" to tertiaryFixed, "tertiaryFixedDim" to tertiaryFixedDim,
     "onTertiaryFixed" to onTertiaryFixed, "onTertiaryFixedVariant" to onTertiaryFixedVariant,
 )
+
+/** The [Activity] behind this context, unwrapping [android.content.ContextWrapper]s; null when there is none. */
+internal tailrec fun Context.hostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is android.content.ContextWrapper -> baseContext.hostActivity()
+    else -> null
+}

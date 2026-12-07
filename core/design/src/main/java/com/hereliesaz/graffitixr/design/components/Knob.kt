@@ -101,7 +101,10 @@ fun Knob(
                     if (newValue == value) {
                         false
                     } else {
+                        // Bracketed like a drag and the double-tap reset, so an undo transaction wraps it too.
+                        updatedOnStart?.invoke()
                         updatedOnValueChange(newValue)
+                        updatedOnFinished?.invoke()
                         true
                     }
                 }
