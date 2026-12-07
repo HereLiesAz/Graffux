@@ -44,8 +44,10 @@ object DepthOfField {
     }
 
     /** The depth to hold sharp: [DofSettings.focusDepth], else the distance from the eye to the orbit target. */
-    fun focus(s: DofSettings, cam: CameraFrame): Float =
-        s.focusDepth ?: SceneMath.dot(cam.forward, floatArrayOf(cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]))
+    fun focus(s: DofSettings, cam: CameraFrame): Float {
+        val toTarget = FloatArray(3) { cam.target[it] - cam.eye[it] }
+        return s.focusDepth ?: SceneMath.dot(cam.forward, toTarget)
+    }
 
     /**
      * Blur radius in pixels for a point at camera depth [z] with [focus] sharp: the relative distance
