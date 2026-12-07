@@ -31,7 +31,8 @@ class RailLayoutTest {
         assertEquals(expected, threeD.controls)
         // Every other tool is in the drop-down, in the order it always listed them.
         assertEquals(
-            listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid"),
+            listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid",
+                "tool.gradient"),
             d.unassigned,
         )
         assertTrue(d.isDefault)
