@@ -60,4 +60,7 @@
     <string name="symmetry_horizontal">horizontal mirror</string>
     <string name="symmetry_quadrant">four-way mirror</string>
     <string name="symmetry_radial">radial</string>
+    <string name="rail_designer_control_loft">Loft</string>
+    <string name="rail_designer_note_loft">Draw an outline, then ovals across it, and keep the solid. Empty 3D projects.</string>
+    <string name="rail_loft">Loft</string>
 </resources>

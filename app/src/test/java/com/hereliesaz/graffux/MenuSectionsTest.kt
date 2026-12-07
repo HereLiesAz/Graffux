@@ -24,7 +24,7 @@ class MenuSectionsTest {
     private val labels = MenuControlLabels(
         brushSize = "Brush size", axisMake3d = "Make 3D", axis = { "Axis $it" }, axisSurface = "Axis surface",
         axisArmed = "Axis armed", canvasGrid = "Grid", surfaceMesh = "Mesh", fit = "Fit", viewPad = "View pad",
-        shown = "on", hidden = "off", guides = "Guides", symmetry = "Symmetry",
+        shown = "on", hidden = "off", guides = "Guides", symmetry = "Symmetry", loft = "Loft",
     )
     private val flat = EditorUiState(layers = listOf(Layer("a", "A")), activeLayerId = "a")
     private val threeD = EditorUiState(layers = listOf(Layer("a", "A", positionZ = 40f)), activeLayerId = "a")
@@ -49,9 +49,12 @@ class MenuSectionsTest {
         sections.flatMap { it.groups }.first { it.key == set }.entries.map { it.key }
 
     @Test
-    fun `with no rails the Tools page holds the brush size, Fill, Text, Guides and Symmetry, once`() {
+    fun `with no rails the Tools page holds the brush size, Fill, Text, Guides, Symmetry and Loft, once`() {
         val keys = keysOf("group.TOOLS", sections(flat))
-        assertEquals(listOf("ctl.brush.size", "tool.fill", "tool.text", "ctl.tool.guides", "ctl.tool.symmetry"), keys)
+        val expected = listOf(
+            "ctl.brush.size", "tool.fill", "tool.text", "ctl.tool.guides", "ctl.tool.symmetry", "ctl.tool.loft",
+        )
+        assertEquals(expected, keys)
     }
 
     @Test

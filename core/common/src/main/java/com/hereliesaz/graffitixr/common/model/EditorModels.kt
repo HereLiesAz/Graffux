@@ -257,7 +257,8 @@ enum class SurfaceDrawNotice { NO_LAYER, LOCKED, UNAVAILABLE, TOO_SHORT, HAS_ART
  * on a layer to be grouped.
  */
 val EditorUiState.surfaceDrawArmed: Boolean
-    get() = surfaceDrawGroupId != null || surfaceDrawWrapLayerId != null || surfaceGuide?.capturing == true
+    get() = surfaceDrawGroupId != null || surfaceDrawWrapLayerId != null || surfaceGuide?.capturing == true ||
+        surfaceGuide?.capturingRing == true
 
 /** Whether this is a photo adjustment layer (see [Layer.adjustment]). */
 /** Placed in the 3D space: a depth or an X/Y tilt (spec/3d-space.md). No toggle sets this. */

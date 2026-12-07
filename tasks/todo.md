@@ -62,7 +62,7 @@ JUnit; Compose / app / editor tests are written but not run.
 - [ ] 2. Drawing guides + snapping (gap 3b): `core/common` guide model (axis line, ellipse, ruler, 1-pt / 2-pt perspective,
       isometric), pure snap math, project format bump; editor overlay + snap in stroke path (`SnapEngine`).
 - [x] 3. Symmetry / mirror drawing (3c): shares the snap hook.
-- [ ] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
+- [x] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
 - [ ] 5. Guide library: save / reuse (13).
 - [ ] 6. Guide joystick (12).
 - [ ] 7. Focal length control + mm readout (10b, 19).
