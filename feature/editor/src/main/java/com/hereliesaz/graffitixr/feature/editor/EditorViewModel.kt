@@ -16215,6 +16215,17 @@ class EditorViewModel @Inject constructor(
     /** Draw, Edit or Redraw: the next stroke is the current step's outline. */
     fun onSurfaceGuideDraw() = guideAction { GuideStep(it.beginCapture()) }
 
+    /** Ring: the next stroke is an oval across the front outline; the side is lofted from the rings. */
+    fun onSurfaceGuideRing() = guideAction { GuideStep(it.beginRing()) }
+
+    /** Removes ring [index]; with none left the lofted side goes too. */
+    fun onSurfaceGuideRemoveRing(index: Int) = guideAction { GuideStep(it.ringRemoved(index)) }
+
+    /** The Loft control: opens the guided surface, or cancels it when it is open. */
+    fun onToggleSurfaceGuide() {
+        if (_uiState.value.surfaceGuide != null) onSurfaceGuideCancel() else onOpenSurfaceGuide()
+    }
+
     /** Keep or Next: on to the next step; on the third, Done. */
     fun onSurfaceGuideKeep() = guideAction { it.keep() }
 
@@ -16286,7 +16297,7 @@ class EditorViewModel @Inject constructor(
      */
     private fun onSurfaceGuideStroke(guide: SurfaceGuideState, world: List<Offset>) {
         // Capture begins only when the user chooses Draw, Edit or Redraw: any other stroke is ignored.
-        if (!guide.capturing) return
+        if (!guide.capturing && !guide.capturingRing) return
         val st = _uiState.value
         val size = st.canvasSize
         val (layers, groupId) = guideChainLayers(st, guide)
@@ -16303,6 +16314,18 @@ class EditorViewModel @Inject constructor(
             SurfaceMath.capture(points, st.sceneCamera, size.width.toFloat(), size.height.toFloat(), chain)
         }
         val raw = world.map { it.x to it.y }
+        if (guide.capturingRing) {
+            // A ring is an oval across the front outline: its vertical middle and half its height are the ring.
+            val oval = capture(raw)
+            if (oval == null) {
+                updateUi { it.copy(surfaceDrawNotice = SurfaceDrawNotice.TOO_SHORT) }
+                return
+            }
+            val ys = (0 until oval.count).map { oval.point(it)[1] }
+            val ring = com.hereliesaz.graffitixr.common.scene.LoftRing.fromOval(ys.min(), ys.max())
+            updateUi { it.copy(surfaceGuide = it.surfaceGuide?.ringDrawn(ring), surfaceDrawNotice = null) }
+            return
+        }
         val assisted = if (st.surfaceOutlineAssist && guide.tool.isStroke) {
             com.hereliesaz.graffitixr.common.scene.OutlineAssist.assist(raw).takeIf { it !== raw }?.let(::capture)
         } else {

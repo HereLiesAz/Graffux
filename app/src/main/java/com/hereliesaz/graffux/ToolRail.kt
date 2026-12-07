@@ -105,6 +105,8 @@ internal interface ToolRailActions {
     fun onToggleGuidePanel() = Unit
     /** The Symmetry control: steps the symmetry mode. */
     fun onCycleSymmetry() = Unit
+    /** The Loft control: opens or cancels the guided surface (outline and rings). */
+    fun onToggleSurfaceGuide() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -128,6 +130,7 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
         this@toolRailActions.onOrbitStep(step)
     override fun onToggleGuidePanel() = this@toolRailActions.onToggleGuidePanel()
     override fun onCycleSymmetry() = this@toolRailActions.onCycleSymmetry()
+    override fun onToggleSurfaceGuide() = this@toolRailActions.onToggleSurfaceGuide()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -345,6 +348,12 @@ internal fun ToolRail(
                 testTag = "rail.$GUIDES_RAIL_ID",
                 onClick = { vm.onToggleGuidePanel() },
             ) { RailGlyph(GraffuxIcons.GridOverlay, active = uiState.guidePanelOpen) }
+            RailControls.LOFT -> RailButton(
+                label = stringResource(R.string.rail_loft),
+                light = RailLight(active = uiState.surfaceGuide != null),
+                testTag = "rail.$LOFT_RAIL_ID",
+                onClick = { vm.onToggleSurfaceGuide() },
+            ) { RailGlyph(GraffuxIcons.ShapeSpiral, active = uiState.surfaceGuide != null) }
             RailControls.SYMMETRY -> {
                 val on = uiState.symmetry.on
                 val mode = stringResource(symmetryModeName(uiState.symmetry.mode))
@@ -493,6 +502,9 @@ internal const val GUIDES_RAIL_ID = "tool.guides"
 
 /** The Symmetry button's rail id: `rail.tool.symmetry`. */
 internal const val SYMMETRY_RAIL_ID = "tool.symmetry"
+
+/** The Loft button's rail id: `rail.tool.loft`. */
+internal const val LOFT_RAIL_ID = "tool.loft"
 
 /** The string naming a symmetry mode, for the button's description and the menu row. */
 @androidx.annotation.StringRes
