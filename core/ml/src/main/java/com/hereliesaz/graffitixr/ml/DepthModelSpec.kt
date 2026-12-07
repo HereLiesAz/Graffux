@@ -12,7 +12,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlin.math.min
 
 /** Channel order the model's input tensor expects. */
 enum class ColorOrder { RGB, BGR }
@@ -264,9 +263,11 @@ object DepthModelSpecs {
 
     private fun numTokensOf(params: JsonObject?): Int {
         val o = params?.get("numTokens") as? JsonObject ?: return PointMapSpec.DEFAULT_NUM_TOKENS
-        val lo = o.int("min") ?: 1
-        val hi = o.int("max") ?: Int.MAX_VALUE
-        return (o.int("default") ?: PointMapSpec.DEFAULT_NUM_TOKENS).coerceIn(min(lo, hi).coerceAtLeast(1), hi)
+        // hi >= 1 and 1 <= lo <= hi, so the range is never empty (a manifest with max <= 0 used to
+        // make coerceIn throw IllegalArgumentException instead of a DepthEstimationException).
+        val hi = (o.int("max") ?: Int.MAX_VALUE).coerceAtLeast(1)
+        val lo = (o.int("min") ?: 1).coerceIn(1, hi)
+        return (o.int("default") ?: PointMapSpec.DEFAULT_NUM_TOKENS).coerceIn(lo, hi)
     }
 
     /** The depth output: by `decode.kind`, then conventional name, then the first `mask`, then the first. */
