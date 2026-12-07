@@ -414,6 +414,9 @@ private const val CAROUSEL_SETTINGS_PERSIST_DEBOUNCE_MS = 300L
 /** How long a new project may take to be published into the UI state before its creation is failed. */
 private const val PROJECT_PUBLISH_TIMEOUT_MS = 10_000L
 
+/** The ramp direction the Gradient control starts at: top to bottom. */
+private const val DEFAULT_GRADIENT_ANGLE = 90f
+
 /** Hard cap for all buffered preview pixels together; prevents a long range from becoming a heap bomb. */
 private const val ANIMATION_PREVIEW_BUFFER_MAX_BYTES = 64L * 1024 * 1024
 
@@ -6376,6 +6379,14 @@ class EditorViewModel @Inject constructor(
         if (layer.bitmap == null) return
         for (curve in copiedCurves) replayCurve(layerId, curve)
     }
+
+    /** The Curve copy control: opens a session on the active layer, or ends the open one. */
+    fun onToggleCurveCopy() {
+        if (_uiState.value.curveCopy != null) onEndCurveCopy() else onBeginCurveCopy()
+    }
+
+    /** The Gradient control: turns the gradient fill on at [DEFAULT_GRADIENT_ANGLE] or off. */
+    fun onToggleFillGradient() = onSetFillGradient(if (_uiState.value.fillGradientAngle == null) DEFAULT_GRADIENT_ANGLE else null)
 
     /** Ends the session and forgets what was copied. */
     fun onEndCurveCopy() {

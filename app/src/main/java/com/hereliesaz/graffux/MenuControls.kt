@@ -25,6 +25,8 @@ import com.hereliesaz.graffitixr.design.components.screenBounds
 @Suppress("LongParameterList")
 internal class MenuControlLabels(
     val brushSize: String,
+    val gradient: String,
+    val curveCopy: String,
     val axisMake3d: String,
     val axis: (String) -> String,
     val axisSurface: String,
@@ -64,6 +66,8 @@ internal fun rememberMenuControlLabels(brushSize: Int, hardnessPercent: Int): Me
         render = stringResource(R.string.rail_render),
         dof = stringResource(R.string.rail_dof),
         focal = stringResource(R.string.rail_focal),
+        gradient = stringResource(R.string.rail_gradient),
+        curveCopy = stringResource(R.string.rail_curve_copy),
     )
 }
 
@@ -108,6 +112,8 @@ internal fun menuControlEntries(
             RailControls.SYMMETRY -> row(id, labels.symmetry, GraffuxIcons.Rotate, uiState.symmetry.on)
             RailControls.RENDER -> row(id, labels.render, GraffuxIcons.FilterShadowDrop, uiState.sceneRender.enabled)
             RailControls.FOCAL -> row(id, labels.focal, GraffuxIcons.ZoomFit, uiState.focalPanelOpen)
+            RailControls.GRADIENT -> row(id, labels.gradient, GraffuxIcons.Gradient, uiState.fillGradientAngle != null)
+            RailControls.CURVE_COPY -> row(id, labels.curveCopy, GraffuxIcons.Layers, uiState.curveCopy != null)
             RailControls.DOF -> row(id, labels.dof, GraffuxIcons.FilterBlurLens, uiState.sceneDof.enabled)
             RailControls.LOFT -> row(id, labels.loft, GraffuxIcons.ShapeSpiral, uiState.surfaceGuide != null)
             else -> null
@@ -164,6 +170,17 @@ internal class MenuControls(
 
     private fun controlOf(entry: CarouselEntry): String? = (entry.action as? CarouselAction.RailControl)?.id
 
+    /** The render, depth-of-field, focal, gradient and curve-copy rows: each a plain toggle on the view-model. */
+    private fun runSceneControl(id: String?) {
+        when (id) {
+            RailControls.RENDER -> vm.toggleSceneRender()
+            RailControls.DOF -> vm.toggleSceneDof()
+            RailControls.FOCAL -> vm.onToggleFocalPanel()
+            RailControls.GRADIENT -> vm.onToggleFillGradient()
+            RailControls.CURVE_COPY -> vm.onToggleCurveCopy()
+        }
+    }
+
     /** A tap on a control row ([CarouselAction.RailControl]); the tools' rows run as any tool entry does. */
     fun run(entry: CarouselEntry, uiState: EditorUiState) {
         when (controlOf(entry)) {
@@ -172,9 +189,8 @@ internal class MenuControls(
             RailControls.GUIDES -> vm.onToggleGuidePanel()
             RailControls.SYMMETRY -> vm.onCycleSymmetry()
             RailControls.LOFT -> vm.onToggleSurfaceGuide()
-            RailControls.RENDER -> vm.toggleSceneRender()
-            RailControls.DOF -> vm.toggleSceneDof()
-            RailControls.FOCAL -> vm.onToggleFocalPanel()
+            RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.GRADIENT,
+                RailControls.CURVE_COPY -> runSceneControl(controlOf(entry))
             RailControls.GRID ->
                 if (hasThreeDGroup(uiState.layers)) vm.onToggleSurfaceGrid() else vm.onToggleCanvasGrid()
             RailControls.VIEW -> if (hasThreeDGroup(uiState.layers)) viewPadOpen = true else vm.resetViewport()

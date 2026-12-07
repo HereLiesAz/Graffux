@@ -26,6 +26,7 @@ class MenuSectionsTest {
         axisArmed = "Axis armed", canvasGrid = "Grid", surfaceMesh = "Mesh", fit = "Fit", viewPad = "View pad",
         shown = "on", hidden = "off", guides = "Guides", symmetry = "Symmetry", loft = "Loft",
         render = "Render", dof = "Depth of field", focal = "Focal length",
+        gradient = "Gradient fill", curveCopy = "Curve copy",
     )
     private val flat = EditorUiState(layers = listOf(Layer("a", "A")), activeLayerId = "a")
     private val threeD = EditorUiState(layers = listOf(Layer("a", "A", positionZ = 40f)), activeLayerId = "a")
@@ -55,6 +56,7 @@ class MenuSectionsTest {
         // Render and Depth of field (and Focal length) are rows only with a 3D group, so not on this flat document.
         val expected = listOf(
             "ctl.brush.size", "tool.fill", "tool.text", "ctl.tool.guides", "ctl.tool.symmetry", "ctl.tool.loft",
+            "ctl.tool.gradient",
         )
         assertEquals(expected, keys)
     }
@@ -75,6 +77,7 @@ class MenuSectionsTest {
         assertTrue("ctl.tool.render" in keys)
         assertTrue("ctl.tool.dof" in keys)
         assertTrue("ctl.tool.focal" in keys)
+        assertTrue("ctl.tool.curvecopy" in keys)
     }
 
     @Test

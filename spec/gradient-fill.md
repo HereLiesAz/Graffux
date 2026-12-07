@@ -13,3 +13,8 @@ The paint bucket (`Tool.FILL`) can ramp a region instead of filling it flat.
 - Not saved with the project; a multi-view flood planned off the main thread fills flat.
 
 The brush colour sources (plain, gradient, random) are a separate, per-stroke feature of the brush and are unchanged.
+
+## Control
+
+The Gradient control (`tool.gradient`, in the menu and assignable to any rail) turns the ramp on at 90 degrees (top to
+bottom) or off. Not on a rail by default; stored layouts are untouched.
