@@ -12,7 +12,9 @@ import com.hereliesaz.graffitixr.common.mesh.SpatialStroke
 import com.hereliesaz.graffitixr.common.scene.Affine3
 import com.hereliesaz.graffitixr.common.scene.CameraFrame
 import com.hereliesaz.graffitixr.common.scene.DepthComposite
+import com.hereliesaz.graffitixr.common.scene.DepthOfField
 import com.hereliesaz.graffitixr.common.scene.DepthSplit
+import com.hereliesaz.graffitixr.common.scene.DofSettings
 import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import java.nio.ByteBuffer
@@ -134,6 +136,12 @@ class DepthCompositor : GLSurfaceView.Renderer {
         val viewKey: Any? = null,
         /** Translucent surface groups: each draws as one unit (its planes are not drawn singly). */
         val groups: List<Group> = emptyList(),
+        /**
+         * Depth of field (spec/3d-depth-of-field.md): the scene draws into an offscreen colour and
+         * depth target and is blurred by distance from the focus. Off by default; when on, the
+         * inactive-layer cache is bypassed (a cached render holds no depth).
+         */
+        val dof: DofSettings = DofSettings(),
     )
 
     /** One member in the uncached draw order; [blended] members draw without depth writes. */
@@ -147,6 +155,7 @@ class DepthCompositor : GLSurfaceView.Renderer {
     private var blitProgram = 0
     private var surfaceProgram = 0
     private var isolatedProgram = 0
+    private var dofProgram = 0
 
     /** An isolated group's render: premultiplied colour and depth, the size of the viewport. */
     private class IsoTarget(val color: Int, val depth: Int, val fbo: Int, val w: Int, val h: Int) {
@@ -235,6 +244,7 @@ class DepthCompositor : GLSurfaceView.Renderer {
         modelProgram = program(MODEL_VS, MODEL_FS)
         surfaceProgram = program(SURFACE_VS, SURFACE_FS)
         isolatedProgram = program(BLIT_VS, ISOLATED_FS)
+        dofProgram = program(BLIT_VS, DOF_FS)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -254,6 +264,7 @@ class DepthCompositor : GLSurfaceView.Renderer {
         val order = drawOrder(s)
         isoUsed.clear()
         try {
+            if (s.dof.sanitized().active && dofProgram != 0 && drawWithDepthOfField(s, order)) return
             if (drawCached(s, order)) return
             beginPass()
             drawMembers(order, s.camera) { true }
@@ -263,6 +274,54 @@ class DepthCompositor : GLSurfaceView.Renderer {
             // gone) is not kept: only a group drawn every frame, like the active one, holds one.
             freeIdleIsolated()
         }
+    }
+
+    /**
+     * Draws the scene into an offscreen colour + depth target, then to the screen through the
+     * depth-of-field blur. False (nothing drawn) when the target cannot be made, so the caller draws
+     * the scene the ordinary way, sharp.
+     */
+    private fun drawWithDepthOfField(s: Scene, order: List<Draw>): Boolean {
+        val t = isoTarget(DOF_TARGET) ?: return false
+        isoUsed.add(DOF_TARGET)
+        val settings = s.dof.sanitized()
+        val previousFbo = IntArray(1)
+        GLES30.glGetIntegerv(GLES30.GL_FRAMEBUFFER_BINDING, previousFbo, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t.fbo)
+        GLES30.glViewport(0, 0, t.w, t.h)
+        GLES30.glClearColor(0f, 0f, 0f, 0f)
+        GLES30.glClearDepthf(1f)
+        GLES30.glDepthMask(true)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+        beginPass()
+        drawMembers(order, s.camera) { true }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, previousFbo[0])
+        GLES30.glViewport(0, 0, viewportW, viewportH)
+        // The blur replaces the screen's pixels: the target already holds premultiplied colour.
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glUseProgram(dofProgram)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.color)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.depth)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(dofProgram, "uColor"), 0)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(dofProgram, "uDepth"), 1)
+        val cam = s.camera
+        GLES30.glUniform2f(GLES30.glGetUniformLocation(dofProgram, "uPlanes"), SceneMath.nearPlane(cam.focal), SceneMath.farPlane(cam.focal))
+        GLES30.glUniform3f(
+            GLES30.glGetUniformLocation(dofProgram, "uDof"),
+            DepthOfField.focus(settings, cam), settings.aperture, settings.maxBlurPx,
+        )
+        val aPos = GLES30.glGetAttribLocation(dofProgram, "aPos")
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        GLES30.glEnableVertexAttribArray(aPos)
+        GLES30.glVertexAttribPointer(aPos, 2, GLES30.GL_FLOAT, false, 0, FULL_SCREEN)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_FAN, 0, 4)
+        GLES30.glDisableVertexAttribArray(aPos)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        return true
     }
 
     private fun beginPass() {
@@ -1016,6 +1075,58 @@ class DepthCompositor : GLSurfaceView.Renderer {
 
         // A group's target (premultiplied colour and its depth) over the scene: the depth is written
         // as the fragment's, so the test against the scene is per pixel, at the surface's own depth.
+        private const val DOF_TARGET = "__dof__"
+
+        /**
+         * Depth of field: a gather blur over the scene's colour, radius from the pixel's own depth
+         * (`DepthOfField.blurRadius`, mirrored here). A tap behind the pixel counts only inside the
+         * pixel's own radius, so a blurred backdrop does not bleed over a sharp edge in front of it.
+         */
+        internal const val DOF_FS = """#version 300 es
+            precision highp float;
+            uniform highp sampler2D uColor;
+            uniform highp sampler2D uDepth;
+            uniform vec2 uPlanes;   // near, far
+            uniform vec3 uDof;      // focus depth, aperture, max blur px
+            out vec4 fragColor;
+            float linearDepth(float d) {
+                float ndc = 2.0 * d - 1.0;
+                float za = (uPlanes.y + uPlanes.x) / (uPlanes.y - uPlanes.x);
+                float zb = -2.0 * uPlanes.y * uPlanes.x / (uPlanes.y - uPlanes.x);
+                return zb / (ndc - za);
+            }
+            float blurRadius(float z) {
+                if (z <= 0.0) return 0.0;
+                return clamp(uDof.y * abs(z - uDof.x) / z, 0.0, 1.0) * uDof.z;
+            }
+            void main() {
+                ivec2 p = ivec2(gl_FragCoord.xy);
+                ivec2 size = textureSize(uColor, 0);
+                vec4 centre = texelFetch(uColor, p, 0);
+                float depth = texelFetch(uDepth, p, 0).r;
+                // Nothing drawn here (cleared depth): the blur radius of the far plane, so the
+                // backdrop under the work is as soft as the far work.
+                float z = depth >= 1.0 ? uPlanes.y : linearDepth(depth);
+                float coc = blurRadius(z);
+                if (coc < 0.5) { fragColor = centre; return; }
+                vec4 sum = centre;
+                float weight = 1.0;
+                const int TAPS = 24;
+                for (int i = 0; i < TAPS; i++) {
+                    float r = sqrt((float(i) + 0.5) / float(TAPS)) * coc;
+                    float a = float(i) * 2.399963;
+                    vec2 offset = vec2(cos(a), sin(a)) * r;
+                    ivec2 q = clamp(p + ivec2(floor(offset + 0.5)), ivec2(0), size - 1);
+                    float td = texelFetch(uDepth, q, 0).r;
+                    float tz = td >= 1.0 ? uPlanes.y : linearDepth(td);
+                    float reach = tz > z ? coc : blurRadius(tz);
+                    float w = clamp(reach - r + 1.0, 0.0, 1.0);
+                    sum += texelFetch(uColor, q, 0) * w;
+                    weight += w;
+                }
+                fragColor = sum / weight;
+            }"""
+
         internal const val ISOLATED_FS = """#version 300 es
             precision highp float;
             uniform highp sampler2D uColor;

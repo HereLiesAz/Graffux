@@ -7687,6 +7687,16 @@ class EditorViewModel @Inject constructor(
     @androidx.annotation.VisibleForTesting
     internal fun dispatchForTest(intent: EditorIntent) = dispatch(intent)
 
+    /** The 3D rail's depth-of-field toggle (spec/3d-depth-of-field.md): what is nearer or farther than the focus blurs. A view setting. */
+    fun toggleSceneDof() = setSceneDof(_uiState.value.sceneDof.let { it.copy(enabled = !it.enabled) })
+
+    /** Replaces the depth-of-field settings (focus, aperture, maximum blur); out-of-range values are clamped. */
+    fun setSceneDof(settings: com.hereliesaz.graffitixr.common.scene.DofSettings) {
+        val clean = settings.sanitized()
+        exportManager.sceneDof = clean
+        updateUi { it.copy(sceneDof = clean) }
+    }
+
     /** Puts the scene camera where a test needs it (no intent moves it). */
     @androidx.annotation.VisibleForTesting
     internal fun setSceneCameraForTest(camera: SceneCamera) = updateUi { it.copy(sceneCamera = camera) }

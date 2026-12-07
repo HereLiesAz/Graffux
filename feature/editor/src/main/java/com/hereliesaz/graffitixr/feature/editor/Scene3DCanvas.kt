@@ -321,7 +321,7 @@ internal fun DepthPass(
             scene.draftLayerId == activeId && scene.draft != null ||
             uiState.modelDraft?.layerId == activeId
         )
-    val depthScene = remember(uiState.layers, scene, live.layerId, live.version, live.bitmap, uiState.modelDraft, activeId, drawing) {
+    val depthScene = remember(uiState.layers, scene, live.layerId, live.version, live.bitmap, uiState.modelDraft, activeId, drawing, uiState.sceneDof) {
         DepthScene.build(
             uiState.layers, scene.depth, scene.camera, frame.width, frame.height,
             pixels = { layer ->
@@ -336,6 +336,7 @@ internal fun DepthPass(
             modelDraft = uiState.modelDraft,
             activeId = activeId,
             drawing = drawing,
+            dof = uiState.sceneDof,
         )
     }
     Box(modifier) {

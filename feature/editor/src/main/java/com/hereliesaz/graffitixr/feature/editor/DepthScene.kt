@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import com.hereliesaz.graffitixr.common.mesh.SpatialStroke
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.scene.DepthComposite
+import com.hereliesaz.graffitixr.common.scene.DofSettings
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.planeChain
@@ -35,6 +36,8 @@ internal object DepthScene {
         /** The layer being drawn on, for the inactive-layer cache; null (the export) caches nothing. */
         activeId: String? = null,
         drawing: Boolean = false,
+        /** Depth of field; off by default, and then nothing here changes. */
+        dof: DofSettings = DofSettings(),
     ): DepthCompositor.Scene {
         val byId = layers.associateBy { it.id }
         val planes = ArrayList<DepthCompositor.Plane>()
@@ -106,6 +109,7 @@ internal object DepthScene {
         return DepthCompositor.Scene(
             SceneMath.frame(camera, width, height), planes, inks, models,
             activeId = activeId, drawing = drawing, viewKey = camera.takeIf { activeId != null }, groups = groups,
+            dof = dof,
         )
     }
 
