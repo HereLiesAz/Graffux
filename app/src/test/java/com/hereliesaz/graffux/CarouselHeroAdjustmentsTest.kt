@@ -93,6 +93,7 @@ class CarouselHeroAdjustmentsTest {
         val a = HeroAdjustment("flow", "Flow", 0f..1f, 0.53f, HeroSetter.BRUSH_FLOW)
         assertEquals("Flow 53%", heroAdjustmentText(a))
         assertEquals("Flow 53%", heroAdjustmentText(a.copy(value = 0.5299999f)))
-        assertEquals("Size 43 px", heroAdjustmentText(a.copy(label = "Size", range = 0f..100f, value = 42.6f, unit = HeroUnit.PX)))
+        val px = a.copy(label = "Size", range = 0f..100f, value = 42.6f, unit = HeroUnit.PX)
+        assertEquals("Size 43 px", heroAdjustmentText(px))
     }
 }
