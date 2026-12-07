@@ -618,7 +618,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeSetStampPattern
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !engine->isInitialized()) return JNI_FALSE;
     if (rgba == nullptr || width <= 0 || height <= 0 ||
-        env->GetArrayLength(rgba) < static_cast<jsize>(width) * height * 4) {
+        static_cast<int64_t>(env->GetArrayLength(rgba)) < static_cast<int64_t>(width) * height * 4) {
         return engine->setStampPattern(nullptr, 0, 0, 1.f, 0.f, 0.f, false, 0.f) ? JNI_TRUE : JNI_FALSE;
     }
     jbyte* bytes = env->GetByteArrayElements(rgba, nullptr);

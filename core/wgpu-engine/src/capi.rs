@@ -487,8 +487,12 @@ pub unsafe extern "C" fn gfx_wgpu_set_stamp_pattern(
     tint: f32,
 ) -> bool {
     guard(false, || {
-        let pattern = (!rgba.is_null() && width > 0 && height > 0).then(|| PatternParams {
-            rgba: slice(rgba, (width as usize) * (height as usize) * 4).to_vec(),
+        // Checked: on a 32-bit build a large tile's byte count would wrap and read past the array.
+        let len = (width.max(0) as usize)
+            .checked_mul(height.max(0) as usize)
+            .and_then(|n| n.checked_mul(4));
+        let pattern = (!rgba.is_null() && width > 0 && height > 0 && len.is_some()).then(|| PatternParams {
+            rgba: slice(rgba, len.unwrap_or(0)).to_vec(),
             width: width as u32,
             height: height as u32,
             scale,

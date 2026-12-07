@@ -232,3 +232,39 @@ fn an_unusable_tile_is_ignored() {
         assert_eq!(px(&out, 20, 16), [128, 128, 128, 255], "[{name}]");
     }
 }
+
+/// With multipass on, a plain masked stamp queued before a patterned one must not land after it:
+/// the layer is the same as with multipass off.
+#[test]
+fn a_pattern_stamp_keeps_submission_order_under_multipass() {
+    use graffux_wgpu::MultipassConfig;
+    let mask = vec![255u8; 16 * 16];
+    let red = vec![255u8, 0, 0, 255];
+    for (name, backend) in [("vulkan", Backends::VULKAN)] {
+        let run = |mp: bool| {
+            let mut e = Engine::with_backends(W, H, backend).expect("adapter");
+            if mp {
+                assert!(e.set_multipass(MultipassConfig {
+                    enabled: true,
+                    draft_scale: 2,
+                    ..MultipassConfig::default()
+                }));
+            }
+            assert!(e.upload(&vec![0u8; N * 4]));
+            assert!(e.stamp_masked_dabs(&[dab(20.0, 16.0)], 0xFFFFFFFF, 0.0, &params(&mask, 16)));
+            e.set_stamp_pattern(Some(pattern(red.clone(), 1, 1, true, 0.0)));
+            assert!(e.stamp_masked_dabs(&[dab(24.0, 16.0)], 0xFF000000, 0.0, &params(&mask, 16)));
+            assert!(e.flush() || !mp);
+            e.read_all().unwrap()
+        };
+        if Engine::with_backends(W, H, backend).is_none() {
+            common::no_adapter(name);
+            continue;
+        }
+        let off = run(false);
+        let on = run(true);
+        assert_eq!(px(&off, 24, 16), [255, 0, 0, 255], "[{name}] off: pattern over plain");
+        assert_eq!(px(&on, 24, 16), px(&off, 24, 16), "[{name}] on matches off at the overlap");
+        assert!(on == off, "[{name}] layer differs with multipass on");
+    }
+}

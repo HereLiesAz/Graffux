@@ -1421,7 +1421,8 @@ class StampPattern(
 ) {
     init {
         require(width > 0 && height > 0) { "width/height must be positive" }
-        require(rgba.size >= width * height * 4) { "rgba too small: need ${width * height * 4}, got ${rgba.size}" }
+        val need = width.toLong() * height.toLong() * 4L
+        require(rgba.size.toLong() >= need) { "rgba too small: need $need, got ${rgba.size}" }
     }
 }
 

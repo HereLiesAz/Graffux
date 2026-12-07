@@ -1920,7 +1920,11 @@ impl Engine {
         if !p.secondary_dabs.is_empty() && p.secondary_dabs.len() != dabs.len() {
             return false;
         }
-        // A pattern stamp takes the direct path, like erase and alpha lock: multipass has no tile.
+        // A pattern stamp takes the direct path, like erase and alpha lock: multipass has no tile. What
+        // is already queued lands first, so submission order holds (set_stamp_mode does the same).
+        if pattern.is_some() {
+            self.mp_drain();
+        }
         if self.mp_on() && self.stamp_mode == STAMP_OVER && pattern.is_none() {
             return self.mp_submit_masked(dabs, color_argb, hardness, p, ids);
         }
