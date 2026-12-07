@@ -140,6 +140,8 @@ internal sealed interface EditorIntent {
     data class UpdateDrawingGuide(val guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) : EditorIntent
     data class RemoveDrawingGuide(val id: String) : EditorIntent
     data class ToggleDrawingGuideVisible(val id: String) : EditorIntent
+    /** Sets the symmetry (mode, radial count, centre in world space). */
+    data class SetSymmetry(val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings) : EditorIntent
     /** Strokes are pulled onto the guides, or not. */
     data class SetGuideSnap(val on: Boolean) : EditorIntent
     /** Opens or shuts the Guides panel; shutting it also deselects the guide. */

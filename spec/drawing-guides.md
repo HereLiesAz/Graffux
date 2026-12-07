@@ -41,6 +41,19 @@ sized to the view), the snap switch, a list with select / hide / delete. Guide e
 The Guides control is `RailControls.GUIDES` (`tool.guides`), first on the 3D tools rail (spec/rail-designer.md) and a
 row of the menu's Tools page when no rail holds it. It uses the existing grid-overlay icon.
 
+## Symmetry
+
+`SymmetrySettings` (`common/guides/Symmetry.kt`; `EditorUiState.symmetry`, session state, not saved): mode off, vertical,
+horizontal, quadrant (both mirrors, four strokes) or radial (`radialCount` 2..12 equal turns), plus a centre in world
+space. The Symmetry control (`RailControls.SYMMETRY`, `tool.symmetry`, on the 3D rail between Guides and View) steps the
+mode each tap; turning it on from off puts the centre at the view centre. `SymmetryMath` maps one screen point to its
+copies; the world's vertical axis lies at `90 + viewRotation` on screen.
+
+`SymmetryReplay` records the stroke's screen samples (after the guides pulled them). The original paints live; when it
+ends, each copy is fed through the same stroke feed after it, a stroke of its own with its own undo step. Not applied while
+the 3D camera is orbited. Pressure and speed are the pen's; the tilt angle is not mirrored. The axes are drawn dashed
+by `GuidesLayer`. The centre has no handle yet (it is set when symmetry is turned on).
+
 ## Not yet
 
-Symmetry, ring / loft authoring, a guide library, the joystick: later PRs of the same series (`tasks/todo.md`).
+Ring / loft authoring, a guide library, the joystick: later PRs of the same series (`tasks/todo.md`).
