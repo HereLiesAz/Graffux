@@ -52,11 +52,19 @@ class MenuSectionsTest {
     @Test
     fun `with no rails the Tools page holds the brush size, Fill, Text and the 3D tools, once`() {
         val keys = keysOf("group.TOOLS", sections(flat))
+        // Render and Depth of field (and Focal length) are rows only with a 3D group, so not on this flat document.
         val expected = listOf(
             "ctl.brush.size", "tool.fill", "tool.text", "ctl.tool.guides", "ctl.tool.symmetry", "ctl.tool.loft",
-            "ctl.tool.render", "ctl.tool.dof", "ctl.tool.focal",
         )
         assertEquals(expected, keys)
+    }
+
+    @Test
+    fun `Render, Depth of field and Focal length are Tools rows on a 3D document`() {
+        val keys = keysOf("group.TOOLS", sections(threeD))
+        assertTrue("ctl.tool.render" in keys)
+        assertTrue("ctl.tool.dof" in keys)
+        assertTrue("ctl.tool.focal" in keys)
     }
 
     @Test
