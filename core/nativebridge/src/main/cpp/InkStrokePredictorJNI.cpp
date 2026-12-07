@@ -1,5 +1,6 @@
 #include <jni.h>
 
+#include <cmath>
 #include <memory>
 
 #include "include/JniGuard.h"
@@ -55,6 +56,7 @@ struct Engine {
     KalmanPredictor predictor;
     double lastTimeSeconds = 0.0;
     float lastPressure = 1.0f;
+    bool hasSample = false;
 };
 
 Engine* FromHandle(jlong handle) {
@@ -81,6 +83,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_InkStrokePredictor_nativeReset(
     engine->predictor.Reset();
     engine->lastTimeSeconds = 0.0;
     engine->lastPressure = 1.0f;
+    engine->hasSample = false;
     return JNI_TRUE;
     JNI_CATCH(jboolean())
 }
@@ -91,10 +94,17 @@ Java_com_hereliesaz_graffitixr_nativebridge_InkStrokePredictor_nativeRecord(
     JNI_TRY
     auto* engine = FromHandle(handle);
     if (!engine) return JNI_FALSE;
+    // Ink's Kalman predictor has no input checks: one NaN/Inf coordinate poisons its per-axis
+    // filters until Reset(), and its velocity/acceleration/jerk are divided by the mean sample
+    // spacing (kalman_predictor.cc GetEstimatedState), so a window of equal or backwards timestamps
+    // makes them Inf/NaN. Such a sample is dropped (reported as not recorded), not fed in.
     const double seconds = static_cast<double>(uptimeMillis) / 1000.0;
+    if (!std::isfinite(x) || !std::isfinite(y)) return JNI_FALSE;
+    if (engine->hasSample && seconds <= engine->lastTimeSeconds) return JNI_FALSE;
+    engine->hasSample = true;
     engine->predictor.Update(Vec2{x / kPixelsPerModelUnit, y / kPixelsPerModelUnit}, Time(seconds));
     engine->lastTimeSeconds = seconds;
-    engine->lastPressure = pressure;
+    engine->lastPressure = std::isfinite(pressure) ? pressure : 1.0f;
     return JNI_TRUE;
     JNI_CATCH(jboolean())
 }
@@ -124,6 +134,10 @@ Java_com_hereliesaz_graffitixr_nativebridge_InkStrokePredictor_nativeEstimate(
         engine->lastTimeSeconds * 1000.0,
         engine->lastPressure,
     };
+    // A degenerate window (e.g. a vanishing mean spacing) can still overflow to Inf/NaN.
+    for (jdouble v : values) {
+        if (!std::isfinite(v)) return nullptr;
+    }
     jdoubleArray output = env->NewDoubleArray(kCount);
     if (!output) return nullptr;
     env->SetDoubleArrayRegion(output, 0, kCount, values);
