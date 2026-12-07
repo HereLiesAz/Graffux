@@ -107,6 +107,10 @@ internal interface ToolRailActions {
     fun onCycleSymmetry() = Unit
     /** The Loft control: opens or cancels the guided surface (outline and rings). */
     fun onToggleSurfaceGuide() = Unit
+    /** The Render control: turns the scene render pass on or off (a no-op on a flat document). */
+    fun toggleSceneRender() = Unit
+    /** The Depth of field control: turns the scene depth of field on or off (a no-op on a flat document). */
+    fun toggleSceneDof() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -131,6 +135,8 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onToggleGuidePanel() = this@toolRailActions.onToggleGuidePanel()
     override fun onCycleSymmetry() = this@toolRailActions.onCycleSymmetry()
     override fun onToggleSurfaceGuide() = this@toolRailActions.onToggleSurfaceGuide()
+    override fun toggleSceneRender() = this@toolRailActions.toggleSceneRender()
+    override fun toggleSceneDof() = this@toolRailActions.toggleSceneDof()
 }
 
 /** What the tool rail asks of the screen around it. */
