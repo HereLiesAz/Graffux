@@ -6970,6 +6970,7 @@ class EditorViewModel @Inject constructor(
     // mirrors this file's own onToggleVisibility/onLayerRemoved convention of one history entry per
     // discrete state-changing call; it's more undo steps while typing, not a correctness issue.
     override fun onScaleChanged(s: Float) {
+        if (!s.isFinite()) return
         pushHistory()
         dispatch(EditorIntent.SetScale(s))
         saveProject()

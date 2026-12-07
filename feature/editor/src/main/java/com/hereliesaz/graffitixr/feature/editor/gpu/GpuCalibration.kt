@@ -198,7 +198,9 @@ class CalibrationCoordinator(
      */
     suspend fun stopForCanvas() {
         val running = job ?: return
-        if (!running.isActive) return
+        // isCompleted, not isActive: a cancelled run is inactive at once but its native step still holds an
+        // engine until its own `finally`, and joining waits that out (onUserDrawing / rerun cancel only).
+        if (running.isCompleted) return
         Breadcrumbs.record("calibration: stopped for the canvas")
         running.cancelAndJoin()
         if (_state.value == CalibrationState.RUNNING) _state.value = CalibrationState.IDLE

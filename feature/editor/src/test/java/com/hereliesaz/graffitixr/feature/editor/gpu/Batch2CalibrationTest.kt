@@ -77,4 +77,20 @@ class Batch2CalibrationTest {
         assertEquals(0, probe.alive)
         assertEquals(1, probe.maxAlive)
     }
+
+    @Test
+    fun `stopForCanvas after onUserDrawing waits for the cancelled run's engine`() = runTest {
+        val probe = EngineProbe()
+        val c = coordinator(this, probe)
+        c.onProjectDialogShown()
+        advanceTimeBy(300)
+        c.onUserDrawing() // cancels the job: inactive at once, native step still holds its engine
+        val stopped = async { c.stopForCanvas() }
+        advanceTimeBy(100)
+        assertTrue("the cancelled run's engine is still alive", probe.alive == 1)
+        assertTrue("stopForCanvas must not return while it is", !stopped.isCompleted)
+        advanceUntilIdle()
+        assertTrue(stopped.isCompleted)
+        assertEquals(0, probe.alive)
+    }
 }
