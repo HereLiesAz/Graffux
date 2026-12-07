@@ -66,7 +66,7 @@ JUnit; Compose / app / editor tests are written but not run.
 - [x] 5. Guide library: save / reuse (13).
 - [x] 6. Guide joystick (12).
 - [x] 7. Focal length control + mm readout (10b, 19).
-- [x] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the Curve copy control is on the 3D rail and in the menu.
+- [x] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the Curve copy control is a menu row and assignable to a rail.
 - [~] 9. Revolve guide: `SurfaceRevolve` (lathe, torus outer disc) done and tested; the draw-profile-then-axis gesture follows (spec/revolve-guide.md).
 - [x] 10. Built-in primitive shapes (cube, cone, sphere, torus) in the surface picker.
 - [x] 11. Gradient fill (engine, state, intent and the Gradient menu/rail control done): unverified; first check whether an existing fill tool covers it, build only the gap.

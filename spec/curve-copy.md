@@ -22,5 +22,5 @@ Strokes are pixels once committed, so there is no per-layer curve list to select
 
 ## Control
 
-The Curve copy control (`tool.curvecopy`) opens a copy session on the active layer, or ends the open one. It is on the
-3D tools rail by default and draws only with a 3D group.
+The Curve copy control (`tool.curvecopy`) opens a copy session on the active layer, or ends the open one. It is a menu row
+by default (the 3D tools rail is full) and draws only with a 3D group; assign it to a rail in the rail designer.

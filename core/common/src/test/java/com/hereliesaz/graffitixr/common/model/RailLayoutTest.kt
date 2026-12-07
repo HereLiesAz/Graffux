@@ -26,13 +26,13 @@ class RailLayoutTest {
         assertEquals(tools.align, threeD.align)
         val expected = listOf(
             RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
-            RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.CURVE_COPY, RailControls.VIEW,
+            RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
         )
         assertEquals(expected, threeD.controls)
         // Every other tool is in the drop-down, in the order it always listed them.
         assertEquals(
             listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid",
-                "tool.gradient"),
+                "tool.gradient", "tool.curvecopy"),
             d.unassigned,
         )
         assertTrue(d.isDefault)

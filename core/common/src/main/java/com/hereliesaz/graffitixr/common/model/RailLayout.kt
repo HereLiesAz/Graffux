@@ -233,7 +233,7 @@ data class RailLayout(val rails: List<Rail>) {
         val TOOLS_3D_CONTROLS: List<String> =
             listOf(
                 RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
-                RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.CURVE_COPY, RailControls.VIEW,
+                RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
             )
 
         /**
