@@ -6366,7 +6366,7 @@ class EditorViewModel @Inject constructor(
 
     fun onSetFocalPanelOpen(open: Boolean) = dispatch(EditorIntent.SetFocalPanelOpen(open))
 
-    /** The scene camera's lens, millimetres, shown at once; saved when the slider is let go ([onSceneCameraSettled]). */
+    /** The scene camera's lens, millimetres, shown at once; saved when the slider lets go ([onSceneCameraSettled]). */
     fun onSetFocalMm(mm: Float) = dispatch(EditorIntent.SetFocalMm(mm))
 
     /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */

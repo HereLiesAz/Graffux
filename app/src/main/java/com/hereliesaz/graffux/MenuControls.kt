@@ -40,6 +40,7 @@ internal class MenuControlLabels(
     val loft: String = "",
     val render: String = "",
     val dof: String = "",
+    val focal: String = "",
 )
 
 @Composable
@@ -62,6 +63,7 @@ internal fun rememberMenuControlLabels(brushSize: Int, hardnessPercent: Int): Me
         loft = stringResource(R.string.rail_loft),
         render = stringResource(R.string.rail_render),
         dof = stringResource(R.string.rail_dof),
+        focal = stringResource(R.string.rail_focal),
     )
 }
 
@@ -105,6 +107,7 @@ internal fun menuControlEntries(
             RailControls.GUIDES -> row(id, labels.guides, GraffuxIcons.GridOverlay, uiState.guidePanelOpen)
             RailControls.SYMMETRY -> row(id, labels.symmetry, GraffuxIcons.Rotate, uiState.symmetry.on)
             RailControls.RENDER -> row(id, labels.render, GraffuxIcons.FilterShadowDrop, uiState.sceneRender.enabled)
+            RailControls.FOCAL -> row(id, labels.focal, GraffuxIcons.ZoomFit, uiState.focalPanelOpen)
             RailControls.DOF -> row(id, labels.dof, GraffuxIcons.FilterBlurLens, uiState.sceneDof.enabled)
             RailControls.LOFT -> row(id, labels.loft, GraffuxIcons.ShapeSpiral, uiState.surfaceGuide != null)
             else -> null
@@ -171,6 +174,7 @@ internal class MenuControls(
             RailControls.LOFT -> vm.onToggleSurfaceGuide()
             RailControls.RENDER -> vm.toggleSceneRender()
             RailControls.DOF -> vm.toggleSceneDof()
+            RailControls.FOCAL -> vm.onToggleFocalPanel()
             RailControls.GRID ->
                 if (hasThreeDGroup(uiState.layers)) vm.onToggleSurfaceGrid() else vm.onToggleCanvasGrid()
             RailControls.VIEW -> if (hasThreeDGroup(uiState.layers)) viewPadOpen = true else vm.resetViewport()

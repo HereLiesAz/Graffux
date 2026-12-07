@@ -107,6 +107,7 @@ internal fun railControlName(id: String): Int = when (id) {
     RailControls.LOFT -> R.string.rail_designer_control_loft
     RailControls.RENDER -> R.string.rail_designer_control_render
     RailControls.DOF -> R.string.rail_designer_control_dof
+    RailControls.FOCAL -> R.string.rail_designer_control_focal
     else -> error("no name for control $id")
 }
 
@@ -120,6 +121,7 @@ private fun railControlNote(id: String): Int? = when (id) {
     RailControls.LOFT -> R.string.rail_designer_note_loft
     RailControls.RENDER -> R.string.rail_designer_note_render
     RailControls.DOF -> R.string.rail_designer_note_dof
+    RailControls.FOCAL -> R.string.rail_designer_note_focal
     RailControls.BRUSH_SIZE -> R.string.rail_designer_note_brush_size
     else -> null
 }

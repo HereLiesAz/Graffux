@@ -15,9 +15,9 @@ import kotlinx.serialization.Serializable
  * document seen through it is the 2D canvas, unchanged.
  *
  * [yaw] and [pitch] are radians; [distanceScale] multiplies the default eye distance; [panX],
- * [panY], [panZ] move the target off the canvas centre, in scene pixels. [fovY] is the vertical field of view in degrees
- * (a longer lens is a smaller angle: see [focalMm]); the eye distance scales with it, so the canvas plane still projects
- * pixel for pixel at the default view whatever the lens, and only the depth perspective changes.
+ * [panY], [panZ] move the target off the canvas centre, in scene pixels. [fovY] is the vertical field of view in
+ * degrees (a longer lens is a smaller angle: see [focalMm]); the eye distance scales with it, so the canvas plane still
+ * projects pixel for pixel at the default view whatever the lens, and only the depth perspective changes.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -34,7 +34,8 @@ data class SceneCamera(
 ) {
     /** The identity view: the scene projects onto the canvas exactly as the 2D canvas draws. */
     val isDefault: Boolean
-        get() = yaw == 0f && pitch == 0f && distanceScale == 1f && panX == 0f && panY == 0f && panZ == 0f && fovY == FOV_Y_DEGREES
+        get() = yaw == 0f && pitch == 0f && distanceScale == 1f && panX == 0f && panY == 0f && panZ == 0f &&
+            fovY == FOV_Y_DEGREES
 
     /** Turns the camera about its target; pitch stops short of the poles. */
     fun orbit(deltaYaw: Float, deltaPitch: Float): SceneCamera =

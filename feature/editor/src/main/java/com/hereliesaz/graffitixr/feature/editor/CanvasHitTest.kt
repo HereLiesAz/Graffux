@@ -171,7 +171,8 @@ internal object CanvasHitTest {
         }
         if (sceneIds.isEmpty() && layers.none { it.model?.mesh != null }) return hits
         val plan = com.hereliesaz.graffitixr.common.scene.DepthComposite.plan(layers, camera)
-        return stackOrder(layers, hits, plan, depths, SceneMath.focalLength(canvasHeight, camera.fovY) * camera.distanceScale)
+        val focal = SceneMath.focalLength(canvasHeight, camera.fovY) * camera.distanceScale
+        return stackOrder(layers, hits, plan, depths, focal)
     }
 
     /**
