@@ -16,9 +16,11 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeColorSmudge(
     const jsize length = env->GetArrayLength(dabData);
     constexpr int kStride = 8; // x,y,smudgeRate,colorRate,opacity,smudgeRadius,colorRateMultiplier,distanceDeltaPx
     if (length < kStride * 2 || length % kStride != 0) return JNI_FALSE;
-    jfloat* ptr = env->GetFloatArrayElements(dabData, nullptr);
-    if (!ptr) return JNI_FALSE;
     std::vector<graffux::ColorSmudgeDab> dabs;
+    {
+    JniPinned<jfloatArray, jfloat> dabPin(env, dabData);
+    if (!dabPin) return JNI_FALSE;
+    const jfloat* ptr = dabPin.get();
     dabs.reserve(static_cast<size_t>(length / kStride));
     for (jsize i = 0; i < length; i += kStride) {
         graffux::ColorSmudgeDab dab{};
@@ -35,23 +37,24 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeColorSmudge(
         dab.pickupRate = pickupRate;
         dabs.push_back(dab);
     }
-    env->ReleaseFloatArrayElements(dabData, ptr, JNI_ABORT);
+    }
 
     // Item 11 (Sample Merged): a null sampleSourceRgba8 means "not requested" (smudge from the
     // active layer). A supplied but unusable source (non-positive dims, too few bytes, failed pin)
     // FAILS the call: silently smudging from the layer instead would paint the wrong colours while
     // reporting success.
-    jbyte* sampleSourceData = nullptr;
     bool hasSampleSource = false;
     if (sampleSourceRgba8 != nullptr) {
         if (sampleSourceWidth <= 0 || sampleSourceHeight <= 0) return JNI_FALSE;
         const jsize sampleSourceLen = env->GetArrayLength(sampleSourceRgba8);
         const jlong required = static_cast<jlong>(sampleSourceWidth) * sampleSourceHeight * 4;
         if (static_cast<jlong>(sampleSourceLen) < required) return JNI_FALSE;
-        sampleSourceData = env->GetByteArrayElements(sampleSourceRgba8, nullptr);
-        if (!sampleSourceData) return JNI_FALSE;
         hasSampleSource = true;
     }
+    // Released by the destructor, so a native exception cannot leak the (possibly full-canvas) pin.
+    JniPinned<jbyteArray, jbyte> sampleSourcePin(env, hasSampleSource ? sampleSourceRgba8 : nullptr);
+    if (hasSampleSource && !sampleSourcePin) return JNI_FALSE;
+    const jbyte* sampleSourceData = sampleSourcePin.get();
 
     bool ok = engine->colorSmudge(
         dabs, mode, radiusPx, feathering, smearAlpha == JNI_TRUE,
@@ -59,7 +62,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeColorSmudge(
         hasSampleSource ? reinterpret_cast<const uint8_t*>(sampleSourceData) : nullptr,
         hasSampleSource ? sampleSourceWidth : 0, hasSampleSource ? sampleSourceHeight : 0);
 
-    if (sampleSourceData) env->ReleaseByteArrayElements(sampleSourceRgba8, sampleSourceData, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }

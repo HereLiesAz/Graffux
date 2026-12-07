@@ -39,8 +39,8 @@ class GpuWetSimulation(private val engine: GpuStampEngine) {
         call { nativeWetRead(it, raw, height, wetness) }
 
     /**
-     * The control words into [out]: each tile's active flag, as many zero words, then one flag word
-     * per dab ([FLAG_HEIGHT], [FLAG_WETNESS]).
+     * The control words into [out]: each tile's active flag, as many zero words, one reservoir-load
+     * word, then one flag word per dab ([FLAG_HEIGHT], [FLAG_WETNESS]): `tiles * 2 + 1 + dabs` words.
      */
     fun readControl(out: IntArray): Boolean = call { nativeWetReadFlags(it, out) }
 

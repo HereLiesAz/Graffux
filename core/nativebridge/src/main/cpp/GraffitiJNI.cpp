@@ -402,8 +402,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampDabs(
     jsize len = env->GetArrayLength(dabData);
     if (len <= 0 || len % 5 != 0) return JNI_FALSE;
     jsize dabCount = len / 5;
-    jfloat* ptr = env->GetFloatArrayElements(dabData, nullptr);
-    if (!ptr) return JNI_FALSE;
+    JniPinned<jfloatArray, jfloat> dabPin(env, dabData);
+    if (!dabPin) return JNI_FALSE;
+    const jfloat* ptr = dabPin.get();
 
     std::vector<graffux::GpuDab> dabs;
     dabs.reserve(static_cast<size_t>(dabCount));
@@ -411,7 +412,6 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeStampDabs(
         const jfloat* d = ptr + i * 5;
         dabs.push_back(graffux::GpuDab{d[0], d[1], d[2], d[3], d[4], 0.0f, 0.0f, 0.0f});
     }
-    env->ReleaseFloatArrayElements(dabData, ptr, JNI_ABORT);
 
     bool ok = engine->stampDabs(dabs, static_cast<uint32_t>(colorArgb), hardness);
     return ok ? JNI_TRUE : JNI_FALSE;
@@ -615,15 +615,19 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeSetStampPattern
     JNI_TRY
     auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
     if (!engine || !engine->isInitialized()) return JNI_FALSE;
-    if (rgba == nullptr || width <= 0 || height <= 0 ||
-        static_cast<int64_t>(env->GetArrayLength(rgba)) < static_cast<int64_t>(width) * height * 4) {
+    if (rgba == nullptr) {
         return engine->setStampPattern(nullptr, 0, 0, 1.f, 0.f, 0.f, false, 0.f) ? JNI_TRUE : JNI_FALSE;
     }
-    jbyte* bytes = env->GetByteArrayElements(rgba, nullptr);
-    if (bytes == nullptr) return JNI_FALSE;
-    const bool ok = engine->setStampPattern(reinterpret_cast<const uint8_t*>(bytes), width, height, scale,
+    // A supplied but unusable tile FAILS (it is not silently "no pattern": the stroke would paint
+    // untextured while reporting success).
+    if (width <= 0 || height <= 0 ||
+        static_cast<int64_t>(env->GetArrayLength(rgba)) < static_cast<int64_t>(width) * height * 4) {
+        return JNI_FALSE;
+    }
+    JniPinned<jbyteArray, jbyte> bytes(env, rgba);
+    if (!bytes) return JNI_FALSE;
+    const bool ok = engine->setStampPattern(reinterpret_cast<const uint8_t*>(bytes.get()), width, height, scale,
                                             phaseX, phaseY, canvasLocked == JNI_TRUE, tint);
-    env->ReleaseByteArrayElements(rgba, bytes, JNI_ABORT);
     return ok ? JNI_TRUE : JNI_FALSE;
     JNI_CATCH(jboolean())
 }
