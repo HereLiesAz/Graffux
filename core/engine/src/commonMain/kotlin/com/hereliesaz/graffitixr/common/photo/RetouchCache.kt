@@ -92,7 +92,9 @@ class RetouchCache(val width: Int, val height: Int) {
     private fun box(x: Float, y: Float, r: Float): IntArray {
         val l = ((x - r).toInt() - 1).coerceIn(0, width - 1)
         val t = ((y - r).toInt() - 1).coerceIn(0, height - 1)
-        return intArrayOf(l, t, ((x + r).toInt() + 2).coerceIn(l, width - 1), ((y + r).toInt() + 2).coerceIn(t, height - 1))
+        val right = ((x + r).toInt() + 2).coerceIn(l, width - 1)
+        val bottom = ((y + r).toInt() + 2).coerceIn(t, height - 1)
+        return intArrayOf(l, t, right, bottom)
     }
 
     private fun clear(r: IntArray) {

@@ -14,7 +14,9 @@ class GleeSlice2Test {
         for (i in 0 until 8) {
             val speed = 2f - 0.2f * i
             dist += speed * spacingMs
-            p.record(BrushSample(x = dist, y = 0f, uptimeMillis = i * spacingMs, distancePx = dist, speedPxPerMs = speed))
+            p.record(
+                BrushSample(x = dist, y = 0f, uptimeMillis = i * spacingMs, distancePx = dist, speedPxPerMs = speed),
+            )
         }
         return p.predictedTotal - dist
     }
@@ -39,9 +41,10 @@ class GleeSlice2Test {
     @Test
     fun dirtyRegionIgnoresNonFiniteDabs() {
         val good = Dab(x = 10f, y = 10f, radius = 4f, alpha = 1f)
-        val region = assertNotNull(DirtyRegion.fromDabs(listOf(Dab(x = Float.NaN, y = 0f, radius = 3f, alpha = 1f), good)))
+        val nan = Dab(x = Float.NaN, y = 0f, radius = 3f, alpha = 1f)
+        val region = assertNotNull(DirtyRegion.fromDabs(listOf(nan, good)))
         assertEquals(6, region.left)
         assertEquals(14, region.right)
-        assertNull(DirtyRegion.fromDabs(listOf(Dab(x = Float.NaN, y = 0f, radius = 3f, alpha = 1f))))
+        assertNull(DirtyRegion.fromDabs(listOf(nan)))
     }
 }

@@ -199,7 +199,11 @@ class StrokeProgramTest {
 
     @Test
     fun initRunsAgainWhenTheFirstStepOverruns() {
-        val b = brush("$overrunFirstStep hide = 1; emit { x: seeded, size: 2 };", init = "seeded = 7;", state = mapOf("seeded" to 0f, "n" to 0f))
+        val b = brush(
+            "$overrunFirstStep hide = 1; emit { x: seeded, size: 2 };",
+            init = "seeded = 7;",
+            state = mapOf("seeded" to 0f, "n" to 0f),
+        )
         val out = dabs(b)
         assertTrue(out.size > 1)
         assertEquals(7f, out.last().x)

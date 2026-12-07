@@ -97,7 +97,8 @@ class PaintSnapshot(val keys: LongArray, val h: FloatArray, val t: LongArray) {
  * come back.
  */
 private fun snapshotOf(cells: Map<Long, PaintLedger.Cell>, nowMs: Long, dryMs: Float, keepDry: Boolean): PaintSnapshot {
-    val wet = cells.entries.filter { keepDry || PaintLedger.decayed(it.value, nowMs, dryMs) >= PaintLedger.NEGLIGIBLE_UM }
+    val wet = cells.entries
+        .filter { keepDry || PaintLedger.decayed(it.value, nowMs, dryMs) >= PaintLedger.NEGLIGIBLE_UM }
         .sortedBy { it.key }
     return PaintSnapshot(
         LongArray(wet.size) { wet[it].key },
