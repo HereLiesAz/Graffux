@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList")
+
 package com.hereliesaz.graffitixr.common.util
 
 import com.hereliesaz.graffitixr.common.util.ShapeGuess.Kind

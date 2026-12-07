@@ -67,7 +67,7 @@ object ShapeGuess {
         val closed = chord <= max(CLOSED_GAP * length, 0f) && chord <= 0.35f * diag
         val even = resample(pts, RESAMPLE)
         if (closed) closedShape(even, diag)?.let { return it }
-        else openShape(pts, even, length)?.let { return it }
+        else openShape(even, length)?.let { return it }
         return smooth(pts, closed)
     }
 
@@ -147,7 +147,7 @@ object ShapeGuess {
 
     // ── open: arc, polyline ─────────────────────────────────────────────────
 
-    private fun openShape(pts: List<Pt>, even: List<Pt>, length: Float): Guess? {
+    private fun openShape(even: List<Pt>, length: Float): Guess? {
         arcOf(even, length)?.let { return it }
         val corners = corners(even, closed = false, eps = OPEN_EPS * length)
         if (corners.size in 3..7 && sharp(even, corners) && hugs(even, corners, false, OPEN_EPS * length)) return Guess(Kind.POLYLINE, densify(corners, false), corners)
