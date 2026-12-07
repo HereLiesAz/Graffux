@@ -211,6 +211,9 @@ data class StrokeCommand(
     val brushColor: Int,
     /** Background/secondary brush colour snapshotted for Krita Source/Mix replay. */
     val secondaryBrushColor: Int = android.graphics.Color.BLACK,
+    // Tool.FILL only: when set, the region is ramped from [brushColor] to [secondaryBrushColor] at this angle in
+    // degrees (GradientFill) instead of filled flat. Null = a flat fill. Snapshotted so undo/redo replays it.
+    val fillGradientAngle: Float? = null,
     val intensity: Float,
     val feathering: Float = 0f,
     // Stroke-level opacity ceiling for [Tool.BRUSH] (0..1, default fully opaque — every other tool
@@ -6334,6 +6337,9 @@ class EditorViewModel @Inject constructor(
 
     fun onDrawingGuideEditEnd() = saveProject()
 
+    /** The paint bucket's gradient: an angle in degrees (0 = left to right, 90 = top to bottom), or null for flat. */
+    fun onSetFillGradient(angleDeg: Float?) = dispatch(EditorIntent.SetFillGradient(angleDeg))
+
     fun onRemoveDrawingGuide(id: String) {
         dispatch(EditorIntent.RemoveDrawingGuide(id))
         saveProject()
@@ -11763,6 +11769,8 @@ class EditorViewModel @Inject constructor(
             tool = Tool.FILL,
             brushSize = 0f,
             brushColor = tappedColor ?: state.activeColor.toArgb(),
+            secondaryBrushColor = state.secondaryColor.toArgb(),
+            fillGradientAngle = state.fillGradientAngle.takeIf { tappedColor == null },
             intensity = 1f,
             layerScale = layer.scale,
             layerOffset = layer.offset,
