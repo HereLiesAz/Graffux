@@ -20,6 +20,9 @@
     <string name="guides_delete">Delete</string>
     <string name="guides_empty">No guides. Add one above, then drag its handles.</string>
     <string name="guides_handle">Guide handle %1$d</string>
+    <string name="guides_joystick">Nudge guide</string>
+    <string name="guides_rotate_left">Turn left</string>
+    <string name="guides_rotate_right">Turn right</string>
     <string name="guides_close">Close</string>
     <string name="surface_guide_step">Step %1$d of 3: %2$s</string>
     <string name="surface_guide_view_front">front view</string>
