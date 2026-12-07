@@ -36,9 +36,11 @@ echo "paint-height build vs the NumPy reference:"
 python3 paint_height_reference.py out_wgpu_ph_vk
 python3 paint_height_reference.py out_wgpu_ph_gl
 python3 - <<'PY'
-import os
+import os, sys
 def cmp(a, b, f):
     x = open(f"{a}/{f}", "rb").read(); y = open(f"{b}/{f}", "rb").read()
+    if len(x) != len(y):  # zip would truncate a short output and call it equal
+        sys.exit(f"FAIL: {a}/{f} is {len(x)} bytes but {b}/{f} is {len(y)}")
     d = [abs(p - q) for p, q in zip(x, y)]
     return sum(1 for v in d if v), max(d), len(x)
 worst = {}
@@ -59,4 +61,7 @@ for label, prefix in (("multipass", "out_wgpu_mp"), ("direct display entry point
         print(f"  wgpu({v}): {total_diff} bytes differ across all scenarios")
         worst[f"{label}-plain wgpu({v})"] = total_diff
 print("worst per pair:", worst)
+bad = {k: v for k, v in worst.items() if k != "wgpu vk-gl" and v}
+if bad:
+    sys.exit(f"FAIL: must be 0 but differ: {bad}")
 PY

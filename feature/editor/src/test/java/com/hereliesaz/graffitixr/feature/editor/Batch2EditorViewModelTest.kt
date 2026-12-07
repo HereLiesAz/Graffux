@@ -40,6 +40,7 @@ class Batch2EditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val current = MutableStateFlow<GraffitiProject?>(null)
     private val created = mutableListOf<GraffitiProject>()
+    private var publishCreates = true
     private lateinit var settings: SettingsRepository
     private lateinit var brushes: CustomBrushRepository
 
@@ -65,7 +66,7 @@ class Batch2EditorViewModelTest {
             // Slow, like the real disk write: a second implicit create can start while the first is still out.
             coEvery { createProject(any<GraffitiProject>()) } coAnswers {
                 delay(50)
-                val p = firstArg<GraffitiProject>(); created += p; current.value = p
+                val p = firstArg<GraffitiProject>(); created += p; if (publishCreates) current.value = p
             }
             coEvery { updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
                 current.value?.let { current.value = firstArg<(GraffitiProject) -> GraffitiProject>()(it) }
@@ -98,6 +99,21 @@ class Batch2EditorViewModelTest {
             Thread.sleep(SETTLE_SLEEP_MS)
         }
         dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `an implicit create that never publishes times out and does not hang later creates`() {
+        val vm = build()
+        settle()
+        publishCreates = false
+        vm.onAddBlankLayer()
+        settle() // virtual time runs past the publish timeout
+        assertEquals("no layer without a project", 0, vm.uiState.value.layers.size)
+        publishCreates = true
+        current.value = null
+        vm.onAddBlankLayer()
+        settle()
+        assertEquals("the lock was released: the next create goes through", 1, vm.uiState.value.layers.size)
     }
 
     @Test

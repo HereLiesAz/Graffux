@@ -2,7 +2,7 @@
 
 The set is authored elsewhere and arrives as a directory of SVGs plus a manifest. Those
 files are not the masters: they render correctly on their own but disagree with each other
-in ways that only show up once 404 of them sit in the same rail.
+in ways that only show up once 395 of them sit in the same rail.
 
 What this fixes, and why each one matters:
 
@@ -20,7 +20,7 @@ they sit a fifth of a pitch out of phase with everything else. Baking the transf
 the pattern back in 24-space where the shared phase applies by construction.
 
 **One pattern id for the whole set.** Every file declares `#gfxHatch`. Inline more than one
-into a page — which the contact sheet does 404 times — and every glyph after the first
+into a page — which the contact sheet does 395 times — and every glyph after the first
 borrows the first one's pattern. Each master gets an id carrying its own key.
 
 Style is resolved into each path rather than inherited from the root, because the two
@@ -231,12 +231,22 @@ def derive_keywords(key: str):
     return sorted({w for w in key.split("-") if len(w) > 2})
 
 
+_SAFE_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+def check_key(key) -> str:
+    """A manifest key becomes a file name, so it must be one safe path component."""
+    if not isinstance(key, str) or not _SAFE_KEY.fullmatch(key) or ".." in key:
+        raise ValueError(f"unsafe icon key {key!r}: expected a single path component")
+    return key
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.strip().splitlines()[-1])
         return 2
     src = argv[1]
-    manifest = {i["key"]: i for i in json.load(open(os.path.join(src, "icons.json")))}
+    manifest = {check_key(i["key"]): i for i in json.load(open(os.path.join(src, "icons.json")))}
 
     meta = json.load(open(META_PATH)) if os.path.exists(META_PATH) else {}
     # A first run has no meta of its own; the previous build's manifest carries the category

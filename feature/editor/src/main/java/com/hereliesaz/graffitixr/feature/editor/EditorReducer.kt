@@ -186,12 +186,18 @@ internal object EditorReducer {
 
     private fun reduceLayerTransforms(state: EditorUiState, intent: EditorIntent): EditorUiState? = when (intent) {
         is EditorIntent.SetScale -> state.mapActive { it.copy(scale = intent.value.takeIf { v -> v.isFinite() } ?: it.scale) }
-        is EditorIntent.AddOffset -> state.mapActive { it.copy(offset = it.offset + intent.delta) }
-        is EditorIntent.SetRotationX -> state.mapActive { it.copy(rotationX = intent.value) }.copy(activeRotationAxis = RotationAxis.X)
-        is EditorIntent.SetRotationY -> state.mapActive { it.copy(rotationY = intent.value) }.copy(activeRotationAxis = RotationAxis.Y)
-        is EditorIntent.SetRotationZ -> state.mapActive { it.copy(rotationZ = intent.value) }.copy(activeRotationAxis = RotationAxis.Z)
+        is EditorIntent.AddOffset -> state.mapActive { it.copy(offset = if (intent.delta.x.isFinite() && intent.delta.y.isFinite()) it.offset + intent.delta else it.offset) }
+        is EditorIntent.SetRotationX -> state.mapActive { it.copy(rotationX = intent.value.takeIf { v -> v.isFinite() } ?: it.rotationX) }.copy(activeRotationAxis = RotationAxis.X)
+        is EditorIntent.SetRotationY -> state.mapActive { it.copy(rotationY = intent.value.takeIf { v -> v.isFinite() } ?: it.rotationY) }.copy(activeRotationAxis = RotationAxis.Y)
+        is EditorIntent.SetRotationZ -> state.mapActive { it.copy(rotationZ = intent.value.takeIf { v -> v.isFinite() } ?: it.rotationZ) }.copy(activeRotationAxis = RotationAxis.Z)
         is EditorIntent.SetLayerTransform -> state.mapActive {
-            it.copy(scale = intent.scale, offset = intent.offset, rotationX = intent.rx, rotationY = intent.ry, rotationZ = intent.rz)
+            it.copy(
+                scale = intent.scale.takeIf { v -> v.isFinite() } ?: it.scale,
+                offset = if (intent.offset.x.isFinite() && intent.offset.y.isFinite()) intent.offset else it.offset,
+                rotationX = intent.rx.takeIf { v -> v.isFinite() } ?: it.rotationX,
+                rotationY = intent.ry.takeIf { v -> v.isFinite() } ?: it.rotationY,
+                rotationZ = intent.rz.takeIf { v -> v.isFinite() } ?: it.rotationZ,
+            )
         }
         EditorIntent.CycleRotationAxis -> {
             val next = when (state.activeRotationAxis) {
@@ -338,9 +344,11 @@ internal object EditorReducer {
         )
         is EditorIntent.AddDrawingGuide -> {
             val next = GuideOps.add(state.drawingGuides, intent.guide)
+            // Selects only a guide that was really added: a repeated id or the cap leaves the selection alone.
+            val added = next.size > state.drawingGuides.size
             state.copy(
                 drawingGuides = next,
-                selectedGuideId = if (next.any { it.id == intent.guide.id }) intent.guide.id else state.selectedGuideId,
+                selectedGuideId = if (added) intent.guide.id else state.selectedGuideId,
             )
         }
         is EditorIntent.UpdateDrawingGuide ->
@@ -371,7 +379,7 @@ internal object EditorReducer {
             selectedGuideId = intent.id?.takeIf { id -> state.drawingGuides.any { it.id == id } },
         )
         is EditorIntent.SetViewport -> state.copy(
-            viewportOffset = intent.offset,
+            viewportOffset = if (intent.offset.x.isFinite() && intent.offset.y.isFinite()) intent.offset else state.viewportOffset,
             viewportZoom = intent.zoom.coerceInFinite(0.1f, 10f, state.viewportZoom),
             viewportRotation = intent.rotation.takeIf { it.isFinite() } ?: state.viewportRotation,
         )
@@ -455,7 +463,7 @@ internal object EditorReducer {
             activeTool = intent.tool,
             brushSize = intent.brushSize.coerceInFinite(1f, 200f, state.brushSize),
             viewportZoom = intent.zoom.coerceInFinite(0.1f, 10f, state.viewportZoom),
-            viewportOffset = intent.offset,
+            viewportOffset = if (intent.offset.x.isFinite() && intent.offset.y.isFinite()) intent.offset else state.viewportOffset,
             viewportRotation = intent.rotation,
         )
         is EditorIntent.SetBrushSize -> state.copy(brushSize = intent.value.coerceInFinite(1f, 200f, state.brushSize))
