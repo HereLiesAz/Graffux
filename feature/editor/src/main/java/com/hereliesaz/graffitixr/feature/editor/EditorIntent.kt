@@ -149,6 +149,12 @@ internal sealed interface EditorIntent {
     data class SetGuideSnap(val on: Boolean) : EditorIntent
     /** Opens or shuts the Guides panel; shutting it also deselects the guide. */
     data class SetGuidePanelOpen(val open: Boolean) : EditorIntent
+
+    /** The focal-length panel opens or shuts. */
+    data class SetFocalPanelOpen(val open: Boolean) : EditorIntent
+
+    /** The scene camera's lens, in millimetres (clamped to the range offered). */
+    data class SetFocalMm(val mm: Float) : EditorIntent
     data class SelectDrawingGuide(val id: String?) : EditorIntent
     /** The project's canvas surface, by [com.hereliesaz.graffitixr.common.azphalt.SubstratePreset.id]. */
     data class SetCanvasSubstrate(val substrateId: String) : EditorIntent

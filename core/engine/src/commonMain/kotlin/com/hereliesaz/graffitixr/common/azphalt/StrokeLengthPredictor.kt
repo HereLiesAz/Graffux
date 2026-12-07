@@ -17,6 +17,7 @@ import kotlin.math.max
 class StrokeLengthPredictor {
 
     private val speeds = FloatArray(WINDOW)
+    private val times = LongArray(WINDOW)
     private var head = 0
     private var count = 0
     private var currentDistance = 0f
@@ -39,6 +40,7 @@ class StrokeLengthPredictor {
         if (sample.predicted) return
         currentDistance = sample.distancePx
         speeds[head % WINDOW] = sample.speedPxPerMs
+        times[head % WINDOW] = sample.uptimeMillis
         head = (head + 1) % WINDOW
         if (count < WINDOW) count++
     }
@@ -58,16 +60,17 @@ class StrokeLengthPredictor {
         // Compare oldest and newest readings in the circular buffer.
         val oldest = speeds[(head + WINDOW - count) % WINDOW]
         val newest = speeds[(head + WINDOW - 1) % WINDOW]
-        // Time approximation: assume uniform sampling at WINDOW_DURATION_MS across the window.
-        val dt = WINDOW_DURATION_MS.toFloat()
-        return max(0f, (oldest - newest) / dt)
+        // The real time between those two readings. (A constant window length mis-scaled the
+        // estimate whenever the sampling rate differed from the one it was tuned for.) Samples that
+        // share a timestamp give no rate at all.
+        val dt = times[(head + WINDOW - 1) % WINDOW] - times[(head + WINDOW - count) % WINDOW]
+        if (dt <= 0L) return 0f
+        return max(0f, (oldest - newest) / dt.toFloat())
     }
 
     private companion object {
         const val WINDOW = 8
         const val MIN_SAMPLES = 4
-        // When decelerating, samples in the window span roughly this many ms.
-        const val WINDOW_DURATION_MS = 80
         // Deceleration magnitude (px/ms²) at which the kinematic estimate gets ~50% weight.
         const val DECEL_BLEND_SCALE = 0.005f
         // Fallback: assume the stroke is 1.6× the current distance when no deceleration is detected.

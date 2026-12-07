@@ -169,6 +169,16 @@ class MoGeDepthTest {
             .bufferedReader().readText(),
     ).assets.single()
 
+    @Test fun `a numTokens range with max at or below zero still resolves`() {
+        // GLEE slice 2: coerceIn(1, 0) threw IllegalArgumentException out of the spec resolver.
+        val text = checkNotNull(javaClass.getResourceAsStream("/manifests/moge-2-vits-metric-depth.json"))
+            .bufferedReader().readText()
+            .replace("\"min\": 1200, \"max\": 3600", "\"min\": -5, \"max\": 0")
+        check("\"max\": 0" in text)
+        val asset = parseManifest(text).assets.single()
+        assertEquals(1, DepthModelSpecs.fromAsset(asset).pointMap!!.numTokens)
+    }
+
     @Test fun `the MoGe listing is identified and resolves to a point-map spec`() {
         val s = DepthModelSpecs.fromAsset(mogeAsset())
         val pm = assertNotNull(s.pointMap).let { s.pointMap!! }

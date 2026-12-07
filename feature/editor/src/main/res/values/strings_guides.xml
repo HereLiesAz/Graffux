@@ -20,6 +20,9 @@
     <string name="guides_delete">Delete</string>
     <string name="guides_empty">No guides. Add one above, then drag its handles.</string>
     <string name="guides_handle">Guide handle %1$d</string>
+    <string name="guides_joystick">Nudge guide</string>
+    <string name="guides_rotate_left">Turn left</string>
+    <string name="guides_rotate_right">Turn right</string>
     <string name="guides_close">Close</string>
     <string name="surface_guide_step">Step %1$d of 3: %2$s</string>
     <string name="surface_guide_view_front">front view</string>
@@ -47,6 +50,10 @@
     <string name="curve_copy_copy">Copy</string>
     <string name="curve_copy_paste">Paste here</string>
     <string name="curve_copy_done">Done</string>
+    <string name="focal_title">Focal length</string>
+    <string name="focal_readout">%1$d mm</string>
+    <string name="focal_slider">Focal length</string>
+    <string name="focal_reset">Reset</string>
     <string name="guides_library_title">Saved sets</string>
     <string name="guides_save_set">Save guides as a set</string>
     <string name="guides_library_empty">No saved sets. Save these guides to reuse them in any project.</string>

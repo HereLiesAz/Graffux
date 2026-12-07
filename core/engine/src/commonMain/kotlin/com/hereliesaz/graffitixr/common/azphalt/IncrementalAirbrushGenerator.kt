@@ -41,7 +41,12 @@ class IncrementalAirbrushGenerator(
         }
 
         val out = ArrayList<Dab>()
+        var emittedInGap = 0
         while (nextEmitTime < sample.uptimeMillis.toDouble()) {
+            if (emittedInGap++ >= MAX_HELD_DABS_PER_GAP) {
+                nextEmitTime = sample.uptimeMillis.toDouble() + intervalMs
+                break
+            }
             val heldSample = currentAnchor.copy(uptimeMillis = nextEmitTime.toLong(), predicted = false)
             val dynamic = BrushSensorEngine.resolve(heldSample, brush.dynamics, startTime, seed, index)
             val sizeR = rng.nextFloat()

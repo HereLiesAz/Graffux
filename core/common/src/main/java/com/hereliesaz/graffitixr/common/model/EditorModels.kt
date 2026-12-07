@@ -814,6 +814,9 @@ data class EditorUiState(
     val curveCopy: CurveCopyState? = null,
     val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings =
         com.hereliesaz.graffitixr.common.guides.SymmetrySettings(),
+    /** The focal-length panel is open (the 3D rail's Focal length control). Session state. */
+    val focalPanelOpen: Boolean = false,
+
     // The Guides panel (the 3D rail's Guides control) is open, and the guide whose handles are showing.
     val guidePanelOpen: Boolean = false,
     val selectedGuideId: String? = null,

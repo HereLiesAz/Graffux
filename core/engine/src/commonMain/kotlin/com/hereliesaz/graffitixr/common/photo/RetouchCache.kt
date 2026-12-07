@@ -84,10 +84,18 @@ class RetouchCache(val width: Int, val height: Int) {
         drawnOnce = true
     }
 
-    private fun box(x: Float, y: Float, r: Float): IntArray = intArrayOf(
-        max(0, (x - r).toInt() - 1), max(0, (y - r).toInt() - 1),
-        min(width - 1, (x + r).toInt() + 2), min(height - 1, (y + r).toInt() + 2),
-    )
+    /**
+     * The spot's pixel rectangle (l, t, r, b, inclusive), clamped to the image and never inverted: a
+     * spot centred well off the image collapses to a one-pixel strip on the nearest edge instead of
+     * a rectangle with right < left (which made [clear]'s fill range backwards and threw).
+     */
+    private fun box(x: Float, y: Float, r: Float): IntArray {
+        val l = ((x - r).toInt() - 1).coerceIn(0, width - 1)
+        val t = ((y - r).toInt() - 1).coerceIn(0, height - 1)
+        val right = ((x + r).toInt() + 2).coerceIn(l, width - 1)
+        val bottom = ((y + r).toInt() + 2).coerceIn(t, height - 1)
+        return intArrayOf(l, t, right, bottom)
+    }
 
     private fun clear(r: IntArray) {
         for (y in r[1]..r[3]) raw.fill(0, (y * width + r[0]) * 4, (y * width + r[2] + 1) * 4)

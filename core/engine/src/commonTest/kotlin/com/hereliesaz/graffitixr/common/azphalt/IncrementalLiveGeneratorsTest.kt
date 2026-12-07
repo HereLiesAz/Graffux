@@ -97,6 +97,19 @@ class IncrementalLiveGeneratorsTest {
         assertEquals(live.size, AirbrushEngine.heldDabs(samples, 20f, brush, 1000f, 2f, 1L).size)
     }
 
+    @Test
+    fun heldAirbrushCapsTheDabsOneHugeUptimeGapCanEmit() {
+        // GLEE slice 2: a held pen then a one-hour uptime jump emitted ~3.6M dabs at 1 kHz.
+        val brush = AzphaltBrush(name = "air")
+        val samples = listOf(
+            BrushSample(5f, 5f, uptimeMillis = 0L),
+            BrushSample(5f, 5f, uptimeMillis = 3_600_000L),
+        )
+        val live = IncrementalAirbrushGenerator(20f, brush, 1000f, 2f, 1L).let { g -> samples.flatMap(g::append) }
+        assertTrue(live.size <= MAX_HELD_DABS_PER_GAP, "emitted ${live.size}")
+        assertDabsEquivalent(AirbrushEngine.heldDabs(samples, 20f, brush, 1000f, 2f, 1L), live)
+    }
+
     private fun assertDabsEquivalent(expected: List<Dab>, actual: List<Dab>) {
         assertEquals(expected.size, actual.size, "dab count")
         expected.zip(actual).forEachIndexed { index, (a, b) ->

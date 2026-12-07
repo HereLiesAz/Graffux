@@ -64,4 +64,13 @@ make room); damaged text reads as empty; unknown guide kinds round-trip. Not in 
 
 ## Not yet
 
-Ring / loft authoring, a guide library, the joystick: later PRs of the same series (`tasks/todo.md`).
+## Joystick
+
+With a guide selected the Guides panel shows a pad and, for a guide that has an orientation, two turn buttons.
+Holding the thumb off the pad centre creeps the guide in that screen direction (`GuideJoystick.velocity`: 12% dead
+zone, speed squared in the deflection, 240 px/s at the rim, mapped to world units through the view). The turn buttons
+rotate at 45 degrees per second while held (`GuideEdit.rotate`: axis lines and ellipses about their anchor, rulers and
+two-point perspective about their midpoint; one-point perspective and isometric have no orientation, so no buttons).
+The project saves when the thumb or button lifts.
+
+The remaining pieces of the series are in `tasks/todo.md`.

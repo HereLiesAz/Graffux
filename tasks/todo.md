@@ -64,8 +64,8 @@ JUnit; Compose / app / editor tests are written but not run.
 - [x] 3. Symmetry / mirror drawing (3c): shares the snap hook.
 - [x] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
 - [x] 5. Guide library: save / reuse (13).
-- [ ] 6. Guide joystick (12).
-- [ ] 7. Focal length control + mm readout (10b, 19).
+- [x] 6. Guide joystick (12).
+- [x] 7. Focal length control + mm readout (10b, 19).
 - [~] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the rail entry follows once the rail PRs land.
 - [ ] 9. Revolve guide: profile + axis gives lathe or torus (`core/common` SurfaceProfile + guide UI) (gap rows 25-34).
 - [ ] 10. Built-in primitive shapes (cube, cone, sphere) in a shapes menu.

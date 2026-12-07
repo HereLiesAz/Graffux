@@ -199,6 +199,12 @@ class AzphaltManifestTest {
                 "license":"MIT","compat":">=0.1","maturity":"nsfw-plus","files":{} }""".trimIndent(),
         )
         assertEquals(Maturity.GENERAL, weird.maturity)
+        // Case and padding are not "newer values": the age gate must not fail open on them.
+        val shouty = parseManifest(
+            """{ "azphalt":"0.1","id":"x.y","name":"N","version":"1.0.0","kind":"asset",
+                "license":"MIT","compat":">=0.1","maturity":" Mature ","files":{} }""".trimIndent(),
+        )
+        assertEquals(Maturity.MATURE, shouty.maturity)
     }
 
     @Test

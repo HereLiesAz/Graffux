@@ -25,7 +25,7 @@ class MenuSectionsTest {
         brushSize = "Brush size", axisMake3d = "Make 3D", axis = { "Axis $it" }, axisSurface = "Axis surface",
         axisArmed = "Axis armed", canvasGrid = "Grid", surfaceMesh = "Mesh", fit = "Fit", viewPad = "View pad",
         shown = "on", hidden = "off", guides = "Guides", symmetry = "Symmetry", loft = "Loft",
-        render = "Render", dof = "Depth of field",
+        render = "Render", dof = "Depth of field", focal = "Focal length",
     )
     private val flat = EditorUiState(layers = listOf(Layer("a", "A")), activeLayerId = "a")
     private val threeD = EditorUiState(layers = listOf(Layer("a", "A", positionZ = 40f)), activeLayerId = "a")
@@ -60,10 +60,11 @@ class MenuSectionsTest {
     }
 
     @Test
-    fun `Render and Depth of field are Tools rows on a 3D document`() {
+    fun `Render, Depth of field and Focal length are Tools rows on a 3D document`() {
         val keys = keysOf("group.TOOLS", sections(threeD))
         assertTrue("ctl.tool.render" in keys)
         assertTrue("ctl.tool.dof" in keys)
+        assertTrue("ctl.tool.focal" in keys)
     }
 
     @Test
