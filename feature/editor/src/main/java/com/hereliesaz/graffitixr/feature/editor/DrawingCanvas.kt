@@ -321,9 +321,10 @@ fun DrawingCanvas(
                     }
 
                     while (true) {
+                        val waiting = shapes && began && !held
                         val waitMs = when {
                             sprays -> heldTickMs
-                            shapes && began && !held -> (HOLD_TO_SHAPE_MS - (lastEventAt - restSince)).coerceAtLeast(1L)
+                            waiting -> (HOLD_TO_SHAPE_MS - (lastEventAt - restSince)).coerceAtLeast(1L)
                             else -> 0L
                         }
                         val event = if (waitMs > 0L) {
@@ -333,7 +334,7 @@ fun DrawingCanvas(
                         }
 
                         // The pen rested at the end of the stroke for the whole hold: guess it and show it.
-                        if (event == null && shapes && began && !held) hold()
+                        if (event == null && waiting) hold()
 
                         if (event == null && sprays) {
                             // Held still: repeat the last position on the pen clock.
@@ -382,8 +383,8 @@ fun DrawingCanvas(
                         }
 
                         if (!change.pressed) {
-                            val replacement = guessed
-                            if (shapes && began && held && replacement != null) {
+                            val replacement = guessed.takeIf { shapes && began && held }
+                            if (replacement != null) {
                                 // Lifted on a held guess: the drawn stroke gives way to the shape, as one stroke.
                                 holdPreview = emptyList()
                                 latestOnStrokeCancel()
