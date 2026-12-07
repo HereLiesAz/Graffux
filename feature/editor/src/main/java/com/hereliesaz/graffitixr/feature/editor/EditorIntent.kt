@@ -132,6 +132,21 @@ internal sealed interface EditorIntent {
     data class SetCanvasBackground(val color: Color) : EditorIntent
     /** Sets the export region, the only bounded size in a project (spec/infinite-workspace.md). */
     data class SetExportRegion(val region: com.hereliesaz.graffitixr.common.model.ExportRegion) : EditorIntent
+    /** Replaces the drawing guides (a project opened); read through `GuideOps.sanitized`. */
+    data class SetDrawingGuides(val guides: List<com.hereliesaz.graffitixr.common.guides.DrawingGuide>) : EditorIntent
+    /** Adds a drawing guide (ignored at the cap or for a repeated id) and selects it. */
+    data class AddDrawingGuide(val guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) : EditorIntent
+    /** Replaces the drawing guide with the same id (a handle drag, a move). */
+    data class UpdateDrawingGuide(val guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) : EditorIntent
+    data class RemoveDrawingGuide(val id: String) : EditorIntent
+    data class ToggleDrawingGuideVisible(val id: String) : EditorIntent
+    /** Sets the symmetry (mode, radial count, centre in world space). */
+    data class SetSymmetry(val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings) : EditorIntent
+    /** Strokes are pulled onto the guides, or not. */
+    data class SetGuideSnap(val on: Boolean) : EditorIntent
+    /** Opens or shuts the Guides panel; shutting it also deselects the guide. */
+    data class SetGuidePanelOpen(val open: Boolean) : EditorIntent
+    data class SelectDrawingGuide(val id: String?) : EditorIntent
     /** The project's canvas surface, by [com.hereliesaz.graffitixr.common.azphalt.SubstratePreset.id]. */
     data class SetCanvasSubstrate(val substrateId: String) : EditorIntent
     /** Sets the infinite-canvas camera (pan offset + zoom). */

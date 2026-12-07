@@ -48,4 +48,19 @@
     <string name="rail_designer_note_grid">Shows with a flat layer. 3D layers: the top bar.</string>
     <string name="rail_designer_note_view">Shows once the view moves, and always with a 3D group.</string>
     <string name="rail_designer_note_brush_size">Drag for size and hardness. Hold for the brush menu.</string>
+    <string name="rail_designer_control_guides">Drawing guides</string>
+    <string name="rail_designer_note_guides">Axis, ellipse, ruler, perspective and isometric guides that pull strokes onto them.</string>
+    <string name="rail_guides">Drawing guides</string>
+    <string name="rail_designer_control_symmetry">Symmetry</string>
+    <string name="rail_designer_note_symmetry">Tap to step: vertical, horizontal, quadrant, radial, off.</string>
+    <string name="rail_symmetry">Symmetry</string>
+    <string name="rail_symmetry_label">Symmetry: %1$s</string>
+    <string name="symmetry_off">off</string>
+    <string name="symmetry_vertical">vertical mirror</string>
+    <string name="symmetry_horizontal">horizontal mirror</string>
+    <string name="symmetry_quadrant">four-way mirror</string>
+    <string name="symmetry_radial">radial</string>
+    <string name="rail_designer_control_loft">Loft</string>
+    <string name="rail_designer_note_loft">Draw an outline, then ovals across it, and keep the solid. Empty 3D projects.</string>
+    <string name="rail_loft">Loft</string>
 </resources>

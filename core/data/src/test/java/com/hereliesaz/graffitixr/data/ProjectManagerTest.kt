@@ -161,13 +161,33 @@ class ProjectManagerTest {
         val old = manager.decodeProject(
             """{"formatVersion":17,"id":"s","layers":[{"id":"a","name":"A","uri":""}]}""",
         )
-        assertEquals(18, old.formatVersion)
+        assertEquals(CURRENT_FORMAT_VERSION, old.formatVersion)
         assertEquals(1f, old.layers.single().scaleX, 0f)
         val text = """{"formatVersion":18,"id":"s",""" +
             """"layers":[{"id":"a","name":"A","uri":"","scaleX":2.0,"scaleY":0.5}]}"""
         val layer = manager.decodeProject(text).layers.single()
         assertEquals(2f, layer.scaleX, 0f)
         assertEquals(0.5f, layer.scaleY, 0f)
+    }
+
+    @Test
+    fun `a format 18 file has no guides and a format 19 file keeps its guides, kinds it does not know included`() {
+        val old = manager.decodeProject("""{"formatVersion":18,"id":"g"}""")
+        assertEquals(19, old.formatVersion)
+        assertEquals(emptyList<com.hereliesaz.graffitixr.common.guides.DrawingGuide>(), old.guides)
+        val text = """{"formatVersion":19,"id":"g","guides":[""" +
+            """{"id":"a","kind":"axis","x":10.0,"y":20.0,"angle":90.0},""" +
+            """{"id":"b","kind":"ruler","visible":false,"x":0.0,"y":0.0,"x2":50.0,"y2":5.0},""" +
+            """{"id":"c","kind":"from-the-future","x":1.0}]}"""
+        val project = manager.decodeProject(text)
+        assertEquals(listOf("a", "b", "c"), project.guides.map { it.id })
+        assertEquals(false, project.guides[1].visible)
+        assertEquals(50f, project.guides[1].x2, 0f)
+        // An unknown kind survives a decode, an encode and a decode.
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val again = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
+        assertEquals(project.guides, again.guides)
+        assertEquals("from-the-future", again.guides[2].kind)
     }
 
     @Test

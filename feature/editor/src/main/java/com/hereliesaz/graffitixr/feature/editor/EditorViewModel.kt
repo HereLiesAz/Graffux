@@ -369,6 +369,9 @@ internal const val HISTORY_DEPTH = 20
  * Strokes past those undo still covers that a layer collects before they are baked into its base, so
  * the bake runs once per this many strokes (replaying them in one GPU session) instead of after every one.
  */
+/** Characters of a random id a new drawing guide gets after its "guide-" prefix. */
+private const val GUIDE_ID_CHARS = 8
+
 private const val BAKE_BATCH = 8
 
 /** The top of a colour channel; the Ink SVG export scales alpha against it. */
@@ -2965,6 +2968,7 @@ class EditorViewModel @Inject constructor(
                             ),
                         )
                         dispatch(EditorIntent.SetExportRegion(project.exportRegion))
+                        dispatch(EditorIntent.SetDrawingGuides(project.guides))
                         dispatch(EditorIntent.SetCanvasSubstrate(project.canvasSubstrateId))
                         projectHasBackground = project.canvasBackground != null
                         dispatch(
@@ -5703,6 +5707,7 @@ class EditorViewModel @Inject constructor(
                 savedSelections = _uiState.value.savedSelections,
                 documentCrop = _uiState.value.documentCrop,
                 sceneCamera = _uiState.value.sceneCamera,
+                guides = _uiState.value.drawingGuides,
             )
             projectRepository.createProject(manifestToSave)
         } else {
@@ -5728,6 +5733,7 @@ class EditorViewModel @Inject constructor(
                     spatialStrokes = emptyList(),
                     spatialGuide = com.hereliesaz.graffitixr.common.mesh.SpatialGuide(),
                     sceneCamera = _uiState.value.sceneCamera,
+                    guides = _uiState.value.drawingGuides,
                     // The retired hand-placed rotation point is no longer written (a file that had one loses it).
                     orbitPivot = null,
                     // Format 8: the model lives in a 3D model layer.
@@ -6290,6 +6296,70 @@ class EditorViewModel @Inject constructor(
         dispatch(EditorIntent.SetCanvasSubstrate(substrateId))
         saveProject()
     }
+
+    // ── Drawing guides (spec/drawing-guides.md) ──
+
+    /**
+     * Adds a guide of [kind] in the middle of what the user is looking at (the canvas centre, through the view's
+     * inverse map), sized to the shorter side of the view, and selects it. Does nothing before the canvas has a size.
+     */
+    fun onAddDrawingGuide(kind: com.hereliesaz.graffitixr.common.guides.GuideKind) {
+        val st = _uiState.value
+        if (st.canvasSize.width <= 0 || st.canvasSize.height <= 0) return
+        val centre = CanvasHitTest.screenToWorld(
+            Offset(st.canvasSize.width / 2f, st.canvasSize.height / 2f),
+            st.viewportOffset, st.viewportZoom, st.viewportRotation,
+        )
+        val extent = minOf(st.canvasSize.width, st.canvasSize.height) / st.viewportZoom.coerceAtLeast(0.01f)
+        val id = "guide-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        dispatch(
+            EditorIntent.AddDrawingGuide(
+                com.hereliesaz.graffitixr.common.guides.DrawingGuide.create(id, kind, centre.x, centre.y, extent),
+            ),
+        )
+        saveProject()
+    }
+
+    /** A guide changed by a handle drag: shown at once, saved when the drag ends ([onDrawingGuideEditEnd]). */
+    fun onUpdateDrawingGuide(guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) =
+        dispatch(EditorIntent.UpdateDrawingGuide(guide))
+
+    fun onDrawingGuideEditEnd() = saveProject()
+
+    fun onRemoveDrawingGuide(id: String) {
+        dispatch(EditorIntent.RemoveDrawingGuide(id))
+        saveProject()
+    }
+
+    fun onToggleDrawingGuideVisible(id: String) {
+        dispatch(EditorIntent.ToggleDrawingGuideVisible(id))
+        saveProject()
+    }
+
+    fun onSelectDrawingGuide(id: String?) = dispatch(EditorIntent.SelectDrawingGuide(id))
+    fun onSetGuideSnap(on: Boolean) = dispatch(EditorIntent.SetGuideSnap(on))
+
+    /**
+     * The Symmetry control: steps off -> vertical -> horizontal -> quadrant -> radial -> off. Turning it on from off
+     * puts the centre in the middle of what the user is looking at (the view centre, through the view's inverse map).
+     */
+    fun onCycleSymmetry() {
+        val st = _uiState.value
+        val next = st.symmetry.mode.next()
+        val centre = if (st.symmetry.mode == com.hereliesaz.graffitixr.common.guides.SymmetryMode.OFF &&
+            st.canvasSize.width > 0 && st.canvasSize.height > 0
+        ) {
+            CanvasHitTest.screenToWorld(
+                Offset(st.canvasSize.width / 2f, st.canvasSize.height / 2f),
+                st.viewportOffset, st.viewportZoom, st.viewportRotation,
+            )
+        } else {
+            Offset(st.symmetry.cx, st.symmetry.cy)
+        }
+        dispatch(EditorIntent.SetSymmetry(st.symmetry.copy(mode = next, cx = centre.x, cy = centre.y)))
+    }
+    fun onSetGuidePanelOpen(open: Boolean) = dispatch(EditorIntent.SetGuidePanelOpen(open))
+    fun onToggleGuidePanel() = dispatch(EditorIntent.SetGuidePanelOpen(!_uiState.value.guidePanelOpen))
 
     /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */
     private fun savedCanvasBackground(): Int? =
@@ -16145,6 +16215,17 @@ class EditorViewModel @Inject constructor(
     /** Draw, Edit or Redraw: the next stroke is the current step's outline. */
     fun onSurfaceGuideDraw() = guideAction { GuideStep(it.beginCapture()) }
 
+    /** Ring: the next stroke is an oval across the front outline; the side is lofted from the rings. */
+    fun onSurfaceGuideRing() = guideAction { GuideStep(it.beginRing()) }
+
+    /** Removes ring [index]; with none left the lofted side goes too. */
+    fun onSurfaceGuideRemoveRing(index: Int) = guideAction { GuideStep(it.ringRemoved(index)) }
+
+    /** The Loft control: opens the guided surface, or cancels it when it is open. */
+    fun onToggleSurfaceGuide() {
+        if (_uiState.value.surfaceGuide != null) onSurfaceGuideCancel() else onOpenSurfaceGuide()
+    }
+
     /** Keep or Next: on to the next step; on the third, Done. */
     fun onSurfaceGuideKeep() = guideAction { it.keep() }
 
@@ -16216,7 +16297,7 @@ class EditorViewModel @Inject constructor(
      */
     private fun onSurfaceGuideStroke(guide: SurfaceGuideState, world: List<Offset>) {
         // Capture begins only when the user chooses Draw, Edit or Redraw: any other stroke is ignored.
-        if (!guide.capturing) return
+        if (!guide.capturing && !guide.capturingRing) return
         val st = _uiState.value
         val size = st.canvasSize
         val (layers, groupId) = guideChainLayers(st, guide)
@@ -16233,6 +16314,18 @@ class EditorViewModel @Inject constructor(
             SurfaceMath.capture(points, st.sceneCamera, size.width.toFloat(), size.height.toFloat(), chain)
         }
         val raw = world.map { it.x to it.y }
+        if (guide.capturingRing) {
+            // A ring is an oval across the front outline: its vertical middle and half its height are the ring.
+            val oval = capture(raw)
+            if (oval == null) {
+                updateUi { it.copy(surfaceDrawNotice = SurfaceDrawNotice.TOO_SHORT) }
+                return
+            }
+            val ys = (0 until oval.count).map { oval.point(it)[1] }
+            val ring = com.hereliesaz.graffitixr.common.scene.LoftRing.fromOval(ys.min(), ys.max())
+            updateUi { it.copy(surfaceGuide = it.surfaceGuide?.ringDrawn(ring), surfaceDrawNotice = null) }
+            return
+        }
         val assisted = if (st.surfaceOutlineAssist && guide.tool.isStroke) {
             com.hereliesaz.graffitixr.common.scene.OutlineAssist.assist(raw).takeIf { it !== raw }?.let(::capture)
         } else {

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guides_title">Drawing guides</string>
+    <string name="guides_snap">Strokes follow guides</string>
+    <string name="guides_add_axis">Axis</string>
+    <string name="guides_add_ellipse">Ellipse</string>
+    <string name="guides_add_ruler">Ruler</string>
+    <string name="guides_add_persp1">1-point</string>
+    <string name="guides_add_persp2">2-point</string>
+    <string name="guides_add_iso">Isometric</string>
+    <string name="guides_name_axis">Axis %1$d</string>
+    <string name="guides_name_ellipse">Ellipse %1$d</string>
+    <string name="guides_name_ruler">Ruler %1$d</string>
+    <string name="guides_name_persp1">1-point perspective %1$d</string>
+    <string name="guides_name_persp2">2-point perspective %1$d</string>
+    <string name="guides_name_iso">Isometric %1$d</string>
+    <string name="guides_name_unknown">Guide %1$d</string>
+    <string name="guides_show">Show</string>
+    <string name="guides_hide">Hide</string>
+    <string name="guides_delete">Delete</string>
+    <string name="guides_empty">No guides. Add one above, then drag its handles.</string>
+    <string name="guides_handle">Guide handle %1$d</string>
+    <string name="guides_close">Close</string>
+    <string name="surface_guide_step">Step %1$d of 3: %2$s</string>
+    <string name="surface_guide_view_front">front view</string>
+    <string name="surface_guide_view_side">side view</string>
+    <string name="surface_guide_view_top">top view</string>
+    <string name="surface_guide_prompt_idle">Draw this view\'s outline, then Next. Your artwork is not changed until Done.</string>
+    <string name="surface_guide_prompt_drawing">Drag on the canvas to draw the outline.</string>
+    <string name="surface_guide_prompt_loft">With a closed outline, Ring lets you draw ovals across it to give it depth.</string>
+    <string name="surface_guide_prompt_ring">Drag a small oval across the outline. Its height is the depth there.</string>
+    <string name="surface_guide_draw">Draw</string>
+    <string name="surface_guide_drawing">Drawing…</string>
+    <string name="surface_guide_ring">Ring</string>
+    <string name="surface_guide_ringing">Drawing ring…</string>
+    <string name="surface_guide_ring_remove">Remove ring %1$d</string>
+    <string name="surface_guide_back">Back</string>
+    <string name="surface_guide_next">Next</string>
+    <string name="surface_guide_cancel">Cancel</string>
+    <string name="surface_guide_done">Done</string>
+</resources>

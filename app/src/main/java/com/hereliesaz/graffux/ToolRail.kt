@@ -101,6 +101,12 @@ internal interface ToolRailActions {
     fun onSetDrawDepthFraction(fraction: Float) = Unit
     /** One fixed orbit step of the view, the non-gesture stand-in for the two-finger drag (3D-group projects). */
     fun onOrbitStep(step: com.hereliesaz.graffitixr.common.scene.OrbitStep) = Unit
+    /** The Guides control: opens or shuts the drawing guides panel (spec/drawing-guides.md). */
+    fun onToggleGuidePanel() = Unit
+    /** The Symmetry control: steps the symmetry mode. */
+    fun onCycleSymmetry() = Unit
+    /** The Loft control: opens or cancels the guided surface (outline and rings). */
+    fun onToggleSurfaceGuide() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -122,6 +128,9 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onSetDrawDepthFraction(fraction: Float) = this@toolRailActions.onSetDrawDepthFraction(fraction)
     override fun onOrbitStep(step: com.hereliesaz.graffitixr.common.scene.OrbitStep) =
         this@toolRailActions.onOrbitStep(step)
+    override fun onToggleGuidePanel() = this@toolRailActions.onToggleGuidePanel()
+    override fun onCycleSymmetry() = this@toolRailActions.onCycleSymmetry()
+    override fun onToggleSurfaceGuide() = this@toolRailActions.onToggleSurfaceGuide()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -333,6 +342,28 @@ internal fun ToolRail(
             // While the primary slot is 3D, the existing project/canvas grid remains accessible here.
             RailControls.AXIS -> axis()
             RailControls.GRID -> grid()
+            RailControls.GUIDES -> RailButton(
+                label = stringResource(R.string.rail_guides),
+                light = RailLight(active = uiState.guidePanelOpen),
+                testTag = "rail.$GUIDES_RAIL_ID",
+                onClick = { vm.onToggleGuidePanel() },
+            ) { RailGlyph(GraffuxIcons.GridOverlay, active = uiState.guidePanelOpen) }
+            RailControls.LOFT -> RailButton(
+                label = stringResource(R.string.rail_loft),
+                light = RailLight(active = uiState.surfaceGuide != null),
+                testTag = "rail.$LOFT_RAIL_ID",
+                onClick = { vm.onToggleSurfaceGuide() },
+            ) { RailGlyph(GraffuxIcons.ShapeSpiral, active = uiState.surfaceGuide != null) }
+            RailControls.SYMMETRY -> {
+                val on = uiState.symmetry.on
+                val mode = stringResource(symmetryModeName(uiState.symmetry.mode))
+                RailButton(
+                    label = stringResource(R.string.rail_symmetry_label, mode),
+                    light = RailLight(active = on),
+                    testTag = "rail.$SYMMETRY_RAIL_ID",
+                    onClick = { vm.onCycleSymmetry() },
+                ) { RailGlyph(GraffuxIcons.Rotate, active = on) }
+            }
             RailControls.VIEW -> if (controlContext.hasThreeDGroup) {
                 // A 3D-group project: the double-tap reset and the two-finger orbit have button twins, always
                 // there (spec/3d-space.md, "Non-gesture alternatives"), so neither needs a gesture.
@@ -465,6 +496,25 @@ internal val AXIS_ARMED_INK = com.hereliesaz.graffitixr.design.theme.Ground
 
 /** The axis cycler's rail id. */
 internal const val AXIS_RAIL_ID = "view.axis"
+
+/** The Guides button's rail id: `rail.tool.guides`. */
+internal const val GUIDES_RAIL_ID = "tool.guides"
+
+/** The Symmetry button's rail id: `rail.tool.symmetry`. */
+internal const val SYMMETRY_RAIL_ID = "tool.symmetry"
+
+/** The Loft button's rail id: `rail.tool.loft`. */
+internal const val LOFT_RAIL_ID = "tool.loft"
+
+/** The string naming a symmetry mode, for the button's description and the menu row. */
+@androidx.annotation.StringRes
+internal fun symmetryModeName(mode: com.hereliesaz.graffitixr.common.guides.SymmetryMode): Int = when (mode) {
+    com.hereliesaz.graffitixr.common.guides.SymmetryMode.OFF -> R.string.symmetry_off
+    com.hereliesaz.graffitixr.common.guides.SymmetryMode.MIRROR_VERTICAL -> R.string.symmetry_vertical
+    com.hereliesaz.graffitixr.common.guides.SymmetryMode.MIRROR_HORIZONTAL -> R.string.symmetry_horizontal
+    com.hereliesaz.graffitixr.common.guides.SymmetryMode.QUADRANT -> R.string.symmetry_quadrant
+    com.hereliesaz.graffitixr.common.guides.SymmetryMode.RADIAL -> R.string.symmetry_radial
+}
 
 /** Each rotation axis's colour, as the "Axis:" chip names them: X ink, Y light grey, Z grey (the axis gizmo also letters them). */
 internal fun RotationAxis.railColor() = when (this) {

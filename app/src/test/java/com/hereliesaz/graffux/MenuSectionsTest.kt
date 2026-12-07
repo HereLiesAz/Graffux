@@ -24,7 +24,7 @@ class MenuSectionsTest {
     private val labels = MenuControlLabels(
         brushSize = "Brush size", axisMake3d = "Make 3D", axis = { "Axis $it" }, axisSurface = "Axis surface",
         axisArmed = "Axis armed", canvasGrid = "Grid", surfaceMesh = "Mesh", fit = "Fit", viewPad = "View pad",
-        shown = "on", hidden = "off",
+        shown = "on", hidden = "off", guides = "Guides", symmetry = "Symmetry", loft = "Loft",
     )
     private val flat = EditorUiState(layers = listOf(Layer("a", "A")), activeLayerId = "a")
     private val threeD = EditorUiState(layers = listOf(Layer("a", "A", positionZ = 40f)), activeLayerId = "a")
@@ -49,19 +49,22 @@ class MenuSectionsTest {
         sections.flatMap { it.groups }.first { it.key == set }.entries.map { it.key }
 
     @Test
-    fun `with no rails the Tools page holds the brush size, Fill and Text, once`() {
+    fun `with no rails the Tools page holds the brush size, Fill, Text, Guides, Symmetry and Loft, once`() {
         val keys = keysOf("group.TOOLS", sections(flat))
-        assertEquals(listOf("ctl.brush.size", "tool.fill", "tool.text"), keys)
+        val expected = listOf(
+            "ctl.brush.size", "tool.fill", "tool.text", "ctl.tool.guides", "ctl.tool.symmetry", "ctl.tool.loft",
+        )
+        assertEquals(expected, keys)
     }
 
     @Test
     fun `a control on a rail is not also a row`() {
-        val layout = RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1")
+        val layout = LegacyRails.addRail().place(RailControls.FILL, "r1")
         val keys = keysOf("group.TOOLS", sections(flat, layout))
         assertFalse("tool.fill" in keys)
         assertTrue("tool.text" in keys)
         // The default layout's rail holds the brush size.
-        assertFalse("ctl.brush.size" in keysOf("group.TOOLS", sections(flat, RailLayout.DEFAULT)))
+        assertFalse("ctl.brush.size" in keysOf("group.TOOLS", sections(flat, LegacyRails)))
     }
 
     @Test
@@ -115,7 +118,7 @@ class MenuSectionsTest {
 
     @Test
     fun `an empty page is left out, the photo pages are not`() {
-        val layout = RailLayout.DEFAULT.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
+        val layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
         val sets = sections(flat, layout).flatMap { it.groups }.map { it.key }
         assertFalse("group.VIEW" in sets)
         for (tab in PHOTO_TABS) assertTrue("${tab.key} listed", tab.key in sets)
