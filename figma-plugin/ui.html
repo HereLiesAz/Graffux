@@ -53,6 +53,11 @@ separately, keeping its name, opacity, and blend mode.</p>
     if (file) read(file);
   };
 
+  // JSON.parse('null') succeeds, and so do numbers and strings; only an object can be a bundle.
+  function isBundleObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
   function read(file) {
     setStatus('Reading ' + file.name + '…');
     const reader = new FileReader();
@@ -62,6 +67,10 @@ separately, keeping its name, opacity, and blend mode.</p>
       try {
         bundle = JSON.parse(reader.result);
       } catch (err) {
+        setStatus("That doesn't look like a Graffux bundle.", true);
+        return;
+      }
+      if (!isBundleObject(bundle)) {
         setStatus("That doesn't look like a Graffux bundle.", true);
         return;
       }

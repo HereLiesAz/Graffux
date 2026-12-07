@@ -39,3 +39,6 @@ for y in range(H):
 refb=np.round(ref*255).astype(int)
 d=np.abs(refb-out.astype(int))
 print(D+" vs python ref: differ",(d>0).sum(),"max",d.max())
+# One level of slack for the GPU's rounding of the final byte; anything more is a real mismatch.
+if d.max() > 1:
+    sys.exit(f"{D}: differs from the NumPy reference by up to {d.max()} levels")

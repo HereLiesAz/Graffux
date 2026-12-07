@@ -2,6 +2,7 @@ package com.hereliesaz.graffux
 
 import com.hereliesaz.graffitixr.common.model.SelectionShape
 import com.hereliesaz.graffitixr.common.model.Tool
+import kotlin.math.roundToInt
 
 /**
  * Which existing editor setter a hero slider drives. Each maps onto exactly one `EditorViewModel`
@@ -155,7 +156,7 @@ private fun heroAdjustmentsUncapped(entry: CarouselEntry, s: HeroAdjustmentState
  */
 internal fun heroHasMore(entry: CarouselEntry): Boolean = when (entry.action) {
     is CarouselAction.ExtensionContribution, is CarouselAction.ExtensionLut,
-    is CarouselAction.GroupCommand, is CarouselAction.ShapeMode -> false
+    is CarouselAction.GroupCommand, is CarouselAction.ShapeMode, is CarouselAction.RailControl -> false
     is CarouselAction.PickTool -> entry.action.tool != Tool.SELECT
     else -> true
 }
@@ -164,9 +165,10 @@ private const val PERCENT = 100
 
 /** The slider's caption: its label and value, e.g. "Flow 80%" or "Size 42 px". */
 internal fun heroAdjustmentText(a: HeroAdjustment): String = when (a.unit) {
-    HeroUnit.PERCENT -> "${a.label} ${(a.value * PERCENT).toInt()}%"
-    HeroUnit.PX -> "${a.label} ${a.value.toInt()} px"
-    HeroUnit.RAW -> "${a.label} ${a.value.toInt()}"
+    // Rounded, as the setter rounds: truncating showed 0.53 (53.000004 in floats, 52.99999 in others) as 52%.
+    HeroUnit.PERCENT -> "${a.label} ${(a.value * PERCENT).roundToInt()}%"
+    HeroUnit.PX -> "${a.label} ${a.value.roundToInt()} px"
+    HeroUnit.RAW -> "${a.label} ${a.value.roundToInt()}"
     HeroUnit.MULTIPLIER -> "${a.label} ${"%.2f".format(a.value)}×"
     HeroUnit.DECIMAL -> "${a.label} ${"%.2f".format(a.value)}"
 }
