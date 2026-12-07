@@ -115,7 +115,8 @@ internal fun RevolveSketchOverlay(state: EditorUiState, vm: EditorViewModel, mod
                                 val ax = axisX
                                 val w = size.width.toFloat()
                                 val h = size.height.toFloat()
-                                val parsed = ax?.let { RevolveSketch.build("Revolved", profile.map { p -> p.x to p.y }, it, w, h) }
+                                val points = profile.map { p -> p.x to p.y }
+                                val parsed = ax?.let { RevolveSketch.build("Revolved", points, it, w, h) }
                                 when (parsed) {
                                     is SurfaceParse.Ok -> { vm.onInsertSurface(parsed.payload); vm.onCloseRevolve() }
                                     is SurfaceParse.Rejected -> rejected = parsed.reason
