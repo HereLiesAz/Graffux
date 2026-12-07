@@ -800,4 +800,4 @@ resolved geometry" rules.
 - Region export crops are measured against the region rectangle, not the padded raster. The display-sized PNG world vs the design-canvas world is intentional.
 - Color Smudge charge decay follows arc length; typing in text edit coalesces into one undo step per burst.
 - `LayerStore.initStrokes` clears the stroke list in place (a racing `addStroke` must not write to an orphan); `GpuCalibration.stopForCanvas` joins a cancelled run (`isCompleted`, not `isActive`) so its native engine never overlaps the canvas's.
-- `CanvasHitTest.allHits` folds parent transforms and hidden parents for flat layers like `topHit`; the reducer ignores non-finite pan/offset/rotation/transform values; `ensureProjectId` waits on publish with a timeout.
+- `CanvasHitTest.allHits` folds parent transforms and hidden parents for flat layers like `topHit`; the reducer ignores non-finite pan/offset/rotation/transform values.
