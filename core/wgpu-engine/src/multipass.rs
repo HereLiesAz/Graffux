@@ -2050,7 +2050,7 @@ impl Engine {
             layer_width: self.width,
             layer_height: self.height,
             mode: STAMP_OVER,
-            _pad1: 0,
+            ..Default::default()
         };
         self.queue
             .write_buffer(&self.masked_uniform, 0, bytemuck::bytes_of(&pc));
@@ -2106,6 +2106,10 @@ impl Engine {
                     wgpu::BindGroupEntry {
                         binding: 11,
                         resource: self.xform_buffer.buffer.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 12,
+                        resource: tv(&self.pattern_tex),
                     },
                 ],
             })

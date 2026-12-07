@@ -8,7 +8,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::engine::{
     BackendChoice, ColorSmudgeDab, Engine, EngineOptions, GpuDab, GpuSecondaryDab, HeightDab,
-    MaskedParams, MultipassConfig, MultipassStats, SubstrateParams,
+    MaskedParams, MultipassConfig, MultipassStats, PatternParams, SubstrateParams,
 };
 
 /// Mirrors `GfxWgpuSubstrate` in the header.
@@ -464,6 +464,41 @@ pub unsafe extern "C" fn gfx_wgpu_set_masked_ids(
     guard(false, || {
         engine(e).is_some_and(|e| {
             e.set_masked_content_ids(mask, grain, secondary);
+            true
+        })
+    })
+}
+
+/// [`Engine::set_stamp_pattern`]: the straight RGBA8 tile (`width * height * 4` bytes) that fills
+/// the silhouette of the next masked call. A null or empty `rgba` clears it.
+///
+/// # Safety
+/// `e` must be a live engine or null; `rgba` must cover `width * height * 4` bytes when non-null.
+#[no_mangle]
+pub unsafe extern "C" fn gfx_wgpu_set_stamp_pattern(
+    e: *mut Engine,
+    rgba: *const u8,
+    width: i32,
+    height: i32,
+    scale: f32,
+    phase_x: f32,
+    phase_y: f32,
+    canvas_locked: bool,
+    tint: f32,
+) -> bool {
+    guard(false, || {
+        let pattern = (!rgba.is_null() && width > 0 && height > 0).then(|| PatternParams {
+            rgba: slice(rgba, (width as usize) * (height as usize) * 4).to_vec(),
+            width: width as u32,
+            height: height as u32,
+            scale,
+            phase_x,
+            phase_y,
+            canvas_locked,
+            tint,
+        });
+        engine(e).is_some_and(|e| {
+            e.set_stamp_pattern(pattern);
             true
         })
     })

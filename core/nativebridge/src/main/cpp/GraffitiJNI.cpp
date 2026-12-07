@@ -608,6 +608,28 @@ Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeSetMaskedConten
     JNI_CATCH()
 }
 
+// Texture fill for the next nativeStampMaskedDabs call (StampEngine::setStampPattern). A null or
+// empty `rgba` clears the tile.
+JNIEXPORT jboolean JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeSetStampPattern(
+        JNIEnv* env, jobject, jlong handle, jbyteArray rgba, jint width, jint height, jfloat scale,
+        jfloat phaseX, jfloat phaseY, jboolean canvasLocked, jfloat tint) {
+    JNI_TRY
+    auto* engine = reinterpret_cast<graffux::StampEngine*>(handle);
+    if (!engine || !engine->isInitialized()) return JNI_FALSE;
+    if (rgba == nullptr || width <= 0 || height <= 0 ||
+        env->GetArrayLength(rgba) < static_cast<jsize>(width) * height * 4) {
+        return engine->setStampPattern(nullptr, 0, 0, 1.f, 0.f, 0.f, false, 0.f) ? JNI_TRUE : JNI_FALSE;
+    }
+    jbyte* bytes = env->GetByteArrayElements(rgba, nullptr);
+    if (bytes == nullptr) return JNI_FALSE;
+    const bool ok = engine->setStampPattern(reinterpret_cast<const uint8_t*>(bytes), width, height, scale,
+                                            phaseX, phaseY, canvasLocked == JNI_TRUE, tint);
+    env->ReleaseByteArrayElements(rgba, bytes, JNI_ABORT);
+    return ok ? JNI_TRUE : JNI_FALSE;
+    JNI_CATCH(jboolean())
+}
+
 // Turns on GPU undo shadows for the document engine (StampEngine::undoOpen).
 JNIEXPORT jboolean JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_GpuStampEngine_nativeUndoOpen(JNIEnv*, jobject, jlong handle) {

@@ -29,9 +29,9 @@ pub use wgpu;
 pub use engine::{
     height_region, BackendChoice, BenchmarkInfo, ColorSmudgeDab, Engine, EngineOptions, GpuDab,
     GpuSecondaryDab, HeightDab, MaskedParams, MaterialDab, MultipassConfig, MultipassStats,
-    Retouch, SubstrateParams, DEFAULT_STAMP_TILE, IMPASTO_WGSL, RETOUCH_BLUR, RETOUCH_CLONE,
-    RETOUCH_SHARPEN, SELECTION_WGSL, STAMP_ATOP, STAMP_DARKEN, STAMP_ERASE, STAMP_LIGHTEN,
-    STAMP_OVER, WET_FLAG_HEIGHT, WET_FLAG_WETNESS, WET_MEDIA_FLOATS, WET_WGSL,
+    PatternParams, Retouch, SubstrateParams, DEFAULT_STAMP_TILE, IMPASTO_WGSL, RETOUCH_BLUR,
+    RETOUCH_CLONE, RETOUCH_SHARPEN, SELECTION_WGSL, STAMP_ATOP, STAMP_DARKEN, STAMP_ERASE,
+    STAMP_LIGHTEN, STAMP_OVER, WET_FLAG_HEIGHT, WET_FLAG_WETNESS, WET_MEDIA_FLOATS, WET_WGSL,
 };
 pub use extent::{Extent, DEFAULT_GROWTH_STEP};
 pub use timing::PassKind;
