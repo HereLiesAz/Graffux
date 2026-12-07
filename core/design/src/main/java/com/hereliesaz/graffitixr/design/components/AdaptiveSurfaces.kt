@@ -184,8 +184,13 @@ private val TriggerHalfSize = Gx.Space.s24
  */
 class SurfaceAnchor {
     var lastPress: Offset? = null
-        internal set
+        internal set(value) {
+            field = value
+            // Every write is a press: stamped here so no caller (or test) can set a position without its time.
+            lastPressAtMs = android.os.SystemClock.uptimeMillis()
+        }
     internal var lastPressAtMs: Long = Long.MIN_VALUE
+        private set
 
     /** [lastPress] while it is recent ([pressIsFresh]); null for a surface opened without a press. */
     fun freshPress(): Offset? =
@@ -215,10 +220,7 @@ private fun Modifier.trackAnchorOnly(anchor: SurfaceAnchor): Modifier = this
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (event.type == PointerEventType.Press) {
-                    event.changes.firstOrNull()?.let { 
-                        anchor.lastPress = anchor.origin + it.position
-                        anchor.lastPressAtMs = android.os.SystemClock.uptimeMillis()
-                    }
+                    event.changes.firstOrNull()?.let { anchor.lastPress = anchor.origin + it.position }
                 }
             }
         }
