@@ -6,6 +6,7 @@ import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.theme.Gx
 import com.hereliesaz.graffitixr.design.theme.ThemeSettings
 import android.content.Context
+import com.hereliesaz.graffitixr.feature.editor.HoldToShapeSettings
 import com.hereliesaz.graffitixr.feature.editor.prediction.GoogleInkGesturePredictor
 import com.hereliesaz.graffitixr.feature.editor.prediction.PredictionTournament
 import androidx.compose.foundation.Image
@@ -148,6 +149,8 @@ fun SettingsScreen(
             checked = rightHanded,
             onCheckedChange = vm::setRightHanded,
         )
+        HorizontalDivider()
+        HoldToShapeRows()
         HorizontalDivider()
         ActionRow(
             title = stringResource(R.string.rail_designer_title),
@@ -632,3 +635,36 @@ internal fun ActionRow(title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
+
+/** Hold-to-shape: on/off and the hold time (spec/hold-to-shape.md). Read when the canvas is next composed. */
+@Suppress("FunctionNaming")
+@Composable
+private fun HoldToShapeRows() {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences(HoldToShapeSettings.PREFS, Context.MODE_PRIVATE) }
+    val initial = remember(context) { HoldToShapeSettings.read(context) }
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    var holdMs by remember { mutableStateOf(initial.holdMs) }
+    SwitchRow(
+        title = stringResource(R.string.settings_hold_to_shape),
+        subtitle = stringResource(R.string.settings_hold_to_shape_hint),
+        checked = enabled,
+        onCheckedChange = {
+            enabled = it
+            prefs.edit().putBoolean(HoldToShapeSettings.KEY_ENABLED, it).apply()
+        },
+    )
+    if (enabled) {
+        ChoiceRow(
+            title = stringResource(R.string.settings_hold_time),
+            subtitle = stringResource(R.string.settings_hold_time_hint),
+            options = HoldToShapeSettings.HOLD_OPTIONS_MS,
+            selected = holdMs,
+            label = { stringResource(R.string.settings_millis, it.toInt()) },
+            onSelect = {
+                holdMs = it
+                prefs.edit().putLong(HoldToShapeSettings.KEY_MS, it).apply()
+            },
+        )
+    }
+}
