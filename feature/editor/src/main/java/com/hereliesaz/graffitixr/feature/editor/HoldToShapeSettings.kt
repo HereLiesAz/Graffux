@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import android.content.Context
