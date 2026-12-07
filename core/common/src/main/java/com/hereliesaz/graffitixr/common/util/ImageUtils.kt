@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -12,9 +11,6 @@ import timber.log.Timber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.util.UUID
 
 /**
  * Consolidated utility class for [Bitmap] operations.
@@ -134,50 +130,7 @@ object ImageUtils {
         }
     }
 
-    // ==================== Bitmap Transformations ====================
-
-    /**
-     * Rotates a bitmap by the specified degrees.
-     *
-     * @param bitmap The source bitmap.
-     * @param degrees The angle to rotate (e.g., 90f, -90f).
-     * @return A new [Bitmap] instance with the rotation applied.
-     */
-    fun rotateBitmap(bitmap: Bitmap, degrees: Float): Bitmap {
-        val matrix = Matrix()
-        matrix.postRotate(degrees)
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-    }
-
     // ==================== Serialization ====================
-
-    /**
-     * Saves a bitmap to the app's cache directory.
-     *
-     * @param context Application context.
-     * @param bitmap The bitmap to save.
-     * @param format The compression format (default: PNG).
-     * @param quality The compression quality 0-100 (default: 100).
-     * @return The [Uri] pointing to the saved file.
-     */
-    fun saveBitmapToCache(
-        context: Context,
-        bitmap: Bitmap,
-        format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG,
-        quality: Int = 100
-    ): Uri {
-        val extension = when (format) {
-            Bitmap.CompressFormat.JPEG -> "jpg"
-            Bitmap.CompressFormat.WEBP_LOSSY, Bitmap.CompressFormat.WEBP_LOSSLESS -> "webp"
-            else -> "png"
-        }
-        val filename = "layer_${UUID.randomUUID()}.$extension"
-        val file = File(context.cacheDir, filename)
-        FileOutputStream(file).use { out ->
-            bitmap.compress(format, quality, out)
-        }
-        return Uri.fromFile(file)
-    }
 
     /**
      * Converts a [Bitmap] to a [ByteArray] in the specified format.
@@ -195,28 +148,5 @@ object ImageUtils {
         val stream = ByteArrayOutputStream()
         bitmap.compress(format, quality, stream)
         return stream.toByteArray()
-    }
-
-    // ==================== UI Utilities ====================
-
-    /**
-     * Cycles through available BlendModes for the UI.
-     *
-     * @param current The current blend mode name.
-     * @return The next blend mode in the cycle.
-     */
-    fun getNextBlendMode(current: String): String {
-        val modes = listOf(
-            "SrcOver", "Multiply", "Screen", "Overlay",
-            "Darken", "Lighten", "ColorDodge", "ColorBurn",
-            "HardLight", "SoftLight", "Difference", "Exclusion",
-            "Hue", "Saturation", "Color", "Luminosity"
-        )
-        val index = modes.indexOf(current)
-        return if (index == -1 || index == modes.lastIndex) {
-            modes[0]
-        } else {
-            modes[index + 1]
-        }
     }
 }
