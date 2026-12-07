@@ -267,4 +267,12 @@ class ComponentOpsTest {
         val after = before.map { if (it.id == "main") it.copy(bitmap = painted) else it }
         assertTrue(ComponentOps.propagate(before, after).first { it.id == "inst" }.bitmap === painted)
     }
+
+    @Test
+    fun `a crafted two-component cycle is a fixed point of syncInstances`() {
+        val a = layer("a").copy(componentId = "A", instanceOf = "B", brightness = 0.1f)
+        val b = layer("b").copy(componentId = "B", instanceOf = "A", brightness = 0.9f)
+        val once = ComponentOps.syncInstances(listOf(a, b))
+        assertEquals(once, ComponentOps.syncInstances(once))
+    }
 }

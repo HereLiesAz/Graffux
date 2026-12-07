@@ -145,4 +145,12 @@ class CrashReporterTest {
         val line = "onCreate: ArState=LOCKED layers=3"
         assertEquals(line, CrashReporter.redactSensitive(line))
     }
+
+    @Test
+    fun `the fatal flag is read from the first line only`() {
+        val caught = "FATAL: false\nTIMESTAMP: t\nboom: FATAL: true\n"
+        assertTrue(CrashReporter.isFatalFlag(caught, false))
+        assertFalse(CrashReporter.isFatalFlag(caught, true))
+        assertTrue(CrashReporter.isFatalFlag("FATAL: true\nx", true))
+    }
 }
