@@ -36,6 +36,7 @@ class HoldToShapeGestureTest {
         var starts = 0
         var ends = 0
         var cancels = 0
+        var cancelAt = 0
         val points = mutableListOf<Offset>()
     }
 
@@ -50,7 +51,7 @@ class HoldToShapeGestureTest {
             onStrokeStart = { s, _ -> log.starts++; log.points += Offset(s.x, s.y) },
             onStrokePoint = { s -> log.points += Offset(s.x, s.y) },
             onStrokeEnd = { log.ends++ },
-            onStrokeCancel = { log.cancels++ },
+            onStrokeCancel = { log.cancels++; log.cancelAt = log.points.size },
             onFillTap = { _, _ -> },
             holdToShape = holdToShape,
         )
@@ -66,20 +67,28 @@ class HoldToShapeGestureTest {
         }
     }
 
+    /** Rests a beat past the hold: pointer time moves on and the pen jitters inside the slop. */
+    private fun androidx.compose.ui.test.TouchInjectionScope.rest() {
+        advanceEventTime(HOLD_TO_SHAPE_MS + 200)
+        moveBy(0, Offset(1f, 0f))
+    }
+
     @Test
     fun `a loop held at its end is replaced by one clean circle`() {
         val log = Log()
         show(log)
         rule.waitForIdle()
-        rule.onRoot().performTouchInput { drawLoop() }
-        rule.mainClock.advanceTimeBy(HOLD_TO_SHAPE_MS + 200)
-        rule.onRoot().performTouchInput { up(0) }
+        rule.onRoot().performTouchInput {
+            drawLoop()
+            rest()
+            up(0)
+        }
         rule.waitForIdle()
 
         assertEquals("the drawn stroke gives way", 1, log.cancels)
         assertEquals("the shape is one stroke", 2, log.starts)
         assertEquals("and it ends once", 1, log.ends)
-        val shape = log.points.takeLast(log.points.size / 2)
+        val shape = log.points.drop(log.cancelAt)
         val cx = shape.map { it.x }.average().toFloat()
         val cy = shape.map { it.y }.average().toFloat()
         val radii = shape.map { hypot(it.x - cx, it.y - cy) }
@@ -107,9 +116,9 @@ class HoldToShapeGestureTest {
         val log = Log()
         show(log)
         rule.waitForIdle()
-        rule.onRoot().performTouchInput { drawLoop() }
-        rule.mainClock.advanceTimeBy(HOLD_TO_SHAPE_MS + 200)
         rule.onRoot().performTouchInput {
+            drawLoop()
+            rest()
             moveTo(0, Offset(330f, 520f))
             moveTo(0, Offset(360f, 600f))
             up(0)
@@ -126,9 +135,11 @@ class HoldToShapeGestureTest {
         val log = Log()
         show(log, holdToShape = false)
         rule.waitForIdle()
-        rule.onRoot().performTouchInput { drawLoop() }
-        rule.mainClock.advanceTimeBy(HOLD_TO_SHAPE_MS + 200)
-        rule.onRoot().performTouchInput { up(0) }
+        rule.onRoot().performTouchInput {
+            drawLoop()
+            rest()
+            up(0)
+        }
         rule.waitForIdle()
 
         assertEquals(0, log.cancels)
