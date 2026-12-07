@@ -420,4 +420,19 @@ class CanvasHitTestTest {
         val child = vlayer("c", w = 100f, h = 100f).copy(parentId = "p")
         assertNull(CanvasHitTest.topHit(listOf(parent, child), Offset(500f, 500f), W, H))
     }
+
+    @Test
+    fun `allHits skips a child of a hidden parent`() {
+        val parent = vlayer("p", visible = false).copy(shapes = emptyList(), type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP)
+        val child = vlayer("c", w = 100f, h = 100f).copy(parentId = "p")
+        assertTrue(CanvasHitTest.allHits(listOf(parent, child), Offset(500f, 500f), W, H).isEmpty())
+    }
+
+    @Test
+    fun `allHits finds a child where its parent's transform renders it`() {
+        val parent = vlayer("p", offset = Offset(300f, 0f)).copy(shapes = emptyList(), type = com.hereliesaz.graffitixr.common.model.LayerType.GROUP)
+        val child = vlayer("c", w = 100f, h = 100f).copy(parentId = "p")
+        assertEquals(listOf("c"), CanvasHitTest.allHits(listOf(parent, child), Offset(800f, 500f), W, H))
+        assertTrue(CanvasHitTest.allHits(listOf(parent, child), Offset(500f, 500f), W, H).isEmpty())
+    }
 }
