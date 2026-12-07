@@ -103,7 +103,8 @@ object SceneLighting {
     }
 
     /** The ground height for [s]: its own [RenderSettings.groundY], else the lowest (largest y) of [ys]. */
-    fun groundY(s: RenderSettings, ys: Sequence<Float>): Float? = s.groundY ?: ys.fold(null as Float?) { acc, y -> if (acc == null) y else max(acc, y) }
+    fun groundY(s: RenderSettings, ys: Sequence<Float>): Float? =
+        s.groundY ?: ys.fold(null as Float?) { acc, y -> if (acc == null) y else max(acc, y) }
 
     /** [m] as the column-major 4x4 GL takes (`uModel`). */
     fun glMatrix(m: Affine3): FloatArray {
