@@ -110,6 +110,8 @@ internal fun brushSections(input: CarouselInputs, packNames: Map<String, String>
     val brushes = carouselEntries(CarouselCategory.BRUSHES, input)
     val ink = carouselEntries(CarouselCategory.INK, input)
     val brushKeys = (brushes + ink).map { it.key }.toSet()
+    // The brush list's Favorites tab holds starred brushes and utensils only. A star on anything else (a tool, an
+    // effect, an option) is not lost: it lists on the Favorites page, which reads every page ([favoriteEntries]).
     val starred = carouselEntries(CarouselCategory.FAVORITES, input).filter { it.key in brushKeys }
     val installed = brushes.filter { it.set == INSTALLED_SET }
         .groupBy { it.key.removePrefix("ext.").substringBefore(EXTENSION_ASSET_SEPARATOR) }

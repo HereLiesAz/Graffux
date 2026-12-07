@@ -80,6 +80,17 @@ class RailHostPlacementTest {
     }
 
     @Test
+    fun `a row clears the layers rail and the tool rail standing inside it on the same edge`() {
+        val around = RailSurroundings(layersSlot = RailSlot.END)
+        assertEquals(
+            railRowClearance(RailSlot.START, around) + RailWidth + RailSideInset,
+            railRowClearance(RailSlot.END, around),
+        )
+        // A tool rail on that edge starts at railInnerInset; the row must start at or past its far side.
+        assertTrue(railRowClearance(RailSlot.END, around) >= railInnerInset(RailSlot.END, around) + RailSideInset + RailWidth)
+    }
+
+    @Test
     fun `top and bottom rails are left to the drop-down when no usable room is left beside the chrome`() {
         val top = Rail("t", RailEdge.TOP, RailAlign.START, listOf(RailControls.FILL))
         val side = Rail("s", RailEdge.HAND, RailAlign.START, listOf(RailControls.BRUSH_SIZE))

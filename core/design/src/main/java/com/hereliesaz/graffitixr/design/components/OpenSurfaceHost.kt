@@ -209,11 +209,21 @@ class OpenSurfaceHost {
     var lastPressedControl: Any? = null
         private set
 
+    private var lastPressAtMs: Long = Long.MIN_VALUE
+
+    /**
+     * The control the latest press landed on, but only while that press is recent ([pressIsFresh]): a surface opened
+     * without a press (the keyboard, TalkBack's click) must not hang from whatever was tapped long before.
+     */
+    fun freshPressedControl(): Any? =
+        lastPressedControl.takeIf { pressIsFresh(lastPressAtMs, android.os.SystemClock.uptimeMillis()) }
+
     /** Control [key]'s bounds now; null once it has left composition. */
     fun controlBounds(key: Any): DropRect? = controls[key]?.invoke()
 
     /** Records which control [press] landed on, for the surface that press opens ([rememberPressedTrigger]). */
     fun notePress(press: Offset) {
+        lastPressAtMs = android.os.SystemClock.uptimeMillis()
         lastPressedControl = controls.entries
             .mapNotNull { (key, bounds) -> bounds()?.takeIf { it.containsPoint(press) }?.let { key to it } }
             .minByOrNull { (_, r) -> r.width * r.height }
@@ -357,9 +367,9 @@ fun Modifier.surfaceTrigger(): Modifier = composed {
 @Composable
 fun rememberPressedTrigger(fallbackHalfSize: Dp? = null): () -> DropRect? {
     val host = LocalOpenSurfaceHost.current
-    val key = remember { host.lastPressedControl }
+    val key = remember { host.freshPressedControl() }
     val anchorHolder = LocalSurfaceAnchor.current
-    val pressed = remember { anchorHolder.lastPress }
+    val pressed = remember { anchorHolder.freshPress() }
     val half = with(LocalDensity.current) { fallbackHalfSize?.toPx() }
     return {
         key?.let { host.controlBounds(it) }
@@ -448,3 +458,9 @@ fun Modifier.openSurfaceObserver(host: OpenSurfaceHost, restoreFocus: FocusReque
             }
         }
 }
+
+/** How long after a press a surface opening still counts as that press's doing. */
+internal const val PRESS_FRESH_MS = 2000L
+
+/** Whether a press at [pressedAtMs] is recent enough at [nowMs] to be what opened a surface. */
+internal fun pressIsFresh(pressedAtMs: Long, nowMs: Long): Boolean = nowMs - pressedAtMs in 0..PRESS_FRESH_MS
