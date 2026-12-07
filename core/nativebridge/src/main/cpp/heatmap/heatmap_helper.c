@@ -232,6 +232,11 @@ static int run_v4l2(const char *dev, char *why, size_t why_len) {
         int r = poll(p, g_watch_stdin ? 2 : 1, 500);
         if (r < 0 && errno != EINTR) break;
         if (g_watch_stdin && (p[1].revents & (POLLIN | POLLHUP | POLLERR)) && stdin_closed(0)) break;
+        if (r > 0 && (p[0].revents & (POLLERR | POLLHUP | POLLNVAL)) && !(p[0].revents & POLLIN)) {
+            // Device unplugged / stream died: poll() would return immediately forever (100% CPU).
+            emit_text(REC_ERROR, "v4l2 device lost (revents=0x%x)", (unsigned)p[0].revents);
+            break;
+        }
         if (r <= 0 || !(p[0].revents & POLLIN)) continue;
         struct v4l2_buffer b = {0};
         b.type = type; b.memory = V4L2_MEMORY_MMAP;

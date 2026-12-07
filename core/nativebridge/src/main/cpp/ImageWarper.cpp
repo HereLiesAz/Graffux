@@ -43,11 +43,12 @@ ImageWarper::~ImageWarper() {
 void ImageWarper::init() {
     std::lock_guard<std::mutex> lock(mMutex);
     if (mInitialized) return;
-    initShaders();
-    mInitialized = true;
+    // A shader that failed to compile or a program that failed to link leaves mInitialized false:
+    // draw()/bakeToBitmap() then no-op / return false instead of rendering with program 0.
+    mInitialized = initShaders();
 }
 
-void ImageWarper::initShaders() {
+bool ImageWarper::initShaders() {
     auto compileShader = [](GLenum type, const char* source) -> GLuint {
         GLuint s = glCreateShader(type);
         glShaderSource(s, 1, &source, nullptr);
@@ -71,6 +72,16 @@ void ImageWarper::initShaders() {
     glLinkProgram(mProgram);
     glDeleteShader(vs);
     glDeleteShader(fs);
+    GLint linked = GL_FALSE;
+    glGetProgramiv(mProgram, GL_LINK_STATUS, &linked);
+    if (!vs || !fs || !linked) {
+        char buf[512];
+        glGetProgramInfoLog(mProgram, 512, nullptr, buf);
+        LOGE("Program link error (vs=%u fs=%u): %s", vs, fs, buf);
+        glDeleteProgram(mProgram);
+        mProgram = 0;
+        return false;
+    }
 
     glGenBuffers(1, &mVboPos);
     glGenBuffers(1, &mVboTex);
@@ -107,6 +118,7 @@ void ImageWarper::initShaders() {
 
     glBindBuffer(GL_ARRAY_BUFFER, mVboTex);
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(mTexCoords.size() * sizeof(glm::vec2)), mTexCoords.data(), GL_STATIC_DRAW);
+    return true;
 }
 
 void ImageWarper::setSourceImage(const uint8_t* data, int width, int height) {
@@ -154,8 +166,12 @@ void ImageWarper::applyLiquify(const std::vector<glm::vec2>& stroke, float brush
     if (mWidth == 0 || mHeight == 0) return;
     if (stroke.size() < 2) return;
 
-    // Convert brush size to normalized [0, 1] relative to the image
-    float normBrushSize = brushSize / std::max(mWidth, mHeight);
+    // Brush radius in bitmap pixels. Distances are measured in pixel space (below), not in the
+    // per-axis normalized space, so the brush stays round on non-square bitmaps. The bbox extents
+    // are per axis for the same reason.
+    const float brushPx = brushSize;
+    const float brushNormX = brushPx / mWidth;
+    const float brushNormY = brushPx / mHeight;
 
     // We iterate through the stroke segment
     for (size_t s = 1; s < stroke.size(); ++s) {
@@ -171,7 +187,7 @@ void ImageWarper::applyLiquify(const std::vector<glm::vec2>& stroke, float brush
         glm::vec2 p1_norm = {p1.x / mWidth, p1.y / mHeight};
         glm::vec2 delta_norm = {delta.x / mWidth, delta.y / mHeight};
 
-        // Only vertices within normBrushSize of p1_norm can ever be touched below, but scanning
+        // Only vertices within the brush radius of p1 can ever be touched below, but scanning
         // every one of (mGridDim+1)^2 vertices to find them ran on every accepted touch-move
         // sample of a live Liquify drag (EditorViewModel.onStrokePoint), synchronously. mVertices
         // is indexed row-major from reset()'s (mGridDim+1)x(mGridDim+1) grid, so a vertex's
@@ -180,9 +196,9 @@ void ImageWarper::applyLiquify(const std::vector<glm::vec2>& stroke, float brush
         // not to test distance (that still uses each vertex's real, possibly-already-warped `v`
         // below, unchanged). Padded by 2x normBrushSize past the exact bbox so a vertex that has
         // already drifted from repeated warps earlier in the same stroke is still visited.
-        float pad = normBrushSize * 2.0f;
-        float xMin = p1_norm.x - normBrushSize - pad, xMax = p1_norm.x + normBrushSize + pad;
-        float yMin = p1_norm.y - normBrushSize - pad, yMax = p1_norm.y + normBrushSize + pad;
+        float padX = brushNormX * 2.0f, padY = brushNormY * 2.0f;
+        float xMin = p1_norm.x - brushNormX - padX, xMax = p1_norm.x + brushNormX + padX;
+        float yMin = p1_norm.y - brushNormY - padY, yMax = p1_norm.y + brushNormY + padY;
         int xIdxMin = std::clamp(static_cast<int>(std::floor(xMin * mGridDim)), 0, mGridDim);
         int xIdxMax = std::clamp(static_cast<int>(std::ceil(xMax * mGridDim)), 0, mGridDim);
         int yIdxMin = std::clamp(static_cast<int>(std::floor(yMin * mGridDim)), 0, mGridDim);
@@ -191,11 +207,11 @@ void ImageWarper::applyLiquify(const std::vector<glm::vec2>& stroke, float brush
         for (int gy = yIdxMin; gy <= yIdxMax; ++gy) {
             for (int gx = xIdxMin; gx <= xIdxMax; ++gx) {
                 glm::vec2& v = mVertices[static_cast<size_t>(gy) * (mGridDim + 1) + gx];
-                float d = glm::distance(v, p1_norm);
-                if (d < normBrushSize) {
+                float d = glm::distance(glm::vec2(v.x * mWidth, v.y * mHeight), p1);
+                if (d < brushPx) {
                     // Standard Liquify: push pixels along the brush movement vector
                     // Weight based on distance from brush center (Gaussian-like falloff)
-                    float weight = 1.0f - (d / normBrushSize);
+                    float weight = 1.0f - (d / brushPx);
                     weight = weight * weight * (3.0f - 2.0f * weight); // Smoothstep
 
                     v += delta_norm * weight * intensity;
