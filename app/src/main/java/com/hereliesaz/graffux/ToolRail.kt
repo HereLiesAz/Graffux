@@ -111,6 +111,8 @@ internal interface ToolRailActions {
     fun toggleSceneRender() = Unit
     /** The Depth of field control: turns the scene depth of field on or off (a no-op on a flat document). */
     fun toggleSceneDof() = Unit
+    /** The Focal length control: opens or shuts the lens panel. */
+    fun onToggleFocalPanel() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -137,6 +139,7 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onToggleSurfaceGuide() = this@toolRailActions.onToggleSurfaceGuide()
     override fun toggleSceneRender() = this@toolRailActions.toggleSceneRender()
     override fun toggleSceneDof() = this@toolRailActions.toggleSceneDof()
+    override fun onToggleFocalPanel() = this@toolRailActions.onToggleFocalPanel()
 }
 
 /** What the tool rail asks of the screen around it. */
