@@ -168,7 +168,7 @@ class RailLayoutTest {
         assertEquals(listOf("tool.fill", "brush.size", "tool.text"), nudged)
         assertSame(l, l.nudge(RailControls.BRUSH_SIZE, -1))
         assertSame(l, l.nudge(RailControls.TEXT, 1))
-        assertSame(l, l.nudge(RailControls.VIEW, 1))
+        assertSame(l, l.nudge(RailControls.CURVE_COPY, 1))
     }
 
     @Test
