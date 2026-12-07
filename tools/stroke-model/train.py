@@ -83,6 +83,19 @@ def export_onnx(model: StrokePredictor, example: tuple, out: Path) -> None:
     onnx.checker.check_model(onnx.load(str(out)))
 
 
+def fit_linear(arrays):
+    """Least-squares baseline, fitted per horizon on the examples whose target exists there
+    (mask > 0); a missing horizon's zero-filled target is not a real "no movement" label."""
+    H, S, C, Y, M = arrays
+    X = flat(H, S, C)
+    W = np.zeros((X.shape[1], Y.shape[1] * 2))
+    for h in range(Y.shape[1]):
+        rows = M[:, h] > 0
+        if rows.any():
+            W[:, 2 * h:2 * h + 2], *_ = np.linalg.lstsq(X[rows], Y[rows, h, :], rcond=1e-3)
+    return W
+
+
 def train(train_s, val_s, epochs: int = 30, batch: int = 512, seed: int = 0, out: Path | None = None,
           log=print) -> dict:
     """Fits the baselines and the model on `train_s`, scores all of them per horizon on `val_s`
@@ -95,7 +108,7 @@ def train(train_s, val_s, epochs: int = 30, batch: int = 512, seed: int = 0, out
 
     Hv, Sv, Cv, Yv, Mv = va
     frame_units = Cv[:, -2]  # frame ms / TIME_SCALE_MS
-    W, *_ = np.linalg.lstsq(flat(*tr[:3]), tr[3].reshape(len(tr[3]), -1), rcond=1e-3)
+    W = fit_linear(tr)
     baselines = {
         "last_point": px_error(last_point(Hv), Yv, Mv),
         "const_velocity": px_error(const_velocity(Hv, frame_units), Yv, Mv),

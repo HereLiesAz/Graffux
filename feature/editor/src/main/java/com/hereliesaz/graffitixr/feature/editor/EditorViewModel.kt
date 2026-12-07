@@ -374,6 +374,7 @@ internal const val HISTORY_DEPTH = 20
  */
 /** Characters of a random id a new drawing guide gets after its "guide-" prefix. */
 private const val GUIDE_ID_CHARS = 8
+private const val GUIDE_LIBRARY_KEEPALIVE_MS = 5_000L
 
 private const val BAKE_BATCH = 8
 
@@ -5183,7 +5184,14 @@ class EditorViewModel @Inject constructor(
             }
             // Return only once the currentProject collector has published it into uiState, so a caller that
             // adds a layer next isn't clobbered by LoadedProject landing behind it.
-            val projectId = _uiState.first { it.projectId != null }.projectId!!
+            // Bounded: an unbounded wait here would hold ensureProjectMutex and hang every later implicit create.
+            val published = withTimeoutOrNull(PROJECT_PUBLISH_TIMEOUT_MS) { _uiState.first { it.projectId != null } }
+            val projectId = published?.projectId ?: run {
+                // Callers are fire-and-forget launches, most with no handler: tell the user, then end the caller
+                // quietly (a CancellationException cancels the launch without crashing the app).
+                reportSaveFailure("Create project", IllegalStateException("The new project never opened"))
+                throw kotlinx.coroutines.CancellationException("The new project never opened")
+            }
             // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
             // this path has successfully created and published a project, that gate is stale and would
             // otherwise sit over the imported work and force a second project choice.
@@ -6343,6 +6351,48 @@ class EditorViewModel @Inject constructor(
     }
 
     fun onSelectDrawingGuide(id: String?) = dispatch(EditorIntent.SelectDrawingGuide(id))
+
+    /** The user's saved guide sets (spec/drawing-guides.md, "Library"): in the app's settings, not in a project. */
+    val guideLibrary: kotlinx.coroutines.flow.StateFlow<com.hereliesaz.graffitixr.common.guides.GuideLibrary> =
+        settingsRepository.guideLibrary
+            .map { com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(it) }
+            .stateIn(
+                viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(GUIDE_LIBRARY_KEEPALIVE_MS),
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary(),
+            )
+
+    /** Saves the project's guides as a new set ("Set 3"). Nothing when there are none or the library is full. */
+    fun onSaveGuideSet() {
+        val guides = _uiState.value.drawingGuides
+        if (guides.isEmpty()) return
+        val id = "set-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                val lib = com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw)
+                lib.saved(id, "Set ${lib.sets.size + 1}", guides).encode()
+            }
+        }
+    }
+
+    /** Adds the guides of set [id] to the project, fresh ids, as many as fit. */
+    fun onReuseGuideSet(id: String) {
+        val st = _uiState.value
+        val next = guideLibrary.value.reused(id, st.drawingGuides) {
+            "guide-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        }
+        if (next.size == st.drawingGuides.size) return
+        dispatch(EditorIntent.SetDrawingGuides(next))
+        saveProject()
+    }
+
+    /** Deletes the saved set [id]. */
+    fun onDeleteGuideSet(id: String) {
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw).removed(id).encode()
+            }
+        }
+    }
     fun onSetGuideSnap(on: Boolean) = dispatch(EditorIntent.SetGuideSnap(on))
 
     /**
@@ -6976,6 +7026,7 @@ class EditorViewModel @Inject constructor(
     // mirrors this file's own onToggleVisibility/onLayerRemoved convention of one history entry per
     // discrete state-changing call; it's more undo steps while typing, not a correctness issue.
     override fun onScaleChanged(s: Float) {
+        if (!s.isFinite()) return
         pushHistory()
         dispatch(EditorIntent.SetScale(s))
         saveProject()

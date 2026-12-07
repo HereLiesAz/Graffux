@@ -511,7 +511,7 @@ def contact_sheet(icons):
         out.append('<div class="grid">')
         for ic in group:
             search = " ".join([ic["key"], key, title, ic["source"], *ic["kw"]]).lower()
-            # The pattern id carries the icon's key, so 399 of these coexist in one
+            # The pattern id carries the icon's key, so 395 of these coexist in one
             # document. It is declared once, in the 24px copy; both sizes reference it and
             # share a viewBox, so the rules land on the same grid in each.
             body = svg_body(ic["shapes"], indent="")
