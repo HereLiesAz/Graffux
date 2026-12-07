@@ -42,7 +42,14 @@ suspend fun PointerInputScope.detectStampGestures(
             val change = awaitPointerEventScope {
                 val event = awaitPointerEvent()
                 event.changes.firstOrNull { it.id == pointerId }?.also { it.consume() }
-            } ?: break
+            }
+            if (change == null) {
+                // The tracked pointer is no longer in the event (cancelled, or the device went
+                // away): the stroke is over. Leaving without onEnd stranded it uncommitted, to be
+                // silently dropped at the next press.
+                onEnd()
+                break
+            }
             if (!change.pressed) {
                 onEnd()
                 break
