@@ -76,7 +76,7 @@ object ComponentOps {
      * could have touched a component.
      */
     fun syncInstances(layers: List<Layer>): List<Layer> {
-        val mains = layers.filter { it.componentId != null }.associateBy { it.componentId!! }
+        val mains = layers.filter { it.componentId != null && it.instanceOf == null }.associateBy { it.componentId!! }
         if (mains.isEmpty()) return layers
         return layers.map { layer ->
             val source = layer.instanceOf?.let { mains[it] } ?: return@map layer
@@ -171,7 +171,7 @@ object ComponentOps {
  */
 fun pixelInheritorsOnLoad(layers: List<Layer>): Map<String, String> {
     if (layers.none { it.instanceOf != null }) return emptyMap()
-    val mains = layers.filter { it.componentId != null }.associateBy { it.componentId!! }
+    val mains = layers.filter { it.componentId != null && it.instanceOf == null }.associateBy { it.componentId!! }
     val out = HashMap<String, String>()
     for (layer in layers) {
         val main = layer.instanceOf?.let { mains[it] } ?: continue
@@ -234,9 +234,9 @@ private object InstanceFollow {
 
     /** componentId -> (main before, main after), for each main whose content changed. */
     private fun changedMains(before: List<Layer>, after: List<Layer>): Map<String, Pair<Layer, Layer>> {
-        val mains = after.filter { it.componentId != null }
+        val mains = after.filter { it.componentId != null && it.instanceOf == null }
         if (mains.isEmpty()) return emptyMap()
-        val olds = before.filter { it.componentId != null }.associateBy { it.componentId!! }
+        val olds = before.filter { it.componentId != null && it.instanceOf == null }.associateBy { it.componentId!! }
         val out = HashMap<String, Pair<Layer, Layer>>()
         for (main in mains) {
             val old = olds[main.componentId!!]

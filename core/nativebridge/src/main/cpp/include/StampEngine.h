@@ -223,6 +223,12 @@ public:
     // same non-zero id always means the same bytes, so an engine already holding it skips the
     // per-batch hash and upload. Optional; ignored by engines without it.
     virtual void setMaskedContentIds(uint64_t /*mask*/, uint64_t /*grain*/, uint64_t /*secondary*/) {}
+    // Texture fill: `rgba` (straight RGBA8, width*height*4 bytes) fills the silhouette of the next
+    // stampMaskedDabs call only; null clears it. False = unsupported (the stamp paints its colour).
+    virtual bool setStampPattern(const uint8_t* /*rgba*/, int /*width*/, int /*height*/, float /*scale*/,
+                                 float /*phaseX*/, float /*phaseY*/, bool /*canvasLocked*/, float /*tint*/) {
+        return false;
+    }
     // GPU undo without document mode: every bind keeps the layer as it was, so docSnapshot op 0
     // can keep a committed stroke's pre-stroke rectangle. False = unsupported.
     virtual bool undoOpen() { return false; }

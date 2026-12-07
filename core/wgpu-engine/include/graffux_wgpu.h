@@ -55,6 +55,11 @@ bool gfx_wgpu_stamp_masked_dabs(GfxWgpuEngine* e, const void* dabs, size_t count
                                 size_t secondaryCount, const uint8_t* secondaryMask,
                                 int32_t secondaryWidth, int32_t secondaryHeight,
                                 const GfxWgpuSubstrate* substrate);
+// Texture fill: `rgba` (straight RGBA8, width*height*4 bytes) fills the silhouette of the NEXT
+// gfx_wgpu_stamp_masked_dabs call only. Null or empty clears it. See spec/texture-fill-brush.md.
+bool gfx_wgpu_set_stamp_pattern(GfxWgpuEngine* e, const uint8_t* rgba, int32_t width,
+                                int32_t height, float scale, float phaseX, float phaseY,
+                                bool canvasLocked, float tint);
 bool gfx_wgpu_color_smudge(GfxWgpuEngine* e, const void* dabs, size_t count, int32_t mode,
                            float radiusPx, float feathering, bool smearAlpha,
                            uint32_t paintColorArgb, float dilution, const uint8_t* sampleSource,

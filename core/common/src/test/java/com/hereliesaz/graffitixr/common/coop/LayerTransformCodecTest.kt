@@ -39,4 +39,12 @@ class LayerTransformCodecTest {
         assertEquals(1f, LayerTransformCodec.decode(old.take(7))!!.scaleY, 0f)
         assertEquals(1f, LayerTransformCodec.decode(wire.toMutableList().also { it[7] = Float.NaN })!!.scaleX, 0f)
     }
+
+    @Test
+    fun `non-finite slots 0 to 5 decode to their identity values`() {
+        val nan = Float.NaN
+        val inf = Float.POSITIVE_INFINITY
+        val t = LayerTransformCodec.decode(listOf(nan, inf, nan, inf, nan, inf) + List(10) { 0f })!!
+        assertEquals(LayerTransformCodec.Transform(1f, 0f, 0f, 0f, 0f, 0f, 0f), t)
+    }
 }

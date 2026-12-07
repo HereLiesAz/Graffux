@@ -24,9 +24,19 @@ object ReportConsent {
     fun crashReportsSince(context: Context): Long = prefs(context).getLong(KEY_CRASH_SINCE, Long.MAX_VALUE)
 
     fun setCrashReportsEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit()
-            .putBoolean(KEY_CRASH, enabled)
-            .putLong(KEY_CRASH_SINCE, if (enabled) System.currentTimeMillis() else Long.MAX_VALUE)
-            .apply()
+        val p = prefs(context)
+        val was = p.getBoolean(KEY_CRASH, false)
+        val since = sinceAfter(was, p.getLong(KEY_CRASH_SINCE, Long.MAX_VALUE), enabled, System.currentTimeMillis())
+        p.edit().putBoolean(KEY_CRASH, enabled).putLong(KEY_CRASH_SINCE, since).apply()
+    }
+
+    /**
+     * The opt-in time after a set to [enabled]: kept while already on (a repeated "on" must not move it forward
+     * and orphan reports captured since the person first agreed), [now] on a fresh opt-in, never when off.
+     */
+    internal fun sinceAfter(wasEnabled: Boolean, since: Long, enabled: Boolean, now: Long): Long = when {
+        !enabled -> Long.MAX_VALUE
+        wasEnabled && since != Long.MAX_VALUE -> since
+        else -> now
     }
 }
