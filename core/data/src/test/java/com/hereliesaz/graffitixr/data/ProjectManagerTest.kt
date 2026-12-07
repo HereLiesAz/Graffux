@@ -182,8 +182,8 @@ class ProjectManagerTest {
         assertEquals(false, project.guides[1].visible)
         assertEquals(50f, project.guides[1].x2, 0f)
         // An unknown kind survives a decode, an encode and a decode.
-        val again = manager.decodeProject(kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
-            .encodeToString(GraffitiProject.serializer(), project))
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val again = manager.decodeProject(json.encodeToString(GraffitiProject.serializer(), project))
         assertEquals(project.guides, again.guides)
         assertEquals("from-the-future", again.guides[2].kind)
     }

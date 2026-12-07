@@ -76,7 +76,9 @@ internal object GuideTags {
 internal fun GuidesLayer(state: EditorUiState, vm: EditorViewModel, modifier: Modifier = Modifier) {
     if (!state.sceneCamera.isDefault) return
     val screenGuides = state.drawingGuides.map {
-        GuideOps.toScreen(it, state.viewportOffset.x, state.viewportOffset.y, state.viewportZoom, state.viewportRotation)
+        GuideOps.toScreen(
+            it, state.viewportOffset.x, state.viewportOffset.y, state.viewportZoom, state.viewportRotation,
+        )
     }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().testTag("guides.canvas")) {
@@ -116,7 +118,9 @@ private fun DrawScope.drawGuide(g: DrawingGuide, selected: Boolean) {
             drawOval(ink, Offset(g.x - g.a, g.y - g.b), Size(g.a * 2f, g.b * 2f), style = Stroke(hair))
         }
         GuideKind.RULER -> {
-            drawLine(ink.copy(alpha = ink.alpha * 0.4f), Offset(g.x, g.y), Offset(g.x2, g.y2), strokeWidth = 10.dp.toPx())
+            val from = Offset(g.x, g.y)
+            val to = Offset(g.x2, g.y2)
+            drawLine(ink.copy(alpha = ink.alpha * 0.4f), from, to, strokeWidth = 10.dp.toPx())
             drawLine(ink, Offset(g.x, g.y), Offset(g.x2, g.y2), strokeWidth = hair)
         }
         GuideKind.PERSPECTIVE_1 -> rays(Offset(g.x, g.y))
@@ -130,7 +134,8 @@ private fun DrawScope.drawGuide(g: DrawingGuide, selected: Boolean) {
                     // Parallels, spaced along the normal; the family through the origin is the brightest.
                     val o = Offset(g.x - d.y * spacing * k, g.y + d.x * spacing * k)
                     val a = Offset(o.x - d.x * reach, o.y - d.y * reach)
-                    drawLine(ink.copy(alpha = if (k == 0) ink.alpha else ink.alpha * 0.25f), a, Offset(o.x + d.x * reach, o.y + d.y * reach), strokeWidth = hair)
+                    val tone = ink.copy(alpha = if (k == 0) ink.alpha else ink.alpha * 0.25f)
+                    drawLine(tone, a, Offset(o.x + d.x * reach, o.y + d.y * reach), strokeWidth = hair)
                 }
             }
         }
@@ -194,7 +199,9 @@ private fun GuideHandles(state: EditorUiState, selected: DrawingGuide, vm: Edito
                         change.consume()
                         at += amount
                         val st = latestState.value
-                        val world = CanvasHitTest.screenToWorld(at, st.viewportOffset, st.viewportZoom, st.viewportRotation)
+                        val world = CanvasHitTest.screenToWorld(
+                            at, st.viewportOffset, st.viewportZoom, st.viewportRotation,
+                        )
                         st.drawingGuides.firstOrNull { it.id == latestSelected.value.id }?.let { g ->
                             vm.onUpdateDrawingGuide(GuideEdit.drag(g, index, GuidePoint(world.x, world.y)))
                         }
@@ -228,14 +235,20 @@ private fun GuidesPanel(state: EditorUiState, vm: EditorViewModel, modifier: Mod
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (kind in GuideKind.entries) {
-                    TextButton(onClick = { vm.onAddDrawingGuide(kind) }, modifier = Modifier.testTag(GuideTags.add(kind))) {
+                    TextButton(
+                        onClick = { vm.onAddDrawingGuide(kind) },
+                        modifier = Modifier.testTag(GuideTags.add(kind)),
+                    ) {
                         Text(stringResource(addLabel(kind)))
                     }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.guides_snap), Modifier.weight(1f))
-                Switch(checked = state.guideSnap, onCheckedChange = vm::onSetGuideSnap, modifier = Modifier.testTag(GuideTags.SNAP))
+                Switch(
+                    checked = state.guideSnap, onCheckedChange = vm::onSetGuideSnap,
+                    modifier = Modifier.testTag(GuideTags.SNAP),
+                )
             }
             if (state.drawingGuides.isEmpty()) {
                 Text(stringResource(R.string.guides_empty))
@@ -260,13 +273,19 @@ private fun GuideRow(g: DrawingGuide, number: Int, selected: Boolean, vm: Editor
         Modifier.fillMaxWidth().testTag(GuideTags.row(g.id)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = { vm.onSelectDrawingGuide(if (selected) null else g.id) }, modifier = Modifier.weight(1f)) {
+        TextButton(
+            onClick = { vm.onSelectDrawingGuide(if (selected) null else g.id) },
+            modifier = Modifier.weight(1f),
+        ) {
             Text(
                 stringResource(nameRes(g.type), number),
                 color = if (selected) Color.White else Color.White.copy(alpha = INK_ALPHA),
             )
         }
-        TextButton(onClick = { vm.onToggleDrawingGuideVisible(g.id) }, modifier = Modifier.testTag(GuideTags.visible(g.id))) {
+        TextButton(
+            onClick = { vm.onToggleDrawingGuideVisible(g.id) },
+            modifier = Modifier.testTag(GuideTags.visible(g.id)),
+        ) {
             Text(stringResource(if (g.visible) R.string.guides_hide else R.string.guides_show))
         }
         TextButton(onClick = { vm.onRemoveDrawingGuide(g.id) }, modifier = Modifier.testTag(GuideTags.delete(g.id))) {

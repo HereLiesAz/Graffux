@@ -767,7 +767,8 @@ fun EditorScreen(
                         uiState.activeTool in HULL_STROKE_TOOLS
                     // The drawing guides pull the raw screen point first (spec/drawing-guides.md); everything
                     // after this, the plane mapping included, sees the pulled point.
-                    val pulled = guideStroke.start(vm.uiState.value, sample, with(density) { GUIDE_CAPTURE_DP.dp.toPx() })
+                    val capturePx = with(density) { GUIDE_CAPTURE_DP.dp.toPx() }
+                    val pulled = guideStroke.start(vm.uiState.value, sample, capturePx)
                     symmetryReplay.start(vm.uiState.value, pulled)
                     if (strokeOnHull.value) viewFeed.onStart(pulled) else strokeFeed.onStart(pulled)
                 },

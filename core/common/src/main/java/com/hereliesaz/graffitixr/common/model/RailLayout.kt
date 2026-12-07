@@ -98,8 +98,8 @@ data class Rail(
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is two rails on the hand-away side at the top: [TOOLS_ID] holding the brush size, and under it
- * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides, Symmetry and Fit / View). A layout the user has stored is never rewritten to
- * match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
+ * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides, Symmetry and Fit / View). A layout the user has stored is
+ * never rewritten to match, so it keeps exactly the rails it was saved with; every other tool is in the menu.
  */
 @Suppress("TooManyFunctions")
 data class RailLayout(val rails: List<Rail>) {
@@ -205,7 +205,9 @@ data class RailLayout(val rails: List<Rail>) {
         /** The 3D tools' own rail, stacked under [TOOLS_ID] (spec/rail-designer.md, "The 3D tools rail"). */
         const val TOOLS_3D_ID = "tools3d"
 
-        /** The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group). */
+        /**
+         * The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group).
+         */
         val TOOLS_3D_CONTROLS: List<String> = listOf(RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.VIEW)
 
         /**

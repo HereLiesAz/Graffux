@@ -75,7 +75,8 @@ class GuideGeometryTest {
                 val dy = got.y - c.y
                 val lx = (dx * cos(rad) + dy * sin(rad)).toFloat()
                 val ly = (-dx * sin(rad) + dy * cos(rad)).toFloat()
-                assertEquals("on the outline for $rx,$ry,$rot from $q", 1f, (lx * lx) / (rx * rx) + (ly * ly) / (ry * ry), 2e-3f)
+                val onOutline = (lx * lx) / (rx * rx) + (ly * ly) / (ry * ry)
+                assertEquals("on the outline for $rx,$ry,$rot from $q", 1f, onOutline, 2e-3f)
                 // And no sampled outline point beats it.
                 val brute = bruteNearest(c, rx, ry, rot, q)
                 assertEquals("distance for $rx,$ry,$rot from $q", brute, got.distanceTo(q), 0.05f)
@@ -105,7 +106,8 @@ class GuideGeometryTest {
         assertEquals(3, di.size)
         // The vertical and the two 30-degree axes: angles to the horizontal are 90, 30 and 30.
         val horizontal = p(1f, 0f)
-        assertEquals(listOf(90f, 30f, 30f), di.map { GuideGeometry.lineAngleBetween(it, horizontal) }.map { Math.round(it).toFloat() })
+        val angles = di.map { GuideGeometry.lineAngleBetween(it, horizontal) }.map { Math.round(it).toFloat() }
+        assertEquals(listOf(90f, 30f, 30f), angles)
         assertTrue(GuideGeometry.directionsAt(DrawingGuide("d", GuideKind.RULER.key), at).isEmpty())
         assertTrue(GuideGeometry.directionsAt(DrawingGuide("e", "from-the-future"), at).isEmpty())
     }

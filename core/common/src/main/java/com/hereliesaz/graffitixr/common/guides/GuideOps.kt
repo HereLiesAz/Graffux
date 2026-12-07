@@ -36,7 +36,8 @@ object GuideOps {
     }
 
     /**
-     * [g] carried through the camera: a world-space guide as it sits on the screen, for `screen = offset + zoom * R(rot) * world`
+     * [g] carried through the camera: a world-space guide as it sits on the screen, for
+     * `screen = offset + zoom * R(rot) * world`
      * (the editor's forward view map). Positions, radii and angles all follow, so the snapper can work in pixels.
      */
     fun toScreen(g: DrawingGuide, offsetX: Float, offsetY: Float, zoom: Float, rotationDeg: Float): DrawingGuide {
