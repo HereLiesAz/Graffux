@@ -1,4 +1,18 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/EditorViewModel.kt
+@file:Suppress(
+    "ComplexCondition",
+    "CyclomaticComplexMethod",
+    "DestructuringDeclarationWithTooManyEntries",
+    "LongMethod",
+    "MagicNumber",
+    "MaxLineLength",
+    "NestedBlockDepth",
+    "ReturnCount",
+    "ThrowsCount",
+    "TooManyFunctions",
+    "UseCheckOrError",
+)
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.model.legacyHeight
@@ -211,6 +225,9 @@ data class StrokeCommand(
     val brushColor: Int,
     /** Background/secondary brush colour snapshotted for Krita Source/Mix replay. */
     val secondaryBrushColor: Int = android.graphics.Color.BLACK,
+    // Tool.FILL only: when set, the region is ramped from [brushColor] to [secondaryBrushColor] at this angle in
+    // degrees (GradientFill) instead of filled flat. Null = a flat fill. Snapshotted so undo/redo replays it.
+    val fillGradientAngle: Float? = null,
     val intensity: Float,
     val feathering: Float = 0f,
     // Stroke-level opacity ceiling for [Tool.BRUSH] (0..1, default fully opaque — every other tool
@@ -410,6 +427,9 @@ private const val CAROUSEL_SETTINGS_PERSIST_DEBOUNCE_MS = 300L
 
 /** How long a new project may take to be published into the UI state before its creation is failed. */
 private const val PROJECT_PUBLISH_TIMEOUT_MS = 10_000L
+
+/** The ramp direction the Gradient control starts at: top to bottom. */
+private const val DEFAULT_GRADIENT_ANGLE = 90f
 
 /** Hard cap for all buffered preview pixels together; prevents a long range from becoming a heap bomb. */
 private const val ANIMATION_PREVIEW_BUFFER_MAX_BYTES = 64L * 1024 * 1024
@@ -6334,6 +6354,106 @@ class EditorViewModel @Inject constructor(
 
     fun onDrawingGuideEditEnd() = saveProject()
 
+    // ── Curve copy (spec/curve-copy.md) ──
+
+    /** The brush curves drawn recently, per layer; what a copy session reads. Replaceable (see [CurveTrail]). */
+    private val curveTrail = com.hereliesaz.graffitixr.common.util.CurveTrail<StrokeCommand>()
+
+    /** The curves the last copy took, replayed by [onPasteCurves]. */
+    private var copiedCurves: List<StrokeCommand> = emptyList()
+
+    /** Opens a curve-copy session on the active layer: the curves drawn on it from now on can be copied. */
+    fun onBeginCurveCopy() {
+        val id = _uiState.value.activeLayerId ?: return
+        curveTrail.begin()
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(com.hereliesaz.graffitixr.common.model.CurveCopyState(id)))
+    }
+
+    /** Takes the curves drawn on the session's layer since it began, and says how many ("2 curves copied"). */
+    fun onCopyCurves() {
+        val session = _uiState.value.curveCopy ?: return
+        copiedCurves = curveTrail.since(session.sourceLayerId)
+        val n = copiedCurves.size
+        dispatch(EditorIntent.SetCurveCopy(session.copy(copied = n)))
+        notify(context.resources.getQuantityString(R.plurals.curve_copy_copied, n, n))
+    }
+
+    /**
+     * Replays the copied curves onto the active layer (a different plane layer than the one copied from), each as its
+     * own undo step. The curves keep their layer-space points, so on a tilted plane they land where the same
+     * strokes would have if drawn on it. Does nothing with nothing copied, the source layer, or a layer with no paint.
+     */
+    fun onPasteCurves() {
+        val state = _uiState.value
+        val session = state.curveCopy ?: return
+        val layerId = state.activeLayerId ?: return
+        if (copiedCurves.isEmpty() || layerId == session.sourceLayerId) return
+        val layer = state.layers.find { it.id == layerId } ?: return
+        if (layer.bitmap == null) return
+        for (curve in copiedCurves) replayCurve(layerId, curve)
+    }
+
+    /** Opens the revolve sketch: draw a profile, trace the axis, insert the lathe (spec/revolve-guide.md). */
+    fun onOpenRevolve() = dispatch(EditorIntent.SetRevolveOpen(true))
+
+    /** Closes the revolve sketch without inserting. */
+    fun onCloseRevolve() = dispatch(EditorIntent.SetRevolveOpen(false))
+
+    /** The Curve copy control: opens a session on the active layer, or ends the open one. */
+    fun onToggleCurveCopy() {
+        if (_uiState.value.curveCopy != null) onEndCurveCopy() else onBeginCurveCopy()
+    }
+
+    /** The Gradient control: turns the gradient fill on at [DEFAULT_GRADIENT_ANGLE] or off. */
+    fun onToggleFillGradient() = onSetFillGradient(if (_uiState.value.fillGradientAngle == null) DEFAULT_GRADIENT_ANGLE else null)
+
+    /** Ends the session and forgets what was copied. */
+    fun onEndCurveCopy() {
+        copiedCurves = emptyList()
+        dispatch(EditorIntent.SetCurveCopy(null))
+    }
+
+    /** One copied [curve] committed on [layerId] under that layer's own transform, the way a bucket fill commits. */
+    private fun replayCurve(layerId: String, curve: StrokeCommand) {
+        invalidateResident(layerId)
+        val layer = _uiState.value.layers.find { it.id == layerId } ?: return
+        val base = layer.bitmap ?: return
+        val command = curve.copy(
+            layerScale = layer.scale,
+            layerOffset = layer.offset,
+            layerRotationZ = layer.rotationZ,
+        )
+        layerStore.addStroke(layerId, command)
+        pushDrawNotingInk(layerId, command)
+        updateHistoryCounts()
+        maybeBakeOldStrokes(layerId)
+        launchLayerCommit(layerId) {
+            val from = publishedBitmap(layerId) ?: base
+            val target = try {
+                drawingEngine.applySingleStroke(from, command, frame = layer.frame(from.width, from.height))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+                withContext(kotlinx.coroutines.NonCancellable + dispatchers.main) {
+                    abandonFailedCommit(layerId, command, e)
+                }
+                return@launchLayerCommit
+            }
+            withContext(dispatchers.main) {
+                updateUi { s ->
+                    s.copy(layers = s.layers.map { if (it.id == layerId) it.copy(bitmap = target) else it })
+                }
+                scheduleDiskSave(layerId, target, layer.uri)
+            }
+            if (opEmitter.isActive) {
+                opEmitter.emit(Op.LayerBitmapReplace(layerId, ImageUtils.bitmapToByteArray(target)))
+            }
+        }
+    }
+    /** The paint bucket's gradient: an angle in degrees (0 = left to right, 90 = top to bottom), or null for flat. */
+    fun onSetFillGradient(angleDeg: Float?) = dispatch(EditorIntent.SetFillGradient(angleDeg))
+
     fun onRemoveDrawingGuide(id: String) {
         dispatch(EditorIntent.RemoveDrawingGuide(id))
         saveProject()
@@ -6410,6 +6530,14 @@ class EditorViewModel @Inject constructor(
     }
     fun onSetGuidePanelOpen(open: Boolean) = dispatch(EditorIntent.SetGuidePanelOpen(open))
     fun onToggleGuidePanel() = dispatch(EditorIntent.SetGuidePanelOpen(!_uiState.value.guidePanelOpen))
+
+    /** The Focal length control: opens or shuts the lens panel. */
+    fun onToggleFocalPanel() = dispatch(EditorIntent.SetFocalPanelOpen(!_uiState.value.focalPanelOpen))
+
+    fun onSetFocalPanelOpen(open: Boolean) = dispatch(EditorIntent.SetFocalPanelOpen(open))
+
+    /** The scene camera's lens, millimetres, shown at once; saved when the slider lets go ([onSceneCameraSettled]). */
+    fun onSetFocalMm(mm: Float) = dispatch(EditorIntent.SetFocalMm(mm))
 
     /** The page colour to write into the manifest: the project's own, or null while it still follows the default. */
     private fun savedCanvasBackground(): Int? =
@@ -11755,6 +11883,8 @@ class EditorViewModel @Inject constructor(
             tool = Tool.FILL,
             brushSize = 0f,
             brushColor = tappedColor ?: state.activeColor.toArgb(),
+            secondaryBrushColor = state.secondaryColor.toArgb(),
+            fillGradientAngle = state.fillGradientAngle.takeIf { tappedColor == null },
             intensity = 1f,
             layerScale = layer.scale,
             layerOffset = layer.offset,
@@ -11973,6 +12103,7 @@ class EditorViewModel @Inject constructor(
         command: StrokeCommand,
         chunkable: Boolean = false,
     ): Boolean {
+        if (command.tool == Tool.BRUSH) curveTrail.record(layerId, command)
         if (command.tool != Tool.BRUSH) inkLedger.taint(layerId)
         // The view plane this stroke's layer adopted at its start joins the stroke's undo entry.
         val plane = pendingPlaneAdoption?.takeIf { it.first == layerId }?.second

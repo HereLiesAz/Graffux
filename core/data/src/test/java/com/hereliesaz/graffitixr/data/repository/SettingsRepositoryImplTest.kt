@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffitixr.data.repository
 
 import androidx.datastore.preferences.core.booleanPreferencesKey

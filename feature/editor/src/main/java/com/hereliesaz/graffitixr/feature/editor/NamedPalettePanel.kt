@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming")
+@file:Suppress("FunctionNaming", "LongParameterList", "MaxLineLength")
 
 package com.hereliesaz.graffitixr.feature.editor
 

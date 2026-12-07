@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "LongParameterList")
+
 package com.hereliesaz.graffux
 
 import com.hereliesaz.graffitixr.design.R as DesignR

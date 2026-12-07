@@ -69,4 +69,14 @@
     <string name="rail_designer_note_dof">Blurs what is far from the focus in the 3D view. Needs a 3D group.</string>
     <string name="rail_render">Render</string>
     <string name="rail_dof">Depth of field</string>
+    <string name="rail_designer_control_focal">Focal length</string>
+    <string name="rail_designer_note_focal">The 3D camera\'s lens in millimetres. Needs a 3D group.</string>
+    <string name="rail_focal">Focal length</string>
+    <string name="rail_focal_label">Focal length: %1$d mm</string>
+    <string name="rail_designer_control_gradient">Gradient fill</string>
+    <string name="rail_designer_note_gradient">Paint bucket ramps the region from the brush colour to the second colour.</string>
+    <string name="rail_gradient">Gradient fill</string>
+    <string name="rail_designer_control_curve_copy">Curve copy</string>
+    <string name="rail_designer_note_curve_copy">Copy the curves just drawn on one plane and paste them onto another. Needs a 3D group.</string>
+    <string name="rail_curve_copy">Curve copy</string>
 </resources>

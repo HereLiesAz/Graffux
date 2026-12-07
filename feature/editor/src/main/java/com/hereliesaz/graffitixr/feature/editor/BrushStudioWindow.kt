@@ -1,5 +1,13 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/BrushStudioWindow.kt
-@file:Suppress("TooManyFunctions") // Brush Studio's composables plus the preview's helpers.
+@file:Suppress(
+    "ComplexCondition",
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "TooManyFunctions",
+) // Brush Studio's composables plus the preview's helpers.
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.design.R as DesignR

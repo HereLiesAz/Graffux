@@ -131,4 +131,31 @@ class DrawingGuidesReducerTest {
         assertEquals(20f, copies[0][0].y, 1e-3f)
         assertEquals(-30f, copies[0][1].x, 1e-3f)
     }
+
+    @Test
+    fun `curve copy session opens and closes`() {
+        val open = com.hereliesaz.graffitixr.common.model.CurveCopyState("layer", copied = 2)
+        val on = reduce(EditorUiState(), EditorIntent.SetCurveCopy(open))
+        assertEquals(open, on.curveCopy)
+        assertEquals(null, reduce(on, EditorIntent.SetCurveCopy(null)).curveCopy)
+    }
+
+    @Test
+    fun `revolve sketch opens and closes`() {
+        val s = EditorUiState()
+        assertFalse(s.revolveOpen)
+        assertTrue(reduce(s, EditorIntent.SetRevolveOpen(true)).revolveOpen)
+        val open = reduce(s, EditorIntent.SetRevolveOpen(true))
+        assertFalse(reduce(open, EditorIntent.SetRevolveOpen(false)).revolveOpen)
+    }
+
+    @Test
+    fun `fill gradient is set as an angle in range and cleared with null`() {
+        assertEquals(null, EditorUiState().fillGradientAngle)
+        assertEquals(90f, reduce(EditorUiState(), EditorIntent.SetFillGradient(90f)).fillGradientAngle)
+        assertEquals(10f, reduce(EditorUiState(), EditorIntent.SetFillGradient(370f)).fillGradientAngle)
+        val on = EditorUiState(fillGradientAngle = 45f)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(null)).fillGradientAngle)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(Float.NaN)).fillGradientAngle)
+    }
 }

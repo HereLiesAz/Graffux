@@ -255,7 +255,11 @@ class RailHostUiTest {
         val d = bounds("rail.d.pill")
         assertEquals("top rail is horizontal and below the bar", px(LayersRailTopInset), d.top, 1f)
         assertTrue(d.width > d.height)
-        assertEquals("top centre is centred", root.center.x, d.center.x, 2f)
+        // Centred in the row between the side rails, which reserves one rail more on the layers rail's edge (#980).
+        val around = railSurroundings(rightHanded = true, layersRailShown = true, panelDocked = false, gizmoClearance = 0.dp)
+        val rowCentre = root.center.x +
+            (px(railRowClearance(RailSlot.START, around)) - px(railRowClearance(RailSlot.END, around))) / 2f
+        assertEquals("top centre is centred in its row", rowCentre, d.center.x, 2f)
         val e = bounds("rail.e.pill"); val f = bounds("rail.f.pill")
         assertTrue("bottom rails sit on the bottom edge", e.bottom > root.bottom - px(RailEdgeGap * 2) - 1f && f.bottom == e.bottom)
         assertTrue("start is before end", e.right <= f.left)
@@ -528,6 +532,8 @@ class RailHostUiTest {
         show()
         assertTrue(onRail("rail.view", RailLayout.TOOLS_3D_ID))
         assertEquals("Fit is not also a menu row", 0, count(row("ctl.view.fit")))
+        // Curve copy follows the View pad, so it is the one a short rail scrolls to.
+        assertEquals(1, count("rail.$CURVE_COPY_RAIL_ID"))
     }
 
     @Test

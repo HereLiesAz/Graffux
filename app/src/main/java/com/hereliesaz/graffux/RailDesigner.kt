@@ -1,5 +1,12 @@
 @file:Suppress(
-    "MagicNumber", "LongMethod", "LongParameterList", "FunctionNaming", "TooManyFunctions", "MatchingDeclarationName",
+    "CyclomaticComplexMethod",
+    "FunctionNaming",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MatchingDeclarationName",
+    "MaxLineLength",
+    "TooManyFunctions",
 )
 
 package com.hereliesaz.graffux
@@ -107,6 +114,9 @@ internal fun railControlName(id: String): Int = when (id) {
     RailControls.LOFT -> R.string.rail_designer_control_loft
     RailControls.RENDER -> R.string.rail_designer_control_render
     RailControls.DOF -> R.string.rail_designer_control_dof
+    RailControls.FOCAL -> R.string.rail_designer_control_focal
+    RailControls.GRADIENT -> R.string.rail_designer_control_gradient
+    RailControls.CURVE_COPY -> R.string.rail_designer_control_curve_copy
     else -> error("no name for control $id")
 }
 
@@ -120,6 +130,9 @@ private fun railControlNote(id: String): Int? = when (id) {
     RailControls.LOFT -> R.string.rail_designer_note_loft
     RailControls.RENDER -> R.string.rail_designer_note_render
     RailControls.DOF -> R.string.rail_designer_note_dof
+    RailControls.FOCAL -> R.string.rail_designer_note_focal
+    RailControls.GRADIENT -> R.string.rail_designer_note_gradient
+    RailControls.CURVE_COPY -> R.string.rail_designer_note_curve_copy
     RailControls.BRUSH_SIZE -> R.string.rail_designer_note_brush_size
     else -> null
 }

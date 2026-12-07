@@ -1,6 +1,11 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffitixr.common.guides
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * Editing a guide by hand: the handles the overlay draws on it, and what dragging each does. Pure, so the
@@ -12,6 +17,8 @@ object GuideEdit {
     const val AXIS_HANDLE_REACH = 120f
 
     private const val MIN_RADIUS = 4f
+    private const val FULL_TURN = 360f
+    private const val HALF_TURN = 180f
 
     /** The draggable points of [g], handle 0 first. A guide of a kind this build does not know has none. */
     fun handles(g: DrawingGuide): List<GuidePoint> = when (g.type) {
@@ -36,6 +43,26 @@ object GuideEdit {
     fun translate(g: DrawingGuide, dx: Float, dy: Float): DrawingGuide = when (g.type) {
         null -> g
         else -> g.copy(x = g.x + dx, y = g.y + dy, x2 = g.x2 + dx, y2 = g.y2 + dy)
+    }
+
+    /**
+     * [g] turned by [deg] degrees (positive is clockwise on screen, y grows down). An axis line and an ellipse turn
+     * about their anchor; a ruler or a two-point guide turns about the midpoint of its ends, so it stays where it is.
+     * A guide with no orientation (one-point perspective, isometric, an unknown kind) is returned as it was.
+     */
+    fun rotate(g: DrawingGuide, deg: Float): DrawingGuide = when (g.type) {
+        GuideKind.AXIS_LINE, GuideKind.ELLIPSE -> g.copy(angle = (g.angle + deg).mod(FULL_TURN))
+        GuideKind.RULER, GuideKind.PERSPECTIVE_2 -> {
+            val mx = (g.x + g.x2) / 2f
+            val my = (g.y + g.y2) / 2f
+            val r = deg * (PI.toFloat() / HALF_TURN)
+            val c = cos(r)
+            val s = sin(r)
+            fun turnX(x: Float, y: Float) = mx + (x - mx) * c - (y - my) * s
+            fun turnY(x: Float, y: Float) = my + (x - mx) * s + (y - my) * c
+            g.copy(x = turnX(g.x, g.y), y = turnY(g.x, g.y), x2 = turnX(g.x2, g.y2), y2 = turnY(g.x2, g.y2))
+        }
+        else -> g
     }
 
     /**

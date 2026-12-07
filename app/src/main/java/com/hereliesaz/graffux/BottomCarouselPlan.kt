@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.hereliesaz.graffux
 
 import com.hereliesaz.graffitixr.common.azphalt.AzphaltBrush

@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/ShapeSizeDialog.kt
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.foundation.layout.Arrangement

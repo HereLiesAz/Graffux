@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/CanvasHitTest.kt
+@file:Suppress("CyclomaticComplexMethod")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
@@ -178,7 +180,8 @@ internal object CanvasHitTest {
         }
         if (sceneIds.isEmpty() && layers.none { it.model?.mesh != null }) return hits
         val plan = com.hereliesaz.graffitixr.common.scene.DepthComposite.plan(layers, camera)
-        return stackOrder(layers, hits, plan, depths, SceneMath.focalLength(canvasHeight) * camera.distanceScale)
+        val focal = SceneMath.focalLength(canvasHeight, camera.fovY) * camera.distanceScale
+        return stackOrder(layers, hits, plan, depths, focal)
     }
 
     /**

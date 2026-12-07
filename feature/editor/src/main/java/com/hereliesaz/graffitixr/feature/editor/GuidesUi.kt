@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "MatchingDeclarationName", "TooManyFunctions")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.guides.SymmetryMode
@@ -5,6 +7,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +28,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -47,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.guides.DrawingGuide
 import com.hereliesaz.graffitixr.common.guides.GuideEdit
 import com.hereliesaz.graffitixr.common.guides.GuideGeometry
+import com.hereliesaz.graffitixr.common.guides.GuideJoystick
 import com.hereliesaz.graffitixr.common.guides.GuideKind
 import com.hereliesaz.graffitixr.common.guides.GuideOps
 import com.hereliesaz.graffitixr.common.guides.GuidePoint
@@ -67,6 +78,9 @@ internal object GuideTags {
     fun delete(id: String) = "guides.delete.$id"
     fun visible(id: String) = "guides.visible.$id"
     fun handle(index: Int) = "guides.handle.$index"
+    const val JOYSTICK = "guides.joystick"
+    const val ROTATE_LEFT = "guides.rotate.left"
+    const val ROTATE_RIGHT = "guides.rotate.right"
 }
 
 /**
@@ -293,6 +307,7 @@ private fun GuidesPanel(state: EditorUiState, vm: EditorViewModel, modifier: Mod
                     modifier = Modifier.testTag(GuideTags.SNAP),
                 )
             }
+            state.drawingGuides.firstOrNull { it.id == state.selectedGuideId }?.let { GuideJoystickRow(state, it, vm) }
             if (state.drawingGuides.isEmpty()) {
                 Text(stringResource(R.string.guides_empty))
             } else {
@@ -363,3 +378,114 @@ internal fun nameRes(kind: GuideKind?): Int = when (kind) {
     GuideKind.ISOMETRIC -> R.string.guides_name_iso
     null -> R.string.guides_name_unknown
 }
+
+/**
+ * The joystick row for the selected guide: a pad that creeps the guide while the thumb is off-centre (faster the
+ * further out, see [GuideJoystick]) and two buttons that turn it while held. Moves go through the same
+ * [EditorViewModel.onUpdateDrawingGuide] a handle drag uses and save once, when the thumb lifts.
+ */
+@Suppress("FunctionNaming")
+@Composable
+private fun GuideJoystickRow(state: EditorUiState, selected: DrawingGuide, vm: EditorViewModel) {
+    val latestState = rememberUpdatedState(state)
+    val latestId = rememberUpdatedState(selected.id)
+    var thumb by remember { mutableStateOf(Offset.Zero) }
+    val radiusPx = with(LocalDensity.current) { (PAD_DP / 2).dp.toPx() }
+    val padLabel = stringResource(R.string.guides_joystick)
+
+    fun edit(change: (DrawingGuide) -> DrawingGuide) {
+        latestState.value.drawingGuides.firstOrNull { it.id == latestId.value }
+            ?.let { vm.onUpdateDrawingGuide(change(it)) }
+    }
+
+    LaunchedEffect(thumb != Offset.Zero) {
+        if (thumb == Offset.Zero) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = if (last == 0L) 0f else (now - last) / NANOS_PER_SECOND
+            last = now
+            val v = GuideJoystick.velocity(thumb.x, thumb.y, radiusPx)
+            if (dt > 0f && (v.x != 0f || v.y != 0f)) {
+                val st = latestState.value
+                val o = st.viewportOffset
+                val from = CanvasHitTest.screenToWorld(o, o, st.viewportZoom, st.viewportRotation)
+                val to = CanvasHitTest.screenToWorld(
+                    o + Offset(v.x * dt, v.y * dt), o, st.viewportZoom, st.viewportRotation,
+                )
+                edit { GuideEdit.translate(it, to.x - from.x, to.y - from.y) }
+            }
+        }
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            Modifier
+                .size(PAD_DP.dp)
+                .border(1.dp, Color(GRAPHITE), CircleShape)
+                .testTag(GuideTags.JOYSTICK)
+                .semantics { contentDescription = padLabel }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragEnd = { thumb = Offset.Zero; vm.onDrawingGuideEditEnd() },
+                        onDragCancel = { thumb = Offset.Zero; vm.onDrawingGuideEditEnd() },
+                    ) { change, amount ->
+                        change.consume()
+                        val next = thumb + amount
+                        val d = hypot(next.x, next.y)
+                        thumb = if (d > radiusPx) next * (radiusPx / d) else next
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .offset { IntOffset(thumb.x.roundToInt(), thumb.y.roundToInt()) }
+                    .size(THUMB_DP.dp)
+                    .background(Color.White, CircleShape),
+            )
+        }
+        if (GuideEdit.rotate(selected, 1f) != selected) {
+            RotateButton(R.string.guides_rotate_left, GuideTags.ROTATE_LEFT, -GuideJoystick.ROTATE_SPEED, ::edit, vm)
+            RotateButton(R.string.guides_rotate_right, GuideTags.ROTATE_RIGHT, GuideJoystick.ROTATE_SPEED, ::edit, vm)
+        }
+    }
+}
+
+/** A button that turns the selected guide at [degPerSecond] for as long as it is held. */
+@Suppress("FunctionNaming")
+@Composable
+private fun RotateButton(
+    label: Int,
+    tag: String,
+    degPerSecond: Float,
+    edit: ((DrawingGuide) -> DrawingGuide) -> Unit,
+    vm: EditorViewModel,
+) {
+    val source = remember { MutableInteractionSource() }
+    val held by source.collectIsPressedAsState()
+    val latestEdit = rememberUpdatedState(edit)
+    LaunchedEffect(held) {
+        if (!held) return@LaunchedEffect
+        var last = 0L
+        try {
+            while (true) {
+                val now = withFrameNanos { it }
+                val dt = if (last == 0L) 0f else (now - last) / NANOS_PER_SECOND
+                last = now
+                if (dt > 0f) latestEdit.value { GuideEdit.rotate(it, degPerSecond * dt) }
+            }
+        } finally {
+            vm.onDrawingGuideEditEnd()
+        }
+    }
+    TextButton(
+        onClick = {},
+        interactionSource = source,
+        modifier = Modifier.testTag(tag),
+    ) { Text(stringResource(label)) }
+}
+
+private const val PAD_DP = 96
+private const val THUMB_DP = 28
+private const val NANOS_PER_SECOND = 1_000_000_000f

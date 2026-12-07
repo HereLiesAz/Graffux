@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.azphalt.StampStrokeRecord

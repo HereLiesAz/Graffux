@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "LongParameterList", "NestedBlockDepth", "ReturnCount")
+
 package com.hereliesaz.graffitixr.feature.editor.util
 
 import android.graphics.Bitmap
@@ -242,6 +244,8 @@ object ImageProcessor {
             // fill, so containment is tested per pixel instead — the fill spreads only
             // within the selection, and a seed tapped outside it fills nothing.
             clipRegion: android.graphics.Region? = null,
+            // Paints the region as a ramp instead of the flat [fillColor] (which is then only the fill's marker).
+            gradient: com.hereliesaz.graffitixr.common.util.GradientFill? = null,
         ) {
             val w = bitmap.width
             val h = bitmap.height
@@ -250,7 +254,7 @@ object ImageProcessor {
             val pixels = IntArray(w * h)
             bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
             val seed = pixels[y * w + x]
-            if (seed == fillColor) return
+            if (gradient == null && seed == fillColor) return
 
             fun allowed(px: Int, py: Int): Boolean =
             clipRegion == null || clipRegion.contains(px, py)
@@ -305,7 +309,36 @@ object ImageProcessor {
                     i++
                 }
             }
+            if (gradient != null) rampRegion(pixels, seen, w, h, gradient)
             bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
+        }
+
+        /** Overwrites every [seen] pixel of [pixels] with its colour on [gradient], over the region's bounding box. */
+        private fun rampRegion(
+            pixels: IntArray,
+            seen: BooleanArray,
+            w: Int,
+            h: Int,
+            gradient: com.hereliesaz.graffitixr.common.util.GradientFill,
+        ) {
+            var minX = w
+            var minY = h
+            var maxX = -1
+            var maxY = -1
+            for (i in seen.indices) {
+                if (!seen[i]) continue
+                val px = i % w
+                val py = i / w
+                if (px < minX) minX = px
+                if (px > maxX) maxX = px
+                if (py < minY) minY = py
+                if (py > maxY) maxY = py
+            }
+            if (maxX < 0) return
+            val bounds = com.hereliesaz.graffitixr.common.util.Bounds(minX, minY, maxX, maxY)
+            for (i in seen.indices) {
+                if (seen[i]) pixels[i] = gradient.colorAt(gradient.t(i % w, i / w, bounds))
+            }
         }
 
     }

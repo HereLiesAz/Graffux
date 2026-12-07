@@ -64,12 +64,12 @@ JUnit; Compose / app / editor tests are written but not run.
 - [x] 3. Symmetry / mirror drawing (3c): shares the snap hook.
 - [x] 4. Ring / loft guide authoring with Cancel / Done bar (11, 21).
 - [x] 5. Guide library: save / reuse (13).
-- [ ] 6. Guide joystick (12).
-- [ ] 7. Focal length control + mm readout (10b, 19).
-- [ ] 8. Curve copy between planes (20).
-- [ ] 9. Revolve guide: profile + axis gives lathe or torus (`core/common` SurfaceProfile + guide UI) (gap rows 25-34).
-- [ ] 10. Built-in primitive shapes (cube, cone, sphere) in a shapes menu.
-- [ ] 11. Gradient fill: unverified; first check whether an existing fill tool covers it, build only the gap.
+- [x] 6. Guide joystick (12).
+- [x] 7. Focal length control + mm readout (10b, 19).
+- [x] 8. Curve copy between planes (20): buffer, copy, paste and bar done; the Curve copy control is on the 3D rail (after View) and in the menu.
+- [x] 9. Revolve guide: `SurfaceRevolve` (lathe, torus with its hole), `RevolveSketch` and the draw-profile-then-axis overlay; a hull approximation, not an exact lathe (spec/revolve-guide.md).
+- [x] 10. Built-in primitive shapes (cube, cone, sphere, torus) in the surface picker.
+- [x] 11. Gradient fill (engine, state, intent and the Gradient menu/rail control done): unverified; first check whether an existing fill tool covers it, build only the gap.
 - [x] Render and DOF toggles (`toggleSceneRender()` / `toggleSceneDof()`, `uiState.sceneRender.enabled` / `sceneDof.enabled`;
   PR #970, #972): added to the 3D rail once those merge. No-ops on flat documents.
 - Joystick (6) and curve copy (8) are confirmed by more videos.

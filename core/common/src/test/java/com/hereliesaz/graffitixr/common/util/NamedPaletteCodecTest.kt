@@ -1,3 +1,5 @@
+@file:Suppress("WildcardImport")
+
 package com.hereliesaz.graffitixr.common.util
 
 import org.junit.Assert.*

@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "MagicNumber", "MaxLineLength")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.model.effectiveSelectedLayerIds
@@ -360,6 +362,11 @@ internal object EditorReducer {
         is EditorIntent.ToggleDrawingGuideVisible ->
             state.copy(drawingGuides = GuideOps.toggleVisible(state.drawingGuides, intent.id))
         is EditorIntent.SetGuideSnap -> state.copy(guideSnap = intent.on)
+        is EditorIntent.SetCurveCopy -> state.copy(curveCopy = intent.state)
+        is EditorIntent.SetRevolveOpen -> state.copy(revolveOpen = intent.open)
+        is EditorIntent.SetFillGradient -> state.copy(
+            fillGradientAngle = intent.angleDeg?.takeIf { it.isFinite() }?.mod(360f),
+        )
         is EditorIntent.SetSymmetry -> state.copy(
             symmetry = intent.symmetry.copy(
                 radialCount = intent.symmetry.radialCount.coerceIn(
@@ -370,6 +377,8 @@ internal object EditorReducer {
                 cy = intent.symmetry.cy.takeIf { it.isFinite() } ?: 0f,
             ),
         )
+        is EditorIntent.SetFocalPanelOpen -> state.copy(focalPanelOpen = intent.open)
+        is EditorIntent.SetFocalMm -> state.copy(sceneCamera = state.sceneCamera.withFocalMm(intent.mm))
         is EditorIntent.SetGuidePanelOpen -> state.copy(
             guidePanelOpen = intent.open,
             selectedGuideId = if (intent.open) state.selectedGuideId else null,

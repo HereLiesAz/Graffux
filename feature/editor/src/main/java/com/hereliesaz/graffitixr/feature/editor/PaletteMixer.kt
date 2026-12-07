@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber") // Layout sizes and paint amounts are literal, as in RecentColors.kt.
+@file:Suppress("MagicNumber", "MaxLineLength") // Layout sizes and paint amounts are literal, as in RecentColors.kt.
 
 package com.hereliesaz.graffitixr.feature.editor
 

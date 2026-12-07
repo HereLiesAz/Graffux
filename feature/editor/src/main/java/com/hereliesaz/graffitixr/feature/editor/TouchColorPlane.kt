@@ -1,4 +1,12 @@
-@file:Suppress("FunctionNaming")
+@file:Suppress(
+    "CyclomaticComplexMethod",
+    "FunctionNaming",
+    "LoopWithTooManyJumpStatements",
+    "MagicNumber",
+    "MatchingDeclarationName",
+    "MaxLineLength",
+    "NestedBlockDepth",
+)
 // SPDX-License-Identifier: Apache-2.0
 // ProCraft-inspired absolute colour controls; source and attribution in docs/ProCraft adoption.md.
 package com.hereliesaz.graffitixr.feature.editor

@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffux.desktop
 
 import com.hereliesaz.graffitixr.common.azphalt.BrushColorSource
@@ -235,7 +237,9 @@ class GpuStrokeRenderer {
         }
         if (!readDisplay(e)) return fail("readback failed")
         e.refine()
-        return frame
+        // A copy: the idle ticker also writes `frame`, and the caller reads what it is handed after
+        // this call has released the instance lock.
+        return frame.copyOf()
     }
 
     /**
@@ -243,10 +247,23 @@ class GpuStrokeRenderer {
      * changed (null otherwise, or when there is no multipass stroke).
      */
     @Synchronized
-    fun tick(): IntArray? {
+    fun tick(): IntArray? = tickFrame()?.pixels
+
+    /** A multipass idle frame together with the size of the engine that produced it. */
+    class TickFrame(val width: Int, val height: Int, val pixels: IntArray)
+
+    /**
+     * [tick], but the size and the pixels are taken under one lock hold, so a canvas resize (which
+     * replaces the engine) can never pair one engine's size with another's pixels. The pixels are a
+     * private copy: the caller reads them after the lock is released, while a stroke frame may be
+     * written into the shared buffer.
+     */
+    @Synchronized
+    fun tickFrame(): TickFrame? {
         val e = engine?.takeIf { strokeMultipass } ?: return null
         e.refine()
-        return frame.takeIf { readDisplay(e) && lastCopyNonEmpty }
+        if (!(readDisplay(e) && lastCopyNonEmpty)) return null
+        return TickFrame(e.width, e.height, frame.copyOf())
     }
 
     /** Whether the current stroke runs multipass (decided at [beginStroke]). */

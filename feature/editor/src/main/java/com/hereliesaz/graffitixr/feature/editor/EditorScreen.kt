@@ -829,6 +829,9 @@ fun EditorScreen(
         // of the selected guide and on the panel, so drawing is not blocked.
         GuidesLayer(uiState, vm, Modifier.fillMaxSize())
         SurfaceGuideBar(uiState, vm, Modifier.fillMaxSize())
+        CurveCopyBar(uiState, vm, Modifier.fillMaxSize())
+        RevolveSketchOverlay(uiState, vm, Modifier.fillMaxSize())
+        FocalLengthPanel(uiState, vm)
 
         // 3a-bis. Lasso capture layer — traces a new selection, or moves the pixels of the current
         // one when the drag starts inside it. Raw screen coordinates, like the brush layer above,

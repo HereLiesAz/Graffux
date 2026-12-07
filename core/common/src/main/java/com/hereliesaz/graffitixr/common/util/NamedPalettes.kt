@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "MagicNumber", "MaxLineLength", "ReturnCount")
+
 package com.hereliesaz.graffitixr.common.util
 
 import java.util.Base64

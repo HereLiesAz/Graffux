@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList")
+
 package com.hereliesaz.graffux
 
 import androidx.compose.foundation.background

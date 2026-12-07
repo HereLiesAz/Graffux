@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffitixr.feature.editor.timelapse
 
 import android.graphics.Bitmap

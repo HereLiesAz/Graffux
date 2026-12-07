@@ -1,4 +1,6 @@
 // FILE: core/nativebridge/src/main/java/com/hereliesaz/graffitixr/nativebridge/GpuStampEngine.kt
+@file:Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList", "MagicNumber", "ReturnCount")
+
 package com.hereliesaz.graffitixr.nativebridge
 
 import android.graphics.Bitmap

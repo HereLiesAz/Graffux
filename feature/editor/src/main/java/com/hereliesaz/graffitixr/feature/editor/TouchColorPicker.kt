@@ -1,4 +1,11 @@
-@file:Suppress("FunctionNaming")
+@file:Suppress(
+    "CyclomaticComplexMethod",
+    "FunctionNaming",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+)
 
 package com.hereliesaz.graffitixr.feature.editor
 

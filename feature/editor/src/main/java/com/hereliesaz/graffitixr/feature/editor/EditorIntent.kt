@@ -140,12 +140,25 @@ internal sealed interface EditorIntent {
     data class UpdateDrawingGuide(val guide: com.hereliesaz.graffitixr.common.guides.DrawingGuide) : EditorIntent
     data class RemoveDrawingGuide(val id: String) : EditorIntent
     data class ToggleDrawingGuideVisible(val id: String) : EditorIntent
+    /** Opens (a state) or closes (null) the curve-copy session. */
+    data class SetCurveCopy(val state: com.hereliesaz.graffitixr.common.model.CurveCopyState?) : EditorIntent
+    /** Opens or closes the revolve sketch. */
+    data class SetRevolveOpen(val open: Boolean) : EditorIntent
+    /** Sets the paint bucket's gradient angle in degrees, or null for a flat fill. */
+    data class SetFillGradient(val angleDeg: Float?) : EditorIntent
+
     /** Sets the symmetry (mode, radial count, centre in world space). */
     data class SetSymmetry(val symmetry: com.hereliesaz.graffitixr.common.guides.SymmetrySettings) : EditorIntent
     /** Strokes are pulled onto the guides, or not. */
     data class SetGuideSnap(val on: Boolean) : EditorIntent
     /** Opens or shuts the Guides panel; shutting it also deselects the guide. */
     data class SetGuidePanelOpen(val open: Boolean) : EditorIntent
+
+    /** The focal-length panel opens or shuts. */
+    data class SetFocalPanelOpen(val open: Boolean) : EditorIntent
+
+    /** The scene camera's lens, in millimetres (clamped to the range offered). */
+    data class SetFocalMm(val mm: Float) : EditorIntent
     data class SelectDrawingGuide(val id: String?) : EditorIntent
     /** The project's canvas surface, by [com.hereliesaz.graffitixr.common.azphalt.SubstratePreset.id]. */
     data class SetCanvasSubstrate(val substrateId: String) : EditorIntent

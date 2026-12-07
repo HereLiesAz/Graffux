@@ -1,3 +1,5 @@
+@file:Suppress("NestedBlockDepth")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.model.Layer

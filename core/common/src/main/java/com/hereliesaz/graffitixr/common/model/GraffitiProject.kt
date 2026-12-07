@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /** The project.json format version this build writes; see [GraffitiProject.formatVersion]. */
-const val CURRENT_FORMAT_VERSION = 19
+const val CURRENT_FORMAT_VERSION = 20
 
 /**
  * True when [formatVersion] is newer than this build writes. Such a project is opened read-only:
@@ -214,3 +214,4 @@ data class GraffitiProject(
     // Absent = none. Read through GuideOps.sanitized by the editor.
     val guides: List<com.hereliesaz.graffitixr.common.guides.DrawingGuide> = emptyList(),
 )
+// Format 20: SceneCamera.fovY, the lens; never written while it is the default, so no other field changes.
