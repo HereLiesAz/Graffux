@@ -12,7 +12,11 @@ import com.hereliesaz.graffitixr.common.mesh.SpatialStroke
 import com.hereliesaz.graffitixr.common.scene.Affine3
 import com.hereliesaz.graffitixr.common.scene.CameraFrame
 import com.hereliesaz.graffitixr.common.scene.DepthComposite
+import com.hereliesaz.graffitixr.common.scene.DepthOfField
 import com.hereliesaz.graffitixr.common.scene.DepthSplit
+import com.hereliesaz.graffitixr.common.scene.DofSettings
+import com.hereliesaz.graffitixr.common.scene.RenderSettings
+import com.hereliesaz.graffitixr.common.scene.SceneLighting
 import com.hereliesaz.graffitixr.common.scene.SplitCache
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import java.nio.ByteBuffer
@@ -134,6 +138,18 @@ class DepthCompositor : GLSurfaceView.Renderer {
         val viewKey: Any? = null,
         /** Translucent surface groups: each draws as one unit (its planes are not drawn singly). */
         val groups: List<Group> = emptyList(),
+        /**
+         * Depth of field (spec/3d-depth-of-field.md): the scene draws into an offscreen colour and
+         * depth target and is blurred by distance from the focus. Off by default; when on, the
+         * inactive-layer cache is bypassed (a cached render holds no depth).
+         */
+        val dof: DofSettings = DofSettings(),
+         * The render pass (spec/3d-render-pass.md): lighting, toon banding and a ground shadow. Off
+         * by default; when on the inactive-layer cache is bypassed (a cached render holds no light).
+         */
+        val render: RenderSettings = RenderSettings(),
+        /** The ground's height in scene pixels for the shadow ([DepthScene] resolves it); null = no shadow. */
+        val groundY: Float? = null,
     )
 
     /** One member in the uncached draw order; [blended] members draw without depth writes. */
@@ -141,12 +157,17 @@ class DepthCompositor : GLSurfaceView.Renderer {
 
     @Volatile var scene: Scene? = null
 
+    /** The frame's render settings and ground, read by every draw ([onDrawFrame] sets them). */
+    private var render = RenderSettings()
+    private var groundY: Float? = null
+
     private var quadProgram = 0
     private var inkProgram = 0
     private var modelProgram = 0
     private var blitProgram = 0
     private var surfaceProgram = 0
     private var isolatedProgram = 0
+    private var dofProgram = 0
 
     /** An isolated group's render: premultiplied colour and depth, the size of the viewport. */
     private class IsoTarget(val color: Int, val depth: Int, val fbo: Int, val w: Int, val h: Int) {
@@ -235,6 +256,7 @@ class DepthCompositor : GLSurfaceView.Renderer {
         modelProgram = program(MODEL_VS, MODEL_FS)
         surfaceProgram = program(SURFACE_VS, SURFACE_FS)
         isolatedProgram = program(BLIT_VS, ISOLATED_FS)
+        dofProgram = program(BLIT_VS, DOF_FS)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -249,12 +271,15 @@ class DepthCompositor : GLSurfaceView.Renderer {
         GLES30.glDepthMask(true)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         val s = scene ?: return
+        render = s.render.sanitized()
+        groundY = s.groundY
         if (quadProgram == 0 || inkProgram == 0 || modelProgram == 0 || blitProgram == 0 || surfaceProgram == 0 || isolatedProgram == 0) return
         release(s)
         val order = drawOrder(s)
         isoUsed.clear()
         try {
-            if (drawCached(s, order)) return
+            if (s.dof.sanitized().active && dofProgram != 0 && drawWithDepthOfField(s, order)) return
+            if (!render.enabled && drawCached(s, order)) return
             beginPass()
             drawMembers(order, s.camera) { true }
             GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -263,6 +288,54 @@ class DepthCompositor : GLSurfaceView.Renderer {
             // gone) is not kept: only a group drawn every frame, like the active one, holds one.
             freeIdleIsolated()
         }
+    }
+
+    /**
+     * Draws the scene into an offscreen colour + depth target, then to the screen through the
+     * depth-of-field blur. False (nothing drawn) when the target cannot be made, so the caller draws
+     * the scene the ordinary way, sharp.
+     */
+    private fun drawWithDepthOfField(s: Scene, order: List<Draw>): Boolean {
+        val t = isoTarget(DOF_TARGET) ?: return false
+        isoUsed.add(DOF_TARGET)
+        val settings = s.dof.sanitized()
+        val previousFbo = IntArray(1)
+        GLES30.glGetIntegerv(GLES30.GL_FRAMEBUFFER_BINDING, previousFbo, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t.fbo)
+        GLES30.glViewport(0, 0, t.w, t.h)
+        GLES30.glClearColor(0f, 0f, 0f, 0f)
+        GLES30.glClearDepthf(1f)
+        GLES30.glDepthMask(true)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+        beginPass()
+        drawMembers(order, s.camera) { true }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, previousFbo[0])
+        GLES30.glViewport(0, 0, viewportW, viewportH)
+        // The blur replaces the screen's pixels: the target already holds premultiplied colour.
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glUseProgram(dofProgram)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.color)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.depth)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(dofProgram, "uColor"), 0)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(dofProgram, "uDepth"), 1)
+        val cam = s.camera
+        GLES30.glUniform2f(GLES30.glGetUniformLocation(dofProgram, "uPlanes"), SceneMath.nearPlane(cam.focal), SceneMath.farPlane(cam.focal))
+        GLES30.glUniform3f(
+            GLES30.glGetUniformLocation(dofProgram, "uDof"),
+            DepthOfField.focus(settings, cam), settings.aperture, settings.maxBlurPx,
+        )
+        val aPos = GLES30.glGetAttribLocation(dofProgram, "aPos")
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        GLES30.glEnableVertexAttribArray(aPos)
+        GLES30.glVertexAttribPointer(aPos, 2, GLES30.GL_FLOAT, false, 0, FULL_SCREEN)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_FAN, 0, 4)
+        GLES30.glDisableVertexAttribArray(aPos)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        return true
     }
 
     private fun beginPass() {
@@ -277,8 +350,16 @@ class DepthCompositor : GLSurfaceView.Renderer {
     private fun drawMembers(order: List<Draw>, cam: CameraFrame, include: (String) -> Boolean) {
         // Unknown at first: a run nested in a blended draw inherits "no depth writes" and must set it.
         var masked: Boolean? = null
+        // The ground shadow goes in after the opaque members (depth-tested against them) and before
+        // the translucent run, so it sits under translucent paint and behind opaque paint.
+        var shadowed = false
         for (d in order) {
             if (!include(d.id)) continue
+            if (d.blended && !shadowed) {
+                shadowed = true
+                drawShadows(order, cam, include)
+                masked = null
+            }
             depthMaskChange(masked, d.blended)?.let {
                 GLES30.glDepthMask(it)
                 masked = d.blended
@@ -290,7 +371,55 @@ class DepthCompositor : GLSurfaceView.Renderer {
                 is Isolated -> drawIsolated(m, cam)
             }
         }
+        if (!shadowed) drawShadows(order, cam, include)
         GLES30.glDepthMask(true)
+    }
+
+    /**
+     * The render pass's ground shadow: every plane and model in [order] dropped along the light onto
+     * the ground and drawn in black at the shadow opacity, in the shape of its own paint (the
+     * fragment shaders keep the paint's alpha). Black source-over: the shadow darkens what is under it
+     * (paint or not) and keeps premultiplied alpha; overlapping shadows compound. Depth-tested, never
+     * depth-writing.
+     */
+    private fun drawShadows(order: List<Draw>, cam: CameraFrame, include: (String) -> Boolean) {
+        val r = render
+        if (!r.enabled || !r.groundShadow || r.shadowOpacity <= 0f) return
+        val ground = groundY ?: return
+        val map = SceneLighting.shadowMap(r, ground) ?: return
+        GLES30.glBlendFuncSeparate(
+            GLES30.GL_ZERO, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+        )
+        GLES30.glDepthMask(false)
+        GLES30.glEnable(GLES30.GL_POLYGON_OFFSET_FILL)
+        for (d in order) {
+            if (!include(d.id)) continue
+            // A surface draw turns the offset off when it finishes, so it is set per member.
+            GLES30.glEnable(GLES30.GL_POLYGON_OFFSET_FILL)
+            GLES30.glPolygonOffset(1f, 1f)
+            when (val m = d.member) {
+                is Plane -> drawPlane(m, cam, map)
+                is Model -> drawModel(m, cam, map)
+                else -> Unit
+            }
+        }
+        GLES30.glDisable(GLES30.GL_POLYGON_OFFSET_FILL)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDepthMask(true)
+    }
+
+    /**
+     * The render pass's uniforms for [program]. [shadow] > 0 puts the fragment shader in shadow mode
+     * (black, at that opacity, keeping the paint's alpha); 0 is a lit draw when the pass is on and
+     * exactly the old colour when it is off.
+     */
+    private fun applyRender(program: Int, shadow: Float) {
+        val r = render
+        val lit = if (r.enabled && shadow <= 0f) 1f else 0f
+        val bands = if (r.toon) r.toonBands.toFloat() else 0f
+        GLES30.glUniform4f(GLES30.glGetUniformLocation(program, "uRender"), lit, r.ambient, bands, shadow)
+        val l = SceneLighting.toLight(r)
+        GLES30.glUniform3f(GLES30.glGetUniformLocation(program, "uLight"), l[0], l[1], l[2])
     }
 
     /**
@@ -491,7 +620,9 @@ class DepthCompositor : GLSurfaceView.Renderer {
     /** What the group's target shows: the view and every layer's pixels, placement, opacity and surface. */
     private fun isolatedKey(u: Isolated, cam: CameraFrame): Any? {
         val stamps = u.planes.map { memberKey(it) ?: return null }
-        return listOf(cameraKey(cam), viewportW, viewportH, stamps)
+        // The render pass shades and shadows the group's paint, so its settings and ground are part of it.
+        val look = if (render.enabled) listOf(render, groundY) else null
+        return listOf(cameraKey(cam), viewportW, viewportH, stamps, look)
     }
 
     private fun cameraKey(c: CameraFrame): List<Any> =
@@ -673,11 +804,13 @@ class DepthCompositor : GLSurfaceView.Renderer {
         return t
     }
 
-    private fun drawModel(model: Model, cam: CameraFrame) {
+    private fun drawModel(model: Model, cam: CameraFrame, shadow: Affine3? = null) {
         val buffers = modelBuffers(model) ?: return
         val tex = modelTexture(model)
         GLES30.glUseProgram(modelProgram)
-        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(modelProgram, "uMvp"), 1, false, SceneMath.clipMatrix(model.toScene, cam), 0)
+        val placed = if (shadow != null) shadow * model.toScene else model.toScene
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(modelProgram, "uMvp"), 1, false, SceneMath.clipMatrix(placed, cam), 0)
+        applyRender(modelProgram, if (shadow != null) render.shadowOpacity else 0f)
         // Normals into the scene: the linear part is a rotation times a uniform scale, so it is its
         // own normal matrix once normalized in the shader.
         val m = model.toScene.m
@@ -742,18 +875,22 @@ class DepthCompositor : GLSurfaceView.Renderer {
         return t
     }
 
-    private fun drawPlane(p: Plane, cam: CameraFrame) {
+    private fun drawPlane(p: Plane, cam: CameraFrame, shadow: Affine3? = null) {
         val tex = texture(p) ?: return
         val surface = p.surface
         if (surface != null) {
-            drawSurface(p, surface, tex, cam)
+            drawSurface(p, surface, tex, cam, shadow)
             return
         }
         val (l, t, r, b) = p.rect.toList()
         val pos = floats(l, t, r, t, r, b, l, b)
         val uv = floats(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
         GLES30.glUseProgram(quadProgram)
-        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(quadProgram, "uMvp"), 1, false, SceneMath.clipMatrix(p.model, cam), 0)
+        val placed = if (shadow != null) shadow * p.model else p.model
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(quadProgram, "uMvp"), 1, false, SceneMath.clipMatrix(placed, cam), 0)
+        applyRender(quadProgram, if (shadow != null) render.shadowOpacity else 0f)
+        val n = SceneLighting.planeNormal(p.model)
+        GLES30.glUniform3f(GLES30.glGetUniformLocation(quadProgram, "uNormal"), n[0], n[1], n[2])
         val (matrix, offset) = colorUniforms(p.colorMatrix)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(quadProgram, "uColor"), 1, false, matrix, 0)
         GLES30.glUniform4fv(GLES30.glGetUniformLocation(quadProgram, "uOffset"), 1, offset, 0)
@@ -778,10 +915,14 @@ class DepthCompositor : GLSurfaceView.Renderer {
      * group is pulled toward the eye by its stack position, so a layer above draws over the one
      * below on the same surface instead of fighting it for depth.
      */
-    private fun drawSurface(p: Plane, surface: FloatArray, tex: Texture, cam: CameraFrame) {
+    private fun drawSurface(p: Plane, surface: FloatArray, tex: Texture, cam: CameraFrame, shadow: Affine3? = null) {
         if (surface.isEmpty()) return
         GLES30.glUseProgram(surfaceProgram)
-        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(surfaceProgram, "uMvp"), 1, false, SceneMath.clipMatrix(p.model, cam), 0)
+        val placed = if (shadow != null) shadow * p.model else p.model
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(surfaceProgram, "uMvp"), 1, false, SceneMath.clipMatrix(placed, cam), 0)
+        applyRender(surfaceProgram, if (shadow != null) render.shadowOpacity else 0f)
+        // The unshadowed placement, for the fragment shader's face normal (a shadow draw ignores it).
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(surfaceProgram, "uModel"), 1, false, SceneLighting.glMatrix(p.model), 0)
         val (matrix, offset) = colorUniforms(p.colorMatrix)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(surfaceProgram, "uColor"), 1, false, matrix, 0)
         GLES30.glUniform4fv(GLES30.glGetUniformLocation(surfaceProgram, "uOffset"), 1, offset, 0)
@@ -1016,6 +1157,59 @@ class DepthCompositor : GLSurfaceView.Renderer {
 
         // A group's target (premultiplied colour and its depth) over the scene: the depth is written
         // as the fragment's, so the test against the scene is per pixel, at the surface's own depth.
+        private const val DOF_TARGET = "__dof__"
+
+        /**
+         * Depth of field: a gather blur over the scene's colour, radius from the pixel's own depth
+         * (`DepthOfField.blurRadius`, mirrored here). A tap behind the pixel counts only inside the
+         * pixel's own radius, so a blurred backdrop does not bleed over a sharp edge in front of it.
+         */
+        internal const val DOF_FS = """#version 300 es
+            precision highp float;
+            uniform highp sampler2D uColor;
+            uniform highp sampler2D uDepth;
+            uniform vec2 uPlanes;   // near, far
+            uniform vec3 uDof;      // focus depth, aperture, max blur px
+            out vec4 fragColor;
+            float linearDepth(float d) {
+                float ndc = 2.0 * d - 1.0;
+                float za = (uPlanes.y + uPlanes.x) / (uPlanes.y - uPlanes.x);
+                float zb = -2.0 * uPlanes.y * uPlanes.x / (uPlanes.y - uPlanes.x);
+                return zb / (ndc - za);
+            }
+            float blurRadius(float z) {
+                if (z <= 0.0) return 0.0;
+                return clamp(uDof.y * abs(z - uDof.x) / z, 0.0, 1.0) * uDof.z;
+            }
+            void main() {
+                ivec2 p = ivec2(gl_FragCoord.xy);
+                ivec2 size = textureSize(uColor, 0);
+                vec4 centre = texelFetch(uColor, p, 0);
+                float depth = texelFetch(uDepth, p, 0).r;
+                // Nothing drawn here (cleared depth): the blur radius of the far plane, so the
+                // backdrop under the work is as soft as the far work.
+                float z = depth >= 1.0 ? uPlanes.y : linearDepth(depth);
+                float coc = blurRadius(z);
+                vec4 sum = centre;
+                float weight = 1.0;
+                const int TAPS = 24;
+                // Every pixel gathers over the full radius, not its own: a sharp pixel still has to
+                // receive the blur of a nearer, out-of-focus object spreading over it.
+                for (int i = 0; i < TAPS; i++) {
+                    float r = sqrt((float(i) + 0.5) / float(TAPS)) * uDof.z;
+                    float a = float(i) * 2.399963;
+                    vec2 offset = vec2(cos(a), sin(a)) * r;
+                    ivec2 q = clamp(p + ivec2(floor(offset + 0.5)), ivec2(0), size - 1);
+                    float td = texelFetch(uDepth, q, 0).r;
+                    float tz = td >= 1.0 ? uPlanes.y : linearDepth(td);
+                    float reach = tz > z ? coc : blurRadius(tz);
+                    float w = clamp(reach - r + 1.0, 0.0, 1.0);
+                    sum += texelFetch(uColor, q, 0) * w;
+                    weight += w;
+                }
+                fragColor = sum / weight;
+            }"""
+
         internal const val ISOLATED_FS = """#version 300 es
             precision highp float;
             uniform highp sampler2D uColor;
@@ -1063,6 +1257,20 @@ class DepthCompositor : GLSurfaceView.Renderer {
             return m to o
         }
 
+        /**
+         * The render pass's light, mirrored by [SceneLighting.shade] (tested there). `uRender` is
+         * (lit 0/1, ambient, toon bands or 0, shadow opacity or 0); `uLight` points at the light.
+         */
+        private const val LIGHT_GLSL = """
+            uniform vec4 uRender;
+            uniform vec3 uLight;
+            float sceneShade(vec3 n) {
+                float l = clamp(abs(dot(normalize(n), uLight)), 0.0, 1.0);
+                if (uRender.z >= 2.0) l = min(floor(l * uRender.z), uRender.z - 1.0) / (uRender.z - 1.0);
+                return uRender.y + (1.0 - uRender.y) * l;
+            }
+        """
+
         private const val QUAD_VS = """#version 300 es
             uniform mat4 uMvp;
             in vec2 aPos;
@@ -1077,6 +1285,8 @@ class DepthCompositor : GLSurfaceView.Renderer {
             uniform mat4 uColor;
             uniform vec4 uOffset;
             uniform float uAlpha;
+            uniform vec3 uNormal;
+            $LIGHT_GLSL
             in vec2 vUv;
             out vec4 fragColor;
             void main() {
@@ -1086,7 +1296,9 @@ class DepthCompositor : GLSurfaceView.Renderer {
                 vec4 m = clamp(uColor * straight + uOffset, 0.0, 1.0);
                 float a = m.a * uAlpha;
                 if (a < 0.004) discard;
-                fragColor = vec4(m.rgb * a, a);
+                if (uRender.w > 0.0) { fragColor = vec4(0.0, 0.0, 0.0, a * uRender.w); return; }
+                float lit = uRender.x > 0.5 ? sceneShade(uNormal) : 1.0;
+                fragColor = vec4(m.rgb * lit * a, a);
             }"""
 
         /** Polygon-offset units per stack step of paint on one surface. */
@@ -1098,10 +1310,12 @@ class DepthCompositor : GLSurfaceView.Renderer {
 
         private const val SURFACE_VS = """#version 300 es
             uniform mat4 uMvp;
+            uniform mat4 uModel;
             in vec3 aPos;
             in vec2 aUv;
             out vec2 vUv;
-            void main() { vUv = aUv; gl_Position = uMvp * vec4(aPos, 1.0); }"""
+            out highp vec3 vWorld;
+            void main() { vUv = aUv; vWorld = (uModel * vec4(aPos, 1.0)).xyz; gl_Position = uMvp * vec4(aPos, 1.0); }"""
 
         // QUAD_FS, plus nothing outside the image: the strips cover the image's unrolled bounds.
         private const val SURFACE_FS = """#version 300 es
@@ -1110,7 +1324,9 @@ class DepthCompositor : GLSurfaceView.Renderer {
             uniform mat4 uColor;
             uniform vec4 uOffset;
             uniform float uAlpha;
+            $LIGHT_GLSL
             in vec2 vUv;
+            in highp vec3 vWorld;
             out vec4 fragColor;
             void main() {
                 if (vUv.x < 0.0 || vUv.y < 0.0 || vUv.x > 1.0 || vUv.y > 1.0) discard;
@@ -1120,7 +1336,10 @@ class DepthCompositor : GLSurfaceView.Renderer {
                 vec4 m = clamp(uColor * straight + uOffset, 0.0, 1.0);
                 float a = m.a * uAlpha;
                 if (a < 0.004) discard;
-                fragColor = vec4(m.rgb * a, a);
+                if (uRender.w > 0.0) { fragColor = vec4(0.0, 0.0, 0.0, a * uRender.w); return; }
+                // The face normal from the screen-space slope of the scene position (flat per triangle).
+                float lit = uRender.x > 0.5 ? sceneShade(cross(dFdx(vWorld), dFdy(vWorld))) : 1.0;
+                fragColor = vec4(m.rgb * lit * a, a);
             }"""
 
         private const val MODEL_VS = """#version 300 es
@@ -1141,12 +1360,15 @@ class DepthCompositor : GLSurfaceView.Renderer {
             uniform vec3 uBase;
             uniform vec3 uToLight;
             uniform float uAlpha;
+            $LIGHT_GLSL
             in vec3 vNormal;
             in vec2 vUv;
             out vec4 fragColor;
             void main() {
+                if (uRender.w > 0.0) { fragColor = vec4(0.0, 0.0, 0.0, uAlpha * uRender.w); return; }
                 vec3 n = normalize(vNormal);
-                float light = abs(dot(n, normalize(uToLight))) * 0.6 + 0.4;
+                // The render pass swaps the headlight for the scene light; off, the old shading.
+                float light = uRender.x > 0.5 ? sceneShade(n) : abs(dot(n, normalize(uToLight))) * 0.6 + 0.4;
                 vec4 paint = texture(uTex, vUv) * uHasTexture;
                 vec3 surface = paint.rgb + uBase * (1.0 - paint.a);
                 fragColor = vec4(surface * light * uAlpha, uAlpha);

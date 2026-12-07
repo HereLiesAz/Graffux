@@ -181,4 +181,20 @@ class SceneMathTest {
         assertEquals(SceneCamera.MIN_DISTANCE, c.distanceScale)
         assertTrue(SceneCamera().isDefault)
     }
+
+    @Test
+    fun `applyNormal keeps a normal perpendicular under non-uniform scale`() {
+        // Scale x by 4: the plane x + z = 0 has normal (1,0,1); its image has normal (1/4, 0, 1) up to scale.
+        val a = com.hereliesaz.graffitixr.common.scene.Affine3(floatArrayOf(4f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f))
+        val n = a.applyNormal(1f, 0f, 1f)
+        // Tangent (1,0,-1) maps to (4,0,-1); the normal must stay perpendicular to it.
+        assertEquals(0f, n[0] * 4f + n[2] * -1f, 1e-5f)
+    }
+
+    @Test
+    fun `applyNormal does not flip under a mirroring map`() {
+        val a = com.hereliesaz.graffitixr.common.scene.Affine3(floatArrayOf(-1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f))
+        val n = a.applyNormal(-1f, 0f, 0f)
+        assertEquals(1f, n[0], 1e-6f)
+    }
 }

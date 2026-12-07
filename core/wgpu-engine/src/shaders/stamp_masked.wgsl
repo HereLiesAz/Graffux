@@ -47,6 +47,14 @@ struct Params {
     layer_height: i32,
     mode: u32, // Engine::set_stamp_mode: 0 over, 1 erase, 2 alpha lock (SRC_ATOP)
     _pad1: u32,
+    has_pattern: f32,            // Engine::set_stamp_pattern: a tile fills the stroke's silhouette
+    pattern_canvas_locked: f32,  // 1 = tile fixed to the layer, 0 = fixed to (and turning with) each dab
+    pattern_scale: f32,          // canvas pixels per tile texel
+    pattern_phase_x: f32,        // tile offset, texels
+    pattern_phase_y: f32,
+    pattern_tint: f32,           // 0 = tile colours, 1 = tile x stroke colour
+    _pad2: u32,
+    _pad3: u32,
 };
 
 @group(0) @binding(0) var<storage, read> dabs: array<Dab>;
@@ -61,6 +69,7 @@ struct Params {
 @group(0) @binding(9) var linear_clamp: sampler;
 @group(0) @binding(10) var nearest_repeat: sampler;
 @group(0) @binding(11) var<storage, read> xforms: array<DabXform>;
+@group(0) @binding(12) var pattern_tex: texture_2d<f32>; // straight RGBA8; read only when has_pattern
 
 fn layer_load(p: vec2<i32>) -> vec4<f32> {
     return unpack4x8unorm(layer_px[p.y * pc.layer_width + p.x]);
@@ -105,6 +114,18 @@ fn substrate_deposition(d: Dab, canvas_point: vec2<f32>) -> f32 {
     let penetrates = select(0.0, 1.0, contact_depth >= barrier);
     let gate = clamp((1.0 - response) + penetrates * response, 0.0, 1.0);
     return clamp(d.material.y, 0.0, 1.0) * clamp(d.material.z, 0.0, 1.0) * gate;
+}
+
+// The tile's texel (straight RGBA) under a dab pixel. Nearest with wrap, so a tile repeats with no
+// seam and a canvas-locked tile is the same texel for every dab that covers the pixel.
+fn pattern_sample(canvas_point: vec2<f32>, dab_local: vec2<f32>) -> vec4<f32> {
+    let size = vec2<i32>(textureDimensions(pattern_tex, 0));
+    let scale = max(pc.pattern_scale, 0.05);
+    let src = select(dab_local, canvas_point, pc.pattern_canvas_locked > 0.5);
+    var cell = vec2<i32>(floor(src / scale + vec2<f32>(pc.pattern_phase_x, pc.pattern_phase_y)));
+    cell.x = wrap(cell.x, size.x);
+    cell.y = wrap(cell.y, size.y);
+    return textureLoad(pattern_tex, cell, 0);
 }
 
 // Workgroup edge, set per GPU family by the host (EngineOptions::stamp_tile; 8 or 16). The math
@@ -181,9 +202,16 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (coverage <= 0.0) { continue; }
 
         let has_resolved_paint = d.paint1.z >= 0.5;
-        let src_rgb = select(vec3<f32>(pc.color_r, pc.color_g, pc.color_b), d.paint0.yzw, has_resolved_paint);
+        var src_rgb = select(vec3<f32>(pc.color_r, pc.color_g, pc.color_b), d.paint0.yzw, has_resolved_paint);
         let base_alpha = select(pc.base_alpha, d.paint1.x, has_resolved_paint);
         let dab_flow = select(1.0, max(d.paint1.y, 0.0), has_resolved_paint);
+        // Texture fill: the tile's colour replaces (or, tinted, multiplies) the stroke's, and its
+        // alpha cuts the silhouette. Off, `coverage` and `src_rgb` are untouched.
+        if (pc.has_pattern > 0.5) {
+            let tile = pattern_sample(p, rotated);
+            src_rgb = mix(tile.rgb, tile.rgb * src_rgb, pc.pattern_tint);
+            coverage *= tile.a;
+        }
         let src_a = base_alpha * dab_alpha * dab_flow * coverage;
         if (src_a <= 0.0) { continue; }
 

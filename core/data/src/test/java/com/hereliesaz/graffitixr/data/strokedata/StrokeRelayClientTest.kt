@@ -103,4 +103,11 @@ class StrokeRelayClientTest {
         server.stop(0)
         assertFalse(closed.upload("Pixel-5", "session-1790680692015.jsonl.gz", file).isSuccess)
     }
+
+    @Test
+    fun `an acknowledgement body is read up to a cap and no further`() {
+        val big = ByteArray(1_000_000) { 'a'.code.toByte() }
+        assertEquals(4 * 1024, StrokeRelayClient.readCapped(big.inputStream()).size)
+        assertEquals(3, StrokeRelayClient.readCapped("abc".byteInputStream()).size)
+    }
 }

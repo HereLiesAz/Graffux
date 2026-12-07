@@ -553,6 +553,8 @@ opacity is below 1, are drawn last in one pass, farthest first, depth-tested but
 writes, so each blends over whatever is behind it, translucent or not. A flat document without models still has no
 depth pass.
 
+The render pass (lighting, toon, ground shadow) is described in `spec/3d-render-pass.md`.
+
 ## Render path
 
 `SceneRenderPath.sceneLayerIds(layers, camera)` decides per top-level subtree:
