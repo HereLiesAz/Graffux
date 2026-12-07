@@ -64,16 +64,7 @@ class InkStrokePredictor(
     /** Null until Ink's Kalman filters are stable (a few samples into the stroke). */
     fun estimate(): Estimate? {
         val v = if (nativeHandle != 0L && hasInput) nativeEstimate(nativeHandle) else null
-        return v?.takeIf { it.size >= ESTIMATE_FIELDS }?.let {
-            Estimate(
-                x = it[0].toFloat(), y = it[1].toFloat(),
-                vx = it[2].toFloat(), vy = it[3].toFloat(),
-                ax = it[4].toFloat(), ay = it[5].toFloat(),
-                jx = it[6].toFloat(), jy = it[7].toFloat(),
-                uptimeMillis = it[8].toLong(),
-                pressure = it[9].toFloat().takeIf { p -> p.isFinite() && p >= 0f } ?: 1f,
-            )
-        }
+        return v?.let(::estimateOf)
     }
 
     /** Ink's cubic evaluated at [targetUptimeMillis]; null until the estimate is stable. */
@@ -102,6 +93,19 @@ class InkStrokePredictor(
     private external fun nativeRecord(handle: Long, x: Float, y: Float, uptimeMillis: Long, pressure: Float): Boolean
     private external fun nativeEstimate(handle: Long): DoubleArray?
     private external fun nativeDestroy(handle: Long)
+}
+
+/** Null unless [v] is a complete, finite estimate (a non-finite one must never reach the predictor's callers). */
+internal fun estimateOf(v: DoubleArray): InkStrokePredictor.Estimate? {
+    if (v.size < ESTIMATE_FIELDS || v.take(ESTIMATE_FIELDS).any { !it.isFinite() }) return null
+    return InkStrokePredictor.Estimate(
+        x = v[0].toFloat(), y = v[1].toFloat(),
+        vx = v[2].toFloat(), vy = v[3].toFloat(),
+        ax = v[4].toFloat(), ay = v[5].toFloat(),
+        jx = v[6].toFloat(), jy = v[7].toFloat(),
+        uptimeMillis = v[8].toLong(),
+        pressure = v[9].toFloat().takeIf { p -> p.isFinite() && p >= 0f } ?: 1f,
+    )
 }
 
 private const val ESTIMATE_FIELDS = 10 // nativeEstimate's layout, see InkStrokePredictorJNI.cpp
