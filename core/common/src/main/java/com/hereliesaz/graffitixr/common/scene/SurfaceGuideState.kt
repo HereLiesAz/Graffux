@@ -3,8 +3,11 @@ package com.hereliesaz.graffitixr.common.scene
 /** Where a guided step stands (spec/guided-surface.md, section 4): nothing, a surface already there, or a draft. */
 enum class GuideStepState { NOT_DRAWN, EXISTING, DRAFT }
 
-/** How a draft came to be: drawn (or staged) by the user, or the second mirrored in for a skipped third. */
-enum class GuideMark { DRAWN, MIRRORED }
+/**
+ * How a draft came to be: drawn (or staged) by the user, the second mirrored in for a skipped third, or the side
+ * lofted from rings.
+ */
+enum class GuideMark { DRAWN, MIRRORED, LOFTED }
 
 /** A surface held in the guide until Done: [flatSheet] marks the predefined sheet chosen on step 1. */
 data class GuideDraft(val profile: SurfaceProfile, val mark: GuideMark, val flatSheet: Boolean = false)
@@ -41,6 +44,10 @@ data class SurfaceGuideState(
     val newGroupId: String? = null,
     /** The group's pose is baked away when its first surface is committed (see `rebasedForNewSurface`). */
     val bakedPose: Boolean = false,
+    /** The rings drawn across the closed front outline; the SIDE draft is lofted from them ([RingLoft]). */
+    val rings: List<LoftRing> = emptyList(),
+    /** The next stroke is a ring (an oval across the front outline), not a step's outline. */
+    val capturingRing: Boolean = false,
 ) {
     /** The perspective of the first surface: the existing base, else the chosen one. */
     val first: SurfaceView get() = existing?.baseView ?: firstView
@@ -93,18 +100,63 @@ data class SurfaceGuideState(
 
     fun chooseTool(next: GuideTool): SurfaceGuideState = copy(tool = next)
 
-    /** Draw, Edit or Redraw: the next stroke is this step's outline. */
-    fun beginCapture(): SurfaceGuideState = if (isPresented(step)) copy(capturing = true) else this
+    /** The front outline rings are drawn across: a closed front draft, or the group's own closed front. */
+    private val loftFront: SurfaceProfile?
+        get() = (drafts[SurfaceView.FRONT]?.profile ?: existing?.view(SurfaceView.FRONT))
+            ?.takeIf(SurfaceGuide::isClosed)
 
-    fun endCapture(): SurfaceGuideState = copy(capturing = false)
+    /** Rings can be drawn: the front is a closed outline, and the side is not one the user drew or the group had. */
+    val canLoft: Boolean
+        get() = first == SurfaceView.FRONT && loftFront != null &&
+            drafts[SurfaceView.SIDE]?.mark.let { it == null || it == GuideMark.LOFTED } &&
+            (rings.isNotEmpty() || existing?.view(SurfaceView.SIDE) == null)
+
+    /** Ring: the next stroke is an oval across the front outline. */
+    fun beginRing(): SurfaceGuideState = if (canLoft) copy(capturing = false, capturingRing = true) else this
+
+    /** A ring was drawn: it joins the rings and the SIDE draft is lofted again. A flat oval changes nothing. */
+    fun ringDrawn(ring: LoftRing?): SurfaceGuideState =
+        if (ring == null || !canLoft) {
+            copy(capturingRing = false)
+        } else {
+            withRings(rings + ring).copy(capturingRing = false)
+        }
+
+    /** Removes ring [index]; with none left the lofted side goes too. */
+    fun ringRemoved(index: Int): SurfaceGuideState =
+        if (index in rings.indices) withRings(rings.filterIndexed { i, _ -> i != index }) else this
+
+    private fun withRings(next: List<LoftRing>): SurfaceGuideState {
+        val side = loftFront?.let { RingLoft.sideOutline(it, next) }
+        val drafts = if (side != null) {
+            drafts + (SurfaceView.SIDE to GuideDraft(side, GuideMark.LOFTED))
+        } else {
+            drafts - SurfaceView.SIDE
+        }
+        return copy(rings = next, drafts = drafts)
+    }
+
+    /** Draw, Edit or Redraw: the next stroke is this step's outline. */
+    fun beginCapture(): SurfaceGuideState =
+        if (isPresented(step)) copy(capturing = true, capturingRing = false) else this
+
+    fun endCapture(): SurfaceGuideState = copy(capturing = false, capturingRing = false)
 
     /** The step's outline was drawn: it becomes (or replaces) this perspective's draft; a later draft is kept. */
-    fun drawn(profile: SurfaceProfile, baked: Boolean = bakedPose): SurfaceGuideState =
-        copy(
+    fun drawn(profile: SurfaceProfile, baked: Boolean = bakedPose): SurfaceGuideState {
+        val next = copy(
             drafts = drafts + (currentView to GuideDraft(profile, GuideMark.DRAWN)),
             capturing = false,
             bakedPose = baked,
         )
+        return when (currentView) {
+            // The user's own side outline replaces a lofted one; the rings are forgotten with it.
+            SurfaceView.SIDE -> next.copy(rings = emptyList())
+            // A redrawn front keeps its rings: the side follows the new outline.
+            SurfaceView.FRONT -> if (rings.isNotEmpty()) next.withRings(rings) else next
+            SurfaceView.TOP -> next
+        }
+    }
 
     /** "Use a flat sheet" on step 1: the predefined sheet is the first surface's draft, an open one. */
     fun flatSheet(profile: SurfaceProfile, baked: Boolean = bakedPose): SurfaceGuideState =
@@ -155,7 +207,10 @@ data class SurfaceGuideState(
     fun finish(): GuideStep = if (hasAnySurface) done() else GuideStep(this, GuideEnd.NOTHING)
 
     /** Cancel: every draft is discarded and nothing changes. */
-    fun cancel(): GuideStep = GuideStep(copy(drafts = emptyMap(), capturing = false), GuideEnd.CANCELLED)
+    fun cancel(): GuideStep = GuideStep(
+        copy(drafts = emptyMap(), capturing = false, rings = emptyList(), capturingRing = false),
+        GuideEnd.CANCELLED,
+    )
 
     /**
      * The surface after each commit, in order: the first surface sets the base (and `solid` for a closed outline),
