@@ -298,4 +298,13 @@ class LayerStoreTest {
         store.retainOnly(emptySet())
         assertFalse(store.hasBakedStrokes("M"))
     }
+
+    @Test
+    fun `initStrokes clears the existing list in place so a fetched list is not orphaned`() {
+        store.addStroke("l", stroke())
+        store.initStrokes("l")
+        assertTrue(store.strokes("l").isEmpty())
+        store.addStroke("l", stroke())
+        assertEquals(1, store.strokes("l").size)
+    }
 }

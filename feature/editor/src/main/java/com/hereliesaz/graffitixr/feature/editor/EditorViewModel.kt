@@ -5180,7 +5180,9 @@ class EditorViewModel @Inject constructor(
             }
             // Return only once the currentProject collector has published it into uiState, so a caller that
             // adds a layer next isn't clobbered by LoadedProject landing behind it.
-            val projectId = _uiState.first { it.projectId != null }.projectId!!
+            // Bounded: an unbounded wait here would hold ensureProjectMutex and hang every later implicit create.
+            val projectId = withTimeoutOrNull(PROJECT_PUBLISH_TIMEOUT_MS) { _uiState.first { it.projectId != null } }
+                ?.projectId ?: throw IllegalStateException("The new project never opened - try again")
             // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
             // this path has successfully created and published a project, that gate is stale and would
             // otherwise sit over the imported work and force a second project choice.
@@ -6970,6 +6972,7 @@ class EditorViewModel @Inject constructor(
     // mirrors this file's own onToggleVisibility/onLayerRemoved convention of one history entry per
     // discrete state-changing call; it's more undo steps while typing, not a correctness issue.
     override fun onScaleChanged(s: Float) {
+        if (!s.isFinite()) return
         pushHistory()
         dispatch(EditorIntent.SetScale(s))
         saveProject()
