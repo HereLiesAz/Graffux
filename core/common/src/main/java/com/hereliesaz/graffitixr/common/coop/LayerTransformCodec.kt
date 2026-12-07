@@ -54,11 +54,17 @@ object LayerTransformCodec {
     fun decode(matrix: List<Float>): Transform? {
         if (matrix.size < LEGACY_SIZE) return null
         val depth = matrix.getOrNull(SLOT_DEPTH)?.takeIf { it.isFinite() } ?: 0f
+        // Slots 0-5 are sanitised like the rest: a peer's NaN/Infinity must not reach the layer state.
         return Transform(
-            matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5], depth,
+            finiteAt(matrix, 0, 1f), finiteAt(matrix, 1, 0f), finiteAt(matrix, 2, 0f),
+            finiteAt(matrix, 3, 0f), finiteAt(matrix, 4, 0f), finiteAt(matrix, 5, 0f), depth,
             stretchAt(matrix, SLOT_SCALE_X), stretchAt(matrix, SLOT_SCALE_Y),
         )
     }
+
+    /** A slot's value when finite, else [default] (the identity value for that slot). */
+    private fun finiteAt(matrix: List<Float>, slot: Int, default: Float): Float =
+        matrix[slot].takeIf { it.isFinite() } ?: default
 
     /** A per-axis scale slot: a positive finite value, else 1 (what an older peer's 0 or a short message means). */
     private fun stretchAt(matrix: List<Float>, slot: Int): Float =

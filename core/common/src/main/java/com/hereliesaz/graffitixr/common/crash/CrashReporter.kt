@@ -107,10 +107,10 @@ class CrashReporter internal constructor(
 
     private fun saveReport(report: String) {
         val file = File(cacheDir(), CRASH_FILE)
-        if (file.exists() && report.contains("FATAL: false")) {
+        if (file.exists() && isFatalFlag(report, false)) {
             try {
                 val existing = file.readText()
-                if (existing.contains("FATAL: true")) return
+                if (isFatalFlag(existing, true)) return
             } catch (_: Exception) {}
         }
         FileOutputStream(file).use {
@@ -119,6 +119,10 @@ class CrashReporter internal constructor(
     }
 
     companion object {
+        /** Whether [report]'s first line is `FATAL: [fatal]`; the stack trace and breadcrumbs may say anything. */
+        internal fun isFatalFlag(report: String, fatal: Boolean): Boolean =
+            report.lineSequence().firstOrNull()?.trim() == "FATAL: $fatal"
+
         /** In the cache dir; CrashIssueUploader files it on the next launch. */
         const val CRASH_FILE = "last_crash.txt"
 

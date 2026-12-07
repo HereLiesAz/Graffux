@@ -9,14 +9,10 @@
     <ID>ComplexCondition:PsdReader.kt$PsdReader$width &lt;= 0 || height &lt;= 0 || width &gt; MAX_DIMENSION || height &gt; MAX_DIMENSION</ID>
     <ID>CyclomaticComplexMethod:CatmullRom.kt$CatmullRom$fun segments(points: List&lt;Float&gt;, samplesPerSegment: Int = 8): List&lt;FloatArray&gt;</ID>
     <ID>CyclomaticComplexMethod:ContourTrace.kt$ContourTrace$fun contours(mask: BooleanArray, width: Int, height: Int): List&lt;SelectionRing&gt;</ID>
-    <ID>CyclomaticComplexMethod:ImageExt.kt$fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap</ID>
-    <ID>CyclomaticComplexMethod:ImageExt.kt$fun Bitmap.isolateMarkings(tapPos: Pair&lt;Float, Float&gt;? = null): Bitmap</ID>
     <ID>CyclomaticComplexMethod:PsdReader.kt$PsdReader$internal fun blendKeyToMode(key: String): BlendMode</ID>
     <ID>CyclomaticComplexMethod:Serializers.kt$BlendModeSerializer$override fun deserialize(decoder: Decoder): BlendMode</ID>
     <ID>CyclomaticComplexMethod:Serializers.kt$BlendModeSerializer$override fun serialize(encoder: Encoder, value: BlendMode)</ID>
     <ID>ExplicitGarbageCollectionCall:SafeBitmap.kt$SafeBitmap$gc()</ID>
-    <ID>LongMethod:ImageExt.kt$fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap</ID>
-    <ID>LongMethod:ImageExt.kt$fun Bitmap.isolateMarkings(tapPos: Pair&lt;Float, Float&gt;? = null): Bitmap</ID>
     <ID>LongMethod:ImpastoEngineTest.kt$ImpastoEngineTest$@Test fun `material presentation can be removed before deterministic reshading`()</ID>
     <ID>LongParameterList:ImportedDocument.kt$ImportedLayer$( val name: String, val argb: IntArray, val width: Int, val height: Int, val left: Int = 0, val top: Int = 0, val opacity: Float = 1f, val isVisible: Boolean = true, val blendMode: BlendMode = BlendMode.SrcOver, /** Editable vector outlines (from a PSD vector mask / shape layer), in document pixels. Empty for * a plain raster layer. Lets the importer preserve real vectors instead of only their pixels. */ val vectorPaths: List&lt;ImportedPath&gt; = emptyList(), )</ID>
     <ID>LongParameterList:LayoutOps.kt$LayoutOps$( anchor: ConstraintAnchor, pos: Float, size: Float, oldOrigin: Float, oldExtent: Float, newOrigin: Float, newExtent: Float, )</ID>
@@ -34,29 +30,6 @@
     <ID>LoopWithTooManyJumpStatements:PsdReader.kt$PsdReader$while</ID>
     <ID>LoopWithTooManyJumpStatements:SelectionGeometry.kt$SelectionGeometry$for</ID>
     <ID>LoopWithTooManyJumpStatements:ToolUsage.kt$ToolUsageCodec$for</ID>
-    <ID>MagicNumber:AutoTune.kt$0.114</ID>
-    <ID>MagicNumber:AutoTune.kt$0.15f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.25f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.299</ID>
-    <ID>MagicNumber:AutoTune.kt$0.2f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.587</ID>
-    <ID>MagicNumber:AutoTune.kt$0.5f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.6f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.85f</ID>
-    <ID>MagicNumber:AutoTune.kt$0.9f</ID>
-    <ID>MagicNumber:AutoTune.kt$0xFF</ID>
-    <ID>MagicNumber:AutoTune.kt$1.15f</ID>
-    <ID>MagicNumber:AutoTune.kt$1.1f</ID>
-    <ID>MagicNumber:AutoTune.kt$1.25f</ID>
-    <ID>MagicNumber:AutoTune.kt$1.3f</ID>
-    <ID>MagicNumber:AutoTune.kt$128f</ID>
-    <ID>MagicNumber:AutoTune.kt$16</ID>
-    <ID>MagicNumber:AutoTune.kt$24</ID>
-    <ID>MagicNumber:AutoTune.kt$255f</ID>
-    <ID>MagicNumber:AutoTune.kt$3f</ID>
-    <ID>MagicNumber:AutoTune.kt$60f</ID>
-    <ID>MagicNumber:AutoTune.kt$64f</ID>
-    <ID>MagicNumber:AutoTune.kt$8</ID>
     <ID>MagicNumber:BitmapDecode.kt$30</ID>
     <ID>MagicNumber:CaptureUtils.kt$100</ID>
     <ID>MagicNumber:CatmullRom.kt$CatmullRom$0.5f</ID>
@@ -83,15 +56,6 @@
     <ID>MagicNumber:DocumentImporter.kt$DocumentImporter$0x89</ID>
     <ID>MagicNumber:DocumentImporter.kt$DocumentImporter$0xD8</ID>
     <ID>MagicNumber:DocumentImporter.kt$DocumentImporter$0xFF</ID>
-    <ID>MagicNumber:ImageExt.kt$0.114</ID>
-    <ID>MagicNumber:ImageExt.kt$0.299</ID>
-    <ID>MagicNumber:ImageExt.kt$0.587</ID>
-    <ID>MagicNumber:ImageExt.kt$0xFF</ID>
-    <ID>MagicNumber:ImageExt.kt$0xFFFF</ID>
-    <ID>MagicNumber:ImageExt.kt$16</ID>
-    <ID>MagicNumber:ImageExt.kt$25</ID>
-    <ID>MagicNumber:ImageExt.kt$3f</ID>
-    <ID>MagicNumber:ImageExt.kt$8</ID>
     <ID>MagicNumber:Mesh.kt$Mesh$1e-4f</ID>
     <ID>MagicNumber:Mesh.kt$Mesh$3</ID>
     <ID>MagicNumber:Mesh.kt$Mesh$4</ID>
@@ -169,7 +133,6 @@
     <ID>MaxLineLength:AzphaltBrushTest.kt$AzphaltBrushTest$"""{"taper":{"startLengthPx":40,"endLengthPx":80,"minSize":0.2,"minOpacity":0.3,"liftOffSynthesizesPressure":true}}"""</ID>
     <ID>MaxLineLength:AzphaltBrushTest.kt$AzphaltBrushTest$params("""{"spacing":0.03,"opacity":0.8,"hardness":0.5,"sizeJitter":0.2,"scatter":1.5,"followStroke":true}""")</ID>
     <ID>MaxLineLength:AzphaltBrushTest.kt$AzphaltBrushTest$private fun params(json: String)</ID>
-    <ID>MaxLineLength:BitmapStats.kt$Bitmap.createScaledBitmap(this, (width * s).toInt().coerceAtLeast(1), (height * s).toInt().coerceAtLeast(1), true)</ID>
     <ID>MaxLineLength:BrushTaperTest.kt$BrushTaperTest$taper = BrushTaper(startLengthPx = 40f, endLengthPx = 40f, minSize = 0.2f, minOpacity = 0.2f, liftOffSynthesizesPressure = true)</ID>
     <ID>MaxLineLength:CrashReporter.kt$CrashReporter$process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "1000", "--pid=${android.os.Process.myPid()}"))</ID>
     <ID>MaxLineLength:CrashReporter.kt$CrashReporter.Companion$Regex("""(?i)\b(token|secret|api[_-]?key|session[_-]?id|auth)\s*[=:]\s*[A-Za-z0-9\-_.]{6,}""") to "$1=[REDACTED]"</ID>
@@ -181,11 +144,8 @@
     <ID>MaxLineLength:MaskedBrushScatterRotationTest.kt$MaskedBrushScatterRotationTest$straight</ID>
     <ID>MaxLineLength:NativeLibLoader.kt$NativeLibLoader$Log.w("NativeLibLoader", "Direct load failed (${e.message} / ${e2.message}), trying OpenCVLoader fallback...")</ID>
     <ID>MaxLineLength:StrokeStabilizerTest.kt$StrokeStabilizerTest$repeat(100) { last = s.stabilize(Offset(50f, 0f), level = 80, algorithm = StabilizerAlgorithm.MOTION_FILTERING) }</ID>
-    <ID>NestedBlockDepth:ImageExt.kt$fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap</ID>
-    <ID>NestedBlockDepth:ImageExt.kt$fun Bitmap.isolateMarkings(tapPos: Pair&lt;Float, Float&gt;? = null): Bitmap</ID>
     <ID>NestedBlockDepth:ObjParser.kt$ObjParser$fun parse(text: String): Mesh</ID>
     <ID>NewLineAtEndOfFile:BlendModeSerializer.kt$com.hereliesaz.graffitixr.common.serialization.BlendModeSerializer.kt</ID>
-    <ID>NewLineAtEndOfFile:ImageExt.kt$com.hereliesaz.graffitixr.common.util.ImageExt.kt</ID>
     <ID>NewLineAtEndOfFile:OffsetSerializer.kt$com.hereliesaz.graffitixr.common.serialization.OffsetSerializer.kt</ID>
     <ID>NewLineAtEndOfFile:OverlayLayer.kt$com.hereliesaz.graffitixr.common.model.OverlayLayer.kt</ID>
     <ID>NewLineAtEndOfFile:Parcelers.kt$com.hereliesaz.graffitixr.common.Parcelers.kt</ID>
@@ -196,7 +156,6 @@
     <ID>ReturnCount:ComponentOps.kt$ComponentOps$fun makeComponent( layers: List&lt;Layer&gt;, layerId: String, componentId: String = UUID.randomUUID().toString(), ): List&lt;Layer&gt;</ID>
     <ID>ReturnCount:ContourTrace.kt$ContourTrace$fun contours(mask: BooleanArray, width: Int, height: Int): List&lt;SelectionRing&gt;</ID>
     <ID>ReturnCount:DocumentImporter.kt$DocumentImporter$private fun starts(h: ByteArray, vararg magic: Int): Boolean</ID>
-    <ID>ReturnCount:ImageExt.kt$fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap</ID>
     <ID>ReturnCount:LayoutOps.kt$LayoutOps$fun applyAutoLayout(layers: List&lt;Layer&gt;, frameId: String, frame: Rect): List&lt;Layer&gt;</ID>
     <ID>ReturnCount:LayoutOps.kt$LayoutOps$fun applyResize( layers: List&lt;Layer&gt;, frameId: String, old: Rect, new: Rect, ): List&lt;Layer&gt;</ID>
     <ID>ReturnCount:LayoutOps.kt$LayoutOps$fun hugContentsSize(layers: List&lt;Layer&gt;, frameId: String): Pair&lt;Float, Float&gt;?</ID>

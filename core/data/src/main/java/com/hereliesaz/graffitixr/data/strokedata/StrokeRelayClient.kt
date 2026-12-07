@@ -40,7 +40,7 @@ class StrokeRelayClient(
                     val code = connection.responseCode
                     if (code in PERMANENT) throw RejectedException(fileName, code)
                     check(code == HTTP_OK || code == HTTP_CREATED) { "The stroke relay refused $fileName (HTTP $code)" }
-                    val body = connection.inputStream.use { it.readBytes() }.decodeToString()
+                    val body = connection.inputStream.use { readCapped(it) }.decodeToString()
                     check(ACCEPTED.containsMatchIn(body)) {
                         "HTTP $code for $fileName did not come from the stroke relay"
                     }
@@ -55,6 +55,21 @@ class StrokeRelayClient(
         IllegalStateException("The stroke relay rejected $fileName for good (HTTP $code)")
 
     companion object {
+        /** The relay's acknowledgement is a few dozen bytes; a body past this is not it (and is never held whole). */
+        private const val MAX_REPLY_BYTES = 4 * 1024
+        private const val CHUNK_BYTES = 1024
+
+        internal fun readCapped(input: java.io.InputStream, max: Int = MAX_REPLY_BYTES): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(max.coerceAtMost(CHUNK_BYTES))
+            while (out.size() < max) {
+                val n = input.read(buf, 0, minOf(buf.size, max - out.size()))
+                if (n < 0) break
+                out.write(buf, 0, n)
+            }
+            return out.toByteArray()
+        }
+
         /** 400 bad name, 413 too large, 415 not stroke data: retrying the same bytes cannot succeed. */
         private val PERMANENT = setOf(400, 413, 415)
         const val DECLARATION_HEADER = "X-Graffux-Age-Declaration"

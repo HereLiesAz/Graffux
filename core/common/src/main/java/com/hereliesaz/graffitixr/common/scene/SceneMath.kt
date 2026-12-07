@@ -53,6 +53,32 @@ class Affine3(val m: FloatArray) {
         m[8] * x + m[9] * y + m[10] * z,
     )
 
+    /**
+     * Transforms a surface normal: by the inverse transpose of the linear part, which keeps it perpendicular to
+     * the surface under a non-uniform scale (where [applyVector] would tilt it). Not normalised; a singular
+     * linear part gives the zero vector.
+     */
+    fun applyNormal(x: Float, y: Float, z: Float): FloatArray {
+        val c00 = m[5] * m[10] - m[6] * m[9]
+        val c01 = m[6] * m[8] - m[4] * m[10]
+        val c02 = m[4] * m[9] - m[5] * m[8]
+        val det = m[0] * c00 + m[1] * c01 + m[2] * c02
+        if (det == 0f || !det.isFinite()) return floatArrayOf(0f, 0f, 0f)
+        // The cofactor matrix is det * inverse-transpose; the sign keeps a mirroring map from flipping the normal.
+        val s = if (det < 0f) -1f else 1f
+        val c10 = m[2] * m[9] - m[1] * m[10]
+        val c11 = m[0] * m[10] - m[2] * m[8]
+        val c12 = m[1] * m[8] - m[0] * m[9]
+        val c20 = m[1] * m[6] - m[2] * m[5]
+        val c21 = m[2] * m[4] - m[0] * m[6]
+        val c22 = m[0] * m[5] - m[1] * m[4]
+        return floatArrayOf(
+            s * (c00 * x + c01 * y + c02 * z),
+            s * (c10 * x + c11 * y + c12 * z),
+            s * (c20 * x + c21 * y + c22 * z),
+        )
+    }
+
     fun column(c: Int): FloatArray = floatArrayOf(m[c], m[4 + c], m[8 + c])
 
     /** `this * other`: [other] applied first. */
