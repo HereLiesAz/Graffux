@@ -7,6 +7,8 @@ import com.hereliesaz.graffitixr.common.mesh.SpatialStroke
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.scene.DepthComposite
 import com.hereliesaz.graffitixr.common.scene.DofSettings
+import com.hereliesaz.graffitixr.common.scene.RenderSettings
+import com.hereliesaz.graffitixr.common.scene.SceneLighting
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.planeChain
@@ -38,6 +40,8 @@ internal object DepthScene {
         drawing: Boolean = false,
         /** Depth of field; off by default, and then nothing here changes. */
         dof: DofSettings = DofSettings(),
+        /** The render pass (lighting, toon, ground shadow); off by default, and then nothing here changes. */
+        render: RenderSettings = RenderSettings(),
     ): DepthCompositor.Scene {
         val byId = layers.associateBy { it.id }
         val planes = ArrayList<DepthCompositor.Plane>()
@@ -110,7 +114,55 @@ internal object DepthScene {
             SceneMath.frame(camera, width, height), planes, inks, models,
             activeId = activeId, drawing = drawing, viewKey = camera.takeIf { activeId != null }, groups = groups,
             dof = dof,
+            render = render,
+            groundY = if (render.enabled && render.groundShadow) groundOf(render, planes, models) else null,
         )
+    }
+
+    /**
+     * The ground the render pass casts shadows onto: [RenderSettings.groundY] if set, else the lowest
+     * point (largest y; scene y runs down) of every plane and model (a surface by the corners of its
+     * local box, so a rotated one may sit a little low), since a shadow rests under the
+     * work. 3D ink does not count and casts none. Null when the scene has nothing to cast.
+     */
+    internal fun groundOf(render: RenderSettings, planes: List<DepthCompositor.Plane>, models: List<DepthCompositor.Model>): Float? {
+        val ys = sequence {
+            for (p in planes) {
+                val s = p.surface
+                if (s != null) {
+                    // The surface's local box, scanned once per mesh; its corners bound the ground.
+                    for (c in SceneLighting.boxCorners(localBounds(s), p.model)) yield(c[1])
+                } else {
+                    val (l, t, r, b) = p.rect.toList()
+                    for ((x, y) in listOf(l to t, r to t, r to b, l to b)) yield(p.model.apply(x, y, 0f)[1])
+                }
+            }
+            for (m in models) {
+                val box = m.mesh.bounds() ?: continue
+                for (c in SceneLighting.boxCorners(box, m.toScene)) yield(c[1])
+            }
+        }
+        return SceneLighting.groundY(render, ys)
+    }
+
+    private val surfaceBounds = java.util.WeakHashMap<FloatArray, FloatArray>()
+
+    /** (minX, minY, minZ, maxX, maxY, maxZ) of a surface mesh (x, y, z, u, v per vertex), cached by mesh identity. */
+    private fun localBounds(mesh: FloatArray): FloatArray {
+        synchronized(surfaceBounds) { surfaceBounds[mesh]?.let { return it } }
+        val b = floatArrayOf(
+            Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE,
+        )
+        var i = 0
+        while (i + 4 < mesh.size) {
+            for (k in 0..2) {
+                b[k] = minOf(b[k], mesh[i + k])
+                b[k + 3] = maxOf(b[k + 3], mesh[i + k])
+            }
+            i += 5
+        }
+        synchronized(surfaceBounds) { surfaceBounds[mesh] = b }
+        return b
     }
 
     /**
