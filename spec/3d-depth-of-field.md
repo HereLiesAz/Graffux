@@ -24,7 +24,9 @@ count as the far plane, so the backdrop under the work is soft too.
 
 The shader is a 24-tap golden-angle disc gather. A tap behind the pixel counts only inside the
 pixel's own radius, so a soft backdrop does not bleed over a sharp edge in front of it. A tap in
-front counts by its own radius, so foreground blur spreads over what is behind.
+front counts by its own radius, so foreground blur spreads over what is behind. Every pixel gathers
+over the full `maxBlurPx` (24 taps), so a sharp pixel still receives a nearer object's blur; the
+price is that taps are sparse at large radii (grain) and the cost no longer drops for sharp pixels.
 
 ## Settings and API
 
@@ -43,6 +45,8 @@ front counts by its own radius, so foreground blur spreads over what is behind.
 
 ## Not built
 
+- Translucent members: a translucent plane or model draws without depth writes, so it enters the
+  target with colour but no depth and blurs by whatever is behind it. Known limitation.
 - Tap-to-set focus; the default is the orbit target, or a number.
 - Bokeh shape, highlights, or a separable/half-resolution blur: one full-resolution pass, so the cost
   grows with `maxBlurPx` only through the fixed 24 taps, but is unmeasured on a device.

@@ -1108,12 +1108,13 @@ class DepthCompositor : GLSurfaceView.Renderer {
                 // backdrop under the work is as soft as the far work.
                 float z = depth >= 1.0 ? uPlanes.y : linearDepth(depth);
                 float coc = blurRadius(z);
-                if (coc < 0.5) { fragColor = centre; return; }
                 vec4 sum = centre;
                 float weight = 1.0;
                 const int TAPS = 24;
+                // Every pixel gathers over the full radius, not its own: a sharp pixel still has to
+                // receive the blur of a nearer, out-of-focus object spreading over it.
                 for (int i = 0; i < TAPS; i++) {
-                    float r = sqrt((float(i) + 0.5) / float(TAPS)) * coc;
+                    float r = sqrt((float(i) + 0.5) / float(TAPS)) * uDof.z;
                     float a = float(i) * 2.399963;
                     vec2 offset = vec2(cos(a), sin(a)) * r;
                     ivec2 q = clamp(p + ivec2(floor(offset + 0.5)), ivec2(0), size - 1);
