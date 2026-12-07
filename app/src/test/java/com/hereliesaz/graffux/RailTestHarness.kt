@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.Layer
+import com.hereliesaz.graffitixr.common.model.Rail
+import com.hereliesaz.graffitixr.common.model.RailAlign
+import com.hereliesaz.graffitixr.common.model.RailControls
+import com.hereliesaz.graffitixr.common.model.RailEdge
 import com.hereliesaz.graffitixr.common.model.RailLayout
 import com.hereliesaz.graffitixr.common.model.Tool
 import com.hereliesaz.graffitixr.design.components.ChromeObstacles
@@ -23,13 +27,22 @@ import com.hereliesaz.graffitixr.design.components.LocalTopChromeBottom
 import com.hereliesaz.graffitixr.design.components.OverlayRoot
 
 /**
+ * The single-rail layout the editor shipped with before the 3D tools rail (the brush size alone). The machinery tests
+ * start from it so they measure one rail and one menu; the shipped [RailLayout.DEFAULT] has its own tests
+ * ([RailHostUiTest], `RailLayoutTest`).
+ */
+internal val LegacyRails: RailLayout = RailLayout(
+    listOf(Rail("tools", RailEdge.HAND, RailAlign.START, listOf(RailControls.BRUSH_SIZE))),
+)
+
+/**
  * The editor's rail chrome composed as MainActivity composes it, with the production pieces and the real state
  * holders: [ConfiguredRails] from a layout, the top bar, the layers rail, the one menu through the production
  * [SheetDropDown]/[BottomCarousel] stack ([UnifiedMenuStack]), one [ChromeObstacles] registry and one [SideRailAnchors]. Only the editor's
  * view-model is a recording fake (it needs Hilt and the engine). The tests move [layout], [rightHanded] and [ui]
  * and read what the real rails did.
  */
-internal class RailTestHarness(initial: RailLayout = RailLayout.DEFAULT) {
+internal class RailTestHarness(initial: RailLayout = LegacyRails) {
     var layout by mutableStateOf(initial)
     var rightHanded by mutableStateOf(true)
     var ui by mutableStateOf(

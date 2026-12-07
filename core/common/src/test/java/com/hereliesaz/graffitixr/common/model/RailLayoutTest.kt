@@ -12,20 +12,40 @@ class RailLayoutTest {
     private val everything = RailControls.ALL.toSet()
 
     @Test
-    fun `the default is the layout the editor shipped with`() {
+    fun `the default is the brush size rail with the 3D tools rail stacked under it`() {
         val d = RailLayout.DEFAULT
-        assertEquals(1, d.rails.size)
-        val rail = d.rails.single()
-        assertEquals(RailEdge.HAND, rail.edge)
-        assertEquals(RailAlign.START, rail.align)
-        assertEquals(listOf(RailControls.BRUSH_SIZE), rail.controls)
-        // Every tool but the brush size is in the drop-down, in the order it always listed them.
+        assertEquals(listOf(RailLayout.TOOLS_ID, RailLayout.TOOLS_3D_ID), d.rails.map { it.id })
+        val tools = d.rails[0]
+        assertEquals(RailEdge.HAND, tools.edge)
+        assertEquals(RailAlign.START, tools.align)
+        assertEquals(listOf(RailControls.BRUSH_SIZE), tools.controls)
+        // The 3D rail shares the tool rail's edge and place: rails sharing a place stack in layout order, so it is
+        // under the brush size, never beside it.
+        val threeD = d.rails[1]
+        assertEquals(tools.edge, threeD.edge)
+        assertEquals(tools.align, threeD.align)
+        assertEquals(listOf(RailControls.AXIS, RailControls.VIEW), threeD.controls)
+        // Every other tool is in the drop-down, in the order it always listed them.
         assertEquals(
-            listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.axis",
-                "view.grid", "view.fit"),
+            listOf("tool.fill", "tool.text", "grp.vector", "grp.select", "grp.transform", "grp.effects", "view.grid"),
             d.unassigned,
         )
         assertTrue(d.isDefault)
+    }
+
+    @Test
+    fun `a stored layout is never given the 3D rail`() {
+        // What the editor saved before the 3D rail existed: one rail, the brush size. It reads back as itself.
+        val old = RailLayout.decode("${RailLayout.HEADER}\ntools\thand\tstart\tbrush.size")
+        assertEquals(listOf(RailLayout.TOOLS_ID), old.rails.map { it.id })
+        assertFalse(old.isDefault)
+        assertTrue(RailControls.AXIS in old.unassigned && RailControls.VIEW in old.unassigned)
+    }
+
+    @Test
+    fun `the 3D rail's controls are never lost when it is removed`() {
+        val removed = RailLayout.DEFAULT.removeRail(RailLayout.TOOLS_3D_ID)
+        assertTrue(RailControls.AXIS in removed.unassigned && RailControls.VIEW in removed.unassigned)
     }
 
     @Test
@@ -102,7 +122,7 @@ class RailLayoutTest {
         assertEquals(RailEdge.TOP, two.rails.last().edge)
         // Remove the first and add again: the freed id is taken again, and no id is ever duplicated.
         val gap = two.removeRail("r1").addRail()
-        assertEquals(setOf("tools", "r1", "r2"), gap.rails.map { it.id }.toSet())
+        assertEquals(setOf("tools", "tools3d", "r1", "r2"), gap.rails.map { it.id }.toSet())
     }
 
     @Test

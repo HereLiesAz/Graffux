@@ -14,8 +14,17 @@ The user decides what goes on which rails, where they sit and how many. Reach it
   rail or emptying the layout never loses a control or the brush size.
 - Axis, Grid and Fit/View keep their conditions wherever they are placed: Axis only on a 3D layer, Grid only on a flat
   one, View in a project with a 3D group or once the view has moved. A rail with nothing to show draws nothing.
-- Default: one rail (`tools`) on the `HAND` edge at the start holding the brush size; everything else in the drop-down.
-  This is exactly the chrome before the designer existed, so nothing changes until the user edits.
+- Default: two rails on the `HAND` edge at the start. `tools` holds the brush size; `tools3d` (the 3D tools rail, below)
+  is stacked under it. Everything else is in the drop-down. A layout the user has stored is never rewritten to match: it
+  keeps exactly the rails it was saved with, so only a fresh install, Reset, or "Add rail" gets the 3D rail.
+
+## The 3D tools rail
+
+`RailLayout.TOOLS_3D_ID` (`tools3d`): same edge and place as `tools`, so by the stacking rule below it sits directly
+under the brush-size chip, in both hands. Its controls are `RailLayout.TOOLS_3D_CONTROLS` (the axis slot and Fit / View
+today; the drawing guides, symmetry and focal length are added as they ship). Each keeps its own condition, so a flat
+project shows no 3D rail at all: it draws nothing and registers no chrome obstacle until a control on it applies. It is
+an ordinary rail: the designer can move, reorder, empty or remove it, and its controls fall back to the menu.
 
 ## Encoding
 

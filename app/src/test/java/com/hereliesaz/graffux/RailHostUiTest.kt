@@ -181,7 +181,7 @@ class RailHostUiTest {
 
     @Test
     fun `a tool moved to a rail shows there and no longer in the menu, and runs and shuts the menu`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1").withEdge("r1", RailEdge.RIGHT)
+        h.layout = LegacyRails.addRail().place(RailControls.FILL, "r1").withEdge("r1", RailEdge.RIGHT)
         show()
         assertEquals("on the rail", 1, count("rail.tool.fill"))
         openMenu("group.TOOLS")
@@ -222,7 +222,7 @@ class RailHostUiTest {
 
     @Test
     fun `the brush size on a second rail is the tool rail, and the first rail is empty and not drawn`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.BRUSH_SIZE, "r1")
+        h.layout = LegacyRails.addRail().place(RailControls.BRUSH_SIZE, "r1")
         show()
         assertEquals("the emptied rail draws nothing", 0, count("rail.tools"))
         assertEquals(1, count("rail.r1"))
@@ -386,7 +386,7 @@ class RailHostUiTest {
     @Test
     fun `every rail is a registered obstacle and the menu is placed clear of them all`() {
         val layouts = listOf(
-            RailLayout.DEFAULT.addRail().place(RailControls.FILL, "r1").place(RailControls.TEXT, "r1"),
+            LegacyRails.addRail().place(RailControls.FILL, "r1").place(RailControls.TEXT, "r1"),
             RailLayout(listOf(
                 rail("a", RailEdge.LEFT, RailAlign.START, RailControls.FILL, RailControls.TEXT, RailControls.VECTOR),
                 rail("b", RailEdge.RIGHT, RailAlign.CENTER, RailControls.SELECTION),
@@ -431,7 +431,7 @@ class RailHostUiTest {
 
     @Test
     fun `the menus' anchors resolve to the control wherever it was placed, else to the menu button`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.GRID, "r1").withEdge("r1", RailEdge.BOTTOM)
+        h.layout = LegacyRails.addRail().place(RailControls.GRID, "r1").withEdge("r1", RailEdge.BOTTOM)
         show()
         // The grid is a 2D layer's control: on its rail. Its menu hangs from it.
         val grid = bounds("rail.${CANVAS_GRID_RAIL_ID}")
@@ -466,7 +466,7 @@ class RailHostUiTest {
 
     @Test
     fun `the axis slot is drawn on a rail only on a 3D layer, the grid only on a flat one, wherever they are placed`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
+        h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
         show()
         // A flat layer: the top bar has the axis slot, so the rail has the grid.
         assertTrue(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
@@ -481,9 +481,48 @@ class RailHostUiTest {
         assertFalse("the View set is empty and left out", hasSet("group.VIEW"))
     }
 
+    // ── the shipped default: the 3D tools rail under the brush size ──
+
+    @Test
+    fun `the shipped default stacks the 3D tools rail under the brush size, in both hands`() {
+        h.layout = RailLayout.DEFAULT
+        h.ui = h.ui.copy(layers = threeD)
+        show()
+        for (right in listOf(true, false)) {
+            h.rightHanded = right
+            rule.waitForIdle()
+            val tools = bounds("rail.tools.pill")
+            val threeDRail = bounds("rail.${RailLayout.TOOLS_3D_ID}.pill")
+            assertTrue("under the brush size", threeDRail.top >= tools.bottom - 1f)
+            assertEquals("same edge", tools.left, threeDRail.left, 1f)
+            assertEquals("same width", tools.width, threeDRail.width, 1f)
+            assertTrue("the axis slot is on it", onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        }
+    }
+
+    @Test
+    fun `the 3D tools rail draws nothing on a flat project and is no obstacle there`() {
+        h.layout = RailLayout.DEFAULT
+        show()
+        assertEquals(0, count("rail.${RailLayout.TOOLS_3D_ID}"))
+        assertEquals(1, count("rail.tools"))
+        h.ui = h.ui.copy(layers = threeD)
+        rule.waitForIdle()
+        assertEquals(1, count("rail.${RailLayout.TOOLS_3D_ID}"))
+    }
+
+    @Test
+    fun `the View pad is on the 3D tools rail in a 3D-group project`() {
+        h.layout = RailLayout.DEFAULT
+        h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a")
+        show()
+        assertTrue(onRail("rail.view", RailLayout.TOOLS_3D_ID))
+        assertEquals("Fit is not also a menu row", 0, count(row("ctl.view.fit")))
+    }
+
     @Test
     fun `a rail with nothing that applies draws nothing and is no obstacle`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.AXIS, "r1").place(RailControls.VIEW, "r1")
+        h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.VIEW, "r1")
         show()
         val registered = h.registry.snapshot().size
         assertEquals("flat layer, view untouched: axis and Fit both off", 0, count("rail.r1"))
@@ -499,7 +538,7 @@ class RailHostUiTest {
 
     @Test
     fun `Fit on a rail shows once the view has moved, resets it, and goes again`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.VIEW, "r1").withEdge("r1", RailEdge.BOTTOM)
+        h.layout = LegacyRails.addRail().place(RailControls.VIEW, "r1").withEdge("r1", RailEdge.BOTTOM)
         show()
         assertEquals(0, count("rail.view.fit"))
         h.ui = h.ui.copy(viewportZoom = 2f)
@@ -510,7 +549,7 @@ class RailHostUiTest {
         assertEquals(1, h.resets)
         assertEquals(0, count("rail.view.fit"))
         // The same control, a row of the menu's View page, when no rail holds it.
-        h.layout = RailLayout.DEFAULT
+        h.layout = LegacyRails
         h.ui = h.ui.copy(viewportZoom = 3f)
         rule.waitForIdle()
         openMenu("group.VIEW")
@@ -522,7 +561,7 @@ class RailHostUiTest {
     @Test
     fun `the View pad on a rail is always there in a 3D-group project and opens its orbit pad`() {
         h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a")
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.VIEW, "r1").withEdge("r1", RailEdge.LEFT)
+        h.layout = LegacyRails.addRail().place(RailControls.VIEW, "r1").withEdge("r1", RailEdge.LEFT)
         show()
         assertTrue("there with the view untouched", onRail("rail.view", "r1"))
         rule.onNodeWithTag("rail.view").performClick()
@@ -536,12 +575,12 @@ class RailHostUiTest {
 
     @Test
     fun `Retouch on a rail opens the Effects page, and is a set of the menu when no rail holds it`() {
-        h.layout = RailLayout.DEFAULT.addRail().place(RailControls.RETOUCH, "r1").withEdge("r1", RailEdge.TOP)
+        h.layout = LegacyRails.addRail().place(RailControls.RETOUCH, "r1").withEdge("r1", RailEdge.TOP)
         show()
         rule.onNodeWithTag("rail.$RETOUCH_RAIL_ID").performClick()
         rule.waitForIdle()
         assertEquals(listOf(CarouselCategory.EFFECTS), h.groups)
-        h.layout = RailLayout.DEFAULT
+        h.layout = LegacyRails
         rule.waitForIdle()
         openMenu("fx.tools")
         assertEquals(CarouselCategory.EFFECTS, h.menu.ui.category)
@@ -553,7 +592,7 @@ class RailHostUiTest {
         h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a", viewportZoom = 2f)
         show()
         // The default layout on a 3D-group project with the view moved: the brush size on its rail, the rest in the menu.
-        h.layout = RailLayout.DEFAULT
+        h.layout = LegacyRails
         rule.waitForIdle()
         openMenu("group.TOOLS")
         assertEquals(1, count("rail.adj.brush"))
