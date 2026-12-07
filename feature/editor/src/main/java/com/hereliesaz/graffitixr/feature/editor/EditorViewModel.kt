@@ -5180,7 +5180,14 @@ class EditorViewModel @Inject constructor(
             }
             // Return only once the currentProject collector has published it into uiState, so a caller that
             // adds a layer next isn't clobbered by LoadedProject landing behind it.
-            val projectId = _uiState.first { it.projectId != null }.projectId!!
+            // Bounded: an unbounded wait here would hold ensureProjectMutex and hang every later implicit create.
+            val published = withTimeoutOrNull(PROJECT_PUBLISH_TIMEOUT_MS) { _uiState.first { it.projectId != null } }
+            val projectId = published?.projectId ?: run {
+                // Callers are fire-and-forget launches, most with no handler: tell the user, then end the caller
+                // quietly (a CancellationException cancels the launch without crashing the app).
+                reportSaveFailure("Create project", IllegalStateException("The new project never opened"))
+                throw kotlinx.coroutines.CancellationException("The new project never opened")
+            }
             // ACTION_SEND and other implicit-create paths can race the first-launch project gate. Once
             // this path has successfully created and published a project, that gate is stale and would
             // otherwise sit over the imported work and force a second project choice.
