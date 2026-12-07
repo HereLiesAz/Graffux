@@ -46,12 +46,11 @@ object SurfaceRevolve {
         val top = profile.minOf { it.second }
         val bottom = profile.maxOf { it.second }
         val height = bottom - top
-        if (!(widest > 0f) || !(height > 0f)) return null
+        val envelope = if (widest > 0f && height > 0f) silhouette(profile, axisX, top, bottom) else emptyList()
+        if (envelope.size < 2) return null
         // Uniform scale so the solid fits the unit box, aspect kept.
         val k = MARGIN * min(1f / (2f * widest), 1f / height)
         val cy = (top + bottom) / 2f
-        val envelope = silhouette(profile, axisX, top, bottom)
-        if (envelope.size < 2) return null
         val right = envelope.map { (HALF + k * it.second) to (HALF + k * (it.first - cy)) }
         val left = envelope.reversed().map { (HALF - k * it.second) to (HALF + k * (it.first - cy)) }
         val outline = right + left + right.first()
