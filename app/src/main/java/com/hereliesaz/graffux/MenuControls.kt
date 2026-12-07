@@ -170,6 +170,17 @@ internal class MenuControls(
 
     private fun controlOf(entry: CarouselEntry): String? = (entry.action as? CarouselAction.RailControl)?.id
 
+    /** The render, depth-of-field, focal, gradient and curve-copy rows: each a plain toggle on the view-model. */
+    private fun runSceneControl(id: String?) {
+        when (id) {
+            RailControls.RENDER -> vm.toggleSceneRender()
+            RailControls.DOF -> vm.toggleSceneDof()
+            RailControls.FOCAL -> vm.onToggleFocalPanel()
+            RailControls.GRADIENT -> vm.onToggleFillGradient()
+            RailControls.CURVE_COPY -> vm.onToggleCurveCopy()
+        }
+    }
+
     /** A tap on a control row ([CarouselAction.RailControl]); the tools' rows run as any tool entry does. */
     fun run(entry: CarouselEntry, uiState: EditorUiState) {
         when (controlOf(entry)) {
@@ -178,11 +189,8 @@ internal class MenuControls(
             RailControls.GUIDES -> vm.onToggleGuidePanel()
             RailControls.SYMMETRY -> vm.onCycleSymmetry()
             RailControls.LOFT -> vm.onToggleSurfaceGuide()
-            RailControls.RENDER -> vm.toggleSceneRender()
-            RailControls.DOF -> vm.toggleSceneDof()
-            RailControls.FOCAL -> vm.onToggleFocalPanel()
-            RailControls.GRADIENT -> vm.onToggleFillGradient()
-            RailControls.CURVE_COPY -> vm.onToggleCurveCopy()
+            RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.GRADIENT,
+                RailControls.CURVE_COPY -> runSceneControl(controlOf(entry))
             RailControls.GRID ->
                 if (hasThreeDGroup(uiState.layers)) vm.onToggleSurfaceGrid() else vm.onToggleCanvasGrid()
             RailControls.VIEW -> if (hasThreeDGroup(uiState.layers)) viewPadOpen = true else vm.resetViewport()
