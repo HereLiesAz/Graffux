@@ -139,4 +139,14 @@ class DrawingGuidesReducerTest {
         assertEquals(open, on.curveCopy)
         assertEquals(null, reduce(on, EditorIntent.SetCurveCopy(null)).curveCopy)
     }
+
+    @Test
+    fun `fill gradient is set as an angle in range and cleared with null`() {
+        assertEquals(null, EditorUiState().fillGradientAngle)
+        assertEquals(90f, reduce(EditorUiState(), EditorIntent.SetFillGradient(90f)).fillGradientAngle)
+        assertEquals(10f, reduce(EditorUiState(), EditorIntent.SetFillGradient(370f)).fillGradientAngle)
+        val on = EditorUiState(fillGradientAngle = 45f)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(null)).fillGradientAngle)
+        assertEquals(null, reduce(on, EditorIntent.SetFillGradient(Float.NaN)).fillGradientAngle)
+    }
 }
