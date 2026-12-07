@@ -125,8 +125,15 @@ internal object CanvasHitTest {
         // the flat point the layer's own 2D transform maps it to; hits sort nearest-first.
         val sceneIds = com.hereliesaz.graffitixr.common.scene.SceneRenderPath.sceneLayerIds(layers, camera)
         val depths = HashMap<String, Float>()
-        for (layer in layers.asReversed()) {
-            if (!layer.isVisible || layer.scale <= 0f) continue
+        // A flat layer is tested where its parents' transforms render it (as topHit does); a scene
+        // layer keeps its own values because the plane chain below already folds its parents.
+        val flat2d = FrameOps.flattenTransforms(layers).associateBy { it.id }
+        for (original in layers.asReversed()) {
+            if (!original.isVisible || original.scale <= 0f) continue
+            val inScene = original.id in sceneIds || original.model?.mesh != null
+            val layer = if (inScene) original else flat2d[original.id] ?: original
+            // A hidden or clipping parent hides a flat child here too.
+            if (!inScene && layer.parentId != null && !FrameOps.showsAt(layers, layer.id, worldTap)) continue
             // A model layer: the tap's ray against the mesh itself, at the depth it meets the surface.
             if (layer.model?.mesh != null) {
                 modelHitDepth(layers, layer, worldTap, canvasWidth, canvasHeight, camera)?.let {
