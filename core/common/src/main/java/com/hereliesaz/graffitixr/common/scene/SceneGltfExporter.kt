@@ -212,7 +212,7 @@ object SceneGltfExporter {
             for (i in 0 until count) {
                 val o = i * stride
                 point(model.meshToScene.apply(m.vertices[o], m.vertices[o + 1], m.vertices[o + 2])).copyInto(positions, i * 3)
-                val n = model.meshToScene.applyVector(m.vertices[o + 3], m.vertices[o + 4], m.vertices[o + 5])
+                val n = model.meshToScene.applyNormal(m.vertices[o + 3], m.vertices[o + 4], m.vertices[o + 5])
                 SceneMath.normalize(vector(n)).copyInto(normals, i * 3)
                 uvs[i * 2] = m.vertices[o + 6]
                 uvs[i * 2 + 1] = m.vertices[o + 7]

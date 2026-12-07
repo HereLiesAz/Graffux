@@ -84,6 +84,8 @@ struct Api {
     bool (*undoOpen)(GfxWgpuEngine*);
     // Optional: content ids for the next masked call's images (gfx_wgpu_set_masked_ids).
     bool (*setMaskedIds)(GfxWgpuEngine*, uint64_t, uint64_t, uint64_t);
+    // Optional: the texture-fill tile for the next masked call (gfx_wgpu_set_stamp_pattern).
+    bool (*setStampPattern)(GfxWgpuEngine*, const uint8_t*, int32_t, int32_t, float, float, float, bool, float);
     // Optional: process-wide directory for the persisted pipeline cache.
     void (*setPipelineCacheDir)(const char*);
     // Optional, all or nothing: selection at commit.
@@ -205,6 +207,7 @@ void load() {
         optional(lib, "gfx_wgpu_doc_snapshot", a.docSnapshot);
         optional(lib, "gfx_wgpu_undo_open", a.undoOpen);
         optional(lib, "gfx_wgpu_set_masked_ids", a.setMaskedIds);
+        optional(lib, "gfx_wgpu_set_stamp_pattern", a.setStampPattern);
         optional(lib, "gfx_wgpu_set_pipeline_cache_dir", a.setPipelineCacheDir);
         const bool wet = optional(lib, "gfx_wgpu_wet_begin", a.wetBegin) &&
                          optional(lib, "gfx_wgpu_wet_buffer", a.wetBuffer) &&
@@ -431,6 +434,12 @@ bool WgpuStampEngine::shadeImpastoRelief(int x, int y, int w, int h, float azimu
 
 void WgpuStampEngine::setMaskedContentIds(uint64_t mask, uint64_t grain, uint64_t secondary) {
     if (engine_ != nullptr && gApi.setMaskedIds != nullptr) gApi.setMaskedIds(engine_, mask, grain, secondary);
+}
+
+bool WgpuStampEngine::setStampPattern(const uint8_t* rgba, int width, int height, float scale, float phaseX,
+                                      float phaseY, bool canvasLocked, float tint) {
+    return engine_ != nullptr && gApi.setStampPattern != nullptr &&
+           gApi.setStampPattern(engine_, rgba, width, height, scale, phaseX, phaseY, canvasLocked, tint);
 }
 
 bool WgpuStampEngine::undoOpen() {

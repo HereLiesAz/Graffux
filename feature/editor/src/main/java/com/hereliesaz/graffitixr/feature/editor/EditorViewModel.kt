@@ -7737,9 +7737,32 @@ class EditorViewModel @Inject constructor(
     @androidx.annotation.VisibleForTesting
     internal fun dispatchForTest(intent: EditorIntent) = dispatch(intent)
 
+    /** The 3D rail's depth-of-field toggle (spec/3d-depth-of-field.md): what is nearer or farther than the focus blurs. A view setting. */
+    fun toggleSceneDof() = setSceneDof(_uiState.value.sceneDof.let { it.copy(enabled = !it.enabled) })
+
+    /** Replaces the depth-of-field settings (focus, aperture, maximum blur); out-of-range values are clamped. */
+    fun setSceneDof(settings: com.hereliesaz.graffitixr.common.scene.DofSettings) {
+        val clean = settings.sanitized()
+        exportManager.sceneDof = clean
+        updateUi { it.copy(sceneDof = clean) }
+    }
+
     /** Puts the scene camera where a test needs it (no intent moves it). */
     @androidx.annotation.VisibleForTesting
     internal fun setSceneCameraForTest(camera: SceneCamera) = updateUi { it.copy(sceneCamera = camera) }
+
+    /**
+     * The 3D rail's Render toggle (spec/3d-render-pass.md): the depth pass lights the scene, toons it
+     * and casts a ground shadow, in the canvas and in an export. A view setting: not saved, not undoable.
+     */
+    fun toggleSceneRender() = setSceneRender(_uiState.value.sceneRender.let { it.copy(enabled = !it.enabled) })
+
+    /** Replaces the render pass's settings (light direction, ambient, toon bands, shadow); out-of-range values are clamped. */
+    fun setSceneRender(settings: com.hereliesaz.graffitixr.common.scene.RenderSettings) {
+        val clean = settings.sanitized()
+        exportManager.sceneRender = clean
+        updateUi { it.copy(sceneRender = clean) }
+    }
 
     /** A commit of [command] on [layerId] that failed, as the GPU-less JVM cannot make one arrive when asked. */
     @androidx.annotation.VisibleForTesting

@@ -33,7 +33,7 @@ object ContourTrace {
      * of the last selected pixel rather than through its centre.
      */
     fun contours(mask: BooleanArray, width: Int, height: Int): List<SelectionRing> {
-        if (width <= 0 || height <= 0 || mask.size < width * height) return emptyList()
+        if (width <= 0 || height <= 0 || mask.size < width.toLong() * height) return emptyList()
 
         fun inside(x: Int, y: Int): Boolean =
             x in 0 until width && y in 0 until height && mask[y * width + x]

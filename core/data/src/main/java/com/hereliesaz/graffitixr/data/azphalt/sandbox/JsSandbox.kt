@@ -119,18 +119,25 @@ class JsSandbox(
         instance.memory().write(filenamePtr, filenameBytes)
         instance.memory().writeByte(filenamePtr + filenameBytes.size, 0)
         
+        // After a timeout the worker may still be inside the module: freeing its buffers then would race it.
+        var abandoned = false
         try {
             // qjs_eval signature: (code: i32, len: i32, filename: i32, eval_flags: i32) -> i32 (returns JSValue*)
             // eval_flags: JS_EVAL_TYPE_GLOBAL = 0
             // Bounded: see SandboxExecution.kt. Without this, extension JS that never returns
             // (an infinite loop) pinned a thread forever with no way to cancel it.
-            val resultPtr = runSandboxBounded(onTimeout = this.host::revoke) {
-                qjsEval.apply(
-                    codePtr.toLong(),
-                    jsBytes.size.toLong(),
-                    filenamePtr.toLong(),
-                    0L
-                )[0].toInt()
+            val resultPtr = try {
+                runSandboxBounded(onTimeout = this.host::revoke) {
+                    qjsEval.apply(
+                        codePtr.toLong(),
+                        jsBytes.size.toLong(),
+                        filenamePtr.toLong(),
+                        0L
+                    )[0].toInt()
+                }
+            } catch (e: java.util.concurrent.TimeoutException) {
+                abandoned = true
+                throw e
             }
 
             // Check if exception
@@ -145,8 +152,10 @@ class JsSandbox(
             // Free the returned JSValue pointer
             wasmFree.apply(resultPtr.toLong())
         } finally {
-            wasmFree.apply(codePtr.toLong())
-            wasmFree.apply(filenamePtr.toLong())
+            if (!abandoned) {
+                wasmFree.apply(codePtr.toLong())
+                wasmFree.apply(filenamePtr.toLong())
+            }
         }
     }
 

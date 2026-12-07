@@ -842,10 +842,17 @@ data class EditorUiState(
     // True while the export-frame preview is up (a 3D project, before a document export runs): the
     // canvas shows the artboard rectangle the export will crop to, with Export / Cancel. Transient.
     val exportPreview: Boolean = false,
+    // The 3D view's depth of field (spec/3d-depth-of-field.md). Off by default; a view setting, never saved.
+    val sceneDof: com.hereliesaz.graffitixr.common.scene.DofSettings =
+        com.hereliesaz.graffitixr.common.scene.DofSettings(),
     // The canvas's 3D camera (spec/3d-space.md). Saved with the project; the default projects the
     // scene onto the canvas exactly as the 2D canvas draws. View state, not history.
     val sceneCamera: com.hereliesaz.graffitixr.common.scene.SceneCamera =
         com.hereliesaz.graffitixr.common.scene.SceneCamera(),
+    // The 3D view's render pass: lighting, ground shadow, toon (spec/3d-render-pass.md). Off by default;
+    // a view setting like the camera, never saved with the project.
+    val sceneRender: com.hereliesaz.graffitixr.common.scene.RenderSettings =
+        com.hereliesaz.graffitixr.common.scene.RenderSettings(),
     // A paint stroke on a 3D model layer in progress (its texture being painted), or null.
     // Transient, like the live 2D stroke; the depth pass draws it in place of the saved texture.
     val modelDraft: com.hereliesaz.graffitixr.common.scene.ModelDraft? = null,

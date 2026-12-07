@@ -15,10 +15,10 @@ use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 use crate::diag;
+use crate::extent::{Extent, DEFAULT_GROWTH_STEP};
 use crate::gpu_wait::{
     map_read_with, map_read_within, wait_bounded, watched, ReadFailure, ReadbackWatch, SystemClock,
 };
-use crate::extent::{Extent, DEFAULT_GROWTH_STEP};
 use crate::resident::{Rect, ResidentSet, Tag, DEFAULT_BUDGET_BYTES};
 use crate::timing::{GpuTimer, PassKind};
 
@@ -192,6 +192,28 @@ pub struct MaskedParams<'a> {
     pub substrate: SubstrateParams,
 }
 
+/// A tile that fills the silhouette of the next masked stamp ([`Engine::set_stamp_pattern`]):
+/// the "texture-fill" brush (bark, foliage, roof tiles). Straight (non-premultiplied) RGBA8.
+///
+/// Each covered pixel takes its colour from the tile instead of the stroke colour, and its alpha
+/// is the tip coverage times the tile's alpha, so the tile shows only inside the stroke's shape.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PatternParams {
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+    /// Canvas pixels per tile texel (clamped to 0.05 or more).
+    pub scale: f32,
+    /// Offset into the tile, in texels.
+    pub phase_x: f32,
+    pub phase_y: f32,
+    /// True: the tile is fixed to the layer, so it runs on unbroken across dabs and strokes (bark
+    /// under a long stroke). False: it is fixed to each dab and turns with it (one leaf per dab).
+    pub canvas_locked: bool,
+    /// 0 = the tile's own colours, 1 = the tile multiplied by the stroke colour.
+    pub tint: f32,
+}
+
 /// Which wgpu backend(s) to try. Ids are shared with the C ABI / JNI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BackendChoice {
@@ -288,6 +310,15 @@ struct MaskedUniform {
     /// [`Engine::set_stamp_mode`]: how this batch composites (erase, alpha lock, ...).
     mode: u32,
     _pad1: u32,
+    /// [`PatternParams`]: 1.0 when a tile is bound, else every pattern field below is zero.
+    has_pattern: f32,
+    pattern_canvas_locked: f32,
+    pattern_scale: f32,
+    pattern_phase_x: f32,
+    pattern_phase_y: f32,
+    pattern_tint: f32,
+    _pad2: u32,
+    _pad3: u32,
 }
 
 #[repr(C)]
@@ -418,7 +449,12 @@ fn dab_region_world(dabs: &[GpuDab]) -> Rect {
     let (x0, y0) = (min_x.floor() as i32, min_y.floor() as i32);
     let x1 = (max_x.ceil() as i32).saturating_add(1);
     let y1 = (max_y.ceil() as i32).saturating_add(1);
-    Rect::new(x0, y0, x1.saturating_sub(x0).max(0), y1.saturating_sub(y0).max(0))
+    Rect::new(
+        x0,
+        y0,
+        x1.saturating_sub(x0).max(0),
+        y1.saturating_sub(y0).max(0),
+    )
 }
 
 fn argb_to_rgba_f(argb: u32) -> [f32; 4] {
@@ -559,6 +595,10 @@ pub struct Engine {
     /// Content ids for the next masked stamp's (tip mask, grain, secondary mask), 0 = unnamed
     /// ([`Engine::set_masked_content_ids`]); consumed by that call.
     masked_ids: [u64; 3],
+    /// The tile for the next masked stamp ([`Engine::set_stamp_pattern`]); consumed by that call.
+    pending_pattern: Option<PatternParams>,
+    /// The tile bound at binding 12 (1x1 white until a pattern stamp uploads one).
+    pattern_tex: Tex,
     /// Multipass: the last owned copy of each masked image by content id, so a repeated id is
     /// neither copied nor hashed again (multipass.rs R8).
     mp_r8_cache: [Option<multipass::R8>; 3],
@@ -750,7 +790,8 @@ impl Engine {
         // conformance version reads 0 (vulkan/adapter.rs, "Adapter is not Vulkan compliant, hiding
         // adapter") unless ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER is set. Devices that already
         // start never take this path, so none changes behaviour.
-        if matches!(result, Err(InitFailure::NoAdapter)) && backends.contains(wgpu::Backends::VULKAN)
+        if matches!(result, Err(InitFailure::NoAdapter))
+            && backends.contains(wgpu::Backends::VULKAN)
         {
             report.note("retrying with ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER (non-conformant Vulkan drivers allowed)");
             result = Self::try_create(width, height, backends, options, true, &mut report);
@@ -876,12 +917,14 @@ impl Engine {
         let shader_f16 = adapter.features().contains(wgpu::Features::SHADER_F16);
         let cache_feature = pcache::feature(&adapter);
         let required_features = timing_features | cache_feature;
-        let (device, queue) = match pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("graffux-wgpu"),
-            required_features,
-            required_limits: limits.clone(),
-            ..Default::default()
-        })) {
+        let (device, queue) = match pollster::block_on(adapter.request_device(
+            &wgpu::DeviceDescriptor {
+                label: Some("graffux-wgpu"),
+                required_features,
+                required_limits: limits.clone(),
+                ..Default::default()
+            },
+        )) {
             Ok(dq) => dq,
             Err(e) => {
                 report.note(format!(
@@ -992,6 +1035,15 @@ impl Engine {
         });
 
         let r8 = wgpu::TextureFormat::R8Unorm;
+        let pattern_tex = Self::make_tex(
+            &device,
+            &queue,
+            "pattern",
+            1,
+            1,
+            wgpu::TextureFormat::Rgba8Unorm,
+            &[255, 255, 255, 255],
+        );
         let substrate_tex = Self::make_tex(&device, &queue, "substrate", 1, 1, r8, &[0]);
         let paint_height_tex = Self::make_tex(
             &device,
@@ -1059,6 +1111,7 @@ impl Engine {
                 sampler_entry(9),
                 sampler_entry(10),
                 storage_entry(11, true),
+                texture_entry(12, false),
             ],
         });
         let smudge_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -1137,6 +1190,8 @@ impl Engine {
             secondary_buffer,
             xform_buffer,
             masked_ids: [0; 3],
+            pending_pattern: None,
+            pattern_tex,
             mp_r8_cache: Default::default(),
             carrier,
             smudge_uniforms,
@@ -1406,7 +1461,9 @@ impl Engine {
     /// within a short probe (it was slow, not hung). A hung device stays failed and the caller recreates it.
     pub(crate) fn recover_from_stall(&mut self) {
         let device = self.device.clone();
-        self.readback_watch.get_mut().recover(|probe| crate::gpu_wait::wait_bounded(&device, probe));
+        self.readback_watch
+            .get_mut()
+            .recover(|probe| crate::gpu_wait::wait_bounded(&device, probe));
     }
 
     /// Whether the device was lost (see `lost`). Polls first so a pending loss is reported.
@@ -1481,7 +1538,10 @@ impl Engine {
         }
         let limits = self.device.limits();
         let cap = i32::try_from(limits.max_texture_dimension_2d).unwrap_or(i32::MAX);
-        let Some(next) = self.extent().grown_to_cover(world, DEFAULT_GROWTH_STEP, cap) else {
+        let Some(next) = self
+            .extent()
+            .grown_to_cover(world, DEFAULT_GROWTH_STEP, cap)
+        else {
             return false;
         };
         // The stroke state is 8 bytes a pixel, the largest layer-sized binding.
@@ -1845,6 +1905,11 @@ impl Engine {
     ) -> bool {
         // Ids name this call's images only: taken now, so a failed call cannot leak them to the next.
         let ids = std::mem::take(&mut self.masked_ids);
+        let pattern = self.pending_pattern.take().filter(|t| {
+            t.width > 0
+                && t.height > 0
+                && t.rgba.len() as u64 >= (t.width as u64) * (t.height as u64) * 4
+        });
         if dabs.is_empty() || p.mask_width == 0 || p.mask_height == 0 {
             return false;
         }
@@ -1855,7 +1920,12 @@ impl Engine {
         if !p.secondary_dabs.is_empty() && p.secondary_dabs.len() != dabs.len() {
             return false;
         }
-        if self.mp_on() && self.stamp_mode == STAMP_OVER {
+        // A pattern stamp takes the direct path, like erase and alpha lock: multipass has no tile. What
+        // is already queued lands first, so submission order holds (set_stamp_mode does the same).
+        if pattern.is_some() {
+            self.mp_drain();
+        }
+        if self.mp_on() && self.stamp_mode == STAMP_OVER && pattern.is_none() {
             return self.mp_submit_masked(dabs, color_argb, hardness, p, ids);
         }
         let r8 = wgpu::TextureFormat::R8Unorm;
@@ -1890,6 +1960,19 @@ impl Engine {
             grain_data,
             if grain.is_some() { ids[1] } else { 0 },
         );
+        if let Some(t) = pattern.as_ref() {
+            let n = (t.width as usize) * (t.height as usize) * 4;
+            Self::ensure_tex(
+                &self.device,
+                &self.queue,
+                &mut self.pattern_tex,
+                "pattern",
+                t.width,
+                t.height,
+                wgpu::TextureFormat::Rgba8Unorm,
+                &t.rgba[..n],
+            );
+        }
         let secondary = if p.secondary_dabs.is_empty() {
             None
         } else {
@@ -1979,6 +2062,16 @@ impl Engine {
                 layer_height: self.height,
                 mode: self.stamp_mode,
                 _pad1: 0,
+                has_pattern: if pattern.is_some() { 1.0 } else { 0.0 },
+                pattern_canvas_locked: pattern
+                    .as_ref()
+                    .map_or(0.0, |t| t.canvas_locked as u32 as f32),
+                pattern_scale: pattern.as_ref().map_or(1.0, |t| t.scale.max(0.05)),
+                pattern_phase_x: pattern.as_ref().map_or(0.0, |t| t.phase_x),
+                pattern_phase_y: pattern.as_ref().map_or(0.0, |t| t.phase_y),
+                pattern_tint: pattern.as_ref().map_or(0.0, |t| t.tint.clamp(0.0, 1.0)),
+                _pad2: 0,
+                _pad3: 0,
             };
             self.queue
                 .write_buffer(&self.masked_uniform, 0, bytemuck::bytes_of(&pc));
@@ -2034,6 +2127,10 @@ impl Engine {
                         binding: 11,
                         resource: self.xform_buffer.buffer.as_entire_binding(),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 12,
+                        resource: tv(&self.pattern_tex),
+                    },
                 ],
             });
             let timed = self.reserve_timing(PassKind::Stamp);
@@ -2078,6 +2175,14 @@ impl Engine {
         self.masked_ids = [mask, grain, secondary];
     }
 
+    /// Fills the silhouette of the next [`Engine::stamp_masked_dabs`] call with `pattern` (the
+    /// texture-fill brush); `None` clears it. Applies to that call only, like
+    /// [`Engine::set_masked_content_ids`]. An unusable tile (empty, or fewer than w x h x 4 bytes)
+    /// is dropped and the stamp paints its stroke colour.
+    pub fn set_stamp_pattern(&mut self, pattern: Option<PatternParams>) {
+        self.pending_pattern = pattern;
+    }
+
     /// `StampEngine::colorSmudge`: the ordered Color Smudge plan (Smear / Dulling, optional pigment
     /// mixing, finite reservoir pickup, Sample Merged). Needs at least two dabs, like the C++
     /// engines: the first dab only seeds the carrier.
@@ -2102,7 +2207,9 @@ impl Engine {
         // A supplied but unusable Sample-Merged source (empty, short, or not the layer's size) fails
         // the call; silently smudging from the active layer instead would paint the wrong colours.
         if let Some((s, w, h)) = sample_source {
-            let need = (w as i64).checked_mul(h as i64).and_then(|n| n.checked_mul(4));
+            let need = (w as i64)
+                .checked_mul(h as i64)
+                .and_then(|n| n.checked_mul(4));
             let ok = w > 0
                 && h > 0
                 && w == self.width
@@ -2438,14 +2545,25 @@ impl Engine {
         let staging = &self.staging;
         self.watched_wait(true, |budget| {
             if stalled {
-                map_read_with(device, staging, 0..length, |_| Err(wgpu::PollError::Timeout), copy_out)
+                map_read_with(
+                    device,
+                    staging,
+                    0..length,
+                    |_| Err(wgpu::PollError::Timeout),
+                    copy_out,
+                )
             } else {
                 map_read_within(
                     device,
                     staging,
                     0..length,
                     budget,
-                    |d| d.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(budget) }),
+                    |d| {
+                        d.poll(wgpu::PollType::Wait {
+                            submission_index: None,
+                            timeout: Some(budget),
+                        })
+                    },
                     copy_out,
                 )
             }
@@ -2478,7 +2596,11 @@ impl Engine {
 
     fn gpu_wait_flagged(&self, real_work: bool) {
         self.watched_wait(real_work, |budget| {
-            if wait_bounded(&self.device, budget) { Ok(()) } else { Err(ReadFailure::TimedOut) }
+            if wait_bounded(&self.device, budget) {
+                Ok(())
+            } else {
+                Err(ReadFailure::TimedOut)
+            }
         });
     }
 

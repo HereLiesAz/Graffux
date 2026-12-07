@@ -188,7 +188,6 @@ object OutlineAssist {
     private class Box(val minX: Double, val minY: Double, val maxX: Double, val maxY: Double) {
         val diag: Double get() = hypot(maxX - minX, maxY - minY)
         val cx: Double get() = (minX + maxX) / 2
-        val cy: Double get() = (minY + maxY) / 2
 
         companion object {
             fun of(xy: DoubleArray, n: Int): Box {
@@ -886,7 +885,7 @@ object OutlineAssist {
                     emit(smooth[i * 2] + (1 - f) * dx0 + f * dx1, smooth[i * 2 + 1] + (1 - f) * dy0 + f * dy1, false)
                 }
             }
-            emit(vx[j + 1], vy[j + 1], !(j == pieces - 1 && !closed) || false)
+            emit(vx[j + 1], vy[j + 1], !(j == pieces - 1 && !closed))
         }
         // The loop's last point is its first again; an open stroke's ends are not corners.
         if (!closed) corner[corner.size - 1] = false
@@ -1214,9 +1213,8 @@ object OutlineAssist {
             val from = if (sIdx == 0) 0 else 1
             for (q in from until keep.size) {
                 outX += seg[keep[q] * 2]; outX += seg[keep[q] * 2 + 1]
-                outF += (q == 0 && sIdx > 0) || (q == keep.size - 1 && sIdx < segs - 1) || (q == 0 && false)
+                outF += (q == 0 && sIdx > 0) || (q == keep.size - 1 && sIdx < segs - 1)
             }
-            if (sIdx > 0) { /* the shared corner was emitted as the previous segment's last point */ }
         }
         return Chain(DoubleArray(outX.size) { outX[it] }, BooleanArray(outF.size) { outF[it] })
     }
