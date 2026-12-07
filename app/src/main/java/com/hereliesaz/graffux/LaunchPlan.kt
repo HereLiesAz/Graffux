@@ -50,3 +50,10 @@ internal fun launchPlan(
  */
 internal fun blankDue(pending: Boolean, gate: ProjectGateState?): Boolean =
     pending && gate != null && gate.busyLabel == null
+
+/**
+ * [ref] if some layer in [layers] still has that id, else null: a menu or editor opened for a layer that has since
+ * gone (deleted, undone, removed by a co-op peer) must close rather than linger on an id nothing answers to.
+ */
+internal fun staleLayerRef(ref: String?, layers: List<com.hereliesaz.graffitixr.common.model.Layer>): String? =
+    ref?.takeIf { id -> layers.any { it.id == id } }

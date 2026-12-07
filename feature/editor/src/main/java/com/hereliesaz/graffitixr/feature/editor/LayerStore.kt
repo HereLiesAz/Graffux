@@ -283,7 +283,10 @@ internal class LayerStore {
     // those specific sites, not a blanket change to initStrokes's contract.
     /** Resets [layerId]'s stroke list to empty and makes live material state re-derive from bases. */
     fun initStrokes(layerId: String) {
-        layerStrokes[layerId] = mutableListOf()
+        // Clear in place under the list's own lock: replacing the list would orphan one a racing
+        // addStroke already fetched, losing that stroke from replay.
+        val existing = layerStrokes.computeIfAbsent(layerId) { mutableListOf() }
+        synchronized(existing) { existing.clear() }
         liveWetness.remove(layerId)
         liveImpastoMaterial.remove(layerId)
         contentChanged?.invoke(layerId)
