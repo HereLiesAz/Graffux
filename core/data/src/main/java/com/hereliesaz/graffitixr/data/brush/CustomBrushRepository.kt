@@ -1,3 +1,5 @@
+@file:Suppress("ComplexCondition", "CyclomaticComplexMethod", "MagicNumber", "MaxLineLength", "TooManyFunctions")
+
 package com.hereliesaz.graffitixr.data.brush
 
 import android.content.Context
