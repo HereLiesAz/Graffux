@@ -371,6 +371,7 @@ internal const val HISTORY_DEPTH = 20
  */
 /** Characters of a random id a new drawing guide gets after its "guide-" prefix. */
 private const val GUIDE_ID_CHARS = 8
+private const val GUIDE_LIBRARY_KEEPALIVE_MS = 5_000L
 
 private const val BAKE_BATCH = 8
 
@@ -6344,6 +6345,48 @@ class EditorViewModel @Inject constructor(
     }
 
     fun onSelectDrawingGuide(id: String?) = dispatch(EditorIntent.SelectDrawingGuide(id))
+
+    /** The user's saved guide sets (spec/drawing-guides.md, "Library"): in the app's settings, not in a project. */
+    val guideLibrary: kotlinx.coroutines.flow.StateFlow<com.hereliesaz.graffitixr.common.guides.GuideLibrary> =
+        settingsRepository.guideLibrary
+            .map { com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(it) }
+            .stateIn(
+                viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(GUIDE_LIBRARY_KEEPALIVE_MS),
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary(),
+            )
+
+    /** Saves the project's guides as a new set ("Set 3"). Nothing when there are none or the library is full. */
+    fun onSaveGuideSet() {
+        val guides = _uiState.value.drawingGuides
+        if (guides.isEmpty()) return
+        val id = "set-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                val lib = com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw)
+                lib.saved(id, "Set ${lib.sets.size + 1}", guides).encode()
+            }
+        }
+    }
+
+    /** Adds the guides of set [id] to the project, fresh ids, as many as fit. */
+    fun onReuseGuideSet(id: String) {
+        val st = _uiState.value
+        val next = guideLibrary.value.reused(id, st.drawingGuides) {
+            "guide-" + java.util.UUID.randomUUID().toString().take(GUIDE_ID_CHARS)
+        }
+        if (next.size == st.drawingGuides.size) return
+        dispatch(EditorIntent.SetDrawingGuides(next))
+        saveProject()
+    }
+
+    /** Deletes the saved set [id]. */
+    fun onDeleteGuideSet(id: String) {
+        viewModelScope.launch {
+            settingsRepository.updateGuideLibrary { raw ->
+                com.hereliesaz.graffitixr.common.guides.GuideLibrary.decode(raw).removed(id).encode()
+            }
+        }
+    }
     fun onSetGuideSnap(on: Boolean) = dispatch(EditorIntent.SetGuideSnap(on))
 
     /**
