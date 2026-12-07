@@ -66,7 +66,9 @@ class Batch2EditorViewModelTest {
             // Slow, like the real disk write: a second implicit create can start while the first is still out.
             coEvery { createProject(any<GraffitiProject>()) } coAnswers {
                 delay(50)
-                val p = firstArg<GraffitiProject>(); created += p; if (publishCreates) current.value = p
+                val p = firstArg<GraffitiProject>()
+                // A create that never publishes leaves nothing on disk either, so no listing can reopen it.
+                if (publishCreates) { created += p; current.value = p }
             }
             coEvery { updateProject(any<(GraffitiProject) -> GraffitiProject>()) } answers {
                 current.value?.let { current.value = firstArg<(GraffitiProject) -> GraffitiProject>()(it) }

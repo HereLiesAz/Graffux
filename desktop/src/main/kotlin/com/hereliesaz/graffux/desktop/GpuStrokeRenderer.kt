@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffux.desktop
 
 import com.hereliesaz.graffitixr.common.azphalt.BrushColorSource
