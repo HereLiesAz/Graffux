@@ -361,6 +361,7 @@ internal object EditorReducer {
             state.copy(drawingGuides = GuideOps.toggleVisible(state.drawingGuides, intent.id))
         is EditorIntent.SetGuideSnap -> state.copy(guideSnap = intent.on)
         is EditorIntent.SetCurveCopy -> state.copy(curveCopy = intent.state)
+        is EditorIntent.SetRevolveOpen -> state.copy(revolveOpen = intent.open)
         is EditorIntent.SetFillGradient -> state.copy(
             fillGradientAngle = intent.angleDeg?.takeIf { it.isFinite() }?.mod(360f),
         )

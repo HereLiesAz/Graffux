@@ -45,6 +45,15 @@
         <item quantity="one">%1$d curve copied</item>
         <item quantity="other">%1$d curves copied</item>
     </plurals>
+    <string name="revolve_row">Revolve a profile</string>
+    <string name="revolve_row_note">Draw a profile, trace the axis</string>
+    <string name="revolve_draw_prompt">Draw the profile of the solid on one side of where the axis will go.</string>
+    <string name="revolve_axis_prompt">Tap or drag to place the vertical axis it turns about.</string>
+    <string name="revolve_next">Axis</string>
+    <string name="revolve_back">Redraw</string>
+    <string name="revolve_insert">Insert</string>
+    <string name="revolve_cancel">Cancel</string>
+    <string name="revolve_rejected">That profile can\'t be revolved: %1$s.</string>
     <string name="curve_copy_title">Copy curves</string>
     <string name="curve_copy_prompt">Draw on this layer, tap Copy, pick another plane layer, tap Paste.</string>
     <string name="curve_copy_copy">Copy</string>

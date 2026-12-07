@@ -532,6 +532,8 @@ class RailHostUiTest {
         show()
         assertTrue(onRail("rail.view", RailLayout.TOOLS_3D_ID))
         assertEquals("Fit is not also a menu row", 0, count(row("ctl.view.fit")))
+        // Curve copy follows the View pad, so it is the one a short rail scrolls to.
+        assertEquals(1, count("rail.$CURVE_COPY_RAIL_ID"))
     }
 
     @Test

@@ -141,6 +141,15 @@ class DrawingGuidesReducerTest {
     }
 
     @Test
+    fun `revolve sketch opens and closes`() {
+        val s = EditorUiState()
+        assertFalse(s.revolveOpen)
+        assertTrue(reduce(s, EditorIntent.SetRevolveOpen(true)).revolveOpen)
+        val open = reduce(s, EditorIntent.SetRevolveOpen(true))
+        assertFalse(reduce(open, EditorIntent.SetRevolveOpen(false)).revolveOpen)
+    }
+
+    @Test
     fun `fill gradient is set as an angle in range and cleared with null`() {
         assertEquals(null, EditorUiState().fillGradientAngle)
         assertEquals(90f, reduce(EditorUiState(), EditorIntent.SetFillGradient(90f)).fillGradientAngle)
