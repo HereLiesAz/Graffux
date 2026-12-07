@@ -198,7 +198,9 @@ data class RailLayout(val rails: List<Rail>) {
         /** The 3D tools' own rail, stacked under [TOOLS_ID] (spec/rail-designer.md, "The 3D tools rail"). */
         const val TOOLS_3D_ID = "tools3d"
 
-        /** The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group). */
+        /**
+         * The controls [TOOLS_3D_ID] holds by default, in order. Each draws only where it applies (3D layer, 3D group).
+         */
         val TOOLS_3D_CONTROLS: List<String> = listOf(RailControls.AXIS, RailControls.VIEW)
 
         /**
