@@ -118,7 +118,8 @@ class FigmaRepository @Inject constructor(
                 // UI kept showing the connected file picker (FigmaWindow) indefinitely after the
                 // token stopped working, instead of falling back to the connect screen.
                 // A 403 on a file the token cannot see is not a bad token: only Figma's own token rejection signs out.
-                val reply = runCatching { conn.errorStream?.use { readHead(it) }?.decodeToString() }.getOrNull().orEmpty()
+                val reply = runCatching { conn.errorStream?.use { readHead(it) }?.decodeToString() }
+                    .getOrNull().orEmpty()
                 if (code == 403 && isTokenRejection(reply)) _isAuthenticated.value = false
                 throw FigmaException(describe(code))
             }
@@ -148,7 +149,7 @@ class FigmaRepository @Inject constructor(
     }
 
     private fun readHead(input: InputStream): ByteArray {
-        val buf = ByteArray(2048)
+        val buf = ByteArray(ERROR_HEAD_BYTES)
         var n = 0
         while (n < buf.size) {
             val r = input.read(buf, n, buf.size - n)
@@ -187,3 +188,5 @@ data class FigmaFileContents(
 
 /** True when a Figma error body says the token itself was refused ("Invalid token"), not that a file is off limits. */
 internal fun isTokenRejection(body: String): Boolean = body.contains("token", ignoreCase = true)
+
+private const val ERROR_HEAD_BYTES = 2048

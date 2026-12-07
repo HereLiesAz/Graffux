@@ -184,7 +184,9 @@ class HttpPurchaseApi(private val baseUrl: String = AzphaltStoreHandoff.WEB_STOR
         } ?: ""
         // Only the name=value part is ever sent back.
         val cookieHeader = PurchaseReplies.buyerCookie(
-            c.headerFields.entries.filter { it.key.equals("set-cookie", ignoreCase = true) }.flatMap { it.value.orEmpty() },
+            c.headerFields.entries
+                .filter { it.key.equals("set-cookie", ignoreCase = true) }
+                .flatMap { it.value.orEmpty() },
         )
         return Reply(code, text, cookieHeader)
     }

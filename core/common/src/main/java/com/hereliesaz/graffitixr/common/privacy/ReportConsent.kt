@@ -25,7 +25,8 @@ object ReportConsent {
 
     fun setCrashReportsEnabled(context: Context, enabled: Boolean) {
         val p = prefs(context)
-        val since = sinceAfter(p.getBoolean(KEY_CRASH, false), p.getLong(KEY_CRASH_SINCE, Long.MAX_VALUE), enabled, System.currentTimeMillis())
+        val was = p.getBoolean(KEY_CRASH, false)
+        val since = sinceAfter(was, p.getLong(KEY_CRASH_SINCE, Long.MAX_VALUE), enabled, System.currentTimeMillis())
         p.edit().putBoolean(KEY_CRASH, enabled).putLong(KEY_CRASH_SINCE, since).apply()
     }
 

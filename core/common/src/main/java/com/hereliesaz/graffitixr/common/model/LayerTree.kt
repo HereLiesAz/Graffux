@@ -24,7 +24,8 @@ fun buildLayerTree(layers: List<Layer>): List<LayerNode> {
                 visitedIds.add(layer.id)
                 // Past the cap the walk stops descending, so a crafted parent chain thousands deep cannot overflow
                 // the stack; the layers below are left unvisited and the orphan pass below promotes them to roots.
-                val children = if (depth >= MAX_TREE_DEPTH) emptyList() else build(layer.id, depth + 1, ancestry + layer.id)
+                val children =
+                    if (depth >= MAX_TREE_DEPTH) emptyList() else build(layer.id, depth + 1, ancestry + layer.id)
                 LayerNode(layer, depth, children)
             }
         }

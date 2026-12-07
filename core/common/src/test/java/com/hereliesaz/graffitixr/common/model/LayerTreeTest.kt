@@ -77,7 +77,9 @@ class LayerTreeTest {
     @Test
     fun `a parent chain deeper than the cap neither overflows nor drops a layer`() {
         val n = MAX_TREE_DEPTH * 4
-        val layers = (0 until n).map { Layer(id = "L$it", name = "L$it", parentId = if (it == 0) null else "L${it - 1}") }
+        val layers = (0 until n).map {
+            Layer(id = "L$it", name = "L$it", parentId = if (it == 0) null else "L${it - 1}")
+        }
         val flat = flattenTree(buildLayerTree(layers))
         assertEquals(n, flat.size)
         assertEquals(n, flat.map { it.layer.id }.toSet().size)

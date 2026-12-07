@@ -57,10 +57,11 @@ class StrokeRelayClient(
     companion object {
         /** The relay's acknowledgement is a few dozen bytes; a body past this is not it (and is never held whole). */
         private const val MAX_REPLY_BYTES = 4 * 1024
+        private const val CHUNK_BYTES = 1024
 
         internal fun readCapped(input: java.io.InputStream, max: Int = MAX_REPLY_BYTES): ByteArray {
             val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(max.coerceAtMost(1024))
+            val buf = ByteArray(max.coerceAtMost(CHUNK_BYTES))
             while (out.size() < max) {
                 val n = input.read(buf, 0, minOf(buf.size, max - out.size()))
                 if (n < 0) break
