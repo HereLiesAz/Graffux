@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.hereliesaz.graffitixr.common.guides
 
 import kotlinx.serialization.SerializationException

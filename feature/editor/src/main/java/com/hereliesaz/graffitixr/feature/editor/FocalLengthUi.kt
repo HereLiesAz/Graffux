@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.foundation.BorderStroke

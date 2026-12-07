@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/CustomBrushesWindow.kt
+@file:Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.design.components.selectedBar

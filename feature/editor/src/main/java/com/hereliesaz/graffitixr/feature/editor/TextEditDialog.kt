@@ -1,4 +1,6 @@
 // FILE: feature/editor/src/main/java/com/hereliesaz/graffitixr/feature/editor/TextEditDialog.kt
+@file:Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.ui.res.stringResource

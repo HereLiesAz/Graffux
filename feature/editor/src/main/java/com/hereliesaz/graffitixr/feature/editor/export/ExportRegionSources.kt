@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.hereliesaz.graffitixr.feature.editor.export
 
 import androidx.compose.ui.geometry.Offset

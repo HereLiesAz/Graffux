@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength")
+@file:Suppress("MaxLineLength", "UnusedPrivateMember")
 
 package com.hereliesaz.graffitixr.feature.editor
 

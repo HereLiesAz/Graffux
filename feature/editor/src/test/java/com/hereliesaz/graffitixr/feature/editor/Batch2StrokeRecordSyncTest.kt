@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength", "UseCheckOrError")
+
 package com.hereliesaz.graffitixr.feature.editor
 
 import com.hereliesaz.graffitixr.common.azphalt.AzphaltBrush
