@@ -796,6 +796,11 @@ data class EditorUiState(
     val activeColor: Color = Color.White,
     /** Krita-style background/secondary paint colour used by gradient Source/Mix brushes. */
     val secondaryColor: Color = Color.Black,
+    /**
+     * The paint bucket's gradient: null fills flat with [activeColor]; an angle in degrees (0 = left to right, 90 =
+     * top to bottom) ramps the region from [activeColor] to [secondaryColor] along it. Session state, not saved.
+     */
+    val fillGradientAngle: Float? = null,
     val showColorPicker: Boolean = false,
     val showDiagOverlay: Boolean = false,
 

@@ -298,6 +298,11 @@ internal class DrawingEngine(
             ImageProcessor.floodFill(
                 target, seedX, seedY, stroke.brushColor,
                 clipRegion = selectedRegion ?: fallbackRegion,
+                gradient = stroke.fillGradientAngle?.let { angle ->
+                    com.hereliesaz.graffitixr.common.util.GradientFill(
+                        stroke.brushColor, stroke.secondaryBrushColor, angle,
+                    )
+                },
             )
             return SelectionMask.feather(bitmap, target, clipPath, featherRadius)
         }
