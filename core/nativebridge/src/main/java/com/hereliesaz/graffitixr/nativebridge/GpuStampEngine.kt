@@ -816,8 +816,9 @@ class GpuStampEngine(private val collectTelemetry: Boolean = false) {
             require(secondaryMaskAlpha8 != null && secondaryMaskWidth > 0 && secondaryMaskHeight > 0) {
                 "secondaryMaskAlpha8/secondaryMaskWidth/secondaryMaskHeight must be supplied when secondaryDabs is non-empty"
             }
-            require(secondaryMaskAlpha8.size >= secondaryMaskWidth.toLong() * secondaryMaskHeight) {
-                "secondaryMaskAlpha8 too small: need ${secondaryMaskWidth.toLong() * secondaryMaskHeight}, got ${secondaryMaskAlpha8.size}"
+            val secondaryNeeded = secondaryMaskWidth.toLong() * secondaryMaskHeight
+            require(secondaryMaskAlpha8.size >= secondaryNeeded) {
+                "secondaryMaskAlpha8 too small: need $secondaryNeeded, got ${secondaryMaskAlpha8.size}"
             }
         }
         val flat = DabPacking.packMasked(dabs)
