@@ -1,4 +1,5 @@
 @file:Suppress(
+    "CyclomaticComplexMethod",
     "FunctionNaming",
     "LongMethod",
     "LongParameterList",

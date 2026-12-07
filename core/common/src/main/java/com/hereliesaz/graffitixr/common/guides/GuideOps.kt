@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.hereliesaz.graffitixr.common.guides
 
 import kotlin.math.PI
