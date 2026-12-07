@@ -146,7 +146,8 @@ class BrushTelemetryInterpreter {
     private var highQualityStylusSeen = false
 
     fun interpret(raw: RawBrushTelemetry, commit: Boolean = true): BrushTelemetryInterpretation {
-        val pressure = raw.reportedPressure.coerceIn(0f, 1f)
+        // coerceIn passes NaN through; a non-finite reading must not reach the min/max/filter state.
+        val pressure = if (raw.reportedPressure.isFinite()) raw.reportedPressure.coerceIn(0f, 1f) else 1f
 
         if (raw.tool == BrushInputTool.STYLUS && commit) {
             if (raw.pressureAvailable) {

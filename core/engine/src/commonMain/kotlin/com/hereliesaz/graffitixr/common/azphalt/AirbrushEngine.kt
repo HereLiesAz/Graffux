@@ -6,6 +6,14 @@ import kotlin.random.Random
 private const val AIRBRUSH_SEED_SALT = 0x4149524252534831L // "AIRBRSH1"
 
 /**
+ * Most held dabs one input-sample gap may deposit. A held pen followed by a huge uptime jump (a
+ * stalled stream, a clock step) would otherwise emit one dab per interval across the whole gap.
+ * Past the cap the backlog is dropped and the cadence restarts at the sample. Shared by the
+ * incremental generator so live and replay stay identical.
+ */
+internal const val MAX_HELD_DABS_PER_GAP = 512
+
+/**
  * Krita-style airbrush/build-up primitive: while the stylus or finger is held roughly still,
  * paint keeps depositing over time rather than only while the pointer moves. [BrushStamps]'
  * dab-placement loops (`dabs`/`dynamicDabs`) are arc-length driven and never revisit the same
@@ -61,7 +69,12 @@ object AirbrushEngine {
                 nextEmitTime = anchor.uptimeMillis.toDouble() + intervalMs
                 continue
             }
+            var emittedInGap = 0
             while (nextEmitTime < sample.uptimeMillis.toDouble()) {
+                if (emittedInGap++ >= MAX_HELD_DABS_PER_GAP) {
+                    nextEmitTime = sample.uptimeMillis.toDouble() + intervalMs
+                    break
+                }
                 val heldSample = anchor.copy(uptimeMillis = nextEmitTime.toLong(), predicted = false)
                 val dynamic = BrushSensorEngine.resolve(heldSample, brush.dynamics, startTime, seed, index)
                 val sizeR = rng.nextFloat()

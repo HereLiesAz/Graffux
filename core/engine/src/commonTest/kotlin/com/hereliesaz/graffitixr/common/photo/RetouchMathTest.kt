@@ -92,4 +92,15 @@ class RetouchMathTest {
         assertEquals(0, mask[10 * mw + 10].toInt() and 0xFF)
         assertEquals(0, mask[0].toInt() and 0xFF)
     }
+
+    @Test
+    fun `low flow still reaches full coverage and back to empty`() {
+        // GLEE slice 2: at flow 0.01 the byte re-quantised on every dab and painting stalled at 205.
+        val mw = 8
+        val mask = ByteArray(mw * mw)
+        repeat(2000) { MaskPaint.dab(mask, mw, mw, 4f, 4f, 3f, 0f, 0.01f, erase = false) }
+        assertEquals(255, mask[4 * mw + 4].toInt() and 0xFF)
+        repeat(2000) { MaskPaint.dab(mask, mw, mw, 4f, 4f, 3f, 0f, 0.01f, erase = true) }
+        assertEquals(0, mask[4 * mw + 4].toInt() and 0xFF)
+    }
 }

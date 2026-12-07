@@ -12,6 +12,9 @@ import kotlin.math.sqrt
 
 private const val TIP_DEG_TO_RAD = 0.017453292f
 
+/** Most grid positions [previewCells] visits, whatever the footprint size and cell step. */
+private const val MAX_PREVIEW_SCAN_STEPS = 1_000_000
+
 /** Physical contact family. LEGACY_STAMP preserves the historical ellipse/stamp behavior. */
 @Serializable
 enum class BrushTipKind {
@@ -269,16 +272,22 @@ object BrushTipTopology {
         population: BrushBristlePopulationConfig,
     ): List<BrushTipCell> {
         val step = population.previewCellDiameterPx
+        // A non-positive/non-finite step never advances the scan; non-finite extents never end it.
+        if (!(step > 0f) || !step.isFinite() || !width.isFinite() || !height.isFinite()) return emptyList()
         val radius = step * 0.5f
+        // Cells are only added inside the footprint, so a huge extent with a tiny step (or a footprint
+        // that excludes most of its box) would otherwise scan an unbounded grid before the cap bites.
+        var scanned = 0
         val halfW = width * 0.5f
         val halfH = height * 0.5f
         val candidates = ArrayList<BrushTipCell>()
         var y = -halfH
         var row = 0
-        while (y <= halfH + 1e-4f && candidates.size < population.maxPreviewCells * 2) {
+        while (y <= halfH + 1e-4f && row < MAX_PREVIEW_SCAN_STEPS && candidates.size < population.maxPreviewCells * 2) {
             val stagger = if (row % 2 == 0) 0f else step * 0.5f
             var x = -halfW + stagger
             while (x <= halfW + 1e-4f && candidates.size < population.maxPreviewCells * 2) {
+                if (++scanned > MAX_PREVIEW_SCAN_STEPS) return candidates
                 if (insideFootprint(x, y, halfW, halfH, morphology)) {
                     val normalizedX = if (halfW > 1e-4f) x / halfW else 0f
                     val normalizedY = if (halfH > 1e-4f) y / halfH else 0f
