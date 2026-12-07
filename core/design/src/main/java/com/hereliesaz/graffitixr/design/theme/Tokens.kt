@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffitixr.design.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape

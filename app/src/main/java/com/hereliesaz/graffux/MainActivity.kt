@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.hereliesaz.graffux
 
 import androidx.compose.ui.res.stringResource

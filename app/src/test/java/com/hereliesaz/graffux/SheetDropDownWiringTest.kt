@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength")
+@file:Suppress("LongParameterList", "MaxLineLength")
 
 package com.hereliesaz.graffux
 

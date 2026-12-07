@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.hereliesaz.graffux
 
 import com.hereliesaz.graffitixr.design.components.selectedBar

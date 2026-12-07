@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "FunctionNaming")
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength")
 
 package com.hereliesaz.graffitixr.design.components
 

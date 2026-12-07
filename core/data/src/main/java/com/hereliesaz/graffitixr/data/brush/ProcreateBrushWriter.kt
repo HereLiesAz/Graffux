@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keyed archive layout and brush field semantics follow ProCraft (ArtCraft Team and contributors).
-@file:Suppress("ComplexCondition", "CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements", "MagicNumber")
+@file:Suppress(
+    "ComplexCondition",
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "LoopWithTooManyJumpStatements",
+    "MagicNumber",
+    "MaxLineLength",
+)
 
 package com.hereliesaz.graffitixr.data.brush
 

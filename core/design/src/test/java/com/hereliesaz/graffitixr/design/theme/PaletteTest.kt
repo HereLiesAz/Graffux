@@ -1,3 +1,5 @@
+@file:Suppress("NestedBlockDepth")
+
 package com.hereliesaz.graffitixr.design.theme
 
 import androidx.compose.material3.ColorScheme
