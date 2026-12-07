@@ -22,7 +22,7 @@ The user decides what goes on which rails, where they sit and how many. Reach it
 
 `RailLayout.TOOLS_3D_ID` (`tools3d`): same edge and place as `tools`, so by the stacking rule below it sits directly
 under the brush-size chip, in both hands. Its controls are `RailLayout.TOOLS_3D_CONTROLS` (the axis slot, Guides,
-Symmetry, Loft, Render, Depth of field and Fit / View; focal length is added as it ships). Render and Depth of field
+Symmetry, Loft, Render, Depth of field, Focal length and Fit / View). Render and Depth of field
 toggle the scene render pass and depth of field (spec/3d-render-pass.md, spec/3d-depth-of-field.md); they are drawn only
 in a project with a 3D group, and are no-ops on a flat document. Loft opens the guided
 surface (`tool.loft`, `SurfaceGuideBar`) and cancels it when tapped again. Each keeps its own
