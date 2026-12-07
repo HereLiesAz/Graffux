@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import com.hereliesaz.graffitixr.common.mesh.SpatialStroke
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.scene.DepthComposite
+import com.hereliesaz.graffitixr.common.scene.RenderSettings
+import com.hereliesaz.graffitixr.common.scene.SceneLighting
 import com.hereliesaz.graffitixr.common.scene.SceneCamera
 import com.hereliesaz.graffitixr.common.scene.SceneMath
 import com.hereliesaz.graffitixr.common.scene.planeChain
@@ -35,6 +37,8 @@ internal object DepthScene {
         /** The layer being drawn on, for the inactive-layer cache; null (the export) caches nothing. */
         activeId: String? = null,
         drawing: Boolean = false,
+        /** The render pass (lighting, toon, ground shadow); off by default, and then nothing here changes. */
+        render: RenderSettings = RenderSettings(),
     ): DepthCompositor.Scene {
         val byId = layers.associateBy { it.id }
         val planes = ArrayList<DepthCompositor.Plane>()
@@ -106,7 +110,34 @@ internal object DepthScene {
         return DepthCompositor.Scene(
             SceneMath.frame(camera, width, height), planes, inks, models,
             activeId = activeId, drawing = drawing, viewKey = camera.takeIf { activeId != null }, groups = groups,
+            render = render,
+            groundY = if (render.enabled && render.groundShadow) groundOf(render, planes, models) else null,
         )
+    }
+
+    /**
+     * The ground the render pass casts shadows onto: [RenderSettings.groundY] if set, else the lowest
+     * point (largest y; scene y runs down) of every plane and model, since a shadow rests under the
+     * work. 3D ink does not count and casts none. Null when the scene has nothing to cast.
+     */
+    internal fun groundOf(render: RenderSettings, planes: List<DepthCompositor.Plane>, models: List<DepthCompositor.Model>): Float? {
+        val ys = sequence {
+            for (p in planes) {
+                val s = p.surface
+                if (s != null) {
+                    var i = 0
+                    while (i + 4 < s.size) { yield(p.model.apply(s[i], s[i + 1], s[i + 2])[1]); i += 5 }
+                } else {
+                    val (l, t, r, b) = p.rect.toList()
+                    for ((x, y) in listOf(l to t, r to t, r to b, l to b)) yield(p.model.apply(x, y, 0f)[1])
+                }
+            }
+            for (m in models) {
+                val box = m.mesh.bounds() ?: continue
+                for (c in SceneLighting.boxCorners(box, m.toScene)) yield(c[1])
+            }
+        }
+        return SceneLighting.groundY(render, ys)
     }
 
     /**

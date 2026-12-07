@@ -134,6 +134,7 @@ internal class SceneExport(private val manager: ExportManager) {
             ctx.layers, ctx.plan, ctx.camera, ctx.w.toFloat(), ctx.h.toFloat(),
             pixels = { layer -> layer.bitmap?.takeUnless { it.isRecycled }?.let { it to 0L } },
             vectors = { vector(it, ctx) },
+            render = manager.sceneRender,
         )
         val rendered = manager.depthRenderer(scene, ctx.w, ctx.h)
         if (rendered != null) {
