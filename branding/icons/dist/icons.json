@@ -467,9 +467,7 @@
       "category": "tools",
       "drawable": "ic_gx_focal_lens",
       "keywords": [
-        "focal length",
-        "lens",
-        "camera zoom"
+        "lens"
       ],
       "master": "masters/focal-lens.svg",
       "ruled": false,
@@ -558,9 +556,7 @@
       "category": "tools",
       "drawable": "ic_gx_loft_vase",
       "keywords": [
-        "loft",
-        "lathe",
-        "surface of revolution"
+        "loft"
       ],
       "master": "masters/loft-vase.svg",
       "ruled": false,
@@ -807,9 +803,7 @@
       "category": "tools",
       "drawable": "ic_gx_symmetry_mirror",
       "keywords": [
-        "mirror",
-        "symmetry",
-        "reflect"
+        "mirror"
       ],
       "master": "masters/symmetry-mirror.svg",
       "ruled": false,

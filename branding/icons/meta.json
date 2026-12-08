@@ -1140,9 +1140,7 @@
   "focal-lens": {
     "category": "tools",
     "keywords": [
-      "focal length",
-      "lens",
-      "camera zoom"
+      "lens"
     ],
     "source": "graffux"
   },
@@ -1876,9 +1874,7 @@
   "loft-vase": {
     "category": "tools",
     "keywords": [
-      "loft",
-      "lathe",
-      "surface of revolution"
+      "loft"
     ],
     "source": "graffux"
   },
@@ -2960,9 +2956,7 @@
   "symmetry-mirror": {
     "category": "tools",
     "keywords": [
-      "mirror",
-      "symmetry",
-      "reflect"
+      "mirror"
     ],
     "source": "graffux"
   },
