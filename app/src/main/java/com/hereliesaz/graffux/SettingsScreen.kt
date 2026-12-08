@@ -1,4 +1,4 @@
-@file:Suppress("LongMethod", "LongParameterList")
+@file:Suppress("LongMethod", "LongParameterList", "TooManyFunctions")
 
 package com.hereliesaz.graffux
 
