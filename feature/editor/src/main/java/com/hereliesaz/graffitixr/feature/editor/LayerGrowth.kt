@@ -102,40 +102,27 @@ internal object LayerGrowth {
         anchor: IntOffset? = null,
     ): IntRect? {
         val current = IntRect(frame.originX, frame.originY, frame.originX + bitmapWidth, frame.originY + bitmapHeight)
-        if (!fits(current)) return null
         val padded = IntRect(
             visible.left - LAYER_GROWTH_PAD, visible.top - LAYER_GROWTH_PAD,
             visible.right + LAYER_GROWTH_PAD, visible.bottom + LAYER_GROWTH_PAD,
         )
-        if (covers(current, padded) || padded.width <= 0 || padded.height <= 0) return null
+        val covered = !fits(current) || covers(current, padded) || padded.width <= 0 || padded.height <= 0
+        if (covered) return null
         val at = (anchor ?: IntOffset(padded.center.x, padded.center.y)).let {
             IntOffset(it.x.coerceIn(padded.left, padded.right), it.y.coerceIn(padded.top, padded.bottom))
         }
         var wanted = padded
-        while (true) {
-            val target = union(current, snapOut(wanted))
-            if (fits(target)) return target.takeIf { it != current }
-            // Halve the window about the anchor; once it is as small as it gets, nothing more fits.
-            if (wanted.width <= LAYER_GROWTH_MIN_WINDOW && wanted.height <= LAYER_GROWTH_MIN_WINDOW) return null
+        var target = union(current, snapOut(wanted))
+        // Halve the window about the anchor until it fits; once it is as small as it gets, give up.
+        while (!fits(target) && (wanted.width > LAYER_GROWTH_MIN_WINDOW || wanted.height > LAYER_GROWTH_MIN_WINDOW)) {
             wanted = IntRect(
                 at.x - (at.x - wanted.left) / 2, at.y - (at.y - wanted.top) / 2,
                 at.x + (wanted.right - at.x) / 2, at.y + (wanted.bottom - at.y) / 2,
             )
+            target = union(current, snapOut(wanted))
         }
+        return target.takeIf { fits(it) && it != current }
     }
-
-    private fun fits(r: IntRect): Boolean =
-        r.width in 1..LAYER_GROWTH_MAX_SIDE && r.height in 1..LAYER_GROWTH_MAX_SIDE &&
-            r.width.toLong() * r.height <= LAYER_GROWTH_MAX_PIXELS
-
-    private fun covers(outer: IntRect, inner: IntRect): Boolean =
-        outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom
-
-    private fun union(a: IntRect, b: IntRect): IntRect =
-        IntRect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
-
-    private fun snapOut(r: IntRect): IntRect =
-        IntRect(snapDown(r.left), snapDown(r.top), snapUp(r.right), snapUp(r.bottom))
 
     /**
      * Preallocate a blank layer's stroke padding before its first touch. The same growth caps
@@ -152,9 +139,7 @@ internal object LayerGrowth {
             )
         }
 
-    private fun snapDown(v: Int): Int = Math.floorDiv(v, LAYER_GROWTH_STEP) * LAYER_GROWTH_STEP
 
-    private fun snapUp(v: Int): Int = -Math.floorDiv(-v, LAYER_GROWTH_STEP) * LAYER_GROWTH_STEP
 }
 
 /**
@@ -199,3 +184,19 @@ internal object ContentBounds {
 
     private const val ALPHA_SHIFT = 24
 }
+
+private fun fits(r: IntRect): Boolean =
+    r.width in 1..LAYER_GROWTH_MAX_SIDE && r.height in 1..LAYER_GROWTH_MAX_SIDE &&
+        r.width.toLong() * r.height <= LAYER_GROWTH_MAX_PIXELS
+
+private fun covers(outer: IntRect, inner: IntRect): Boolean =
+    outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom
+
+private fun union(a: IntRect, b: IntRect): IntRect =
+    IntRect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+
+private fun snapOut(r: IntRect): IntRect =
+    IntRect(snapDown(r.left), snapDown(r.top), snapUp(r.right), snapUp(r.bottom))
+
+private fun snapDown(v: Int): Int = Math.floorDiv(v, LAYER_GROWTH_STEP) * LAYER_GROWTH_STEP
+private fun snapUp(v: Int): Int = -Math.floorDiv(-v, LAYER_GROWTH_STEP) * LAYER_GROWTH_STEP
