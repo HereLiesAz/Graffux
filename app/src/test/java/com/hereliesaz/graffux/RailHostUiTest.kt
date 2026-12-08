@@ -96,7 +96,6 @@ class RailHostUiTest {
     }
 
     private val floor = SurfaceProfile(listOf(0f, 800f, 0f, 600f, 800f, 0f))
-    private val flat = listOf(Layer("a", "A"))
     private val threeD = listOf(Layer("a", "A", positionZ = 40f))
     private val surfaceProject = listOf(Layer("g", "G", surface = floor, type = LayerType.GROUP), Layer("a", "A", parentId = "g"))
 
