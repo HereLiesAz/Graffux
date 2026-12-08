@@ -81,7 +81,7 @@ class TopBarUiTest {
         showBar()
         val d = rule.density.density
         assertEquals(RailWidth.value * d, rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().size.height.toFloat(), 1f)
-        for (tag in listOf("rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush")) {
+        for (tag in listOf("rail.tool.color", "sheet.menu", "rail.tool.copy", "rail.tool.eraser", "rail.tool.brush")) {
             val size = rule.onNodeWithTag(tag).fetchSemanticsNode().size
             assertTrue("$tag target under 48dp", size.width >= 48f * d - 1f && size.height >= 48f * d - 1f)
         }
@@ -141,7 +141,7 @@ class TopBarUiTest {
             }
         }
         rule.waitForIdle()
-        return listOf("rail.topbar.pill", "rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush", "logo.menu")
+        return listOf("rail.topbar.pill", "rail.tool.color", "sheet.menu", "rail.tool.copy", "rail.tool.eraser", "rail.tool.brush", "logo.menu")
             .associateWith { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
     }
 
@@ -157,7 +157,7 @@ class TopBarUiTest {
         val d = rule.density.density
         val root = rule.onNodeWithTag("rail.topbar").fetchSemanticsNode().let { androidx.compose.ui.geometry.Rect(0f, 0f, rule.activity.resources.displayMetrics.widthPixels.toFloat(), 0f) }
         val bar = boxes.getValue("rail.topbar.pill")
-        val order = listOf("rail.tool.color", "sheet.menu", "rail.view.axis", "rail.tool.eraser", "rail.tool.brush")
+        val order = listOf("rail.tool.color", "sheet.menu", "rail.tool.copy", "rail.tool.eraser", "rail.tool.brush")
         val rects = order.map { boxes.getValue(it) }
         println("TOPBAR width=${root.width / d}dp font=$fontScale bar=${bar.left / d}..${bar.right / d}dp brushRight=${rects.last().right / d}dp logoLeft=${boxes.getValue("logo.menu").left / d}dp")
         assertTrue("the bar is inside the screen", bar.left >= 0f && bar.right <= root.right + 1f)

@@ -18,7 +18,7 @@ data class GxIcon(
 /**
  * The Graffux icon set.
  *
- * 395 glyphs on a 24-unit grid at one 0.5-unit stroke weight, outline first.
+ * 399 glyphs on a 24-unit grid at one 0.5-unit stroke weight, outline first.
  * 98 of them rule a region rather than filling it: rows of parallel lines at a fixed
  * pitch, anchored to the viewport rather than to the region, so that any two ruled icons
  * side by side read as ruled from the same plate.
@@ -85,6 +85,8 @@ object GraffuxIcons {
     val Eyedropper: Int get() = R.drawable.ic_gx_eyedropper
     /** `fill` — tools. */
     val Fill: Int get() = R.drawable.ic_gx_fill
+    /** `focal-lens` — tools. */
+    val FocalLens: Int get() = R.drawable.ic_gx_focal_lens
     /** `guide-drawing` — tools. */
     val GuideDrawing: Int get() = R.drawable.ic_gx_guide_drawing
     /** `guide-isometric` — tools. */
@@ -97,6 +99,8 @@ object GraffuxIcons {
     val HealSpot: Int get() = R.drawable.ic_gx_heal_spot
     /** `liquify` — tools. */
     val Liquify: Int get() = R.drawable.ic_gx_liquify
+    /** `loft-vase` — tools. */
+    val LoftVase: Int get() = R.drawable.ic_gx_loft_vase
     /** `marker` — tools. */
     val Marker: Int get() = R.drawable.ic_gx_marker
     /** `mixer-brush` — tools. */
@@ -133,6 +137,8 @@ object GraffuxIcons {
     val Streamline: Int get() = R.drawable.ic_gx_streamline
     /** `stylus` — tools. */
     val Stylus: Int get() = R.drawable.ic_gx_stylus
+    /** `symmetry-mirror` — tools. */
+    val SymmetryMirror: Int get() = R.drawable.ic_gx_symmetry_mirror
     /** `tilt` — tools. */
     val Tilt: Int get() = R.drawable.ic_gx_tilt
     /** `watercolor` — tools. */
@@ -765,6 +771,8 @@ object GraffuxIcons {
     val Collaborators: Int get() = R.drawable.ic_gx_collaborators
     /** `comment` — ui. */
     val Comment: Int get() = R.drawable.ic_gx_comment
+    /** `copy` — ui. */
+    val Copy: Int get() = R.drawable.ic_gx_copy
     /** `copy-link` — ui. */
     val CopyLink: Int get() = R.drawable.ic_gx_copy_link
     /** `download` — ui. */
@@ -849,12 +857,14 @@ object GraffuxIcons {
         GxIcon("eraser-soft", R.drawable.ic_gx_eraser_soft, GxIconCategory.TOOLS, listOf("feather", "soft edge", "fade")),
         GxIcon("eyedropper", R.drawable.ic_gx_eyedropper, GxIconCategory.TOOLS, listOf("picker", "sample", "colour pick")),
         GxIcon("fill", R.drawable.ic_gx_fill, GxIconCategory.TOOLS, listOf("paint bucket", "flood", "pour")),
+        GxIcon("focal-lens", R.drawable.ic_gx_focal_lens, GxIconCategory.TOOLS, listOf("lens")),
         GxIcon("guide-drawing", R.drawable.ic_gx_guide_drawing, GxIconCategory.TOOLS, listOf("assist", "grid guide", "on rails")),
         GxIcon("guide-isometric", R.drawable.ic_gx_guide_isometric, GxIconCategory.TOOLS, listOf("axonometric", "30 degrees", "isometric")),
         GxIcon("guide-perspective", R.drawable.ic_gx_guide_perspective, GxIconCategory.TOOLS, listOf("vanishing point", "one point", "recede")),
         GxIcon("heal", R.drawable.ic_gx_heal, GxIconCategory.TOOLS, listOf("healing brush", "plaster", "repair")),
         GxIcon("heal-spot", R.drawable.ic_gx_heal_spot, GxIconCategory.TOOLS, listOf("blemish", "spot removal", "target")),
         GxIcon("liquify", R.drawable.ic_gx_liquify, GxIconCategory.TOOLS, listOf("warp", "push pixels", "swirl")),
+        GxIcon("loft-vase", R.drawable.ic_gx_loft_vase, GxIconCategory.TOOLS, listOf("loft")),
         GxIcon("marker", R.drawable.ic_gx_marker, GxIconCategory.TOOLS, listOf("felt tip", "chisel", "highlighter")),
         GxIcon("mixer-brush", R.drawable.ic_gx_mixer_brush, GxIconCategory.TOOLS, listOf("wet mix", "blend paint", "load")),
         GxIcon("oil-brush", R.drawable.ic_gx_oil_brush, GxIconCategory.TOOLS, listOf("flat brush", "bristle", "impasto")),
@@ -873,6 +883,7 @@ object GraffuxIcons {
         GxIcon("stamp-pattern", R.drawable.ic_gx_stamp_pattern, GxIconCategory.TOOLS, listOf("pattern stamp", "tile", "repeat")),
         GxIcon("streamline", R.drawable.ic_gx_streamline, GxIconCategory.TOOLS, listOf("stabiliser", "smoothing", "steady")),
         GxIcon("stylus", R.drawable.ic_gx_stylus, GxIconCategory.TOOLS, listOf("pen hardware", "pencil", "digitiser")),
+        GxIcon("symmetry-mirror", R.drawable.ic_gx_symmetry_mirror, GxIconCategory.TOOLS, listOf("mirror")),
         GxIcon("tilt", R.drawable.ic_gx_tilt, GxIconCategory.TOOLS, listOf("angle", "shading", "lean")),
         GxIcon("watercolor", R.drawable.ic_gx_watercolor, GxIconCategory.TOOLS, listOf("wet", "wash", "bleed")),
         GxIcon("mask", R.drawable.ic_gx_mask, GxIconCategory.SELECTION, listOf("layer mask", "reveal", "conceal")),
@@ -1189,6 +1200,7 @@ object GraffuxIcons {
         GxIcon("cloud-sync", R.drawable.ic_gx_cloud_sync, GxIconCategory.UI, listOf("backup", "cloud save")),
         GxIcon("collaborators", R.drawable.ic_gx_collaborators, GxIconCategory.UI, listOf("shared users", "team")),
         GxIcon("comment", R.drawable.ic_gx_comment, GxIconCategory.UI, listOf("annotation", "leave a note")),
+        GxIcon("copy", R.drawable.ic_gx_copy, GxIconCategory.UI, listOf("copy", "duplicate", "clipboard")),
         GxIcon("copy-link", R.drawable.ic_gx_copy_link, GxIconCategory.UI, listOf("copy url", "share link")),
         GxIcon("download", R.drawable.ic_gx_download, GxIconCategory.UI, listOf("save to device", "export local")),
         GxIcon("error", R.drawable.ic_gx_error, GxIconCategory.UI, listOf("failure", "problem")),

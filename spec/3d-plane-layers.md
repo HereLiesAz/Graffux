@@ -384,7 +384,9 @@ same PR; `spec/3d-thickness.md:245`, `spec/3d-space.md:1455` and `spec/infinite-
 
 ### P4, P6 and P8a as built (app)
 
-- **Layers rail multi-select** (`LayersRail.kt`, `LayerRailPlan.kt`). A Select button under the Add button turns select
+- **Layers rail multi-select** (superseded: the rail's Select toggle, Range switch and Duplicate button are gone, and
+  the top bar's Copy duplicates the selected layers, or the active one; the view-model's `ToggleLayerSelect`,
+  `SelectLayerRange` and `ClearLayerSelection` remain). As first built: a Select button under the Add button turned select
   mode on; it carries the count badge (`N selected` for TalkBack) while more than one layer is selected, and a second
   press leaves the mode and calls `ClearLayerSelection`. In select mode a tap on a tile toggles it
   (`ToggleLayerSelect`), a group included (it does not expand), and the Range switch, when on, makes the next tap select

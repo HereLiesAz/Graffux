@@ -109,13 +109,13 @@ internal fun menuControlEntries(
                 uiState.activeTool == Tool.TEXT, CarouselAction.PickTool(Tool.TEXT),
             )
             RailControls.GUIDES -> row(id, labels.guides, GraffuxIcons.GridOverlay, uiState.guidePanelOpen)
-            RailControls.SYMMETRY -> row(id, labels.symmetry, GraffuxIcons.Rotate, uiState.symmetry.on)
+            RailControls.SYMMETRY -> row(id, labels.symmetry, GraffuxIcons.SymmetryMirror, uiState.symmetry.on)
             RailControls.RENDER -> row(id, labels.render, GraffuxIcons.FilterShadowDrop, uiState.sceneRender.enabled)
-            RailControls.FOCAL -> row(id, labels.focal, GraffuxIcons.ZoomFit, uiState.focalPanelOpen)
+            RailControls.FOCAL -> row(id, labels.focal, GraffuxIcons.FocalLens, uiState.focalPanelOpen)
             RailControls.GRADIENT -> row(id, labels.gradient, GraffuxIcons.Gradient, uiState.fillGradientAngle != null)
             RailControls.CURVE_COPY -> row(id, labels.curveCopy, GraffuxIcons.Layers, uiState.curveCopy != null)
             RailControls.DOF -> row(id, labels.dof, GraffuxIcons.FilterBlurLens, uiState.sceneDof.enabled)
-            RailControls.LOFT -> row(id, labels.loft, GraffuxIcons.ShapeSpiral, uiState.surfaceGuide != null)
+            RailControls.LOFT -> row(id, labels.loft, GraffuxIcons.LoftVase, uiState.surfaceGuide != null)
             else -> null
         }
     }

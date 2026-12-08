@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import com.hereliesaz.graffitixr.common.model.Tool
@@ -60,18 +61,28 @@ class LayerGrowthTest {
     @Test
     fun `a view past the frame grows on that side in whole steps`() {
         val target = LayerGrowth.coverage(frame, 1000, 2000, IntRect(-300, 0, 1000, 2000))
-        // -300 - 64 padding snaps to -512, then clamps at the two-frame cap (-500).
-        // The other sides keep the bitmap's edges
-        // (the padding past them snaps up to the cap or the next step).
-        assertEquals(-500, target?.left)
-        assertEquals(0.coerceAtMost(target!!.top), target.top)
-        assertEquals(true, target.right >= 1000 && target.bottom >= 2000)
+        // -300 - 64 padding snaps down to -512: no frame-sized cap stops it short.
+        assertEquals(-512, target?.left)
+        assertEquals(true, target!!.right >= 1000 && target.bottom >= 2000)
     }
 
     @Test
-    fun `growth stops at the cap of two frames centred on the frame`() {
-        val target = LayerGrowth.coverage(frame, 1000, 2000, IntRect(-50_000, -50_000, 50_000, 50_000))
-        assertEquals(IntRect(-500, -1000, 1500, 3000), target)
+    fun `growth is not capped at a multiple of the frame`() {
+        // Four frames out to the left: the old two-frame cap would have refused anything past -500.
+        val target = LayerGrowth.coverage(frame, 1000, 2000, IntRect(-4000, 0, 1000, 2000))
+        assertEquals(-4096, target?.left)
+    }
+
+    @Test
+    fun `a view too big for the device squeezes towards the stroke start instead of refusing`() {
+        val view = IntRect(-50_000, -50_000, 50_000, 50_000)
+        val start = IntOffset(3000, 3000)
+        val target = LayerGrowth.coverage(frame, 1000, 2000, view, start)!!
+        assertEquals(true, target.width <= 8192 && target.height <= 8192)
+        assertEquals(true, target.width.toLong() * target.height <= 24L * 1024 * 1024)
+        // The bitmap it already had is kept, and the stroke's start is covered.
+        assertEquals(true, target.left <= 0 && target.top <= 0 && target.right >= 1000 && target.bottom >= 2000)
+        assertEquals(true, start.x in target.left until target.right && start.y in target.top until target.bottom)
     }
 
     @Test

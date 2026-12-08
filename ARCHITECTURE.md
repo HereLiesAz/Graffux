@@ -212,7 +212,7 @@ codebase is deferred scope or a real gap in the install-report flow.
   than resizing the viewport, so canvas geometry is unchanged. The desktop build keeps its own
   `FloatingWindow` (`desktop/.../FloatingWindow.kt`).
 - **Primary toolbar and swipe card.** The editor splits its rail presentation into a fixed top
-  row (Colour, menu, 3D/Grid, Eraser, Brush, logo) and the existing handed side rails.
+  row (Colour, menu, Copy, Eraser, Brush, logo) and the existing handed side rails.
   Colour uses the same 22dp visual footprint as the other glyphs and keeps the 48dp touch target.
   Rail selection faces and layer tiles are 34dp; both pills are 52dp wide, with 48dp touch targets.
   The sheet's drop-down and its settings draw above the rails; the rotation gizmo, windows and

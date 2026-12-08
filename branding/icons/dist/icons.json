@@ -463,6 +463,17 @@
       "source": "phosphor/paint-bucket"
     },
     {
+      "key": "focal-lens",
+      "category": "tools",
+      "drawable": "ic_gx_focal_lens",
+      "keywords": [
+        "lens"
+      ],
+      "master": "masters/focal-lens.svg",
+      "ruled": false,
+      "source": "graffux"
+    },
+    {
       "key": "guide-drawing",
       "category": "tools",
       "drawable": "ic_gx_guide_drawing",
@@ -537,6 +548,17 @@
         "swirl"
       ],
       "master": "masters/liquify.svg",
+      "ruled": false,
+      "source": "graffux"
+    },
+    {
+      "key": "loft-vase",
+      "category": "tools",
+      "drawable": "ic_gx_loft_vase",
+      "keywords": [
+        "loft"
+      ],
+      "master": "masters/loft-vase.svg",
       "ruled": false,
       "source": "graffux"
     },
@@ -773,6 +795,17 @@
         "digitiser"
       ],
       "master": "masters/stylus.svg",
+      "ruled": false,
+      "source": "graffux"
+    },
+    {
+      "key": "symmetry-mirror",
+      "category": "tools",
+      "drawable": "ic_gx_symmetry_mirror",
+      "keywords": [
+        "mirror"
+      ],
+      "master": "masters/symmetry-mirror.svg",
       "ruled": false,
       "source": "graffux"
     },
@@ -4627,6 +4660,19 @@
       "master": "masters/comment.svg",
       "ruled": false,
       "source": "phosphor/chat-circle"
+    },
+    {
+      "key": "copy",
+      "category": "ui",
+      "drawable": "ic_gx_copy",
+      "keywords": [
+        "copy",
+        "duplicate",
+        "clipboard"
+      ],
+      "master": "masters/copy.svg",
+      "ruled": false,
+      "source": "graffux"
     },
     {
       "key": "copy-link",

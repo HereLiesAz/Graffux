@@ -102,14 +102,6 @@ internal class LayersRailCallbacks(
     val onAdd: () -> Unit,
     /** A layer dragged onto the trash at the bottom of the rail: delete it (undoable). */
     val onDelete: (String) -> Unit = {},
-    /** Selecting: a tapped layer joins the selection, or leaves it (`ToggleLayerSelect`). */
-    val onToggleSelect: (String) -> Unit = {},
-    /** Selecting with the range switch on: every layer from the first selected to this one (`SelectLayerRange`). */
-    val onSelectRange: (String, String) -> Unit = { _, _ -> },
-    /** Leaving select mode: back to the active layer alone (`ClearLayerSelection`). */
-    val onClearSelection: () -> Unit = {},
-    /** Duplicate the selected layers: one copy, or a group of copies below the bottom-most source. */
-    val onDuplicateSelected: () -> Unit = {},
 )
 
 /** Whether a drag released at [finger] (window px) lands on the trash at [trash] (window px). */
@@ -294,11 +286,8 @@ internal fun LayersRail(
     var dragDy by remember { mutableFloatStateOf(0f) }
     var dragDx by remember { mutableFloatStateOf(0f) }
     var overTrash by remember { mutableStateOf(false) }
-    // Select mode: a tap toggles a layer (or, with the range switch on, selects a run) instead of opening a menu.
-    var selecting by remember { mutableStateOf(false) }
-    var rangeArmed by remember { mutableStateOf(false) }
-    val latestSelected by rememberUpdatedState(selectedIds)
-    val lit = railSelectedClassifiers(secondary, selectedIds, selecting)
+    // Layers selected together elsewhere (a group's members, a range) stay lit; the top bar's Copy duplicates them.
+    val lit = railSelectedClassifiers(secondary, selectedIds, selecting = selectedIds.size > 1)
     val trashRect = remember { arrayOfNulls<Rect>(1) }
     val windowOrigins = remember { HashMap<String, Offset>() }
     val scroll = rememberScrollState()
@@ -365,36 +354,6 @@ internal fun LayersRail(
         RailButton(label = "Add Layer", testTag = "rail.layer.add", onClick = callbacks.onAdd) {
             RailGlyph(RailIcons.Plus)
         }
-        val selectLabel = if (selecting) {
-            stringResource(R.string.layers_selected_count, selectedIds.size)
-        } else {
-            stringResource(R.string.layers_select)
-        }
-        RailButton(
-            label = selectLabel,
-            light = RailLight(active = selecting),
-            badge = if (selecting && selectedIds.size > 1) selectedIds.size.toString() else null,
-            testTag = "rail.layer.select",
-            onClick = {
-                if (selecting) callbacks.onClearSelection()
-                selecting = !selecting
-                rangeArmed = false
-            },
-        ) { RailGlyph(GraffuxIcons.SelectAll, active = selecting) }
-        if (selecting) {
-            RailButton(
-                label = stringResource(R.string.layers_select_range),
-                light = RailLight(active = rangeArmed),
-                testTag = "rail.layer.selectRange",
-                onClick = { rangeArmed = !rangeArmed },
-            ) { RailGlyph(GraffuxIcons.SelectRect, active = rangeArmed) }
-            RailButton(
-                label = stringResource(R.string.layers_duplicate_selected),
-                enabled = selectedIds.isNotEmpty(),
-                testTag = "rail.layer.duplicateSelected",
-                onClick = callbacks.onDuplicateSelected,
-            ) { RailGlyph(GraffuxIcons.LayerDuplicate) }
-        }
         RailDivider()
         visibleLayerRows(layers, expansion).forEach { row -> key(row.layer.id) {
             val layer = row.layer
@@ -408,13 +367,6 @@ internal fun LayersRail(
             val latestParentId by rememberUpdatedState(layer.parentId)
             val tap: () -> Unit = {
                 when {
-                    selecting -> when (val pick = railSelectTap(layer.id, latestSelected.firstOrNull(), rangeArmed)) {
-                        is RailSelectTap.Range -> {
-                            callbacks.onSelectRange(pick.fromId, pick.toId)
-                            rangeArmed = false
-                        }
-                        is RailSelectTap.Toggle -> callbacks.onToggleSelect(pick.id)
-                    }
                     isGroup -> {
                         callbacks.onActivate(layer.id)
                         callbacks.onExpand(id, !expanded)

@@ -53,15 +53,6 @@ class LayerRailPlanTest {
     }
 
     @Test
-    fun `while selecting a tap toggles, and with the range switch armed it selects a run from the first selected`() {
-        assertEquals(RailSelectTap.Toggle("b"), railSelectTap("b", "a", rangeArmed = false))
-        assertEquals(RailSelectTap.Range("a", "c"), railSelectTap("c", "a", rangeArmed = true))
-        // No anchor, or the anchor itself: nothing to span, so the tap toggles.
-        assertEquals(RailSelectTap.Toggle("c"), railSelectTap("c", null, rangeArmed = true))
-        assertEquals(RailSelectTap.Toggle("a"), railSelectTap("a", "a", rangeArmed = true))
-    }
-
-    @Test
     fun `selected layers light as secondary only while selecting`() {
         val linked = setOf("layer.z")
         assertEquals(linked, railSelectedClassifiers(linked, setOf("a", "b"), selecting = false))

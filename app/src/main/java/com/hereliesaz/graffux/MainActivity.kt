@@ -1705,10 +1705,6 @@ private fun GraffuxApp(
                             onExpand = { id, open -> vm.onRailHostExpansionChanged(id, open) },
                             onRelocate = { order, parentId -> vm.onLayerRailRelocated(order, parentId) },
                             onAdd = { vm.onAddBlankLayer() },
-                            onToggleSelect = vm::onToggleLayerSelect,
-                            onSelectRange = vm::onSelectLayerRange,
-                            onClearSelection = vm::onClearLayerSelection,
-                            onDuplicateSelected = vm::onDuplicateSelected,
                             onDelete = { id ->
                                 val group = uiState.layers.find { it.id == id }?.isContainer == true
                                 if (group) vm.onDeleteGroup(id) else vm.onLayerRemoved(id)

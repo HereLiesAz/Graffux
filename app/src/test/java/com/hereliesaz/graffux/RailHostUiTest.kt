@@ -96,7 +96,6 @@ class RailHostUiTest {
     }
 
     private val floor = SurfaceProfile(listOf(0f, 800f, 0f, 600f, 800f, 0f))
-    private val flat = listOf(Layer("a", "A"))
     private val threeD = listOf(Layer("a", "A", positionZ = 40f))
     private val surfaceProject = listOf(Layer("g", "G", surface = floor, type = LayerType.GROUP), Layer("a", "A", parentId = "g"))
 
@@ -174,7 +173,7 @@ class RailHostUiTest {
         assertTrue(bounds(row("tool.fill")).top <= bounds(row("tool.text")).top)
         selectSet("group.VIEW")
         assertEquals("the axis on a 3D layer", 1, count(row("ctl.view.axis")))
-        assertEquals("the grid is a flat layer's", 0, count(row("ctl.view.grid")))
+        assertEquals("the grid on any layer", 1, count(row("ctl.view.grid")))
     }
 
     // ── a control moved to a rail ──
@@ -469,17 +468,16 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `the axis slot is drawn on a rail only on a 3D layer, the grid only on a flat one, wherever they are placed`() {
+    fun `the axis slot and the grid are drawn on a rail on any layer, wherever they are placed`() {
         h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
         show()
-        // A flat layer: the top bar has the axis slot, so the rail has the grid.
+        // A flat layer: the top bar holds Copy, so both are the rail's.
         assertTrue(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
-        assertFalse(onRail("rail.$AXIS_RAIL_ID", "r1"))
-        // A 3D layer: the rail has the axis slot, and the grid is the top bar's.
+        assertTrue(onRail("rail.$AXIS_RAIL_ID", "r1"))
+        // A 3D layer: the axis slot is still there, and the grid is the group's wire mesh.
         h.ui = h.ui.copy(layers = threeD)
         rule.waitForIdle()
         assertTrue(onRail("rail.$AXIS_RAIL_ID", "r1"))
-        assertFalse(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
         // Neither a row of the menu while a rail holds it: with both on rails the View page has no rows, so no set.
         openMenu()
         assertFalse("the View set is empty and left out", hasSet("group.VIEW"))
@@ -505,15 +503,15 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `on a flat project the 3D tools rail holds only Guides, and the axis slot joins it on a 3D layer`() {
+    fun `the axis slot heads the 3D tools rail on a flat project too, above the grid and Guides`() {
         h.layout = RailLayout.DEFAULT
         show()
         assertEquals(1, count("rail.${RailLayout.TOOLS_3D_ID}"))
-        assertTrue(onRail("rail.$GUIDES_RAIL_ID", RailLayout.TOOLS_3D_ID))
-        assertFalse(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
-        h.ui = h.ui.copy(layers = threeD)
-        rule.waitForIdle()
         assertTrue(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        assertTrue(onRail("rail.$GUIDES_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        val axisTop = rule.onNodeWithTag("rail.$AXIS_RAIL_ID").fetchSemanticsNode().boundsInRoot.top
+        val guidesTop = rule.onNodeWithTag("rail.$GUIDES_RAIL_ID").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the axis slot is the rail's first button", axisTop < guidesTop)
     }
 
     @Test
@@ -530,7 +528,8 @@ class RailHostUiTest {
         h.layout = RailLayout.DEFAULT
         h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a")
         show()
-        assertTrue(onRail("rail.view", RailLayout.TOOLS_3D_ID))
+        // The rail scrolls (the axis slot and the grid head it now), so the View pad is in it, not necessarily in view.
+        assertEquals(1, count("rail.view"))
         assertEquals("Fit is not also a menu row", 0, count(row("ctl.view.fit")))
         // Curve copy follows the View pad, so it is the one a short rail scrolls to.
         assertEquals(1, count("rail.$CURVE_COPY_RAIL_ID"))
@@ -538,15 +537,15 @@ class RailHostUiTest {
 
     @Test
     fun `a rail with nothing that applies draws nothing and is no obstacle`() {
-        h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.VIEW, "r1")
+        h.layout = LegacyRails.addRail().place(RailControls.VIEW, "r1")
         show()
         val registered = h.registry.snapshot().size
-        assertEquals("flat layer, view untouched: axis and Fit both off", 0, count("rail.r1"))
-        h.ui = h.ui.copy(layers = threeD)
+        assertEquals("flat layer, view untouched: Fit is off", 0, count("rail.r1"))
+        h.ui = h.ui.copy(viewportZoom = 2f)
         rule.waitForIdle()
         assertEquals(1, count("rail.r1"))
         assertEquals(registered + 1, h.registry.snapshot().size)
-        h.ui = h.ui.copy(layers = flat)
+        h.ui = h.ui.copy(viewportZoom = 1f)
         rule.waitForIdle()
         assertEquals(0, count("rail.r1"))
         assertEquals(registered, h.registry.snapshot().size)

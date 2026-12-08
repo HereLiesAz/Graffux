@@ -68,6 +68,7 @@ class ChromeUiTest {
         override fun onRedoClicked() { calls += "redo" }
         override fun setBrushSize(size: Float) { calls += "size" }
         override fun setBrushFeathering(feathering: Float) { calls += "feather" }
+        override fun onDuplicateSelected() { calls += "copy" }
     }
 
     private val layers = listOf(
@@ -207,7 +208,7 @@ class ChromeUiTest {
                 }
             }
         }
-        val order = listOf("rail.tool.color", "sheet.menu", "rail.view.axis",
+        val order = listOf("rail.tool.color", "sheet.menu", "rail.tool.copy",
             "rail.tool.eraser", "rail.tool.brush", "logo.menu")
         val centers = order.map { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.center }
         assertTrue(centers.zipWithNext().all { (left, right) -> left.x < right.x })
@@ -223,7 +224,8 @@ class ChromeUiTest {
         rule.onNodeWithTag("rail.tool.brush").performClick()
         rule.onNodeWithTag("rail.tool.eraser").performClick()
         rule.onNodeWithTag("rail.tool.color").performClick()
-        assertEquals(listOf("menu", "brushSheet", "tool:ERASER", "color"), calls)
+        rule.onNodeWithTag("rail.tool.copy").performClick()
+        assertEquals(listOf("menu", "brushSheet", "tool:ERASER", "color", "copy"), calls)
     }
 
     @Test

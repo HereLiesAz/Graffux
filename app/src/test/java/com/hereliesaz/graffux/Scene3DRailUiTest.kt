@@ -97,7 +97,7 @@ class Scene3DRailUiTest {
     }
 
     @Test
-    fun `the primary slot switches from 3D setup to the active surface grid`() {
+    fun `the primary slot is Copy on any layer: neither the axis slot nor the mesh toggle is the top bar's`() {
         val vm = realViewModel()
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         vm.setLayers(listOf(Layer("g", "G", type = LayerType.GROUP), Layer("a", "A", parentId = "g")))
@@ -109,7 +109,8 @@ class Scene3DRailUiTest {
                     section = ToolRailSection.PRIMARY)
             }
         }
-        rule.onNodeWithTag("rail.$AXIS_RAIL_ID").assertExists()
+        rule.onNodeWithTag("rail.$COPY_RAIL_ID").assertExists()
+        rule.onNodeWithTag("rail.$AXIS_RAIL_ID").assertDoesNotExist()
         rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").assertDoesNotExist()
         val floor = com.hereliesaz.graffitixr.common.scene.SurfaceProfile(listOf(0f, 800f, 0f, 600f, 800f, 0f))
         rule.runOnIdle {
@@ -117,12 +118,9 @@ class Scene3DRailUiTest {
             vm.onLayerActivated("a")
         }
         rule.waitForIdle()
+        rule.onNodeWithTag("rail.$COPY_RAIL_ID").assertExists()
         rule.onNodeWithTag("rail.$AXIS_RAIL_ID").assertDoesNotExist()
-        rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").assertExists()
-        val previous = vm.uiState.value.surfaceGridVisible
-        rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").performClick()
-        rule.waitForIdle()
-        assertEquals(!previous, vm.uiState.value.surfaceGridVisible)
+        rule.onNodeWithTag("rail.$SURFACE_MESH_RAIL_ID").assertDoesNotExist()
     }
 
     @Test

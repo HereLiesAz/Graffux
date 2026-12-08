@@ -621,6 +621,15 @@
     ],
     "source": "phosphor/circle-half-tilt"
   },
+  "copy": {
+    "category": "ui",
+    "keywords": [
+      "copy",
+      "duplicate",
+      "clipboard"
+    ],
+    "source": "graffux"
+  },
   "copy-link": {
     "category": "ui",
     "keywords": [
@@ -1127,6 +1136,13 @@
       "flip top bottom"
     ],
     "source": "phosphor/flip-vertical"
+  },
+  "focal-lens": {
+    "category": "tools",
+    "keywords": [
+      "lens"
+    ],
+    "source": "graffux"
   },
   "font-family": {
     "category": "type",
@@ -1852,6 +1868,13 @@
       "warp",
       "push pixels",
       "swirl"
+    ],
+    "source": "graffux"
+  },
+  "loft-vase": {
+    "category": "tools",
+    "keywords": [
+      "loft"
     ],
     "source": "graffux"
   },
@@ -2929,6 +2952,13 @@
       "confirmed"
     ],
     "source": "phosphor/check-circle"
+  },
+  "symmetry-mirror": {
+    "category": "tools",
+    "keywords": [
+      "mirror"
+    ],
+    "source": "graffux"
   },
   "temperature": {
     "category": "color",

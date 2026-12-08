@@ -117,6 +117,8 @@ internal interface ToolRailActions {
     fun onToggleFillGradient() = Unit
     /** The Curve copy control: opens a copy session on the active layer, or ends the open one. */
     fun onToggleCurveCopy() = Unit
+    /** The top bar's Copy: duplicates the selected layers, or the active one. */
+    fun onDuplicateSelected() = Unit
 }
 
 /** [ToolRailActions] on the real view-model. */
@@ -146,6 +148,7 @@ internal fun EditorViewModel.toolRailActions(): ToolRailActions = object : ToolR
     override fun onToggleFocalPanel() = this@toolRailActions.onToggleFocalPanel()
     override fun onToggleFillGradient() = this@toolRailActions.onToggleFillGradient()
     override fun onToggleCurveCopy() = this@toolRailActions.onToggleCurveCopy()
+    override fun onDuplicateSelected() = this@toolRailActions.onDuplicateSelected()
 }
 
 /** What the tool rail asks of the screen around it. */
@@ -189,7 +192,7 @@ internal enum class ToolRailSection {
 
 /**
  * The editor's tool controls: PRIMARY_START is Colour and the menu button at the top-left; PRIMARY
- * is 3D/Grid, Eraser and Brush beside the top-right logo. SIDE is the handed vertical rail: the
+ * is Copy, Eraser and Brush beside the top-right logo. SIDE is the handed vertical rail: the
  * brush-size chip alone. Every other control the rail used to hold is a row of the menu ([MenuControls]) unless a
  * designer rail holds it.
  * COMBINED retains the original standalone preview layout and its pack-wheel callbacks.
@@ -380,7 +383,7 @@ internal fun ToolRail(
                 light = RailLight(active = uiState.focalPanelOpen),
                 testTag = "rail.$FOCAL_RAIL_ID",
                 onClick = { vm.onToggleFocalPanel() },
-            ) { RailGlyph(GraffuxIcons.ZoomFit, active = uiState.focalPanelOpen) }
+            ) { RailGlyph(GraffuxIcons.FocalLens, active = uiState.focalPanelOpen) }
             RailControls.GRADIENT -> RailButton(
                 label = stringResource(R.string.rail_gradient),
                 light = RailLight(active = uiState.fillGradientAngle != null),
@@ -398,7 +401,7 @@ internal fun ToolRail(
                 light = RailLight(active = uiState.surfaceGuide != null),
                 testTag = "rail.$LOFT_RAIL_ID",
                 onClick = { vm.onToggleSurfaceGuide() },
-            ) { RailGlyph(GraffuxIcons.ShapeSpiral, active = uiState.surfaceGuide != null) }
+            ) { RailGlyph(GraffuxIcons.LoftVase, active = uiState.surfaceGuide != null) }
             RailControls.SYMMETRY -> {
                 val on = uiState.symmetry.on
                 val mode = stringResource(symmetryModeName(uiState.symmetry.mode))
@@ -407,7 +410,7 @@ internal fun ToolRail(
                     light = RailLight(active = on),
                     testTag = "rail.$SYMMETRY_RAIL_ID",
                     onClick = { vm.onCycleSymmetry() },
-                ) { RailGlyph(GraffuxIcons.Rotate, active = on) }
+                ) { RailGlyph(GraffuxIcons.SymmetryMirror, active = on) }
             }
             RailControls.VIEW -> if (controlContext.hasThreeDGroup) {
                 // A 3D-group project: the double-tap reset and the two-finger orbit have button twins, always
@@ -447,7 +450,11 @@ internal fun ToolRail(
             modifier = modifier.testTag("rail.primary"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (active3D) grid() else axis()
+            RailButton(
+                label = stringResource(R.string.rail_copy),
+                testTag = "rail.$COPY_RAIL_ID",
+                onClick = { vm.onDuplicateSelected() },
+            ) { RailGlyph(GraffuxIcons.Copy) }
             tool(Tool.ERASER, "Eraser") { RailGlyph(TOOL_CATALOG.getValue(Tool.ERASER).icon, active = it) }
             tool(Tool.BRUSH, "Brush") { RailGlyph(TOOL_CATALOG.getValue(Tool.BRUSH).icon, active = it) }
         }
@@ -565,6 +572,9 @@ internal const val GRADIENT_RAIL_ID = "tool.gradient"
 
 /** The Curve copy button's rail id: `rail.tool.curvecopy`. */
 internal const val CURVE_COPY_RAIL_ID = "tool.curvecopy"
+
+/** The top bar Copy button's rail id: `rail.tool.copy`. */
+internal const val COPY_RAIL_ID = "tool.copy"
 
 /** The string naming a symmetry mode, for the button's description and the menu row. */
 @androidx.annotation.StringRes
