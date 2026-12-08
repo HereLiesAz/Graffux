@@ -3,6 +3,7 @@ package com.hereliesaz.graffitixr.feature.editor
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import com.hereliesaz.graffitixr.common.model.LayerFrame
@@ -14,14 +15,17 @@ import kotlin.math.floor
 /** Pixels a layer grows by at a time, so a pan of a few pixels doesn't reallocate it. */
 internal const val LAYER_GROWTH_STEP = 256
 
-/** How many frame widths (and heights) a layer may span: centred on its frame. */
-internal const val LAYER_GROWTH_MAX_FRAMES = 2
-
 /** Room kept past the visible edge, for the dabs of a stroke that starts there. */
 private const val LAYER_GROWTH_PAD = 64
 
-/** The largest grown bitmap, in pixels (ARGB_8888: 4 bytes each). */
+/** The largest grown bitmap, in pixels (ARGB_8888: 4 bytes each). A device limit, not a canvas size. */
 private const val LAYER_GROWTH_MAX_PIXELS = 24L * 1024 * 1024
+
+/** The longest side a grown bitmap may have: what a GPU texture is safely allowed. */
+private const val LAYER_GROWTH_MAX_SIDE = 8192
+
+/** The smallest window a squeezed growth still opens around the stroke's start, per side. */
+private const val LAYER_GROWTH_MIN_WINDOW = 1024
 
 /**
  * Growing a raster layer past its frame (see LayerFrame). Frame coordinates throughout: frame
@@ -60,35 +64,78 @@ internal object LayerGrowth {
         )
     }
 
+    /** [screen] (canvas pixels) in [frame] pixels: the same walk back through the camera and the layer's transform. */
+    @Suppress("LongParameterList")
+    fun frameAnchor(
+        screen: Offset,
+        frame: LayerFrame,
+        canvasSize: IntSize,
+        layerScale: Float,
+        layerOffset: Offset,
+        layerRotationZ: Float,
+        viewportOffset: Offset,
+        viewportZoom: Float,
+        viewportRotation: Float,
+    ): IntOffset {
+        val world = CanvasHitTest.screenToWorld(screen, viewportOffset, viewportZoom, viewportRotation)
+        val p = ImageProcessor.mapScreenToBitmap(
+            listOf(world), canvasSize.width, canvasSize.height, LayerFrame(frame.width, frame.height),
+            layerScale, layerOffset, layerRotationZ,
+        ).first()
+        return IntOffset(floor(p.x).toInt(), floor(p.y).toInt())
+    }
+
     /**
      * Where a [bitmapWidth] x [bitmapHeight] bitmap in [frame] should sit to also cover [visible]
-     * (frame pixels): its current rectangle, grown on any side in [LAYER_GROWTH_STEP] steps, never
-     * beyond [LAYER_GROWTH_MAX_FRAMES] frames centred on the frame. Null when it already covers what
-     * it may, or the result would be too large.
+     * (frame pixels): its current rectangle, grown on any side in [LAYER_GROWTH_STEP] steps. There is
+     * no canvas to stay inside: the only limit is the device's ([LAYER_GROWTH_MAX_SIDE],
+     * [LAYER_GROWTH_MAX_PIXELS]). When the visible area is too large for it (zoomed far out), the
+     * window squeezes towards [anchor] (the stroke's start, in frame pixels; the view's centre when
+     * null) until it fits, so painting still lands where the stroke starts instead of nowhere.
+     * Null when it already covers what it can, or nothing more fits.
      */
-    fun coverage(frame: LayerFrame, bitmapWidth: Int, bitmapHeight: Int, visible: IntRect): IntRect? {
+    fun coverage(
+        frame: LayerFrame,
+        bitmapWidth: Int,
+        bitmapHeight: Int,
+        visible: IntRect,
+        anchor: IntOffset? = null,
+    ): IntRect? {
         val current = IntRect(frame.originX, frame.originY, frame.originX + bitmapWidth, frame.originY + bitmapHeight)
-        val wanted = IntRect(
+        if (!fits(current)) return null
+        val padded = IntRect(
             visible.left - LAYER_GROWTH_PAD, visible.top - LAYER_GROWTH_PAD,
             visible.right + LAYER_GROWTH_PAD, visible.bottom + LAYER_GROWTH_PAD,
         )
-        val spanX = frame.width * (LAYER_GROWTH_MAX_FRAMES - 1) / 2
-        val spanY = frame.height * (LAYER_GROWTH_MAX_FRAMES - 1) / 2
-        val cap = IntRect(-spanX, -spanY, frame.width + spanX, frame.height + spanY)
-        val clipped = wanted.intersect(cap)
-        // Skip growth when the padded view fits, or no area is available inside the cap.
-        if (wanted.intersect(current) == wanted ||
-            clipped.width <= 0 || clipped.height <= 0
-        ) return null
-        val target = IntRect(
-            minOf(current.left, snapDown(clipped.left).coerceAtLeast(cap.left)),
-            minOf(current.top, snapDown(clipped.top).coerceAtLeast(cap.top)),
-            maxOf(current.right, snapUp(clipped.right).coerceAtMost(cap.right)),
-            maxOf(current.bottom, snapUp(clipped.bottom).coerceAtMost(cap.bottom)),
-        )
-        val pixels = target.width.toLong() * target.height
-        return target.takeIf { it != current && pixels <= LAYER_GROWTH_MAX_PIXELS }
+        if (covers(current, padded) || padded.width <= 0 || padded.height <= 0) return null
+        val at = (anchor ?: IntOffset(padded.center.x, padded.center.y)).let {
+            IntOffset(it.x.coerceIn(padded.left, padded.right), it.y.coerceIn(padded.top, padded.bottom))
+        }
+        var wanted = padded
+        while (true) {
+            val target = union(current, snapOut(wanted))
+            if (fits(target)) return target.takeIf { it != current }
+            // Halve the window about the anchor; once it is as small as it gets, nothing more fits.
+            if (wanted.width <= LAYER_GROWTH_MIN_WINDOW && wanted.height <= LAYER_GROWTH_MIN_WINDOW) return null
+            wanted = IntRect(
+                at.x - (at.x - wanted.left) / 2, at.y - (at.y - wanted.top) / 2,
+                at.x + (wanted.right - at.x) / 2, at.y + (wanted.bottom - at.y) / 2,
+            )
+        }
     }
+
+    private fun fits(r: IntRect): Boolean =
+        r.width in 1..LAYER_GROWTH_MAX_SIDE && r.height in 1..LAYER_GROWTH_MAX_SIDE &&
+            r.width.toLong() * r.height <= LAYER_GROWTH_MAX_PIXELS
+
+    private fun covers(outer: IntRect, inner: IntRect): Boolean =
+        outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom
+
+    private fun union(a: IntRect, b: IntRect): IntRect =
+        IntRect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+
+    private fun snapOut(r: IntRect): IntRect =
+        IntRect(snapDown(r.left), snapDown(r.top), snapUp(r.right), snapUp(r.bottom))
 
     /**
      * Preallocate a blank layer's stroke padding before its first touch. The same growth caps

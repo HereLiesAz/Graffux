@@ -8276,13 +8276,14 @@ class EditorViewModel @Inject constructor(
      *
      * Not for layers carrying Impasto / wet material state (their per-pixel arrays stay at the
      * bitmap's size) or under wrap-around (which tiles the bitmap itself). Growth is padded to
-     * [LAYER_GROWTH_STEP] pixels and capped at [LAYER_GROWTH_MAX_FRAMES] frame sizes per axis.
+     * [LAYER_GROWTH_STEP] pixels. There is no canvas to stay inside: only the device's limits cap it, and
+     * past them the growth squeezes towards [anchor] (the stroke's start) rather than refusing.
      */
     @Suppress("ReturnCount") // Atomic growth aborts before publishing either bitmap if any allocation fails.
-    private fun growLayerToView(layerId: String, canvasSize: IntSize, state: EditorUiState) {
+    private fun growLayerToView(layerId: String, canvasSize: IntSize, state: EditorUiState, anchor: Offset? = null) {
         val layer = state.layers.find { it.id == layerId }
         val bitmap = layer?.bitmap
-        val target = if (layer != null && bitmap != null) layerGrowthTarget(layer, bitmap, canvasSize, state) else null
+        val target = if (layer != null && bitmap != null) layerGrowthTarget(layer, bitmap, canvasSize, state, anchor) else null
         if (layer == null || bitmap == null || target == null) return
         val frame = layer.frame(bitmap.width, bitmap.height)
         val base = layerStore.base(layerId)
@@ -8328,6 +8329,7 @@ class EditorViewModel @Inject constructor(
         bitmap: Bitmap,
         canvasSize: IntSize,
         state: EditorUiState,
+        anchor: Offset? = null,
     ): androidx.compose.ui.unit.IntRect? {
         val blocked = !layer.supportsAlphaLock || state.wrapAroundMode || layer.heightMap != null ||
             layerStore.hasWetnessState(layer.id) || layerStore.hasImpastoMaterialState(layer.id) ||
@@ -8341,6 +8343,12 @@ class EditorViewModel @Inject constructor(
                 frame, canvasSize, layer.scale, layer.offset, layer.rotationZ,
                 state.viewportOffset, state.viewportZoom, state.viewportRotation,
             ),
+            anchor?.let {
+                LayerGrowth.frameAnchor(
+                    it, frame, canvasSize, layer.scale, layer.offset, layer.rotationZ,
+                    state.viewportOffset, state.viewportZoom, state.viewportRotation,
+                )
+            },
         )
     }
 
@@ -9050,7 +9058,7 @@ class EditorViewModel @Inject constructor(
         ensurePaintableBitmap(layerId) ?: return strokeLog("start: no paintable bitmap")
         // The layer reaches as far as the screen does: grown (once, before anything binds or copies
         // its bitmap) to cover everything visible, so a stroke can run off the artboard.
-        growLayerToView(layerId, canvasSize, _uiState.value)
+        growLayerToView(layerId, canvasSize, _uiState.value, startPoint)
         val originalBitmap = _uiState.value.layers.find { it.id == layerId }?.bitmap
             ?: return strokeLog("start: no paintable bitmap")
         val layer = _uiState.value.layers.find { it.id == layerId } ?: return

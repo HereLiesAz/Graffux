@@ -91,13 +91,14 @@ class MenuSectionsTest {
     }
 
     @Test
-    fun `the axis is a View row only on a 3D layer and the grid only on a flat one`() {
+    fun `the axis and the grid are View rows on any layer, the axis reading 3D until the layer is 3D`() {
         val flatView = controls(flat)[CarouselCategory.VIEW].orEmpty().map { it.key }
         assertTrue("ctl.view.grid" in flatView)
-        assertFalse("ctl.view.axis" in flatView)
+        assertTrue("ctl.view.axis" in flatView)
+        assertEquals("Make 3D", controls(flat)[CarouselCategory.VIEW].orEmpty().first { it.key == "ctl.view.axis" }.label)
         val threeView = controls(threeD)[CarouselCategory.VIEW].orEmpty().map { it.key }
         assertTrue("ctl.view.axis" in threeView)
-        assertFalse("ctl.view.grid" in threeView)
+        assertTrue("ctl.view.grid" in threeView)
         assertTrue(controls(threeD)[CarouselCategory.VIEW].orEmpty().first { it.key == "ctl.view.axis" }.label.startsWith("Axis"))
     }
 

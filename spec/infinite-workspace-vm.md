@@ -67,6 +67,15 @@ value to migrate and a project that turned it on starts the next session with it
 `cameraFacingStrokes` flag, default true, so users who never toggle see no change in how strokes land. The mesh helpers `SurfaceLook.fill` and `SurfaceMath.fillGroupIds/passFillGroups/
 fillTriangles/fillKey` are deleted.
 
+## Raster layer growth (`LayerGrowth`)
+
+A paint layer's bitmap is storage, not a canvas. It grows (`growLayerToView`, at stroke start) to cover everything
+visible plus padding, in 256 px steps, on any side. Nothing about the layer's frame limits it: the old cap of two
+frames per axis is gone. Only the device's limits are (8192 px a side, 24 MP). When the view is too large for them
+(zoomed far out), the window squeezes towards the stroke's start rather than refusing, so paint lands where the stroke
+begins. Still bounded by that rectangle, and still blocked on layers carrying wet or impasto state, a height map,
+alpha-lock-less layers or wrap-around: a sparse tile store is the real fix (see the engine contract).
+
 ## Not yet done
 
 - Shims removed by the APP follow-up: `vm.setDocumentSize`, `EditorIntent.SetDocumentSize`,

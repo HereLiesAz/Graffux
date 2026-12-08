@@ -61,10 +61,10 @@ object RailControls {
     /** The Retouch group: opens the sheet on the Effects page. */
     const val RETOUCH = "grp.effects"
 
-    /** The axis / 3D slot; shown only while the top bar is not showing it (a 3D layer is active). */
+    /** The axis / 3D slot: on a flat layer it reads "3D" and makes the layer 3D; on a 3D one it steps the axis. */
     const val AXIS = "view.axis"
 
-    /** The "#" grid / wire-mesh toggle; shown only while the top bar is not showing it (no 3D layer active). */
+    /** The "#" grid toggle: the canvas's reference grid, or the 3D group's wire mesh (with its draw-depth drag). */
     const val GRID = "view.grid"
 
     /** Fit the canvas (a moved 2D view) or the View pad (a project with a 3D group). */
@@ -119,7 +119,7 @@ data class Rail(
  * returns a new, [normalized] layout.
  *
  * [DEFAULT] is two rails on the hand-away side at the top: [TOOLS_ID] holding the brush size, and under it
- * [TOOLS_3D_ID], the 3D tools (the axis slot, Guides, Symmetry, Loft, Render, Depth of field, Focal length and Fit /
+ * [TOOLS_3D_ID], the 3D tools (the axis slot at its head, the grid, Guides, Symmetry, Loft, Render, Depth of field, Focal length and Fit /
  * View). A layout the user has stored is never rewritten to match, so it keeps exactly the rails it was saved with;
  * every other tool is in the menu.
  */
@@ -232,7 +232,7 @@ data class RailLayout(val rails: List<Rail>) {
          */
         val TOOLS_3D_CONTROLS: List<String> =
             listOf(
-                RailControls.AXIS, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
+                RailControls.AXIS, RailControls.GRID, RailControls.GUIDES, RailControls.SYMMETRY, RailControls.LOFT,
                 RailControls.RENDER, RailControls.DOF, RailControls.FOCAL, RailControls.VIEW,
                 RailControls.CURVE_COPY,
             )

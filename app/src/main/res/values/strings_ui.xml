@@ -72,8 +72,4 @@
     <string name="tool_transform">Transform</string>
     <string name="tool_transform_hint">Rotate and scale the selected layers in 3D with the corner triangle</string>
     <!-- The layers rail's multi-select (spec/3d-plane-layers.md, section 3). -->
-    <string name="layers_select">Select layers</string>
-    <string name="layers_selected_count">%1$d selected</string>
-    <string name="layers_select_range">Select a range</string>
-    <string name="layers_duplicate_selected">Duplicate selected layers</string>
 </resources>

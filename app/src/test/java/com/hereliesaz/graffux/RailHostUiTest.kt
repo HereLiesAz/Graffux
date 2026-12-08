@@ -174,7 +174,7 @@ class RailHostUiTest {
         assertTrue(bounds(row("tool.fill")).top <= bounds(row("tool.text")).top)
         selectSet("group.VIEW")
         assertEquals("the axis on a 3D layer", 1, count(row("ctl.view.axis")))
-        assertEquals("the grid is a flat layer's", 0, count(row("ctl.view.grid")))
+        assertEquals("the grid on any layer", 1, count(row("ctl.view.grid")))
     }
 
     // ── a control moved to a rail ──
@@ -469,17 +469,16 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `the axis slot is drawn on a rail only on a 3D layer, the grid only on a flat one, wherever they are placed`() {
+    fun `the axis slot and the grid are drawn on a rail on any layer, wherever they are placed`() {
         h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.GRID, "r1")
         show()
-        // A flat layer: the top bar has the axis slot, so the rail has the grid.
+        // A flat layer: the top bar holds Copy, so both are the rail's.
         assertTrue(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
-        assertFalse(onRail("rail.$AXIS_RAIL_ID", "r1"))
-        // A 3D layer: the rail has the axis slot, and the grid is the top bar's.
+        assertTrue(onRail("rail.$AXIS_RAIL_ID", "r1"))
+        // A 3D layer: the axis slot is still there, and the grid is the group's wire mesh.
         h.ui = h.ui.copy(layers = threeD)
         rule.waitForIdle()
         assertTrue(onRail("rail.$AXIS_RAIL_ID", "r1"))
-        assertFalse(onRail("rail.$CANVAS_GRID_RAIL_ID", "r1"))
         // Neither a row of the menu while a rail holds it: with both on rails the View page has no rows, so no set.
         openMenu()
         assertFalse("the View set is empty and left out", hasSet("group.VIEW"))
@@ -505,15 +504,15 @@ class RailHostUiTest {
     }
 
     @Test
-    fun `on a flat project the 3D tools rail holds only Guides, and the axis slot joins it on a 3D layer`() {
+    fun `the axis slot heads the 3D tools rail on a flat project too, above the grid and Guides`() {
         h.layout = RailLayout.DEFAULT
         show()
         assertEquals(1, count("rail.${RailLayout.TOOLS_3D_ID}"))
-        assertTrue(onRail("rail.$GUIDES_RAIL_ID", RailLayout.TOOLS_3D_ID))
-        assertFalse(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
-        h.ui = h.ui.copy(layers = threeD)
-        rule.waitForIdle()
         assertTrue(onRail("rail.$AXIS_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        assertTrue(onRail("rail.$GUIDES_RAIL_ID", RailLayout.TOOLS_3D_ID))
+        val axisTop = rule.onNodeWithTag("rail.$AXIS_RAIL_ID").fetchSemanticsNode().boundsInRoot.top
+        val guidesTop = rule.onNodeWithTag("rail.$GUIDES_RAIL_ID").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the axis slot is the rail's first button", axisTop < guidesTop)
     }
 
     @Test

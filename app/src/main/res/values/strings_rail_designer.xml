@@ -44,8 +44,8 @@
     <string name="rail_designer_control_axis">3D and axis</string>
     <string name="rail_designer_control_grid">Grid</string>
     <string name="rail_designer_control_view">Fit and View</string>
-    <string name="rail_designer_note_axis">Shows with a 3D layer. Flat layers: the top bar.</string>
-    <string name="rail_designer_note_grid">Shows with a flat layer. 3D layers: the top bar.</string>
+    <string name="rail_designer_note_axis">Reads "3D" on a flat layer; on a 3D layer it steps the axis.</string>
+    <string name="rail_designer_note_grid">The canvas grid; with a 3D group, its wire mesh.</string>
     <string name="rail_designer_note_view">Shows once the view moves, and always with a 3D group.</string>
     <string name="rail_designer_note_brush_size">Drag for size and hardness. Hold for the brush menu.</string>
     <string name="rail_designer_control_guides">Drawing guides</string>
@@ -79,4 +79,5 @@
     <string name="rail_designer_control_curve_copy">Curve copy</string>
     <string name="rail_designer_note_curve_copy">Copy the curves just drawn on one plane and paste them onto another. Needs a 3D group.</string>
     <string name="rail_curve_copy">Curve copy</string>
+    <string name="rail_copy">Copy</string>
 </resources>

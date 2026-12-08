@@ -124,17 +124,16 @@ class RailHostPlacementTest {
     @Test
     fun `the conditional controls follow the layer and the view, wherever they are placed`() {
         val flat = RailControlContext(active3D = false, hasThreeDGroup = false, viewMoved = false)
+        // The top bar holds Copy now, so the axis slot and the grid are always the layout's to draw.
         assertTrue(flat.shows(RailControls.GRID))
-        assertTrue(!flat.shows(RailControls.AXIS))
+        assertTrue(flat.shows(RailControls.AXIS))
         assertTrue(!flat.shows(RailControls.VIEW))
         val moved = flat.copy(viewMoved = true)
         assertTrue(moved.shows(RailControls.VIEW))
         val threeD = RailControlContext(active3D = true, hasThreeDGroup = true, viewMoved = false)
         assertTrue(threeD.shows(RailControls.AXIS))
-        assertTrue(!threeD.shows(RailControls.GRID))
+        assertTrue(threeD.shows(RailControls.GRID))
         assertTrue("the View pad is there in a 3D project even unmoved", threeD.shows(RailControls.VIEW))
-        // The combined preview shows both toggles.
-        assertTrue(flat.shows(RailControls.AXIS, combined = true) && threeD.shows(RailControls.GRID, combined = true))
         for (id in listOf(RailControls.BRUSH_SIZE, RailControls.FILL, RailControls.TEXT, RailControls.VECTOR,
             RailControls.SELECTION, RailControls.TRANSFORM, RailControls.RETOUCH)) {
             assertTrue(id, flat.shows(id) && threeD.shows(id))
@@ -144,7 +143,7 @@ class RailHostPlacementTest {
     @Test
     fun `visible controls keep the rail's order and drop what does not apply`() {
         val ids = listOf(RailControls.GRID, RailControls.AXIS, RailControls.VIEW, RailControls.FILL)
-        assertEquals(listOf(RailControls.GRID, RailControls.FILL), visibleRailControls(ids, EditorUiState()))
+        assertEquals(listOf(RailControls.GRID, RailControls.AXIS, RailControls.FILL), visibleRailControls(ids, EditorUiState()))
         assertEquals(
             listOf(RailControls.GRID, RailControls.AXIS, RailControls.FILL),
             visibleRailControls(ids, EditorUiState(), combined = true).filter { it != RailControls.VIEW },

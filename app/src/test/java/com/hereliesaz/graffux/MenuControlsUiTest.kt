@@ -144,11 +144,11 @@ class MenuControlsUiTest {
     }
 
     @Test
-    fun `on a flat layer the grid row toggles the canvas grid, and the axis and the mesh are not offered`() {
+    fun `on a flat layer the grid row toggles the canvas grid, the axis row reads 3D, and the mesh is not offered`() {
         show()
         viewPage()
         assertTrue(exists("ctl.view.grid"))
-        assertTrue("no axis on a flat layer", !exists("ctl.view.axis"))
+        assertTrue("the axis row offers 3D on a flat layer", exists("ctl.view.axis"))
         row("ctl.view.grid").performClick()
         assertEquals(listOf("canvasGrid"), calls)
         row("ctl.view.grid").performTouchInput { longClick() }
@@ -157,12 +157,12 @@ class MenuControlsUiTest {
     }
 
     @Test
-    fun `on a 3D layer the axis row is offered, runs the axis slot, and the grid is not`() {
+    fun `on a 3D layer the axis row runs the axis slot, and the grid is still offered`() {
         state = state.copy(layers = listOf(Layer("a", "A", positionZ = 40f)))
         show()
         viewPage()
         assertTrue(exists("ctl.view.axis"))
-        assertTrue(!exists("ctl.view.grid"))
+        assertTrue(exists("ctl.view.grid"))
         row("ctl.view.axis").performClick()
         assertEquals(listOf("axis"), calls)
     }

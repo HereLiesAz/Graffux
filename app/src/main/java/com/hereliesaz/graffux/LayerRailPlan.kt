@@ -41,29 +41,9 @@ internal fun layerRailRows(layers: List<Layer>): List<LayerRailRow> {
     return rows
 }
 
-/** What a tap on a layer tile does while the rail is selecting (spec/3d-plane-layers.md, section 3). */
-internal sealed interface RailSelectTap {
-    /** Adds the layer to the selection, or takes it out. */
-    data class Toggle(val id: String) : RailSelectTap
-
-    /** Selects every layer from [fromId], the first selected, to [toId], inclusive. */
-    data class Range(val fromId: String, val toId: String) : RailSelectTap
-}
-
 /**
- * A tap on [tappedId] while selecting: a range from [firstSelectedId] when the rail's range switch is [rangeArmed] and
- * there is an anchor other than the tapped layer, else a toggle.
- */
-internal fun railSelectTap(tappedId: String, firstSelectedId: String?, rangeArmed: Boolean): RailSelectTap =
-    if (rangeArmed && firstSelectedId != null && firstSelectedId != tappedId) {
-        RailSelectTap.Range(firstSelectedId, tappedId)
-    } else {
-        RailSelectTap.Toggle(tappedId)
-    }
-
-/**
- * The rail ids lit as selected: while selecting, every selected layer ([layerRailId]d); otherwise only what [secondary]
- * already lights (linked peers). The active layer keeps its own ring.
+ * The rail ids lit as selected: while [selecting] (layers selected together), every selected layer ([layerRailId]d);
+ * otherwise only what [secondary] already lights (linked peers). The active layer keeps its own ring.
  */
 internal fun railSelectedClassifiers(
     secondary: Set<String>,
