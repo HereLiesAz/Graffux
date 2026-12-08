@@ -529,7 +529,8 @@ class RailHostUiTest {
         h.layout = RailLayout.DEFAULT
         h.ui = h.ui.copy(layers = surfaceProject, activeLayerId = "a")
         show()
-        assertTrue(onRail("rail.view", RailLayout.TOOLS_3D_ID))
+        // The rail scrolls (the axis slot and the grid head it now), so the View pad is in it, not necessarily in view.
+        assertEquals(1, count("rail.view"))
         assertEquals("Fit is not also a menu row", 0, count(row("ctl.view.fit")))
         // Curve copy follows the View pad, so it is the one a short rail scrolls to.
         assertEquals(1, count("rail.$CURVE_COPY_RAIL_ID"))
@@ -537,15 +538,15 @@ class RailHostUiTest {
 
     @Test
     fun `a rail with nothing that applies draws nothing and is no obstacle`() {
-        h.layout = LegacyRails.addRail().place(RailControls.AXIS, "r1").place(RailControls.VIEW, "r1")
+        h.layout = LegacyRails.addRail().place(RailControls.VIEW, "r1")
         show()
         val registered = h.registry.snapshot().size
-        assertEquals("flat layer, view untouched: axis and Fit both off", 0, count("rail.r1"))
-        h.ui = h.ui.copy(layers = threeD)
+        assertEquals("flat layer, view untouched: Fit is off", 0, count("rail.r1"))
+        h.ui = h.ui.copy(viewportZoom = 2f)
         rule.waitForIdle()
         assertEquals(1, count("rail.r1"))
         assertEquals(registered + 1, h.registry.snapshot().size)
-        h.ui = h.ui.copy(layers = flat)
+        h.ui = h.ui.copy(viewportZoom = 1f)
         rule.waitForIdle()
         assertEquals(0, count("rail.r1"))
         assertEquals(registered, h.registry.snapshot().size)
