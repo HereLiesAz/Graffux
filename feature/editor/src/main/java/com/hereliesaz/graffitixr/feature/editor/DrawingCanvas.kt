@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength")
+@file:Suppress("MaxLineLength", "LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 
 package com.hereliesaz.graffitixr.feature.editor
 
