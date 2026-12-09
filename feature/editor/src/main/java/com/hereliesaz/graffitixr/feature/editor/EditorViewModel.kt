@@ -8301,7 +8301,7 @@ class EditorViewModel @Inject constructor(
         grownBase.recycle()
         // The per-pixel material (height, wetness, Impasto) is regrown before anything is published.
         val shift = GrowthShift(
-            bitmap.width, bitmap.height, grown.width, grown.height,
+            bitmap.width, bitmap.height, target.width, target.height,
             frame.originX - target.left, frame.originY - target.top,
         )
         val regrown = if (frozenBase == null) null else regrowMaterial(layerId, layer.heightMap, shift)
