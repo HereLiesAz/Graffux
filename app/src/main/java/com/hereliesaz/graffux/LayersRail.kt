@@ -102,6 +102,12 @@ internal class LayersRailCallbacks(
     val onAdd: () -> Unit,
     /** A layer dragged onto the trash at the bottom of the rail: delete it (undoable). */
     val onDelete: (String) -> Unit = {},
+    /** While the rail is selecting: a tile tap toggles that layer in the selection instead of activating it. */
+    val onToggleSelect: (String) -> Unit = {},
+    /** "Select layer" (accessibility action): enter select mode with this layer selected. */
+    val onEnterSelect: (String) -> Unit = {},
+    /** The Done button: leave select mode and clear the selection. */
+    val onDoneSelecting: () -> Unit = {},
 )
 
 /** Whether a drag released at [finger] (window px) lands on the trash at [trash] (window px). */
@@ -277,6 +283,8 @@ internal fun LayersRail(
     historyActions: ToolRailActions? = null,
     undoCount: Int = 0,
     redoCount: Int = 0,
+    /** Select mode (entered from a layer's menu "Select"): taps toggle the selection, and a Done button shows. */
+    selecting: Boolean = false,
 ) {
     val railStrings = com.hereliesaz.graffitixr.design.theme.rememberRailStrings()
     val centers = remember { HashMap<String, Float>() }
@@ -287,7 +295,7 @@ internal fun LayersRail(
     var dragDx by remember { mutableFloatStateOf(0f) }
     var overTrash by remember { mutableStateOf(false) }
     // Layers selected together elsewhere (a group's members, a range) stay lit; the top bar's Copy duplicates them.
-    val lit = railSelectedClassifiers(secondary, selectedIds, selecting = selectedIds.size > 1)
+    val lit = railSelectedClassifiers(secondary, selectedIds, selecting = selecting || selectedIds.size > 1)
     val trashRect = remember { arrayOfNulls<Rect>(1) }
     val windowOrigins = remember { HashMap<String, Offset>() }
     val scroll = rememberScrollState()
@@ -354,6 +362,12 @@ internal fun LayersRail(
         RailButton(label = "Add Layer", testTag = "rail.layer.add", onClick = callbacks.onAdd) {
             RailGlyph(RailIcons.Plus)
         }
+        if (selecting) {
+            RailButton(
+                label = stringResource(R.string.layers_select_done), testTag = "rail.layer.selectDone",
+                onClick = callbacks.onDoneSelecting,
+            ) { RailGlyph(RailIcons.Check) }
+        }
         RailDivider()
         visibleLayerRows(layers, expansion).forEach { row -> key(row.layer.id) {
             val layer = row.layer
@@ -366,13 +380,14 @@ internal fun LayersRail(
             // this too, so a reparent (GroupLayers, a co-op move) mid-session is not acted on with the old one.
             val latestParentId by rememberUpdatedState(layer.parentId)
             val tap: () -> Unit = {
-                when {
-                    isGroup -> {
+                when (railTap(selecting, isGroup, layer.id == activeLayerId)) {
+                    RailTap.TOGGLE_SELECT -> callbacks.onToggleSelect(layer.id)
+                    RailTap.EXPAND_GROUP -> {
                         callbacks.onActivate(layer.id)
                         callbacks.onExpand(id, !expanded)
                     }
-                    layer.id == activeLayerId -> callbacks.onOpenMenu(layer.id)
-                    else -> callbacks.onActivate(layer.id)
+                    RailTap.OPEN_MENU -> callbacks.onOpenMenu(layer.id)
+                    RailTap.ACTIVATE -> callbacks.onActivate(layer.id)
                 }
             }
             val latestTap by rememberUpdatedState(tap)
@@ -450,6 +465,10 @@ internal fun LayersRail(
                             CustomAccessibilityAction("Move down") {
                                 val order = steppedSiblingOrder(latestSiblings, id, 1)
                                 if (order != latestSiblings) callbacks.onRelocate(order, latestParentId)
+                                true
+                            },
+                            CustomAccessibilityAction("Select layer") {
+                                if (selecting) callbacks.onToggleSelect(layer.id) else callbacks.onEnterSelect(layer.id)
                                 true
                             },
                             CustomAccessibilityAction("Delete layer") { callbacks.onDelete(layer.id); true },

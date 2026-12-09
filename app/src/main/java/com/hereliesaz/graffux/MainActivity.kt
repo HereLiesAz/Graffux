@@ -388,6 +388,8 @@ private fun GraffuxApp(
     // Where the set wheel is while it shows; the rotation triangle keeps its touch bands off it.
     val setWheelBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var layerMenuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    // The layers rail's select mode: entered from a layer's menu, left by its Done button.
+    var layerSelecting by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showGestureHelp by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -1676,6 +1678,11 @@ private fun GraffuxApp(
                     )
                 }
 
+                val enterLayerSelect: (String) -> Unit = { id ->
+                    layerSelecting = true
+                    vm.onToggleLayerSelect(id)
+                    layerMenuFor = null
+                }
                 if (showLayersRail) {
                     LayersRail(
                         layers = uiState.layers,
@@ -1687,6 +1694,7 @@ private fun GraffuxApp(
                         historyActions = toolRailActions,
                         undoCount = uiState.undoCount,
                         redoCount = uiState.redoCount,
+                        selecting = layerSelecting,
                         callbacks = LayersRailCallbacks(
                             onActivate = { id ->
                                 vm.onLayerActivated(id)
@@ -1705,6 +1713,12 @@ private fun GraffuxApp(
                             onExpand = { id, open -> vm.onRailHostExpansionChanged(id, open) },
                             onRelocate = { order, parentId -> vm.onLayerRailRelocated(order, parentId) },
                             onAdd = { vm.onAddBlankLayer() },
+                            onToggleSelect = { id -> vm.onToggleLayerSelect(id) },
+                            onEnterSelect = enterLayerSelect,
+                            onDoneSelecting = {
+                                layerSelecting = false
+                                vm.onClearLayerSelection()
+                            },
                             onDelete = { id ->
                                 val group = uiState.layers.find { it.id == id }?.isContainer == true
                                 if (group) vm.onDeleteGroup(id) else vm.onLayerRemoved(id)
@@ -1725,6 +1739,8 @@ private fun GraffuxApp(
                         onBlendMode = { showBlendDialog = true },
                         onEditClicked = { showLayerOptionsDialog = true },
                         onCurves = { showCurvesDialog = true },
+                        onSelect = enterLayerSelect,
+                        selectLabel = stringResource(R.string.layer_menu_select),
                     )
                     AnchoredMenuPanel(
                         anchor = railAnchors.layers,

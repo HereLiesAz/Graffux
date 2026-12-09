@@ -50,3 +50,17 @@ internal fun railSelectedClassifiers(
     selectedIds: Set<String>,
     selecting: Boolean,
 ): Set<String> = if (selecting) secondary + selectedIds.map(::layerRailId) else secondary
+
+/** What a tap on a layer tile does. */
+internal enum class RailTap { TOGGLE_SELECT, EXPAND_GROUP, OPEN_MENU, ACTIVATE }
+
+/**
+ * A tile tap: while [selecting] it only toggles the layer in the selection (a group too, it does not expand);
+ * otherwise a group expands, the active layer opens its menu and any other layer is activated.
+ */
+internal fun railTap(selecting: Boolean, isGroup: Boolean, isActive: Boolean): RailTap = when {
+    selecting -> RailTap.TOGGLE_SELECT
+    isGroup -> RailTap.EXPAND_GROUP
+    isActive -> RailTap.OPEN_MENU
+    else -> RailTap.ACTIVATE
+}

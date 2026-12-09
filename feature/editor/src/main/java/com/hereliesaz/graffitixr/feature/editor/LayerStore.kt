@@ -63,6 +63,38 @@ internal class LayerStore {
         }
     }
 
+    /** The stored height, wetness and Impasto material objects of one layer, uncopied (they are never mutated). */
+    class MaterialState(
+        val heightBase: FloatArray?,
+        val wetnessBase: WetnessReplayState?,
+        val liveWetness: WetnessReplayState?,
+        val impastoBase: ImpastoMaterialReplayState?,
+        val liveImpasto: ImpastoMaterialReplayState?,
+    )
+
+    /** What [layerId] holds now, for [MaterialGrowth.resize]. The objects are shared: read them, never edit them. */
+    fun materialState(layerId: String): MaterialState = MaterialState(
+        heightBases[layerId], wetnessBases[layerId], liveWetness[layerId],
+        impastoMaterialBases[layerId], liveImpastoMaterial[layerId],
+    )
+
+    /**
+     * Installs a grown [base] together with its regrown [material] ([MaterialGrowth.resize]): the material is
+     * written first and the base last, and nothing goes through [putBase], which would drop material whose size no
+     * longer matches. A part [material] lacks is removed, so no array of the old size survives next to the new base.
+     */
+    fun putGrownBase(layerId: String, base: Bitmap, material: MaterialState) {
+        fun <T : Any> swap(map: ConcurrentHashMap<String, T>, value: T?) {
+            if (value != null) map[layerId] = value else map.remove(layerId)
+        }
+        swap(heightBases, material.heightBase)
+        swap(wetnessBases, material.wetnessBase)
+        swap(liveWetness, material.liveWetness)
+        swap(impastoMaterialBases, material.impastoBase)
+        swap(liveImpastoMaterial, material.liveImpasto)
+        baseBitmaps[layerId] = base
+    }
+
     /**
      * The pristine paint-thickness base for [layerId] (roadmap item 12) — the height map baked
      * strokes have already contributed, before replaying whatever's left in [strokes]. Lazily

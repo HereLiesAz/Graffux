@@ -21,6 +21,8 @@
     <string name="forget_selection_message">Forgetting can\'t be undone.</string>
     <string name="forget_selection_confirm">Forget</string>
     <string name="layers_trash_description">Delete layer: drag a layer here</string>
+    <string name="layers_select_done">Done selecting layers</string>
+    <string name="layer_menu_select">Select</string>
     <string name="photo_levels">Levels</string>
     <string name="pack_wheel_description">Brush packs</string>
     <string name="wheel_select_action">Select</string>

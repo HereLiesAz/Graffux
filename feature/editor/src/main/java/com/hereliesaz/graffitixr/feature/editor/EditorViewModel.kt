@@ -8274,8 +8274,9 @@ class EditorViewModel @Inject constructor(
      * its stored base, so the stroke log replays onto the grown base unchanged. The tile-delta and
      * GPU undo fast paths check sizes and residency generations, so they fall back to replay.
      *
-     * Not for layers carrying Impasto / wet material state (their per-pixel arrays stay at the
-     * bitmap's size) or under wrap-around (which tiles the bitmap itself). Growth is padded to
+     * Height, wetness and Impasto material state grow with the bitmap ([MaterialGrowth]): shifted with the pixels,
+     * dry / flat / transparent in the margin, installed with the base in one step ([LayerStore.putGrownBase]).
+     * Not for layers under wrap-around (which tiles the bitmap itself). Growth is padded to
      * [LAYER_GROWTH_STEP] pixels. There is no canvas to stay inside: only the device's limits cap it, and
      * past them the growth squeezes towards [anchor] (the stroke's start) rather than refusing.
      */
@@ -8298,17 +8299,26 @@ class EditorViewModel @Inject constructor(
         }
         val frozenBase = SafeBitmap.copy(grownBase, mutable = false)
         grownBase.recycle()
-        if (frozenBase == null) {
+        // The per-pixel material (height, wetness, Impasto) is regrown before anything is published.
+        val shift = GrowthShift(
+            bitmap.width, bitmap.height, target.width, target.height,
+            frame.originX - target.left, frame.originY - target.top,
+        )
+        val regrown = if (frozenBase == null) null else regrowMaterial(layerId, layer.heightMap, shift)
+        if (frozenBase == null || regrown == null) {
             grown.recycle()
+            frozenBase?.recycle()
             return
         }
-        layerStore.putBase(layerId, frozenBase)
+        val (grownMaterial, grownHeight) = regrown
+        layerStore.putGrownBase(layerId, frozenBase, grownMaterial)
         history.migrateLayerGrowth(layerId, frame.width, frame.height, target.left, target.top)
         updateUi { s ->
             s.copy(
                 layers = s.layers.map {
                     if (it.id != layerId) it else it.copy(
                         bitmap = grown,
+                        heightMap = grownHeight,
                         frameWidth = frame.width,
                         frameHeight = frame.height,
                         originX = target.left,
@@ -8323,6 +8333,24 @@ class EditorViewModel @Inject constructor(
         scheduleDiskSave(layerId, grown, layer.uri)
     }
 
+    /**
+     * [layerId]'s stored material and its live [heightMap] regrown by [shift], or null when an allocation fails (the
+     * caller then publishes nothing). A live height map of the wrong size is stale and is dropped.
+     */
+    private fun regrowMaterial(
+        layerId: String,
+        heightMap: FloatArray?,
+        shift: GrowthShift,
+    ): Pair<LayerStore.MaterialState, FloatArray?>? {
+        val material = MaterialGrowth.resize(layerStore.materialState(layerId), shift) ?: return null
+        val live = heightMap?.takeIf { it.size == shift.oldWidth * shift.oldHeight }
+        return try {
+            material to live?.let { MaterialGrowth.shiftFloats(it, shift) }
+        } catch (@Suppress("SwallowedException") oom: OutOfMemoryError) {
+            null
+        }
+    }
+
     /** Where [layer]'s [bitmap] should sit to cover the visible canvas; null = leave it as it is. */
     private fun layerGrowthTarget(
         layer: Layer,
@@ -8331,9 +8359,7 @@ class EditorViewModel @Inject constructor(
         state: EditorUiState,
         anchor: Offset? = null,
     ): androidx.compose.ui.unit.IntRect? {
-        val blocked = !layer.supportsAlphaLock || state.wrapAroundMode || layer.heightMap != null ||
-            layerStore.hasWetnessState(layer.id) || layerStore.hasImpastoMaterialState(layer.id) ||
-            layerStore.heightBaseCopyOrNull(layer.id) != null ||
+        val blocked = !layer.supportsAlphaLock || state.wrapAroundMode ||
             canvasSize.width <= 0 || canvasSize.height <= 0
         if (blocked) return null
         val frame = layer.frame(bitmap.width, bitmap.height)

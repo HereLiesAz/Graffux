@@ -97,7 +97,7 @@ class Scene3DRailUiTest {
     }
 
     @Test
-    fun `the primary slot is Copy on any layer: neither the axis slot nor the mesh toggle is the top bar's`() {
+    fun `the primary slot is Copy on any layer, neither the axis slot nor the mesh toggle is the top bar's`() {
         val vm = realViewModel()
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         vm.setLayers(listOf(Layer("g", "G", type = LayerType.GROUP), Layer("a", "A", parentId = "g")))

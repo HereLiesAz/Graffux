@@ -26,6 +26,9 @@ internal class LayerMenuEnv(
     val onBlendMode: () -> Unit,
     val onEditClicked: () -> Unit,
     val onCurves: () -> Unit,
+    /** Enters the rail's select mode with this layer selected; null leaves the row out. */
+    val onSelect: ((String) -> Unit)? = null,
+    val selectLabel: String = "Select",
 )
 
 /** A layer's menu: the same rows for a leaf layer and a group. */
@@ -82,6 +85,7 @@ internal fun MenuBuilder.layerMenu(layer: Layer, uiState: EditorUiState, env: La
     val down = steppedSiblingOrder(siblings, id, 1)
     if (up != siblings) listItem(m.moveUp) { vm.onLayerRailRelocated(up, layer.parentId) }
     if (down != siblings) listItem(m.moveDown) { vm.onLayerRailRelocated(down, layer.parentId) }
+    env.onSelect?.let { select -> listItem(env.selectLabel) { select(layer.id) } }
     if (isGroup) {
         listItem(m.ungroup) { vm.onUngroupLayer(layer.id) }
     } else {
