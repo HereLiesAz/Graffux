@@ -71,6 +71,27 @@ touching any shader. A sparse tile store keyed by `(tx, ty)` is the intended lat
 - `tileGrid(tileSize)` is a `TileGrid` over the extent; `TileGrid(width, height, tileSize)` itself
   is unchanged for fixed-size callers.
 
+## Sparse tile store: phases
+
+`SparseRaster` (core/engine, commonMain) is a world-anchored, unbounded ARGB tile store: negative
+coordinates, lazily allocated tiles, all-zero tiles dropped (empty-tile invariant), `contentBounds()`
+with the same alpha != 0 semantics as `ContentBounds.of(bitmap)`, `fromDense`/`toDense` bridges and
+`SparseRasterCodec` (little-endian: version, tileSize, tileCount, then `tx ty pixels`).
+
+1. Done: tile store, dense bridges, codec, tests (`SparseRasterTest`).
+2. Done: `TileGrowthPlanner.plan(visible, existing, anchor)`, a pure per-window budget (default
+   4096 px per axis around the anchor, no global canvas cap) that replaces the squeeze in
+   `LayerGrowth.coverage`, which is bounded by the layer's whole bounding rectangle.
+   Plug-in: the stroke handler passes the dab rect, pointer and `nonEmptyTiles()`, allocates only
+   `plan.tiles`, paints inside `plan.window`, then `writeRegion`s the result back.
+3. Open: Layer facade over `SparseRaster` (dense layers keep working).
+4. Open: windowed GPU stroke buffer plus tile residency (reuse the Rust `resident.rs` LRU).
+5. Open: persistence format bump, co-op tile operation, Rust engine sparse storage (it has none today).
+
+Findings: per-pixel sidecars (height, wetness, impasto) stay dense, so layers using them stay on the
+dense path until they get their own tiled form. The Rust engine has no sparse storage; `resident.rs`
+is reusable for residency.
+
 ## Where a canvas may still appear
 
 Export and user-defined sizes are *clips applied by the caller* over an extent: the host reads the
