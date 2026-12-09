@@ -45,8 +45,9 @@ android {
             // all — they fail at setContent, long before they reach an assertion.
             isIncludeAndroidResources = true
             // The multi-view surface tests hold several canvas-sized bitmaps each (ViewFloodOracleTest,
-            // SurfaceSelectionTest); the default heap runs out when they share a fork.
-            all { it.maxHeapSize = "2g" }
+            // SurfaceSelectionTest); the default heap runs out when they share a fork, and 2g still ran
+            // out for ViewFloodOracleTest (four 3000x2400 canvases a test) once the suite grew.
+            all { it.maxHeapSize = "3g" }
         }
     }
 }
