@@ -119,16 +119,13 @@ internal object MaterialGrowth {
         val sx1 = minOf(shift.oldWidth, (nx + 1) * size - shift.dx)
         val sy0 = maxOf(0, ny * size - shift.dy)
         val sy1 = minOf(shift.oldHeight, (ny + 1) * size - shift.dy)
-        var best: ImpastoMaterialReplayState.TileMediumSnapshot? = null
-        if (sx0 < sx1 && sy0 < sy1) {
-            for (ty in sy0 / size..(sy1 - 1) / size) {
-                for (tx in sx0 / size..(sx1 - 1) / size) {
-                    val candidate = old.byId[ty * old.columns + tx] ?: continue
-                    if (best == null || candidate.weight > best.weight) best = candidate
-                }
+        if (sx0 >= sx1 || sy0 >= sy1) return null
+        // Row-major over the old tiles it touches, so on equal weight the lowest tile id wins.
+        return (sy0 / size..(sy1 - 1) / size)
+            .flatMap { ty -> (sx0 / size..(sx1 - 1) / size).mapNotNull { tx -> old.byId[ty * old.columns + tx] } }
+            .fold(null as ImpastoMaterialReplayState.TileMediumSnapshot?) { best, c ->
+                if (best == null || c.weight > best.weight) c else best
             }
-        }
-        return best
     }
 
     /**
