@@ -77,4 +77,12 @@ class LayerRailPlanTest {
             ),
         )
     }
+
+    @Test
+    fun `a tap toggles while selecting, otherwise expands, opens the menu or activates`() {
+        assertEquals(RailTap.TOGGLE_SELECT, railTap(selecting = true, isGroup = true, isActive = true))
+        assertEquals(RailTap.EXPAND_GROUP, railTap(selecting = false, isGroup = true, isActive = false))
+        assertEquals(RailTap.OPEN_MENU, railTap(selecting = false, isGroup = false, isActive = true))
+        assertEquals(RailTap.ACTIVATE, railTap(selecting = false, isGroup = false, isActive = false))
+    }
 }

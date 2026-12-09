@@ -21,8 +21,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The layers rail holds no select mode: no Select toggle (the dotted square), no range switch and no Duplicate. Copy
- * is the top bar's ([ToolRailSection.PRIMARY]); a tap on a tile only activates.
+ * The layers rail has no standing select toggle, range switch or Duplicate; Copy is the top bar's
+ * ([ToolRailSection.PRIMARY]). Select mode is entered from a layer's menu: while it is on a tile tap toggles the
+ * layer and a Done button leaves it; otherwise a tap only activates.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,17 +34,20 @@ class LayersRailSelectUiTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val activated = mutableListOf<String>()
+    private val toggled = mutableListOf<String>()
+    private var done = 0
 
-    private fun show() {
+    private fun show(selecting: Boolean = false) {
         rule.setContent {
             Box(Modifier.fillMaxSize()) {
                 LayersRail(
                     layers = listOf("a", "b", "c").map { Layer(id = it, name = it.uppercase()) },
                     activeLayerId = "a", secondary = emptySet(), expansion = emptyMap(),
-                    selectedIds = setOf("a"),
+                    selectedIds = setOf("a"), selecting = selecting,
                     callbacks = LayersRailCallbacks(
                         onActivate = { activated += it }, onOpenMenu = {}, onExpand = { _, _ -> },
                         onRelocate = { _, _ -> }, onAdd = {},
+                        onToggleSelect = { toggled += it }, onDoneSelecting = { done++ },
                     ),
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 48.dp, end = 8.dp),
                 )
@@ -59,6 +63,7 @@ class LayersRailSelectUiTest {
             rule.onNodeWithTag(tag).assertDoesNotExist()
         }
         rule.onNodeWithTag("rail.layer.add").assertExists()
+        rule.onNodeWithTag("rail.layer.selectDone").assertDoesNotExist()
     }
 
     @Test
@@ -67,5 +72,22 @@ class LayersRailSelectUiTest {
         rule.onNodeWithTag("rail.layer.b").performClick()
         rule.waitForIdle()
         assertEquals(listOf("b"), activated)
+    }
+
+    @Test
+    fun `in select mode a tap toggles the layer instead of activating it`() {
+        show(selecting = true)
+        rule.onNodeWithTag("rail.layer.b").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("b"), toggled)
+        assertEquals(emptyList<String>(), activated)
+    }
+
+    @Test
+    fun `the Done button shows only while selecting and calls done`() {
+        show(selecting = true)
+        rule.onNodeWithTag("rail.layer.selectDone").performClick()
+        rule.waitForIdle()
+        assertEquals(1, done)
     }
 }
