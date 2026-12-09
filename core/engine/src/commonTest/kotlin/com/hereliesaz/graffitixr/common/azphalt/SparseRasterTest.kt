@@ -105,8 +105,9 @@ class SparseRasterTest {
     @Test
     fun `far apart paint stays at most four tiles`() {
         val raster = SparseRaster(64)
-        raster.writeRegion(0, 0, 2, 2, IntArray(4) { 1 })
-        raster.writeRegion(100_000, -100_000, 2, 2, IntArray(4) { 1 })
+        // Opaque white: contentBounds counts alpha, and a bare 1 has none.
+        raster.writeRegion(0, 0, 2, 2, IntArray(4) { -1 })
+        raster.writeRegion(100_000, -100_000, 2, 2, IntArray(4) { -1 })
         assertTrue(raster.tileCount <= 4, "tileCount=${raster.tileCount}")
         assertEquals(DirtyRegion(0, -100_000, 100_002, 2), raster.contentBounds())
     }
