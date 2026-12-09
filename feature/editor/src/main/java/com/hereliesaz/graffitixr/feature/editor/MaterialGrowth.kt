@@ -78,46 +78,54 @@ internal object MaterialGrowth {
         tiles: List<ImpastoMaterialReplayState.TileMediumSnapshot>,
         tileSize: Int,
         shift: GrowthShift,
-    ): List<ImpastoMaterialReplayState.TileMediumSnapshot> {
-        if (tiles.isEmpty()) return emptyList()
-        if (shift.dx % tileSize == 0 && shift.dy % tileSize == 0) {
+    ): List<ImpastoMaterialReplayState.TileMediumSnapshot> = when {
+        tiles.isEmpty() -> emptyList()
+        shift.dx % tileSize == 0 && shift.dy % tileSize == 0 -> {
             val tx = shift.dx / tileSize
             val ty = shift.dy / tileSize
-            return tiles.map { it.copy(tx = it.tx + tx, ty = it.ty + ty) }
+            tiles.map { it.copy(tx = it.tx + tx, ty = it.ty + ty) }
         }
-        val oldColumns = (shift.oldWidth + tileSize - 1) / tileSize
-        val byId = HashMap<Int, ImpastoMaterialReplayState.TileMediumSnapshot>(tiles.size * 2)
-        for (t in tiles) byId[t.ty * oldColumns + t.tx] = t
+        else -> resample(OldTiles(tiles, tileSize, shift))
+    }
+
+    /** The old grid's tiles by id, with what is needed to look one up from new-bitmap pixels. */
+    private class OldTiles(
+        tiles: List<ImpastoMaterialReplayState.TileMediumSnapshot>,
+        val tileSize: Int,
+        val shift: GrowthShift,
+    ) {
+        val columns = (shift.oldWidth + tileSize - 1) / tileSize
+        val byId = tiles.associateBy { it.ty * columns + it.tx }
+    }
+
+    private fun resample(old: OldTiles): List<ImpastoMaterialReplayState.TileMediumSnapshot> {
+        val size = old.tileSize
+        val newColumns = (old.shift.newWidth + size - 1) / size
+        val newRows = (old.shift.newHeight + size - 1) / size
         val out = ArrayList<ImpastoMaterialReplayState.TileMediumSnapshot>()
-        val newColumns = (shift.newWidth + tileSize - 1) / tileSize
-        val newRows = (shift.newHeight + tileSize - 1) / tileSize
         for (ny in 0 until newRows) {
             for (nx in 0 until newColumns) {
-                heaviestSource(byId, oldColumns, tileSize, shift, nx, ny)?.let { out.add(it.copy(tx = nx, ty = ny)) }
+                heaviestSource(old, nx, ny)?.let { out.add(it.copy(tx = nx, ty = ny)) }
             }
         }
         return out
     }
 
-    private fun heaviestSource(
-        byId: Map<Int, ImpastoMaterialReplayState.TileMediumSnapshot>,
-        oldColumns: Int,
-        tileSize: Int,
-        shift: GrowthShift,
-        nx: Int,
-        ny: Int,
-    ): ImpastoMaterialReplayState.TileMediumSnapshot? {
+    private fun heaviestSource(old: OldTiles, nx: Int, ny: Int): ImpastoMaterialReplayState.TileMediumSnapshot? {
+        val size = old.tileSize
+        val shift = old.shift
         // The new tile's pixels, taken back into the old bitmap's pixels and clipped to it.
-        val sx0 = maxOf(0, nx * tileSize - shift.dx)
-        val sx1 = minOf(shift.oldWidth, (nx + 1) * tileSize - shift.dx)
-        val sy0 = maxOf(0, ny * tileSize - shift.dy)
-        val sy1 = minOf(shift.oldHeight, (ny + 1) * tileSize - shift.dy)
-        if (sx0 >= sx1 || sy0 >= sy1) return null
+        val sx0 = maxOf(0, nx * size - shift.dx)
+        val sx1 = minOf(shift.oldWidth, (nx + 1) * size - shift.dx)
+        val sy0 = maxOf(0, ny * size - shift.dy)
+        val sy1 = minOf(shift.oldHeight, (ny + 1) * size - shift.dy)
         var best: ImpastoMaterialReplayState.TileMediumSnapshot? = null
-        for (ty in sy0 / tileSize..(sy1 - 1) / tileSize) {
-            for (tx in sx0 / tileSize..(sx1 - 1) / tileSize) {
-                val candidate = byId[ty * oldColumns + tx] ?: continue
-                if (best == null || candidate.weight > best.weight) best = candidate
+        if (sx0 < sx1 && sy0 < sy1) {
+            for (ty in sy0 / size..(sy1 - 1) / size) {
+                for (tx in sx0 / size..(sx1 - 1) / size) {
+                    val candidate = old.byId[ty * old.columns + tx] ?: continue
+                    if (best == null || candidate.weight > best.weight) best = candidate
+                }
             }
         }
         return best
