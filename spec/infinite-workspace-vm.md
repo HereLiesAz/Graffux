@@ -73,8 +73,19 @@ A paint layer's bitmap is storage, not a canvas. It grows (`growLayerToView`, at
 visible plus padding, in 256 px steps, on any side. Nothing about the layer's frame limits it: the old cap of two
 frames per axis is gone. Only the device's limits are (8192 px a side, 24 MP). When the view is too large for them
 (zoomed far out), the window squeezes towards the stroke's start rather than refusing, so paint lands where the stroke
-begins. Still bounded by that rectangle, and still blocked on layers carrying wet or impasto state, a height map,
-alpha-lock-less layers or wrap-around: a sparse tile store is the real fix (see the engine contract).
+begins. Still bounded by that rectangle, and still blocked on alpha-lock-less layers and wrap-around (which tiles the
+bitmap itself): a sparse tile store is the real fix (see the engine contract).
+
+Layers carrying a height map, wetness or Impasto material grow too. `MaterialGrowth` shifts every per-pixel array
+with the pixels (`dx = frame.originX - target.left`, `dy = frame.originY - target.top`): the height map / base,
+the wetness field (clock kept) and the Impasto raw colour, with a zero / dry / transparent margin, and remaps the
+per-tile media (exactly when the shift is a whole number of tiles, which the 256 px step and the 64 px tile make the
+normal case; otherwise each new tile takes the heaviest overlapping old tile). `LayerStore.putGrownBase` installs the
+grown base and the regrown material in one step (`putBase` would drop them, their size no longer matching), and any
+allocation failure aborts before anything is published. History snapshots carry no height map, so undo has nothing of
+the old size to reattach. The cost: each of these arrays is `width * height` (height and wetness 4 bytes a pixel,
+raw colour 4, each held as a base and a live copy), so a grown material layer holds far more memory than its bitmap
+alone; at the 24 MP cap that is on the order of several hundred MB.
 
 ## Not yet done
 
