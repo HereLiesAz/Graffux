@@ -46,7 +46,11 @@ object AppUpdateCheck {
         return when (result) {
             is AzUpdateResult.Available -> when (result.channel) {
                 AzUpdateChannel.OTHER -> UpdateStatus.UpToDate(channel)
-                AzUpdateChannel.PLAY -> UpdateStatus.Available(channel, result.offer.version, Uri.parse("market://details?id=$packageName"))
+                AzUpdateChannel.PLAY -> UpdateStatus.Available(
+                    channel,
+                    result.offer.version,
+                    Uri.parse("market://details?id=$packageName")
+                )
                 AzUpdateChannel.GITHUB -> UpdateStatus.Available(channel, result.offer.version, Uri.parse(result.url))
             }
             is AzUpdateResult.UpToDate -> UpdateStatus.UpToDate(channel)
