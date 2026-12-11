@@ -1,20 +1,29 @@
 package com.hereliesaz.graffux
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import com.hereliesaz.aznavrail.updates.AzUpdateChannel
+import com.hereliesaz.aznavrail.updates.AzUpdateResult
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Version ordering is tested by the shared AzNavRail updater; test the real UI adapter here. */
 class AppUpdateCheckTest {
-    @Test fun newerPatchIsAnUpdate() = assertTrue(AppUpdateCheck.isNewer("1.50.27", "1.50.26.1"))
-    @Test fun newerMinorBeatsHigherPatch() = assertTrue(AppUpdateCheck.isNewer("1.51.0", "1.50.99.1"))
-    @Test fun sameReleaseIgnoresBuildField() = assertFalse(AppUpdateCheck.isNewer("1.50.26", "1.50.26.3"))
-    @Test fun olderTagIsNotAnUpdate() = assertFalse(AppUpdateCheck.isNewer("1.50.25", "1.50.26.1"))
-    @Test fun vPrefixIsAccepted() = assertTrue(AppUpdateCheck.isNewer("v1.50.27", "1.50.26.1"))
-    @Test fun unparseableTagIsNotAnUpdate() = assertFalse(AppUpdateCheck.isNewer("", "1.50.26.1"))
-    @Test fun laterBuildOfTheSameReleaseIsAnUpdate() = assertTrue(AppUpdateCheck.isNewer("1.50.26.4", "1.50.26.3"))
-    @Test fun sameBuildIsNotAnUpdate() = assertFalse(AppUpdateCheck.isNewer("1.50.26.3", "1.50.26.3"))
-    @Test fun buildTagOutranksItsGroupTag() =
-        assertTrue(AppUpdateCheck.versionOrder.compare("1.50.27.2", "1.50.27") > 0)
-    @Test fun groupTagEqualsItsZeroBuild() =
-        assertTrue(AppUpdateCheck.versionOrder.compare("1.50.27", "1.50.27.0") == 0)
+    @Test fun upToDateKeepsInstallChannel() {
+        assertEquals(UpdateStatus.UpToDate(UpdateChannel.GITHUB),
+            AppUpdateCheck.mapResult(AzUpdateResult.UpToDate(AzUpdateChannel.GITHUB), "app"))
+    }
+
+    @Test fun failureIsNotUpToDate() {
+        assertEquals(UpdateStatus.Failed(UpdateChannel.PLAY, "offline"),
+            AppUpdateCheck.mapResult(AzUpdateResult.Failed(AzUpdateChannel.PLAY, "offline"), "app"))
+    }
+
+    @Test fun skippedSupportedChannelIsNotUpToDate() {
+        assertEquals(UpdateStatus.Failed(UpdateChannel.PLAY, "update checking is unavailable for this build"),
+            AppUpdateCheck.mapResult(AzUpdateResult.Skipped(AzUpdateChannel.PLAY), "app"))
+    }
+
+    @Test fun unrelatedStoresKeepTheirOwnUpdatePolicy() {
+        assertEquals(UpdateStatus.UpToDate(UpdateChannel.OTHER),
+            AppUpdateCheck.mapResult(AzUpdateResult.Skipped(AzUpdateChannel.OTHER), "app"))
+    }
 }

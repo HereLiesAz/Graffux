@@ -254,7 +254,8 @@ dependencies {
     implementation(libs.navigation.compose)
 
     implementation(libs.timber)
-    implementation(libs.play.app.update.ktx)
+    implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
+    implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-play-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.coil.compose)
 
