@@ -15,7 +15,6 @@ A grey unknown badge means no recorded outcome. No logs are stored in this READM
 | Graffux Android Play Release | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fandroid-play-release.yml)](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fandroid-play-release.yml&view=run) |
 | Labeler | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Flabel.yml)](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Flabel.yml&view=run) |
 | Merged Build &amp; Release | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fmerged-build.yml)](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fmerged-build.yml&view=run) |
-| Deploy docs to GitHub Pages | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fstatic.yml)](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fstatic.yml&view=run) |
 | Stroke data → Kaggle | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fstroke-data-kaggle.yml)](https://workflows.hereliesaz.workers.dev/outcome/1305186158?workflow=.github%2Fworkflows%2Fstroke-data-kaggle.yml&view=run) |
 
 <!-- central-workflow-outcomes:end -->
