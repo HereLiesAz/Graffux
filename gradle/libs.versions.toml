@@ -45,7 +45,7 @@ zxingAndroidEmbedded = "4.3.0"
 chicory = "1.7.5"
 navigationCommonKtx = "2.10.2"
 composeMultiplatform = "1.12.2"
-composeHotReload = "1.2.0"
+composeHotReload = "1.3.0"
 
 [libraries]
 play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "play-billing" }
